@@ -1,0 +1,122 @@
+{
+  "jobs": [
+    {
+      "name": "container",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run docker build --build-arg TRACKFIT_COMMIT_SHA=fcbba8754913238fc19a3779c88c521c85c8c721 -t trackfit .",
+          "conclusion": "success"
+        },
+        {
+          "name": "저장 → 컨테이너 교체 → 복원",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "python",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run pip install -r requirements-server-dev.txt",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run python -m unittest discover -s tests/planning",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run python -m unittest discover -s tests/week1",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run python -m unittest discover -s tests/server -t . -v",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "name": "frontend",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run if [ -f frontend/package-lock.json ]; then echo \"present=true\" >> \"$GITHUB_OUTPUT\"; else echo \"::notice::frontend/ 없음 - 검사하지 않음\"; fi",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v7",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run npm ci && npm run verify",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v7",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "run": {
+    "id": 49491477000,
+    "name": "ci",
+    "head_sha": "0d74bcb3f96007e7f22fa7009469051fa0bd7d0b",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/49491477000"
+  }
+}
