@@ -1,3 +1,5 @@
+> 재검증 정정(2026-12-15): **SH02~04 완료, SH01/05/06/07 부분완료, SH08~10 미완료**. 추가 요구조건5개 실패. [실제 결과와 보완 지시](submissions/sunhan/v2/RECHECK.md). 아래 최초 검사 통과만으로 완료 처리하지 않는다.
+
 > 2026-12-15 김선한 구현 갱신: 순수 도메인43개 + 기존 fixture12개 검사 통과. SH02~06 로컬 완료, SH01/07 부분완료, SH08~10 미완료. [제출 요약](submissions/sunhan/v2/IMPLEMENTATION.md). 전체 앱 통합·배포는 여전히 미완료.
 
 > 갱신: draft PR #1 head202277a의 PDF추출·근거검증·주입생성 테스트6개 로컬통과 확인. 서버/실OpenAI/배포는 미검증. 기존 전부미제출 문장은 발행당시 기록이다. Python·모델·예산·PDF정책은 [ADR-001](../decisions/ADR-001-python-openai-pdf.md) 참조.
@@ -12,7 +14,7 @@ revision2 재배정 직후 상태다. 과제문서수정·데이터준비와개�
 | 김재겸서버/DB | 계약초안있음 | 미제출 | 없음 | 미실행 | 미완료 |
 | 김우영퀴즈/3D | 기존Figma·독립데모참고 | 통합코드미제출 | 없음 | 미실행 | 미완료 |
 | 김원광PDF/AI | 참조정답/PDF있음 | PR1 추출/검증·어댑터 일부구현 | 로컬6개통과,의존고정버전재현대기 | 실OpenAI미검증 | 미완료 |
-| 신기훈앱/로드맵/입력 | 과제/계약초안있음 | 미제출 | 없음 | 미실행 | 미완료 |
+| 신기훈앱/로드맵/입력 | 과제/계약초안있음 | PR2 실행골격 제출; 로드맵/today는 placeholder | 작성자14개 보고; 이번 검수 독립재실행 안함 | 본 검수 미실행 | 미완료 |
 
 **전체앱 시연: 현재불가. main에문서가있어도앱배포완료아님.** [v2 전체계획](THREE_WEEK_PLAN.md),[기존평가정정](REVISION.md).
 
@@ -24,8 +26,8 @@ revision2 재배정 직후 상태다. 과제문서수정·데이터준비와개�
 | W1R2-SH-02 | 김선한 | 완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-02.md) |
 | W1R2-SH-03 | 김선한 | 완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-03.md) |
 | W1R2-SH-04 | 김선한 | 완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-04.md) |
-| W1R2-SH-05 | 김선한 | 완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-05.md) |
-| W1R2-SH-06 | 김선한 | 완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-06.md) |
+| W1R2-SH-05 | 김선한 | 부분완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-05.md) |
+| W1R2-SH-06 | 김선한 | 부분완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-06.md) |
 | W1R2-SH-07 | 김선한 | 부분완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-07.md) |
 | W1R2-SH-08 | 김선한 | 미완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-08.md) |
 | W1R2-SH-09 | 김선한 | 미완료 | [코드·검사·한계](submissions/sunhan/v2/W1R2-SH-09.md) |
