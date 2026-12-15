@@ -1,3 +1,5 @@
+> 김선한 함수가 실제 구현됐습니다: [planning-domain-v1](../contracts/planning-domain-v1.md). Python 함수의 제공 계약이며 재겸·기훈의 실제 HTTP/DB/UI 연결 및 계약 수신 확인은 대기 중입니다.
+
 > Python 연결·모델/예산·PDF한도는 [ADR-001](../decisions/ADR-001-python-openai-pdf.md)로 확정. 기존 초안에서 충돌하는 부분은 해당 ADR 우선. ownerId는 세션 소유자, studentId는 학적 프로필로 분리한다.
 
 # 계약 v2 — 구현 경계 갱신, 기술·필드 v1승인 대기

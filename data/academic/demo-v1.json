@@ -1,0 +1,13 @@
+{
+  "description": "시연 전용 합성 규칙. 한성대학교 실제 졸업요건·학사일정이 아님.",
+  "rules": [
+    {"ruleId":"SYN-RULE-REQUIRED-01","kind":"required_course","parameters":{"courseId":"SYN-COURSE-01"},"applicability":{"cohortFrom":2026,"cohortTo":2026,"collegeIds":["SYN-COLLEGE-01"]},"sourceStatus":"synthetic","sourceUrl":null},
+    {"ruleId":"SYN-RULE-OFFERING-02","kind":"offering","parameters":{"courseId":"SYN-COURSE-02","semesters":[1]},"sourceStatus":"synthetic"},
+    {"ruleId":"SYN-RULE-POINTS-01","kind":"points_target","parameters":{"targetPoints":800},"applicability":{"collegeIds":["SYN-COLLEGE-01"]},"sourceStatus":"synthetic"},
+    {"ruleId":"SYN-RULE-POINTS-02","kind":"points_target","parameters":{"targetPoints":400},"applicability":{"collegeIds":["SYN-COLLEGE-02"]},"sourceStatus":"synthetic"}
+  ],
+  "calendar": [
+    {"actionId":"SYN-ACTION-01","kind":"deadline","reason":"합성 일정: 로드맵 신청 내용을 확인하세요.","availableFrom":"2026-12-15T00:00:00+09:00","dueAt":"2026-12-18T23:59:59+09:00","sourceUrl":null,"sourceStatus":"synthetic"},
+    {"actionId":"SYN-ACTION-EXPIRED","kind":"deadline","reason":"종료된 합성 모집","dueAt":"2026-12-14T23:59:59+09:00","sourceStatus":"synthetic"}
+  ]
+}
