@@ -1,0 +1,88 @@
+{
+  "version": "1.0",
+  "materials": [
+    {
+      "path": "pdf/invalid/31-pages.pdf",
+      "sizeBytes": 47941,
+      "sha256": "d2c8b78a254c1cd143a753c4d60fe1d16c2ef6238331b96789d691237425047b",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "page_limit_if_30_is_approved"
+    },
+    {
+      "path": "pdf/invalid/blank-page.pdf",
+      "sizeBytes": 445,
+      "sha256": "14ea8954d1f909e19a505d5d213a3c0340e3d84e4d5f70497995747d8ce8d216",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "no_extractable_content"
+    },
+    {
+      "path": "pdf/invalid/damaged.pdf",
+      "sizeBytes": 42,
+      "sha256": "89c1133a2ff279257d0cdd21dc0594944ca4ab7719d61f503ffb8a392eaa1b86",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "invalid_pdf"
+    },
+    {
+      "path": "pdf/invalid/empty.pdf",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "empty_file"
+    },
+    {
+      "path": "pdf/invalid/encrypted.pdf",
+      "sizeBytes": 46176,
+      "sha256": "c86731a8cf0de4a9f8b06084e3996aa5e96bcced56c95eab2b27b8f449d17cc1",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "encrypted_pdf"
+    },
+    {
+      "path": "pdf/invalid/not-a-pdf.pdf",
+      "sizeBytes": 42,
+      "sha256": "24dc3501ed8956818b5d3003f69f57bf8e188ffbb21340abbb710d33975cd72d",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "invalid_pdf"
+    },
+    {
+      "path": "pdf/invalid/scan-only.pdf",
+      "sizeBytes": 28898,
+      "sha256": "e415bff7e6382be65b185e5e7a191e0158b8d7ffb259a96a7579df48e0f466ff",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "needs_ocr_when_text_only"
+    },
+    {
+      "path": "pdf/structures.pdf",
+      "sizeBytes": 42119,
+      "sha256": "2351882cb39fbbaf7231183ff27fd8f22af9320f113f8ae42432ab2e6f0a7938",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "text_pdf_ready"
+    },
+    {
+      "path": "pdf/testing.pdf",
+      "sizeBytes": 46274,
+      "sha256": "d5453c245f17ca5778aaa6d4e857c1ba57463666fb6944821d4493831f66d2fd",
+      "source": "original_synthetic_material",
+      "containsPersonalData": false,
+      "permittedUse": "project_development_and_testing",
+      "expected": "text_pdf_ready"
+    }
+  ],
+  "font": "Malgun Gothic TrueType embedded subset; font binary not distributed separately",
+  "notice": "Not actual Hansung courses, academic policies, AI output, or student records."
+}

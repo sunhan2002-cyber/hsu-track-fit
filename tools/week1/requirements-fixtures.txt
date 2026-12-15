@@ -1,0 +1,4 @@
+# Test-material tooling only; does not choose the application's technology stack.
+reportlab
+pypdf
+pypdfium2

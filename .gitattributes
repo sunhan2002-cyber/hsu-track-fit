@@ -1,0 +1,5 @@
+# Preserve PDF byte offsets and fixture hashes on Windows checkouts.
+*.pdf binary
+*.py text eol=lf
+*.json text eol=lf
+*.csv text eol=lf

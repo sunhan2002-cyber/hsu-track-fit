@@ -1,0 +1,372 @@
+{
+  "fixtureSchemaVersion": "1.0",
+  "isSynthetic": true,
+  "students": [
+    {
+      "studentId": "SYN-STU-01",
+      "cohortYear": 2026,
+      "term": "2026-2",
+      "collegeId": "SYN-COLLEGE-01",
+      "trackIds": [],
+      "goal": null,
+      "year": 1,
+      "majorFoundationSelected": true,
+      "isSynthetic": true
+    },
+    {
+      "studentId": "SYN-STU-02",
+      "cohortYear": 2024,
+      "term": "2026-2",
+      "collegeId": "SYN-COLLEGE-02",
+      "trackIds": [
+        "SYN-TRACK-01",
+        "SYN-TRACK-02"
+      ],
+      "goal": "웹 서비스 개발 탐색",
+      "year": 3,
+      "majorFoundationSelected": true,
+      "isSynthetic": true
+    }
+  ],
+  "courses": [
+    {
+      "courseId": "SYN-COURSE-01",
+      "title": "자료구조 학습 실습",
+      "credits": 3,
+      "sourceStatus": "synthetic"
+    },
+    {
+      "courseId": "SYN-COURSE-02",
+      "title": "소프트웨어 검증 실습",
+      "credits": 3,
+      "sourceStatus": "synthetic"
+    },
+    {
+      "courseId": "SYN-COURSE-03",
+      "title": "진로 프로젝트 실습",
+      "credits": 2,
+      "sourceStatus": "synthetic"
+    },
+    {
+      "courseId": "SYN-COURSE-04",
+      "title": "자료구조 학습 실습",
+      "credits": 1,
+      "sourceStatus": "synthetic"
+    }
+  ],
+  "roadmaps": [
+    {
+      "roadmapId": "SYN-ROADMAP-01",
+      "studentId": "SYN-STU-01",
+      "version": 1,
+      "items": [
+        {
+          "itemId": "SYN-ITEM-1-1",
+          "courseId": "SYN-COURSE-01",
+          "term": "2027-1",
+          "kind": "course",
+          "status": "planned"
+        },
+        {
+          "itemId": "SYN-ITEM-1-2",
+          "courseId": "SYN-COURSE-02",
+          "term": "2027-1",
+          "kind": "course",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "roadmapId": "SYN-ROADMAP-02",
+      "studentId": "SYN-STU-02",
+      "version": 1,
+      "items": [
+        {
+          "itemId": "SYN-ITEM-2-1",
+          "courseId": "SYN-COURSE-03",
+          "term": "2027-1",
+          "kind": "course",
+          "status": "planned"
+        },
+        {
+          "itemId": "SYN-ITEM-2-2",
+          "courseId": "SYN-COURSE-04",
+          "term": "2027-1",
+          "kind": "course",
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "documentId": "SYN-DOC-01",
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-01",
+      "filename": "structures.pdf",
+      "status": "ready",
+      "failureCode": null,
+      "fixturePath": "pdf/structures.pdf",
+      "pages": [
+        {
+          "pageNumber": 1,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n자료구조 학습 실습\n1. 스택\n스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다.\n예: A, B, C 순서로 넣었다면 처음 꺼내는 항목은 C다.\n학습목표: 삽입 순서에서 첫 제거 항목을 설명할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\nstructures / page 1 of 3\n"
+        },
+        {
+          "pageNumber": 2,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n자료구조 학습 실습\n2. 큐\n큐는 먼저 넣은 항목을 먼저 꺼내는 FIFO 구조다.\n예: A, B, C 순서로 넣었다면 처음 꺼내는 항목은 A다.\n학습목표: 스택과 큐의 제거 순서를 구분할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\nstructures / page 2 of 3\n"
+        },
+        {
+          "pageNumber": 3,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n자료구조 학습 실습\n3. 이진 탐색의 전제\n이진 탐색은 탐색할 데이터가 정렬되어 있다는 전제를 사용한다.\n예: 정렬된 수열 2, 4, 6, 8에서 중간값과 비교해 탐색 범위를 줄인다.\n학습목표: 이진 탐색에 필요한 입력 조건을 설명할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\nstructures / page 3 of 3\n"
+        }
+      ]
+    },
+    {
+      "documentId": "SYN-DOC-02",
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-02",
+      "filename": "testing.pdf",
+      "status": "ready",
+      "failureCode": null,
+      "fixturePath": "pdf/testing.pdf",
+      "pages": [
+        {
+          "pageNumber": 1,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n소프트웨어 검증 실습\n1. 단위 검사\n단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인한다.\n예: 합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인한다.\n학습목표: 단위 검사와 전체 흐름 검사를 구분할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\ntesting / page 1 of 3\n"
+        },
+        {
+          "pageNumber": 2,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n소프트웨어 검증 실습\n2. 경계값\n최대 허용 크기가 N바이트이면 N과 N+1바이트 입력을 구분해 검사한다.\n예: N바이트를 허용하고 N+1바이트를 거부하도록 정했다면 두 값을 모두 시험한다.\n학습목표: 확정된 한도의 경계와 초과 입력을 설계할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\ntesting / page 2 of 3\n"
+        },
+        {
+          "pageNumber": 3,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n소프트웨어 검증 실습\n3. 회귀 검사\n회귀 검사는 변경 후에도 이전에 동작하던 기능이 유지되는지 확인한다.\n예: 업로드 화면을 바꾼 뒤 기존 로드맵 저장과 복원을 다시 확인한다.\n학습목표: 새 기능 검사와 기존 기능 유지 검사를 함께 계획할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\ntesting / page 3 of 3\n"
+        }
+      ]
+    },
+    {
+      "documentId": "SYN-DOC-03",
+      "studentId": "SYN-STU-02",
+      "courseId": "SYN-COURSE-04",
+      "filename": "structures.pdf",
+      "status": "ready",
+      "failureCode": null,
+      "fixturePath": "pdf/structures.pdf",
+      "pages": [
+        {
+          "pageNumber": 1,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n자료구조 학습 실습\n1. 스택\n스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다.\n예: A, B, C 순서로 넣었다면 처음 꺼내는 항목은 C다.\n학습목표: 삽입 순서에서 첫 제거 항목을 설명할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\nstructures / page 1 of 3\n"
+        },
+        {
+          "pageNumber": 2,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n자료구조 학습 실습\n2. 큐\n큐는 먼저 넣은 항목을 먼저 꺼내는 FIFO 구조다.\n예: A, B, C 순서로 넣었다면 처음 꺼내는 항목은 A다.\n학습목표: 스택과 큐의 제거 순서를 구분할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\nstructures / page 2 of 3\n"
+        },
+        {
+          "pageNumber": 3,
+          "text": "트랙 fit | 직접 제작한 합성 교육자료\n자료구조 학습 실습\n3. 이진 탐색의 전제\n이진 탐색은 탐색할 데이터가 정렬되어 있다는 전제를 사용한다.\n예: 정렬된 수열 2, 4, 6, 8에서 중간값과 비교해 탐색 범위를 줄인다.\n학습목표: 이진 탐색에 필요한 입력 조건을 설명할 수 있다.\n학교의 실제 강의·개설 과목·졸업 규칙을 나타내지 않습니다.\n프로젝트 개발·테스트에 사용할 수 있도록 새로 작성한 예시입니다.\nstructures / page 3 of 3\n"
+        }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "questId": "SYN-QUEST-01",
+      "version": 1,
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-01",
+      "documentId": "SYN-DOC-01",
+      "objectiveId": "SYN-OBJ-01",
+      "prompt": "마지막에 넣은 항목을 먼저 꺼내는 구조는?",
+      "options": [
+        {
+          "optionId": "o1",
+          "text": "스택"
+        },
+        {
+          "optionId": "o2",
+          "text": "큐"
+        },
+        {
+          "optionId": "o3",
+          "text": "정렬 여부"
+        }
+      ],
+      "correctOptionId": "o1",
+      "explanation": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다.",
+      "sources": [
+        {
+          "pageNumber": 1,
+          "quote": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."
+        }
+      ],
+      "status": "draft",
+      "provenance": "human_reference_fixture_not_ai_output"
+    },
+    {
+      "questId": "SYN-QUEST-02",
+      "version": 1,
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-01",
+      "documentId": "SYN-DOC-01",
+      "objectiveId": "SYN-OBJ-02",
+      "prompt": "큐에 A, B, C 순서로 넣었을 때 처음 꺼내는 항목은?",
+      "options": [
+        {
+          "optionId": "o1",
+          "text": "C"
+        },
+        {
+          "optionId": "o2",
+          "text": "A"
+        },
+        {
+          "optionId": "o3",
+          "text": "B"
+        }
+      ],
+      "correctOptionId": "o2",
+      "explanation": "큐는 먼저 넣은 항목을 먼저 꺼내는 FIFO 구조다.",
+      "sources": [
+        {
+          "pageNumber": 2,
+          "quote": "큐는 먼저 넣은 항목을 먼저 꺼내는 FIFO 구조다."
+        }
+      ],
+      "status": "draft",
+      "provenance": "human_reference_fixture_not_ai_output"
+    },
+    {
+      "questId": "SYN-QUEST-03",
+      "version": 1,
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-01",
+      "documentId": "SYN-DOC-01",
+      "objectiveId": "SYN-OBJ-03",
+      "prompt": "이진 탐색의 입력 전제는?",
+      "options": [
+        {
+          "optionId": "o1",
+          "text": "모든 값이 같음"
+        },
+        {
+          "optionId": "o2",
+          "text": "항목이 세 개임"
+        },
+        {
+          "optionId": "o3",
+          "text": "데이터가 정렬됨"
+        }
+      ],
+      "correctOptionId": "o3",
+      "explanation": "이진 탐색은 탐색할 데이터가 정렬되어 있다는 전제를 사용한다.",
+      "sources": [
+        {
+          "pageNumber": 3,
+          "quote": "이진 탐색은 탐색할 데이터가 정렬되어 있다는 전제를 사용한다."
+        }
+      ],
+      "status": "draft",
+      "provenance": "human_reference_fixture_not_ai_output"
+    },
+    {
+      "questId": "SYN-QUEST-04",
+      "version": 1,
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-02",
+      "documentId": "SYN-DOC-02",
+      "objectiveId": "SYN-OBJ-04",
+      "prompt": "작은 함수의 동작을 개별 확인하는 검사는?",
+      "options": [
+        {
+          "optionId": "o1",
+          "text": "단위 검사"
+        },
+        {
+          "optionId": "o2",
+          "text": "등록 심사"
+        },
+        {
+          "optionId": "o3",
+          "text": "배포 승인"
+        }
+      ],
+      "correctOptionId": "o1",
+      "explanation": "단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인한다.",
+      "sources": [
+        {
+          "pageNumber": 1,
+          "quote": "단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인한다."
+        }
+      ],
+      "status": "draft",
+      "provenance": "human_reference_fixture_not_ai_output"
+    },
+    {
+      "questId": "SYN-QUEST-05",
+      "version": 1,
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-02",
+      "documentId": "SYN-DOC-02",
+      "objectiveId": "SYN-OBJ-05",
+      "prompt": "N바이트까지 허용할 때 경계 검사 쌍은?",
+      "options": [
+        {
+          "optionId": "o1",
+          "text": "1과 2"
+        },
+        {
+          "optionId": "o2",
+          "text": "N과 N+1"
+        },
+        {
+          "optionId": "o3",
+          "text": "0과 1"
+        }
+      ],
+      "correctOptionId": "o2",
+      "explanation": "최대 허용 크기가 N바이트이면 N과 N+1바이트 입력을 구분해 검사한다.",
+      "sources": [
+        {
+          "pageNumber": 2,
+          "quote": "최대 허용 크기가 N바이트이면 N과 N+1바이트 입력을 구분해 검사한다."
+        }
+      ],
+      "status": "draft",
+      "provenance": "human_reference_fixture_not_ai_output"
+    },
+    {
+      "questId": "SYN-QUEST-06",
+      "version": 1,
+      "studentId": "SYN-STU-01",
+      "courseId": "SYN-COURSE-02",
+      "documentId": "SYN-DOC-02",
+      "objectiveId": "SYN-OBJ-06",
+      "prompt": "변경 후 기존 기능 유지 여부를 확인하는 검사는?",
+      "options": [
+        {
+          "optionId": "o1",
+          "text": "과목 추천"
+        },
+        {
+          "optionId": "o2",
+          "text": "트랙 변경"
+        },
+        {
+          "optionId": "o3",
+          "text": "회귀 검사"
+        }
+      ],
+      "correctOptionId": "o3",
+      "explanation": "회귀 검사는 변경 후에도 이전에 동작하던 기능이 유지되는지 확인한다.",
+      "sources": [
+        {
+          "pageNumber": 3,
+          "quote": "회귀 검사는 변경 후에도 이전에 동작하던 기능이 유지되는지 확인한다."
+        }
+      ],
+      "status": "draft",
+      "provenance": "human_reference_fixture_not_ai_output"
+    }
+  ]
+}

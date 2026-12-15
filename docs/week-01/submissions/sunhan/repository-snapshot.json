@@ -1,0 +1,49 @@
+{
+  "checkedAtKST": "2026-12-15",
+  "baselineCommit": "f1030d470b2b1f245a01bfcd733500766758ec74",
+  "refs": [
+    "main",
+    "origin/main"
+  ],
+  "prs": [],
+  "issues": [],
+  "appsPresentInBaseline": false,
+  "notes": "Git fetch succeeded. GET PR/issues state=all first page returned []; no next page.",
+  "sourceHashes": [
+    {
+      "name": "BASELINE.md",
+      "sha256": "5613ddf41017bb254c9d0359c2c4973c523afb1d7d3a096a27eed4bbb389b3ec"
+    },
+    {
+      "name": "COMMON.md",
+      "sha256": "e324dbfb436ed187f52f12aeb953f6a50c470b13bb96180db08024af9bb59450"
+    },
+    {
+      "name": "CONTRACT.md",
+      "sha256": "0a6b79d76f35075d454cf7bd63a56c29ea45d19a72f2115625db98550679e867"
+    },
+    {
+      "name": "DECISIONS.md",
+      "sha256": "065c600af6bb8ccca8e0d16848c19cd299fb2b385bb000133eb71f0575424c43"
+    },
+    {
+      "name": "01_서비스_확정기준.md",
+      "sha256": "91b00654b7099e210dc64986a9fc39deb17c34cd279113eda5976d07b2116f61"
+    },
+    {
+      "name": "02_데이터와_시연.md",
+      "sha256": "bd79088e9c891c87be3a9beb8a590fb0a39b0a8cb3fe6182b83f61e0a06adff8"
+    },
+    {
+      "name": "HSU 트랙 fit 기획서.docx",
+      "sha256": "3acc55375c88b826db8db9e39ebc4fc5ba40d1c1d5c97886ef478c49443c0418"
+    }
+  ],
+  "personalWorkReports": {
+    "김선한": "this submission",
+    "김재겸": "not_received",
+    "김우영": "not_received",
+    "김원광": "not_received",
+    "신기훈": "not_received"
+  }
+}

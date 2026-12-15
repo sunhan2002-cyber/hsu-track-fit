@@ -1,0 +1,65 @@
+{
+  "recordedAtKST": "2026-12-15T09:43:37.136817+09:00",
+  "inspectedBaseline": "f1030d470b2b1f245a01bfcd733500766758ec74",
+  "scope": "fixture_and_document_validation_only_not_application",
+  "python": "3.12.16",
+  "packages": {
+    "reportlab": "4.4.9",
+    "pypdf": "6.21.4",
+    "pypdfium2": "5.13.0"
+  },
+  "runs": [
+    {
+      "command": [
+        "python",
+        "tools/week1/validate_fixtures.py"
+      ],
+      "exitCode": 0,
+      "stdout": "{\"scope\": \"fixtures_only_not_live_app\", \"ok\": true, \"errors\": []}\n",
+      "stderr": "EOF marker not found\ninvalid pdf header: b'Synth'\nEOF marker not found\n"
+    },
+    {
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/week1",
+        "-v"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "test_answer_must_be_one_existing_option (test_sunhan_fixtures.FixtureTests.test_answer_must_be_one_existing_option) ... ok\ntest_boundary_files_have_exact_sizes_and_stay_readable (test_sunhan_fixtures.FixtureTests.test_boundary_files_have_exact_sizes_and_stay_readable) ... ok\ntest_cross_document_reference_rejected (test_sunhan_fixtures.FixtureTests.test_cross_document_reference_rejected) ... ok\ntest_cross_owner_reference_rejected (test_sunhan_fixtures.FixtureTests.test_cross_owner_reference_rejected) ... ok\ntest_duplicate_ids_rejected (test_sunhan_fixtures.FixtureTests.test_duplicate_ids_rejected) ... ok\ntest_duplicate_options_rejected (test_sunhan_fixtures.FixtureTests.test_duplicate_options_rejected) ... ok\ntest_goal_unknown_and_duplicate_course_title_are_preserved (test_sunhan_fixtures.FixtureTests.test_goal_unknown_and_duplicate_course_title_are_preserved) ... ok\ntest_nonexistent_page_rejected (test_sunhan_fixtures.FixtureTests.test_nonexistent_page_rejected) ... ok\ntest_plan_totals_are_not_completion_credits (test_sunhan_fixtures.FixtureTests.test_plan_totals_are_not_completion_credits) ... ok\ntest_reference_data_cannot_be_mislabeled_as_ai_approved (test_sunhan_fixtures.FixtureTests.test_reference_data_cannot_be_mislabeled_as_ai_approved) ... ok\ntest_reference_package_matches_actual_pdf (test_sunhan_fixtures.FixtureTests.test_reference_package_matches_actual_pdf) ... EOF marker not found\ninvalid pdf header: b'Synth'\nEOF marker not found\nok\ntest_wrong_quote_rejected (test_sunhan_fixtures.FixtureTests.test_wrong_quote_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.393s\n\nOK\n"
+    }
+  ],
+  "documentProblems": [],
+  "taskIdsChecked": 50,
+  "artifacts": {
+    "fixtures/week-01/expected/attempt-cases.json": "ca065990e566479c281e465337a3df2725044ddc396deef38ec40fa510c7d22e",
+    "fixtures/week-01/expected/negative-cases.json": "66d91f9c2650c287a8484f066687a176b9d3bee0bda24a998f6fe18584deddf4",
+    "fixtures/week-01/expected/structures-pages.json": "1864ef78183c1b6a32cee4ed3d14bf6c683547d61b98f2e4e38f50fc10969003",
+    "fixtures/week-01/expected/testing-pages.json": "2ec601ec10a8036b91e3dc92583456bea172b23e1bc96c5183f859a20a595416",
+    "fixtures/week-01/pdf/invalid/31-pages.pdf": "d2c8b78a254c1cd143a753c4d60fe1d16c2ef6238331b96789d691237425047b",
+    "fixtures/week-01/pdf/invalid/blank-page.pdf": "14ea8954d1f909e19a505d5d213a3c0340e3d84e4d5f70497995747d8ce8d216",
+    "fixtures/week-01/pdf/invalid/damaged.pdf": "89c1133a2ff279257d0cdd21dc0594944ca4ab7719d61f503ffb8a392eaa1b86",
+    "fixtures/week-01/pdf/invalid/empty.pdf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fixtures/week-01/pdf/invalid/encrypted.pdf": "c86731a8cf0de4a9f8b06084e3996aa5e96bcced56c95eab2b27b8f449d17cc1",
+    "fixtures/week-01/pdf/invalid/not-a-pdf.pdf": "24dc3501ed8956818b5d3003f69f57bf8e188ffbb21340abbb710d33975cd72d",
+    "fixtures/week-01/pdf/invalid/scan-only.pdf": "e415bff7e6382be65b185e5e7a191e0158b8d7ffb259a96a7579df48e0f466ff",
+    "fixtures/week-01/pdf/structures.pdf": "2351882cb39fbbaf7231183ff27fd8f22af9320f113f8ae42432ab2e6f0a7938",
+    "fixtures/week-01/pdf/testing.pdf": "d5453c245f17ca5778aaa6d4e857c1ba57463666fb6944821d4493831f66d2fd",
+    "fixtures/week-01/seed.json": "4f5933f5f21de263238d45d765ce2fb0224123df70c9ed06fabb686142cbc975",
+    "fixtures/week-01/source_manifest.json": "d666d8c12efc7bf78561ad8b2e920f1b8458c4255ef529cee223eebcf1057638",
+    "tests/week1/test_sunhan_fixtures.py": "b15d971458debf9bab17f980a67ce297df80e1150b21d736a3c11d9da13182ec",
+    "tools/week1/build_fixtures.py": "a39adc27b8967c3c5709901e05ba0800cd0f4c1d5e43ceb184935fec44076f95",
+    "tools/week1/make_boundary_fixtures.py": "a40fe577c10b327bdbd310dcac8a5d31b2eb8ee0b2f9a33d94e5d12e7befa376",
+    "tools/week1/record_validation.py": "e2c436d855a815b66da06d0af7a7743071bbd8d908181d7d5f344ef42876835b",
+    "tools/week1/validate_fixtures.py": "298ca47941a61f8e90ddc74449291f2014af1ccae37e8a36c175c9efa4c649d1",
+    "tools/week1/write_sunhan_reports.py": "042f4b78c1272dd7825d735a38a46ad50c593d9d434f80c24e9cc7da90775e2b"
+  },
+  "visualReview": "Normal PDFs all 6 pages, image-only page and blank page reviewed in rendered contact sheet. No clipping or missing Korean glyphs observed.",
+  "liveApplication": "not_run",
+  "realOpenAI": "not_called",
+  "deployment": "not_run"
+}

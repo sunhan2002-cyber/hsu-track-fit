@@ -1,0 +1,56 @@
+[
+  {
+    "caseId": "ANS-01",
+    "studentId": "SYN-STU-01",
+    "questId": "SYN-QUEST-01",
+    "questVersion": 1,
+    "selectedOptionId": "o1",
+    "expectedIsCorrect": true,
+    "prerequisite": "approve corresponding fixture quest first"
+  },
+  {
+    "caseId": "ANS-02",
+    "studentId": "SYN-STU-01",
+    "questId": "SYN-QUEST-02",
+    "questVersion": 1,
+    "selectedOptionId": "o1",
+    "expectedIsCorrect": false,
+    "prerequisite": "approve corresponding fixture quest first"
+  },
+  {
+    "caseId": "ANS-03",
+    "studentId": "SYN-STU-01",
+    "questId": "SYN-QUEST-03",
+    "questVersion": 1,
+    "selectedOptionId": "o3",
+    "expectedIsCorrect": true,
+    "prerequisite": "approve corresponding fixture quest first"
+  },
+  {
+    "caseId": "ANS-04",
+    "studentId": "SYN-STU-01",
+    "questId": "SYN-QUEST-04",
+    "questVersion": 1,
+    "selectedOptionId": "o2",
+    "expectedIsCorrect": false,
+    "prerequisite": "approve corresponding fixture quest first"
+  },
+  {
+    "caseId": "ANS-05",
+    "studentId": "SYN-STU-01",
+    "questId": "SYN-QUEST-05",
+    "questVersion": 1,
+    "selectedOptionId": "o2",
+    "expectedIsCorrect": true,
+    "prerequisite": "approve corresponding fixture quest first"
+  },
+  {
+    "caseId": "ANS-06",
+    "studentId": "SYN-STU-01",
+    "questId": "SYN-QUEST-06",
+    "questVersion": 1,
+    "selectedOptionId": "o1",
+    "expectedIsCorrect": false,
+    "prerequisite": "approve corresponding fixture quest first"
+  }
+]
