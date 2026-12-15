@@ -1,0 +1,8 @@
+{
+  "policyVersion": "2026-12-15.1",
+  "status": "decided_not_implemented",
+  "backend": {"runtime": "python3.12", "httpFramework": "fastapi", "pdfIntegration": "direct_import_in_spawn_worker", "apiInstances": 1},
+  "pdf": {"maxFileBytes": 10485760, "maxMultipartBytes": 11534336, "maxPages": 30, "filesPerRequest": 1, "activeExtractionsPerOwner": 1, "storedFilesPerOwner": 10, "storedBytesPerOwner": 104857600, "extractTimeoutSeconds": 30, "jobTimeoutSeconds": 120, "queueTimeoutSeconds": 30, "week1TextOnly": true},
+  "openai": {"model": "gpt-5.4-mini-2026-03-17", "api": "responses", "reasoningEffort": "none", "store": false, "tools": [], "questionsPerJob": 3, "optionsPerQuestion": 3, "maxSelectedPages": 5, "maxInputTokens": 20000, "maxOutputTokens": 4096, "requestTimeoutSeconds": 60, "automaticRetries": 0, "globalConcurrency": 1},
+  "budget": {"currency": "USD", "timezone": "Asia/Seoul", "week1Usd": 3.0, "projectTotalUsd": 10.0, "dailyUsd": 1.0, "reservationPerRequestUsd": 0.04, "requestsPerDayGlobal": 50, "requestsPerDayOwner": 10, "inputUsdPerMillion": 0.75, "outputUsdPerMillion": 4.5, "failClosedWithoutLedger": true, "retainReservationOnUnknownOutcome": true}
+}
