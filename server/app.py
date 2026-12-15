@@ -1,0 +1,328 @@
+"""HTTP 경계: 세션 확인, 요청 검증, 오류 형식. 실행: uvicorn server.app:app"""
+from contextlib import asynccontextmanager
+import logging
+import sqlite3
+import traceback
+from typing import Annotated
+import uuid
+
+from fastapi import Cookie, Depends, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
+
+from domain.planning import PlanningError
+from trackfit_pdf.openai_adapter import create_model_call
+
+from . import attempts, db, documents, quests, roadmaps, schemas as s, sessions
+from .config import KST, Settings
+from .errors import ApiError, not_found
+from .worker import Worker
+
+log = logging.getLogger("trackfit.api")
+MAX_JSON_BYTES = 1024 * 1024
+
+
+class Boundary:
+    """요청 ID, 본문 크기 상한, 마지막 오류 처리. 예외 메시지는 원문이 섞일 수 있어 기록하지 않는다."""
+
+    def __init__(self, app, max_upload_bytes):
+        self.app, self.max_upload_bytes = app, max_upload_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        request_id = str(uuid.uuid4())
+        scope.setdefault("state", {})["request_id"] = request_id
+        limit = self.max_upload_bytes if scope["path"] == "/api/documents" else MAX_JSON_BYTES
+        received, started = 0, False
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > limit:
+                raise ApiError(413, "REQUEST_TOO_LARGE", "요청이 허용 크기를 넘습니다.", {"maxBytes": limit})
+            return message
+
+        async def tagged_send(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                message = {**message, "headers": [*message["headers"], (b"x-request-id", request_id.encode())]}
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tagged_send)
+        except Exception as error:
+            frames = "".join(traceback.format_tb(error.__traceback__)[-5:])
+            log.error("request %s failed: %s\n%s", request_id, type(error).__name__, frames)
+            if started:
+                raise ConnectionError(f"request {request_id} aborted") from None
+            body = _error_body(request_id, "INTERNAL_ERROR", "서버 오류가 발생했습니다.")
+            await JSONResponse(body, 500)(scope, receive, tagged_send)
+
+
+def _error_body(request_id, code, message, details=None):
+    return {"code": code, "message": message, "requestId": request_id, "details": details}
+
+
+def _respond(request, status, code, message, details=None):
+    return JSONResponse(_error_body(request.state.request_id, code, message, details), status)
+
+
+def _install_error_handlers(app):
+    @app.exception_handler(HTTPException)
+    async def http_error(request, error):
+        code = getattr(error, "code", {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(error.status_code, "BAD_REQUEST"))
+        return _respond(request, error.status_code, code, str(error.detail), getattr(error, "details", None))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(request, error):
+        fields = [{"field": ".".join(str(p) for p in e["loc"]), "problem": e["type"]} for e in error.errors()]
+        return _respond(request, 400, "INVALID_INPUT", "요청 형식이 올바르지 않습니다.", {"fields": fields})
+
+    @app.exception_handler(PlanningError)
+    async def planning_error(request, error):
+        return _respond(request, 400, error.code, str(error))
+
+    @app.exception_handler(sqlite3.OperationalError)
+    async def database_error(request, error):
+        log.error("request %s database error: %s", request.state.request_id, getattr(error, "sqlite_errorname", None))
+        return _respond(request, 503, "DATABASE_UNAVAILABLE", "저장소를 사용할 수 없습니다. 잠시 뒤 다시 시도하세요.")
+
+
+def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow):
+    settings = settings or Settings()
+    worker = Worker(settings, model_call_factory, clock)
+    uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
+
+    @asynccontextmanager
+    async def lifespan(app):
+        for folder in (settings.files_dir, settings.upload_tmp_dir):
+            folder.mkdir(parents=True, exist_ok=True)
+        db.migrate(settings.db_path)
+        worker.start()
+        yield
+        worker.stop()
+
+    app = FastAPI(title="트랙 fit API", version="week1-v1", lifespan=lifespan, docs_url="/api/docs", redoc_url=None,
+                  openapi_url="/api/openapi.json", responses={"4XX": {"model": s.Error}, "5XX": {"model": s.Error}})
+    _install_error_handlers(app)
+    if settings.cors_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                           allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["content-type"],
+                           expose_headers=["x-request-id"])
+    app.add_middleware(Boundary, max_upload_bytes=settings.policy["pdf"]["maxMultipartBytes"])
+
+    def write_db():
+        with db.opened(settings.db_path) as conn:
+            yield conn
+
+    def read_db():
+        with db.opened(settings.db_path) as conn, db.snapshot(conn):
+            yield conn
+
+    def current_scope(trackfit_session: Annotated[str | None, Cookie(include_in_schema=False)] = None):
+        with db.opened(settings.db_path) as conn:
+            return sessions.resolve(conn, trackfit_session, clock())
+
+    Read = Annotated[sqlite3.Connection, Depends(read_db)]
+    Write = Annotated[sqlite3.Connection, Depends(write_db)]
+    Scope = Annotated[sessions.Scope, Depends(current_scope)]
+
+    # --- 상태·세션 ---
+
+    @app.get("/api/health", response_model=s.Health)
+    def health(conn: Read):
+        return {"status": "ok", "commitSha": settings.commit_sha, "policyVersion": settings.policy["policyVersion"],
+                "migrations": [r["name"] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")],
+                "aiStatus": quests.ai_ready(settings, model_call_factory) or "READY"}
+
+    @app.get("/api/demo/students", response_model=list[s.Student])
+    def demo_students(conn: Read):
+        return roadmaps.dataset(conn)["students"]
+
+    @app.post("/api/demo/sessions", response_model=s.Session, status_code=201)
+    def start_session(body: s.SessionRequest, response: Response, conn: Write):
+        token, scope = sessions.create(conn, body.studentId, clock())
+        response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()), httponly=True,
+                            samesite="lax", secure=settings.cookie_secure, path="/api")
+        return {"student": sessions.student(conn, scope.student_id)}
+
+    @app.get("/api/demo/sessions/current", response_model=s.Session)
+    def restore_session(scope: Scope, conn: Read):
+        return {"student": sessions.student(conn, scope.student_id)}
+
+    @app.put("/api/demo/sessions/current", response_model=s.Session)
+    def switch_student(body: s.SessionRequest, scope: Scope, conn: Write):
+        return {"student": sessions.student(conn, sessions.switch(conn, scope, body.studentId, clock()).student_id)}
+
+    @app.get("/api/students/me", response_model=s.Student)
+    def me(scope: Scope, conn: Read):
+        return sessions.student(conn, scope.student_id)
+
+    # --- 학사·로드맵 ---
+
+    def kst_date():
+        return clock().astimezone(KST).date().isoformat()
+
+    @app.get("/api/courses", response_model=list[s.Course])
+    def courses(scope: Scope, conn: Read):
+        return roadmaps.catalog(conn, scope, kst_date())["courses"]
+
+    @app.get("/api/catalog", response_model=s.Catalog)
+    def catalog(scope: Scope, conn: Read):
+        return roadmaps.catalog(conn, scope, kst_date())
+
+    @app.get("/api/roadmaps", response_model=list[s.Roadmap])
+    def list_roadmaps(scope: Scope, conn: Read):
+        return roadmaps.list_all(conn, scope)
+
+    @app.post("/api/roadmaps", response_model=s.Roadmap, status_code=201)
+    def create_roadmap(body: s.RoadmapCreate, scope: Scope, conn: Write):
+        return roadmaps.create(conn, scope, [i.model_dump() for i in body.items], clock())
+
+    @app.get("/api/roadmaps/{roadmap_id}", response_model=s.Roadmap)
+    def get_roadmap(roadmap_id: str, scope: Scope, conn: Read):
+        return roadmaps.get(conn, scope, roadmap_id)
+
+    @app.patch("/api/roadmaps/{roadmap_id}", response_model=s.Roadmap)
+    def update_roadmap(roadmap_id: str, body: s.RoadmapUpdate, scope: Scope, conn: Write):
+        return roadmaps.update(conn, scope, roadmap_id, body.expectedVersion,
+                               [i.model_dump() for i in body.items], clock())
+
+    @app.delete("/api/roadmaps/{roadmap_id}", status_code=204)
+    def delete_roadmap(roadmap_id: str, expectedVersion: int, scope: Scope, conn: Write):
+        roadmaps.delete(conn, scope, roadmap_id, expectedVersion)
+
+    @app.post("/api/roadmaps/{roadmap_id}/checks", response_model=s.Checks)
+    def check_roadmap(roadmap_id: str, body: s.CheckRequest, scope: Scope, conn: Read):
+        return roadmaps.evaluate(conn, scope, roadmap_id, clock(), body.maxCredits, body.remainingTerms)
+
+    @app.get("/api/today", response_model=s.Today)
+    def today(scope: Scope, conn: Read, roadmapId: str | None = None):
+        """roadmapId를 생략하면 가장 최근에 수정한 로드맵을 쓴다."""
+        if roadmapId is None:
+            if not (existing := roadmaps.list_all(conn, scope)):
+                raise not_found("ROADMAP")
+            roadmapId = existing[0]["roadmapId"]
+        return roadmaps.evaluate(conn, scope, roadmapId, clock())
+
+    # --- 문서·작업 ---
+
+    @app.post("/api/documents", response_model=s.Queued, status_code=202, openapi_extra={"requestBody": {
+        "required": True, "content": {"multipart/form-data": {"schema": {
+            "type": "object", "required": ["file", "courseId"],
+            "properties": {"file": {"type": "string", "format": "binary"}, "courseId": {"type": "string"}}}}}}})
+    async def upload(request: Request, scope: Scope):
+        if scope.owner_id in uploading:
+            raise ApiError(429, "UPLOAD_IN_PROGRESS", "이미 올리는 중인 파일이 있습니다.")
+        uploading.add(scope.owner_id)
+        try:
+            async with request.form(max_files=1, max_fields=1) as form:
+                file, course_id = form.get("file"), form.get("courseId")
+                if not hasattr(file, "filename") or not isinstance(course_id, str):
+                    raise ApiError(400, "INVALID_INPUT", "file과 courseId가 필요합니다.")
+
+                def store():
+                    with db.opened(settings.db_path) as conn:
+                        return documents.store(conn, settings, scope, course_id, file.filename, file.file, clock())
+                queued = await run_in_threadpool(store)
+        finally:
+            uploading.discard(scope.owner_id)
+        worker.notify("extract")
+        return queued
+
+    @app.get("/api/documents", response_model=list[s.DocumentSummary])
+    def list_documents(scope: Scope, conn: Read, courseId: str | None = None):
+        return documents.list_all(conn, scope, courseId)
+
+    @app.get("/api/documents/{document_id}", response_model=s.Document)
+    def get_document(document_id: str, scope: Scope, conn: Read):
+        return documents.get(conn, scope, document_id)
+
+    @app.delete("/api/documents/{document_id}", status_code=204)
+    def delete_document(document_id: str, scope: Scope, conn: Write):
+        """파일·본문과 이 자료로 만든 문항·시도 기록까지 지운다. 되돌릴 수 없다."""
+        documents.delete(conn, settings, scope, document_id)
+
+    @app.post("/api/documents/{document_id}/retry", response_model=s.Queued, status_code=202)
+    def retry_document(document_id: str, scope: Scope, conn: Write):
+        queued = documents.retry(conn, scope, document_id, clock())
+        worker.notify("extract")
+        return queued
+
+    @app.post("/api/documents/{document_id}/quests", response_model=s.Queued, status_code=202)
+    def generate_quests(document_id: str, body: s.GenerateRequest, scope: Scope, conn: Write):
+        queued = quests.request_generation(conn, settings, model_call_factory, scope, document_id,
+                                           body.pageNumbers, clock())
+        worker.notify("generate")
+        return queued
+
+    @app.get("/api/jobs/{job_id}", response_model=s.Job)
+    def get_job(job_id: str, scope: Scope, conn: Read):
+        return quests.job(conn, scope, job_id)
+
+    # --- 문항·풀이 ---
+
+    @app.get("/api/documents/{document_id}/quests", response_model=list[s.QuestReview])
+    def review_list(document_id: str, scope: Scope, conn: Read):
+        return quests.list_review(conn, settings, scope, document_id)
+
+    @app.get("/api/quests/{quest_id}", response_model=s.QuestReview)
+    def review(quest_id: str, scope: Scope, conn: Read):
+        return quests.get_review(conn, settings, scope, quest_id)
+
+    @app.patch("/api/quests/{quest_id}", response_model=s.QuestReview)
+    def edit_quest(quest_id: str, body: s.QuestEdit, scope: Scope, conn: Write):
+        changes = body.model_dump(exclude_unset=True, exclude={"expectedVersion"})
+        if not changes:
+            raise ApiError(400, "INVALID_INPUT", "바꿀 내용이 없습니다.")
+        return quests.edit(conn, settings, scope, quest_id, body.expectedVersion, changes, clock())
+
+    @app.post("/api/quests/{quest_id}/approve", response_model=s.QuestReview)
+    def approve_quest(quest_id: str, body: s.ApproveRequest, scope: Scope, conn: Write):
+        return quests.approve(conn, settings, scope, quest_id, body.expectedVersion, clock())
+
+    @app.get("/api/courses/{course_id}/quests", response_model=list[s.QuestPlay])
+    def play_list(course_id: str, scope: Scope, conn: Read):
+        return quests.playable(conn, scope, course_id)
+
+    @app.post("/api/attempts", response_model=s.Attempt, status_code=201,
+              responses={200: {"model": s.Attempt, "description": "같은 clientRequestId로 이미 저장된 시도"}})
+    def submit_attempt(body: s.AttemptRequest, response: Response, scope: Scope, conn: Write):
+        attempt, created = attempts.submit(conn, scope, body.questId, body.questVersion, body.selectedOptionId,
+                                           body.clientRequestId, clock())
+        if not created:
+            response.status_code = 200
+        return attempt
+
+    @app.get("/api/attempts", response_model=list[s.Attempt])
+    def list_attempts(scope: Scope, conn: Read, courseId: str | None = None):
+        return attempts.list_all(conn, scope, courseId)
+
+    @app.get("/api/attempts/{attempt_id}", response_model=s.Attempt)
+    def get_attempt(attempt_id: str, scope: Scope, conn: Read):
+        return attempts.get(conn, scope, attempt_id)
+
+    # --- 프런트 정적 파일(설정했을 때만). 화면 경로 새로고침은 index.html로 답한다. ---
+
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+    def unknown_api(path: str):
+        raise ApiError(404, "NOT_FOUND", "없는 API 경로입니다.")
+
+    if settings.frontend_dist:
+        dist = settings.frontend_dist.resolve()
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def frontend(path: str):
+            file = (dist / path).resolve()
+            return FileResponse(file if file.is_relative_to(dist) and file.is_file() else dist / "index.html")
+
+    return app
+
+
+app = create_app()
