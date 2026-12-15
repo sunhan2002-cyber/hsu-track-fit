@@ -1,3 +1,5 @@
+> 검사에 사용한 실제 제출 API: [재겸 PR3 OpenAPI](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/ae5f2960fa837394f80c4dc5d7e0b4a182ec6564/docs/contracts/week1-v1/openapi.json). 아래 최초 초안과 실제 제출 차이를 확인하고 각 수정 지시서대로 연결한다. API 제품 코드는 아직 main에 병합하지 않았다.
+
 > Python 연결·모델/예산·PDF한도는 [ADR-001](../decisions/ADR-001-python-openai-pdf.md)로 확정. 기존 초안에서 충돌하는 부분은 해당 ADR 우선. ownerId는 세션 소유자, studentId는 학적 프로필로 분리한다.
 
 # 계약 v2 — 구현 경계 갱신, 기술·필드 v1승인 대기
