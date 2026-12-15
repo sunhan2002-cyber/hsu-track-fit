@@ -1,0 +1,75 @@
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildRoutes, type LabModule } from "./router";
+
+afterEach(cleanup);
+
+function renderAt(path: string, options: Parameters<typeof buildRoutes>[0] = { labEnabled: true }) {
+  const router = createMemoryRouter(buildRoutes(options), { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+describe("앱 경로 (W1R2-GH-01)", () => {
+  it.each([
+    ["/", "시작하기"],
+    ["/roadmap", "로드맵"],
+    ["/today", "이번 주 할 일"],
+    ["/documents", "학습 자료"],
+    ["/quests", "문항 검수·풀이"],
+    ["/results", "결과·기록"],
+  ])("%s 로 바로 들어가면 '%s' 화면과 주요 메뉴가 보인다", async (path, title) => {
+    renderAt(path);
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "주요 메뉴" })).toBeTruthy();
+    expect(document.title).toBe(`${title} · 트랙 fit`);
+  });
+
+  it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", async () => {
+    renderAt("/roadmap");
+    expect(await screen.findByText("경로만 연결됨 · 기능 미구현")).toBeTruthy();
+  });
+
+  it("없는 경로는 404 화면을 보여 준다", async () => {
+    renderAt("/no-such-page");
+    expect(await screen.findByRole("heading", { level: 1, name: "페이지를 찾을 수 없습니다" })).toBeTruthy();
+    expect(screen.getByText("/no-such-page")).toBeTruthy();
+  });
+});
+
+describe("실험 경로 분리 (W1R2-GH-01)", () => {
+  it.each([
+    ["/lab", "실험 경로"],
+    ["/lab/3d-mirror", "3D·미러 실험"],
+    ["/lab/input", "손·음성 입력 실험"],
+  ])("%s 는 지연 로딩된 실험 모듈의 '%s' 화면을 보여 준다", async (path, title) => {
+    renderAt(path);
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "실험 하위 메뉴" })).toBeTruthy();
+  });
+
+  it("실험 모듈을 불러오지 못해도 메뉴는 남고 오류는 실험 자리에만 표시된다", async () => {
+    const failingLab = (): Promise<LabModule> => Promise.reject(new Error("실험 모듈 로딩 실패(테스트)"));
+    renderAt("/lab/3d-mirror", { labEnabled: true, loadLab: failingLab });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "실험 경로를 불러오지 못했습니다" }),
+    ).toBeTruthy();
+    const mainNav = screen.getByRole("navigation", { name: "주요 메뉴" });
+    expect(within(mainNav).getByRole("link", { name: "로드맵" })).toBeTruthy();
+  });
+
+  it("실험 모듈 실패 뒤에도 본 흐름 화면으로 이동할 수 있다", async () => {
+    const failingLab = (): Promise<LabModule> => Promise.reject(new Error("실험 모듈 로딩 실패(테스트)"));
+    const router = renderAt("/lab", { labEnabled: true, loadLab: failingLab });
+    await screen.findByRole("heading", { level: 1, name: "실험 경로를 불러오지 못했습니다" });
+    await act(() => router.navigate("/roadmap"));
+    expect(await screen.findByRole("heading", { level: 1, name: "로드맵" })).toBeTruthy();
+  });
+
+  it("VITE_ENABLE_LAB=false 로 끄면 실험 메뉴가 없고 /lab 은 404 다", async () => {
+    renderAt("/lab", { labEnabled: false });
+    expect(await screen.findByRole("heading", { level: 1, name: "페이지를 찾을 수 없습니다" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "실험 메뉴" })).toBeNull();
+  });
+});

@@ -1,0 +1,69 @@
+import { createBrowserRouter, type RouteObject } from "react-router";
+import { DocumentsPage } from "../pages/DocumentsPage";
+import { HomePage } from "../pages/HomePage";
+import { NotFoundPage } from "../pages/NotFoundPage";
+import { QuestsPage } from "../pages/QuestsPage";
+import { ResultsPage } from "../pages/ResultsPage";
+import { RoadmapPage } from "../pages/RoadmapPage";
+import { TodayPage } from "../pages/TodayPage";
+import { AppLayout } from "./AppLayout";
+import { appConfig } from "./config";
+import { AppError, LabError, RouteLoading } from "./RouteErrors";
+
+/** 실험 경로 모듈. 본 흐름 번들과 분리되도록 동적 import로만 불러온다. */
+export type LabModule = typeof import("../lab/LabPages");
+const importLab = (): Promise<LabModule> => import("../lab/LabPages");
+
+type BuildOptions = {
+  labEnabled: boolean;
+  /** 테스트에서 실험 모듈 로딩 실패를 흉내 낼 때만 바꾼다. */
+  loadLab?: () => Promise<LabModule>;
+};
+
+export function buildRoutes({ labEnabled, loadLab = importLab }: BuildOptions): RouteObject[] {
+  const children: RouteObject[] = [
+    { index: true, Component: HomePage },
+    { path: "roadmap", Component: RoadmapPage },
+    { path: "today", Component: TodayPage },
+    { path: "documents", Component: DocumentsPage },
+    { path: "quests", Component: QuestsPage },
+    { path: "results", Component: ResultsPage },
+  ];
+
+  if (labEnabled) {
+    children.push({
+      path: "lab",
+      // 실험 경로의 실패(모듈 로딩 실패 포함)는 이 경계 안에서만 표시된다.
+      // 이 경로는 lazy로 만들지 않는다. React Router는 lazy 로딩이 실패한 경로를 lazy 상태로 남겨 두고
+      // 렌더링 때 그 경로부터 아래를 생략하므로, 경계가 lazy 경로에 있으면 오류 화면 대신 빈 본문이 된다.
+      // 경계를 정적인 바깥 경로에 두면 오류가 여기서 멈추고 아래의 lazy 경로는 렌더링되지 않는다.
+      ErrorBoundary: LabError,
+      children: [
+        {
+          lazy: async () => ({ Component: (await loadLab()).LabLayout }),
+          children: [
+            { index: true, lazy: async () => ({ Component: (await loadLab()).LabHomePage }) },
+            { path: "3d-mirror", lazy: async () => ({ Component: (await loadLab()).Lab3DMirrorPage }) },
+            { path: "input", lazy: async () => ({ Component: (await loadLab()).LabInputPage }) },
+          ],
+        },
+      ],
+    });
+  }
+
+  children.push({ path: "*", Component: NotFoundPage });
+
+  return [
+    {
+      path: "/",
+      element: <AppLayout labEnabled={labEnabled} />,
+      ErrorBoundary: AppError,
+      HydrateFallback: RouteLoading,
+      children,
+    },
+  ];
+}
+
+export function createAppRouter() {
+  return createBrowserRouter(buildRoutes({ labEnabled: appConfig.labEnabled }));
+}
