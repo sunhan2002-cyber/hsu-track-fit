@@ -33,6 +33,8 @@
 
 ## 반드시 함께 읽기
 
+**신기훈의 본과제는 앱·로드맵·API 연결 구현이다.** PR 검수 댓글은 협업 기여로 별도 기록하며 구현 과제를 대체하지 않는다. 서버 미준비 시에도 실행골격·공통client·로드맵 편집은 명시적인 mock adapter로 병행한 뒤 실제 서버 연결을 검증한다. [기훈 즉시 작업 순서](assignments/gihoon.md) 참조.
+
 - [전체3주 기능별 책임·마감](THREE_WEEK_PLAN.md)
 - [변경 이유·구작업 매핑](REVISION.md)
 - [공통 구현기준](COMMON.md), [담당간 계약](CONTRACT.md), [팀장 정책 결정](DECISIONS.md)
