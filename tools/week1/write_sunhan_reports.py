@@ -273,4 +273,4 @@ D4에는 같은학생/과목으로 INT02~06 첫시연, D7에는 같은통합SHA�
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit('Retired v1 report generator. See docs/week-01/REVISION.md; do not overwrite v2 assignments or status.')

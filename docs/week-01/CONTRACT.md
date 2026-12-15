@@ -1,3 +1,21 @@
+# 계약 v2 — 구현 경계 갱신, 기술·필드 v1승인 대기
+
+이 문서의 HTTP경로/필드 상세는기존v0.1 초안을기반으로한제안이다. 현재존재하는API가아니며D1관련담당확인후승인한다. **역할경계는최신사용자요청의구현중심v2과제로갱신**한다. 아래옛경계와충돌하면이상단을우선한다.
+
+- 선한 제공: listApplicableCatalog(profile), checkPlan(profile,plan,rules), calculateProgress(actual,requirements), rankActions(now,plan,calendar,learning) 의미의모듈. 이름/시그니처/언어는합의후고정. 제공결과에ruleId/itemId/status/sourceStatus/reason을포함한다.
+- 재겸: 학사조회/점검/today HTTP와영속저장,서버채점·세션소유. 선한·원광모듈호출,도메인재구현금지.
+- 우영: 검수편집/승인/풀이/결과의로컬상태·mutation컨트롤러까지소유. 기훈APIclient주입. 기훈이동일기능컨트롤러를중복작성하지않음.
+- 기훈: 공통APIclient·세션·라우팅·로드맵/업로드/today·선택명령·E2E. click/keyboard/hand/voice는하나의선택함수를호출.
+- 원광: 추출/생성/검증·OCR/근거질문 실험·목표기반복습엔진. 세션·HTTP·DB를중복구현하지않음.
+
+## 새 데이터 계약 제안
+
+Rule{ruleId,applicability,kind,parameters,sourceStatus,sourceUrl?,effectiveFrom?,effectiveTo?}; PlanIssue{code,itemIds,ruleId,severity,status,message}; Progress{plannedCredits,earnedCredits,approvedPoints,remainingPoints,remainingTerms,averagePerTerm?}; Action{actionId,courseId?,kind,dueAt?,priority,reason,sourceUrl?,status}. 미확인규칙은needs_review,남은학기0은나눗셈대신경고.
+
+Calendar/시간표/파일입력/증빙은W2에확장해도ID와상태를유지. HTTP경로예시는 GET /api/catalog,POST /api/roadmaps/{id}/checks,GET /api/today 이며추가계약초안이다. REST형식/기술을승인사실로강제하지않는다.
+
+## 기존 상세계약(상단역할갱신 외 제안으로 유지)
+
 # 연결 계약 v0.1 — D1 합의할 구현 중립 초안
 
 아래 경로·필드명은 연결 작업을 시작하기 위한 제안이다. 현재 존재하는 API가 아니다. D1 재겸·기훈·원광·우영 확인 후 선한 승인, docs/contracts/week1-v1에 실제 JSON Schema 또는 OpenAPI와 예제를 확정한다. 실제 경로가 바뀌면 전원 어댑터와 테스트를 함께 갱신한다. 언어·DB·호스팅을 여기서 가정하지 않는다.
@@ -38,10 +56,10 @@
 ## 모듈 경계
 
 - 원광 제공: extract(documentBytes, limits) → pages 또는 typed failure; generate(pages, config) → draft candidates; validate(candidate,pages) → validation result. 실제 모듈 위치·호출 규약은 재겸과 합의한다.
-- 우영 제공: 학생선택/문항검수/QuestionCard/Feedback/Status 표현 컴포넌트. props/events 계약만 사용하고 DB·fetch 내장 금지.
+- 우영 제공: 공통 표현컴포넌트와 검수/승인/풀이/기록 컨트롤러. 통신은 기훈 공통client를 주입하며 세션·DB를 중복구현하지 않는다.
 - 기훈 제공: API adapter, page containers, applySelection({optionId,inputMode,questId,version}) 공통명령. 금주inputMode=click/keyboard, 후속hand/voice도 같은 경로.
 - 재겸 제공: HTTP·소유권·영속저장·채점·배포. 생성 모듈은 원광 제공물 호출.
-- 선한 제공: seed 및 공개사용 가능한 PDF·정답 기준. fixture ID는 실제 학교 공식코드와 구분.
+- 선한 제공: 학사조회·점검·포인트·행동우선순위 도메인과 seed adapter, 공개사용 가능한 PDF·정답 기준. fixture ID는 실제 학교 공식코드와 구분.
 
 ## 테스트 자료 계약
 

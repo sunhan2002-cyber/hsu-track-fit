@@ -1,51 +1,51 @@
-﻿작업ID,담당,초기판정,판정이유,근거,검사/실행,검수상태
-W1-SH-01,김선한,부분 완료,저장소·PR·자료 대조 완료. 다른4명 로컬 작업 신고 미수신.,docs/week-01/submissions/sunhan/W1-SH-01.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-02,김선한,부분 완료,확정정책·pending 결정 기록 완료. 기술 실증과 미결정 승인 대기.,docs/week-01/submissions/sunhan/W1-SH-02.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-03,김선한,완료,50개 작업ID를 중복 없이 요구·문서·검사·증거 위치로 연결. 실제 이슈는 없음으로 기록.,docs/week-01/submissions/sunhan/W1-SH-03.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-04,김선한,부분 완료,합성학생2·과목4·로드맵2·문항6 데이터와 관계 검사 완료. DB seed·화면 실행 대기.,docs/week-01/submissions/sunhan/W1-SH-04.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-05,김선한,부분 완료,직접제작 PDF2종·원문 추출·정답근거·manifest·렌더 확인. 원광 모듈 교차대조 대기.,docs/week-01/submissions/sunhan/W1-SH-05.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-06,김선한,부분 완료,예외PDF7종·경계값 생성·격리 시나리오 작성/자료 검사. 서버 오류코드 대조 대기.,docs/week-01/submissions/sunhan/W1-SH-06.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-07,김선한,부분 완료,INT12종 실행명세·데이터검사12개 작성/실행. 실제앱 E2E와 기훈 공동실행 대기.,docs/week-01/submissions/sunhan/W1-SH-07.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-08,김선한,미완료,D4 첫 통합 실행 전. 현재 앱·DB·서버·배포URL 없음. 미리 완료 처리하지 않음.,docs/week-01/submissions/sunhan/W1-SH-08.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-09,김선한,부분 완료,50행 초기판정·근거·개별 보완프롬프트 준비. 팀원 PR 미제출로 결과 검수 대기.,docs/week-01/submissions/sunhan/W1-SH-09.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-SH-10,김선한,미완료,"D7 마감/교차재현 전. 인계서와 known issues만 준비, 통합배포 미완료.",docs/week-01/submissions/sunhan/W1-SH-10.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
-W1-JG-01,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-02,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-03,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-04,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-05,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-06,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-07,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-08,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-09,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-JG-10,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-01,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-02,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-03,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-04,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-05,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-06,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-07,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-08,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-09,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WY-10,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-01,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-02,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-03,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-04,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-05,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-06,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-07,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-08,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-09,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-WG-10,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-01,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-02,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-03,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-04,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-05,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-06,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-07,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-08,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-09,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
-W1-GH-10,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+﻿자료버전,작업ID,담당,초기판정,판정이유,근거,검사/실행,검수상태
+v1과거자료_구현완료승계불가,W1-SH-01,김선한,부분 완료,저장소·PR·자료 대조 완료. 다른4명 로컬 작업 신고 미수신.,docs/week-01/submissions/sunhan/W1-SH-01.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-02,김선한,부분 완료,확정정책·pending 결정 기록 완료. 기술 실증과 미결정 승인 대기.,docs/week-01/submissions/sunhan/W1-SH-02.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-03,김선한,완료,50개 작업ID를 중복 없이 요구·문서·검사·증거 위치로 연결. 실제 이슈는 없음으로 기록.,docs/week-01/submissions/sunhan/W1-SH-03.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-04,김선한,부분 완료,합성학생2·과목4·로드맵2·문항6 데이터와 관계 검사 완료. DB seed·화면 실행 대기.,docs/week-01/submissions/sunhan/W1-SH-04.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-05,김선한,부분 완료,직접제작 PDF2종·원문 추출·정답근거·manifest·렌더 확인. 원광 모듈 교차대조 대기.,docs/week-01/submissions/sunhan/W1-SH-05.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-06,김선한,부분 완료,예외PDF7종·경계값 생성·격리 시나리오 작성/자료 검사. 서버 오류코드 대조 대기.,docs/week-01/submissions/sunhan/W1-SH-06.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-07,김선한,부분 완료,INT12종 실행명세·데이터검사12개 작성/실행. 실제앱 E2E와 기훈 공동실행 대기.,docs/week-01/submissions/sunhan/W1-SH-07.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-08,김선한,미완료,D4 첫 통합 실행 전. 현재 앱·DB·서버·배포URL 없음. 미리 완료 처리하지 않음.,docs/week-01/submissions/sunhan/W1-SH-08.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-09,김선한,부분 완료,50행 초기판정·근거·개별 보완프롬프트 준비. 팀원 PR 미제출로 결과 검수 대기.,docs/week-01/submissions/sunhan/W1-SH-09.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-SH-10,김선한,미완료,"D7 마감/교차재현 전. 인계서와 known issues만 준비, 통합배포 미완료.",docs/week-01/submissions/sunhan/W1-SH-10.md,fixture 검사만 통과; 앱 미실행,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-01,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-02,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-03,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-04,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-05,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-06,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-07,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-08,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-09,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-JG-10,김재겸,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-01,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-02,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-03,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-04,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-05,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-06,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-07,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-08,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-09,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WY-10,김우영,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-01,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-02,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-03,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-04,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-05,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-06,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-07,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-08,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-09,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-WG-10,김원광,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-01,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-02,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-03,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-04,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-05,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-06,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-07,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-08,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-09,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기
+v1과거자료_구현완료승계불가,W1-GH-10,신기훈,미완료,기준SHA에 구현·제출 없음. 개인로컬작업은 확인불가.,baseline:f1030d470b2b1f245a01bfcd733500766758ec74;repository-snapshot.json,미제출/실행 미검증,검수초안·독립검수 대기

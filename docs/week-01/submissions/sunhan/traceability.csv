@@ -1,51 +1,51 @@
-﻿작업ID,담당,요구영역,작업,이슈,지시서,제출위치,검사근거,실행기준
-W1-SH-01,김선한,정책·자료·검수,자료·작업 현황 정리,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-SH-02,김선한,정책·자료·검수,정책·기술 결정 기록,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-SH-03,김선한,정책·자료·검수,1주차 추적표,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-SH-04,김선한,정책·자료·검수,학생·과목·로드맵 seed,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-04.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
-W1-SH-05,김선한,정책·자료·검수,PDF·정답 검증자료,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-05.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
-W1-SH-06,김선한,정책·자료·검수,예외·개인정보 fixture,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-06.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
-W1-SH-07,김선한,정책·자료·검수,E2E 검수 명세·테스트 기여,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-07.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
-W1-SH-08,김선한,정책·자료·검수,D4 첫 통합 시연,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-SH-09,김선한,정책·자료·검수,개인 과제별 검수,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-SH-10,김선한,정책·자료·검수,D7 통합·다음주 인계,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-01,김재겸,영속저장·서버·배포,서버·배포 실증과 골격,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-02,김재겸,영속저장·서버·배포,스키마·migration·seed,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-03,김재겸,영속저장·서버·배포,가상세션·소유권,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-04,김재겸,영속저장·서버·배포,로드맵 API·버전,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-05,김재겸,영속저장·서버·배포,PDF 업로드 저장,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-06,김재겸,영속저장·서버·배포,생성·검수·승인 HTTP,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-07,김재겸,영속저장·서버·배포,서버채점·답안 저장,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-08,김재겸,영속저장·서버·배포,영속성·복구,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-09,김재겸,영속저장·서버·배포,개발 URL·CI·환경,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-JG-10,김재겸,영속저장·서버·배포,통합 API·운영 인계,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-01,김우영,공통UI·검수·풀이표현,화면·기존자산 대조,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-02,김우영,공통UI·검수·풀이표현,공통 UI 계약,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-03,김우영,공통UI·검수·풀이표현,학생·오늘할일 표현,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-04,김우영,공통UI·검수·풀이표현,로드맵 편집 표현 지원,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-05,김우영,공통UI·검수·풀이표현,업로드·처리상태 화면,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-06,김우영,공통UI·검수·풀이표현,문항 검수 화면,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-07,김우영,공통UI·검수·풀이표현,클릭 퀴즈 화면,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-08,김우영,공통UI·검수·풀이표현,해설·결과·기록 표현,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-09,김우영,공통UI·검수·풀이표현,반응형·접근성,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WY-10,김우영,공통UI·검수·풀이표현,통합·후속3D 계약,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-01,김원광,PDF·실제생성·근거검증,기존데모·모듈 계약,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-02,김원광,PDF·실제생성·근거검증,PDF 페이지별 추출,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-03,김원광,PDF·실제생성·근거검증,추출실패·한도 처리,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-04,김원광,PDF·실제생성·근거검증,OpenAI 서버 어댑터,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-05,김원광,PDF·실제생성·근거검증,학습목표·문항 생성,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-06,김원광,PDF·실제생성·근거검증,형식·근거 검증기,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-07,김원광,PDF·실제생성·근거검증,검수·버전 규약,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-08,김원광,PDF·실제생성·근거검증,외부실패·자료명령 대응,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-09,김원광,PDF·실제생성·근거검증,채점 해설·기록 연결,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-WG-10,김원광,PDF·실제생성·근거검증,배포 실호출·평가 인계,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-01,신기훈,로드맵·API·풀이연결,프런트 실행 골격·라우팅,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-02,신기훈,로드맵·API·풀이연결,세션·학생선택·입력,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-03,신기훈,로드맵·API·풀이연결,로드맵 실제편집·저장,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-04,신기훈,로드맵·API·풀이연결,과목연결 PDF업로드,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-05,신기훈,로드맵·API·풀이연결,생성·검수 컨테이너,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-06,신기훈,로드맵·API·풀이연결,공통선택·클릭풀이,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-07,신기훈,로드맵·API·풀이연결,답안·기록 복원,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-08,신기훈,로드맵·API·풀이연결,전역오류·상태경합,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-09,신기훈,로드맵·API·풀이연결,E2E 자동검사·배포실행,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
-W1-GH-10,신기훈,로드맵·API·풀이연결,인수·후속 입력연결 준비,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+﻿자료버전,작업ID,담당,요구영역,작업,이슈,지시서,제출위치,검사근거,실행기준
+v1과거자료_구현완료승계불가,W1-SH-01,김선한,정책·자료·검수,자료·작업 현황 정리,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-02,김선한,정책·자료·검수,정책·기술 결정 기록,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-03,김선한,정책·자료·검수,1주차 추적표,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-04,김선한,정책·자료·검수,학생·과목·로드맵 seed,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-04.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-05,김선한,정책·자료·검수,PDF·정답 검증자료,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-05.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-06,김선한,정책·자료·검수,예외·개인정보 fixture,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-06.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-07,김선한,정책·자료·검수,E2E 검수 명세·테스트 기여,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-07.md,tests/week1/test_sunhan_fixtures.py,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-08,김선한,정책·자료·검수,D4 첫 통합 시연,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-09,김선한,정책·자료·검수,개인 과제별 검수,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-SH-10,김선한,정책·자료·검수,D7 통합·다음주 인계,미생성(초안만존재),docs/week-01/assignments/sunhan.md,docs/week-01/submissions/sunhan/W1-SH-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-01,김재겸,영속저장·서버·배포,서버·배포 실증과 골격,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-02,김재겸,영속저장·서버·배포,스키마·migration·seed,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-03,김재겸,영속저장·서버·배포,가상세션·소유권,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-04,김재겸,영속저장·서버·배포,로드맵 API·버전,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-05,김재겸,영속저장·서버·배포,PDF 업로드 저장,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-06,김재겸,영속저장·서버·배포,생성·검수·승인 HTTP,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-07,김재겸,영속저장·서버·배포,서버채점·답안 저장,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-08,김재겸,영속저장·서버·배포,영속성·복구,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-09,김재겸,영속저장·서버·배포,개발 URL·CI·환경,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-JG-10,김재겸,영속저장·서버·배포,통합 API·운영 인계,미생성(초안만존재),docs/week-01/assignments/jaegyeom.md,docs/week-01/submissions/jaegyeom/W1-JG-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-01,김우영,공통UI·검수·풀이표현,화면·기존자산 대조,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-02,김우영,공통UI·검수·풀이표현,공통 UI 계약,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-03,김우영,공통UI·검수·풀이표현,학생·오늘할일 표현,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-04,김우영,공통UI·검수·풀이표현,로드맵 편집 표현 지원,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-05,김우영,공통UI·검수·풀이표현,업로드·처리상태 화면,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-06,김우영,공통UI·검수·풀이표현,문항 검수 화면,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-07,김우영,공통UI·검수·풀이표현,클릭 퀴즈 화면,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-08,김우영,공통UI·검수·풀이표현,해설·결과·기록 표현,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-09,김우영,공통UI·검수·풀이표현,반응형·접근성,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WY-10,김우영,공통UI·검수·풀이표현,통합·후속3D 계약,미생성(초안만존재),docs/week-01/assignments/wooyoung.md,docs/week-01/submissions/wooyoung/W1-WY-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-01,김원광,PDF·실제생성·근거검증,기존데모·모듈 계약,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-02,김원광,PDF·실제생성·근거검증,PDF 페이지별 추출,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-03,김원광,PDF·실제생성·근거검증,추출실패·한도 처리,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-04,김원광,PDF·실제생성·근거검증,OpenAI 서버 어댑터,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-05,김원광,PDF·실제생성·근거검증,학습목표·문항 생성,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-06,김원광,PDF·실제생성·근거검증,형식·근거 검증기,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-07,김원광,PDF·실제생성·근거검증,검수·버전 규약,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-08,김원광,PDF·실제생성·근거검증,외부실패·자료명령 대응,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-09,김원광,PDF·실제생성·근거검증,채점 해설·기록 연결,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-WG-10,김원광,PDF·실제생성·근거검증,배포 실호출·평가 인계,미생성(초안만존재),docs/week-01/assignments/wongwang.md,docs/week-01/submissions/wongwang/W1-WG-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-01,신기훈,로드맵·API·풀이연결,프런트 실행 골격·라우팅,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-01.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-02,신기훈,로드맵·API·풀이연결,세션·학생선택·입력,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-02.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-03,신기훈,로드맵·API·풀이연결,로드맵 실제편집·저장,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-03.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-04,신기훈,로드맵·API·풀이연결,과목연결 PDF업로드,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-04.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-05,신기훈,로드맵·API·풀이연결,생성·검수 컨테이너,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-05.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-06,신기훈,로드맵·API·풀이연결,공통선택·클릭풀이,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-06.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-07,신기훈,로드맵·API·풀이연결,답안·기록 복원,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-07.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-08,신기훈,로드맵·API·풀이연결,전역오류·상태경합,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-08.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-09,신기훈,로드맵·API·풀이연결,E2E 자동검사·배포실행,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-09.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조
+v1과거자료_구현완료승계불가,W1-GH-10,신기훈,로드맵·API·풀이연결,인수·후속 입력연결 준비,미생성(초안만존재),docs/week-01/assignments/gihoon.md,docs/week-01/submissions/gihoon/W1-GH-10.md,담당 구현 후 실제 검사 링크 연결,과제 완료조건 및 integration-cases.md 참조

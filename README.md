@@ -1,19 +1,17 @@
 # 트랙 fit
 
-한성대 학생의 진로로드맵과 강의 기반 학습 퀘스트(DayQuiz)를 연결하고, 실제 결과에 맞춰 다음 행동과 대안을 제안하는 웹앱 개발 프로젝트.
+한성대 진로로드맵과 DayQuiz 학습퀘스트를 연결하는 웹앱 개발 프로젝트.
 
-## 1주차 과제 — 2026.12.15 ~ 12.21
+## 최신 과제: 구현 중심 v2
 
-**가상 학생으로 로드맵 작성 → PDF 업로드 → 문제 확인·검수 → 클릭 풀이 → 서버 결과 저장·재조회 → 개발용 배포**를 실제로 연결합니다.
+**기존 준비 자료를 개발 완료로 보지 않습니다.** 현재저장소에는기획·과제·테스트자료만있고통합앱은미구현입니다.
 
-- [과제 안내와 일정](docs/week-01/README.md)
-- [공통 기준](docs/week-01/COMMON.md)
-- [현재 상태·검토 근거](docs/week-01/BASELINE.md)
-- [팀장 결정사항](docs/week-01/DECISIONS.md)
-- [연결 계약 초안](docs/week-01/CONTRACT.md)
-- [개인 과제](docs/week-01/assignments/)
-- [팀원 AI 프롬프트](docs/week-01/prompts/)
-- [검수·통합 기준](docs/week-01/REVIEW.md)
-- [이슈 초안 7개](docs/week-01/issue-drafts/README.md)
+- [1주차 실제 구현 과제](docs/week-01/README.md): 2026-12-15~21,5명각10개
+- [전체3주 기능별 책임·연결 마감](docs/week-01/THREE_WEEK_PLAN.md): 전체마감2027-01-04
+- [완료 상태 정정과 재배정 이유](docs/week-01/REVISION.md)
+- [실제현재상태](docs/week-01/STATUS.md), [v2 추적표](docs/week-01/tracking-v2/README.md)
+- [팀원AI 프롬프트](docs/week-01/prompts/), [공통기준](docs/week-01/COMMON.md), [계약](docs/week-01/CONTRACT.md), [검수](docs/week-01/REVIEW.md)
+- [재사용할가상자료/PDF](fixtures/week-01/README.md): fixture검사는앱검사가아님
+- [이슈초안](docs/week-01/issue-drafts/README.md): 실제이슈생성과구분
 
-현재 커밋은 과제 문서입니다. 앱 구현·테스트·배포 완료를 의미하지 않습니다. 각 담당자는 작업ID를 붙인 PR과 실행 증거를 제출합니다. 이슈 초안은 Markdown으로 게시했으며 실제 GitHub Issues 생성과는 구분합니다.
+첫주: 로드맵실저장·점검·오늘행동→실PDF→실OpenAI문항→검수승인→클릭풀이→서버저장·복원·개발배포. 3D/미러·손/음성·OCR은실제최소실험까지착수합니다. 후속주차에최종기능을연결하고안정화합니다.
