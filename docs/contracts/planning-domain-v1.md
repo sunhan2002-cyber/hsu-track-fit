@@ -1,6 +1,6 @@
 # 김선한 planning 모듈 연결 지침
 
-2026-12-15 구현 제출. Python 3.12 표준 라이브러리만 사용한다. ADR-001의 Python 서버에서 직접 import한다. **이 문서는 제공된 함수의 계약이며 HTTP·DB 경로에 대한 팀원 합의 또는 연결 완료 기록이 아니다.** 관련 담당자가 수신 후 기존 서버/화면 계약에 매핑한다.
+2026-12-15 구현 및 결함 수정 제출. Python 3.12 표준 라이브러리만 사용한다. ADR-001의 Python 서버에서 직접 import한다. **이 문서는 제공된 함수의 계약이며 HTTP·DB 경로에 대한 팀원 합의 또는 연결 완료 기록이 아니다.** 관련 담당자가 수신 후 기존 서버/화면 계약에 매핑한다. [수정·검증 결과](../week-01/submissions/sunhan/v2/FIX.md).
 
 ## 가져오기와 실행
 
@@ -24,6 +24,7 @@ python -m unittest discover -s tests/planning -v
 python -m domain.planning --now 2026-12-15T09:00:00+09:00
 python -m domain.planning --now 2026-12-15T09:00:00+09:00 --export-seed
 python tools/week1/record_planning_validation.py
+python tools/week1/recheck_planning.py --phase fix
 ```
 
 CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 실행하지 않는다.
@@ -44,6 +45,8 @@ CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 
 
 `PlanningError.code`: INVALID_INPUT, DUPLICATE_ID, UNKNOWN_COURSE, PROFILE_MISMATCH. 서버가 오류 응답 규격·상태코드에 매핑한다. 잘못된 요청을 성공값으로 바꾸지 않는다.
 
+calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과목 ID를 실제 참조해야 한다. 형식이 잘못된 enum/참조 값은 INVALID_INPUT, 형식은 맞지만 없는 과목 ID는 UNKNOWN_COURSE다. evaluate_roadmap의 point_records와 learning_actions는 None일 때만 빈 배열로 취급한다. 빈 객체·문자열·불리언은 배열로 바꾸지 않고 거부한다.
+
 ## 데이터의 뜻과 계산 경계
 
 - `sourceStatus`=synthetic(합성), verified(검증 출처), needs_review(미확인). 합성도 시연 계산에는 쓰되 공식 요건으로 표시하지 않는다. 시스템 중복·부담 계산의 verified는 계산 규칙 검증이며 학교의 학점 제한을 뜻하지 않는다.
@@ -53,9 +56,10 @@ CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 
 - planned/registered를 계획 학점으로 계산한다. 동일 courseId+term 중복은 한 번 합산하고 문제를 반환한다. cancelled/failed는 합산 제외. 다른 학기의 재수강 계획은 각 학기 수강 부담에 포함한다.
 - completed이며 recognitionStatus=approved인 기록만 취득으로 인정한다. courseId별 한 번만 부여하며 과목 자체가 needs_review이면 취득 보류한다. 동명과목을 합치지 않는다. 다른 ID 간 대체인정은 구현되지 않았다.
 - 필수과목을 계획에 넣었다는 것은 실제 취득·졸업을 뜻하지 않는다. 모든 점검은 coverage=loaded_rules_only, graduationDecision=not_evaluated다. 필수 누락은 대상 항목 자체가 없으므로 itemIds=[]이고 ruleId로 원인 과목을 조회한다.
-- 비교과는 recordId별 approved만 합산한다. planned는 제외. 목표 충족 시 남은 양·평균=0. 미달인데 남은 학기=0이면 no_remaining_terms와 평균 null. 목표 미확인 또는 적용 목표 여러 개는 needs_review다. 800pt는 첫 합성 학생용 예시이며 전체 학생에게 강제하지 않는다.
+- 비교과는 recordId별 approved만 합산한다. planned는 제외. 목표 충족 시 남은 양·평균=0. 미달인데 남은 학기=0이면 no_remaining_terms와 평균 null. 명백히 불일치하는 규칙을 제외한 뒤 목표가 하나이고 적용이 확정됐을 때만 계산한다. 적용 가능성이 남은 needs_review 목표가 하나라도 있거나 목표가 여러 개이면 needs_review, 목표/미달/평균=null로 보류하며 승인합계는 유지한다. 800pt는 첫 합성 학생용 예시이며 전체 학생에게 강제하지 않는다.
 - now는 반드시 시간대를 포함한다. 내부 정렬은 한국시간. 현재부터 7일 이내 마감이 우선, 기한 없는 계획 점검·선행학습, 기한 없는 학습 순서다. 같은 조건은 actionId로 정렬한다. 이는 W1 구현 기준이며 확정된 학교 정책이 아니다.
 - dueAt과 정확히 같은 순간까지 접수 행동을 보여준다. deadline 모집 종료 후 제외하며, 마감 지난 learning은 미완료 작업으로 유지한다. completed/cancelled 제외. 아직 모집 전·7일 이후·미확인 자료는 laterActions다. 임의의 마감을 만들지 않는다.
+- laterActions도 원본 문자열 대신 실제 시각으로 정렬한다. 동일 시각은 actionId 순이며 기한 없는 항목은 마지막이다. 반환 dueAt 원문은 유지한다.
 - 합성 일정 sourceUrl=null을 실제 링크처럼 표시하지 않는다. 실제 공식 규칙·일정을 적재할 때 검증된 원본 링크와 적용 범위를 채워야 한다.
 
 ## 재겸에게 연결 요청

@@ -1,8 +1,6 @@
-> 재검증 정정: **완료3·부분완료4·미완료3**. 기존 검사55개는 재통과했으나 추가 요구조건5개가 실패했다. SH05·06 완료 판정을 철회한다. [검수 결과](RECHECK.md).
-
 # 김선한 1주차 실제 구현 제출
 
-확인일 2026-12-15. 구현 커밋 [07d9bbc](https://github.com/sunhan2002-cyber/hsu-track-fit/commit/07d9bbc806d19cbe5abf15382631f0e4c7123544). 준비 문서와 과거 fixture만으로 완료를 승계하지 않고 새로운 제품 도메인 코드를 작성·실행했다.
+확인일 2026-12-15. 최신 수정 커밋 [b5716e4](https://github.com/sunhan2002-cyber/hsu-track-fit/commit/b5716e4e414ad29dd7e60af2c49127d6c44acbe0). [결함5건 수정·실행 결과](FIX.md). 준비 문서와 과거 fixture만으로 완료를 승계하지 않고 새로운 제품 도메인 코드를 작성·실행했다.
 
 ## 구현한 동작
 
@@ -24,28 +22,28 @@
 | [SH02](W1R2-SH-02.md) | 완료 | 순수 조회 모듈의 학번·트랙·기간 경계 검증 |
 | [SH03](W1R2-SH-03.md) | 완료 | 순수 학점 계산과 중복·취소·재수강·미확인 검증 |
 | [SH04](W1R2-SH-04.md) | 완료 | 순수 점검 함수의 삭제/복원·개설·부담 검증 |
-| [SH05](W1R2-SH-05.md) | 부분완료 | 산식 검사 통과; RV01 미확인 목표가 있어도 target_met 결함 |
-| [SH06](W1R2-SH-06.md) | 부분완료 | 기본 정렬 검사 통과; RV05 나중 일정의 시간대 정렬 결함 |
+| [SH05](W1R2-SH-05.md) | 완료 | RV01 해결: 미확인 목표 보류·승인합계 보존 검사 통과 |
+| [SH06](W1R2-SH-06.md) | 완료 | RV05 해결: 시간대 환산·동일시각 ID·기한 없음 정렬 검사 통과 |
 | [SH07](W1R2-SH-07.md) | 부분완료 | adapter 구현·테스트 더블 중복 방지; 재겸 실제 DB 미검증 |
 | [SH08](W1R2-SH-08.md) | 미완료 | 호출 가능한 조합 함수 제공; 실제 서버 미제출·PR2 화면은 placeholder로 연결 미실행 |
 | [SH09](W1R2-SH-09.md) | 미완료 | 도메인 시나리오 통과; 실제 API/UI E2E·교차실행 미수행 |
 | [SH10](W1R2-SH-10.md) | 미완료 | 인계 문서 작성; 통합 배포 URL/SHA·D6/D7 검수 미확보 |
 
-최신 완료 항목은 SH02~04다. SH05·06은 재검증에서 추가 결함이 확인됐다. 최초 완료 판정은 각 순수 도메인을 본인이 검증한 결과였다. 타 팀원 교차검수와 전체 통합 완료를 뜻하지 않는다. 전체 앱 시연은 현재 불가다.
+최신 판정은 완료5·부분완료2·미완료3이다. SH02~06 완료는 각 순수 도메인 구현과 실행 기준이다. 타 팀원 교차검수와 전체 통합 완료를 뜻하지 않는다. 전체 앱 시연은 현재 불가다.
 
 ## 실행 결과
 
-Python 3.12.16에서 `python tools/week1/record_planning_validation.py`를 실행했다.
+Python 3.12.16에서 `python tools/week1/recheck_planning.py --phase fix`를 실행했다.
 
 | 구분 | 실제 결과 | 근거 |
 |---|---|---|
-| 도메인 단위·조합 검사 | 43개 통과 | [로그](planning-evidence/unit-tests.txt) |
-| 기존 가상자료 회귀 | 12개 통과 | [로그](planning-evidence/fixture-regression.txt) |
-| 실제 로컬 CLI | 종료코드0, baseline6→삭제3+필수 누락→복원6+누락 해소 | [전체 출력](planning-evidence/scenario.json) |
-| seed 변환 CLI | 종료코드0, 가상 학생/과목/계획/규칙/일정 출력 | [변환 자료](planning-evidence/seed-export.json) |
+| 도메인 단위·조합 검사 | 56개 통과 | [로그](fix-evidence/domain-tests.txt) |
+| 기존 가상자료 회귀 | 12개 통과 | [로그](fix-evidence/fixture-tests.txt) |
+| 실제 로컬 CLI | 종료코드0, baseline6→삭제3+필수 누락→복원6+누락 해소 | [전체 출력](fix-evidence/scenario.json) |
+| 최초 제출 seed 변환 CLI(수정 전 자료) | 종료코드0, 가상 학생/과목/계획/규칙/일정 출력 | [변환 자료](planning-evidence/seed-export.json) |
 | HTTP·DB·브라우저·배포·실 OpenAI | 미실행 | 제출된 실제 연결 대상 없음 |
 
-[환경·명령·종료코드·파일 SHA256](planning-evidence/run.json)로 검증 대상을 고정했다. `run.json`의 시계는 재현용 합성 시나리오 시각이며 실제 배포 시각이 아니다. 전체 학교 졸업요건 조사/적재와 공식 일정 연동은 완료하지 않았다.
+[환경·명령·종료코드·파일 SHA256](fix-evidence/results.json)로 검증 대상을 고정했다. `results.json`의 시계는 재현용 합성 시나리오 시각이며 실제 배포 시각이 아니다. 전체 학교 졸업요건 조사/적재와 공식 일정 연동은 완료하지 않았다.
 
 ## 팀원에게 전달할 연결 작업
 
@@ -53,4 +51,4 @@ Python 3.12.16에서 `python tools/week1/record_planning_validation.py`를 실�
 
 **신기훈 AI에게:** 기존 공통 client·로드맵·today 작업을 유지하고 재겸이 제공한 실제 API에 연결하세요. 같은 세션에서 필수과목 삭제→저장→문제/오늘 행동 변화→학생이 복원 승인→저장→경고 해소를 구현하고 실제 E2E 러너에 넣으세요. 새로고침 보존/오래된 version/타 세션은 재겸과 검증하세요. 로컬 도메인 CLI를 브라우저 E2E로 보고하지 마세요. API 경로가 다르면 선한 계약의 함수 입력/결과를 서버 계층에서 매핑하고 차이를 기록하세요.
 
-원광/우영의 PDF·퀴즈/3D 구현 범위는 변경하지 않았다. main과 열린 PR을 확인한 결과 현재 제출 PR은 원광 draft #1(head202277a)뿐이다. 다른 팀원의 개인 PC 작업 유무는 확인 불가다. 필요한 대상이 제출되면 SH07→SH08→SH09→SH10의 실제 연결 검증을 이어간다.
+원광/우영의 PDF·퀴즈/3D 구현 범위는 변경하지 않았다. 최근 검수에서 원광 draft PR1과 기훈 draft PR2(head61a0c24)의 제출을 확인했다. PR2의 로드맵/today는 placeholder로 실제 연결은 미완료다. 다른 팀원의 개인 PC 작업 유무는 확인 불가다. 필요한 대상이 제출되면 SH07→SH08→SH09→SH10의 실제 연결 검증을 이어간다.
