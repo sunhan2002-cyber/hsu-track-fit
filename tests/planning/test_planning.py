@@ -319,6 +319,117 @@ class PlanningTests(unittest.TestCase):
         result = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, remaining_terms=3)
         self.assertEqual(result["progress"]["status"], "needs_review")
 
+    def test_unconfirmed_target_blocks_met_status_and_keeps_approved_points(self):
+        rule = {**deepcopy(self.data["rules"][2]), "ruleId": "unconfirmed", "sourceStatus": "needs_review"}
+        rule["parameters"]["targetPoints"] = 1000
+        self.data["rules"].append(rule)
+        result = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, remaining_terms=3,
+                                 point_records=[{"recordId": "P", "points": 800, "status": "approved"}])
+        progress = result["progress"]
+        self.assertEqual(progress["status"], "needs_review")
+        self.assertEqual(progress["approvedPoints"], 800)
+        for field in ("targetPoints", "remainingPoints", "averagePerTerm"):
+            self.assertIsNone(progress[field])
+
+    def test_mismatched_unconfirmed_target_does_not_block_known_target(self):
+        rule = {**deepcopy(self.data["rules"][2]), "ruleId": "other-cohort", "sourceStatus": "needs_review"}
+        rule["applicability"] = {"cohortTo": 2025}
+        self.data["rules"].append(rule)
+        progress = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, remaining_terms=3)["progress"]
+        self.assertEqual(progress["targetPoints"], 800)
+        self.assertEqual(progress["status"], "in_progress")
+
+    def test_unknown_applicability_target_is_not_silently_discarded(self):
+        rule = {**deepcopy(self.data["rules"][2]), "ruleId": "unknown-track"}
+        rule["applicability"] = {"trackIds": ["undecided-track"]}
+        self.data["rules"].append(rule)
+        progress = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, remaining_terms=3)["progress"]
+        self.assertEqual(progress["status"], "needs_review")
+        self.assertIsNone(progress["targetPoints"])
+
+    def test_calendar_unknown_course_rejected(self):
+        self.data["calendar"][0]["courseId"] = "missing"
+        with self.assertRaises(PlanningError) as ctx:
+            validate_dataset(self.data)
+        self.assertEqual(ctx.exception.code, "UNKNOWN_COURSE")
+
+    def test_calendar_optional_and_valid_course_reference(self):
+        for value in (None, "SYN-COURSE-01"):
+            self.data["calendar"][0]["courseId"] = value
+            validate_dataset(self.data)
+
+    def test_calendar_malformed_course_reference_rejected(self):
+        for value in ([], {}, False, "", 1):
+            with self.subTest(value=value), self.assertRaises(PlanningError) as ctx:
+                self.data["calendar"][0]["courseId"] = value
+                validate_dataset(self.data)
+            self.assertEqual(ctx.exception.code, "INVALID_INPUT")
+
+    def test_malformed_enums_return_typed_input_error(self):
+        cases = [("courses", "sourceStatus"), ("item", "status"), ("item", "recognitionStatus"),
+                 ("calendar", "kind"), ("calendar", "status")]
+        for location, field in cases:
+            for value in ([], {}, False, 1):
+                with self.subTest(location=location, field=field, value=value):
+                    data = deepcopy(self.data)
+                    target = data["roadmaps"][0]["items"][0] if location == "item" else data[location][0]
+                    target[field] = value
+                    with self.assertRaises(PlanningError) as ctx:
+                        validate_dataset(data)
+                    self.assertEqual(ctx.exception.code, "INVALID_INPUT")
+
+    def test_malformed_plan_and_rule_references_are_typed_errors(self):
+        for location in ("item", "rule", "student"):
+            for value in ([], {}, False):
+                data = deepcopy(self.data)
+                if location == "item":
+                    data["roadmaps"][0]["items"][0]["courseId"] = value
+                elif location == "rule":
+                    data["rules"][0]["parameters"]["courseId"] = value
+                else:
+                    data["roadmaps"][0]["studentId"] = value
+                with self.subTest(location=location, value=value), self.assertRaises(PlanningError) as ctx:
+                    validate_dataset(data)
+                self.assertEqual(ctx.exception.code, "INVALID_INPUT")
+
+    def test_malformed_point_status_is_typed_error(self):
+        for status in ([], {}, False):
+            with self.subTest(status=status), self.assertRaises(PlanningError) as ctx:
+                calculate_progress(target_points=800, remaining_terms=3,
+                                   point_records=[{"recordId": "P", "points": 10, "status": status}])
+            self.assertEqual(ctx.exception.code, "INVALID_INPUT")
+
+    def test_each_optional_array_rejects_wrong_container_independently(self):
+        for field in ("point_records", "learning_actions"):
+            for value in ({}, {"unexpected": 1}, "", False, 0, ()):
+                with self.subTest(field=field, value=value), self.assertRaises(PlanningError) as ctx:
+                    evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, **{field: value})
+                self.assertEqual(ctx.exception.code, "INVALID_INPUT")
+
+    def test_optional_array_none_and_empty_are_equivalent(self):
+        empty = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW,
+                                 point_records=[], learning_actions=[])
+        omitted = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW)
+        explicit_none = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW,
+                                         point_records=None, learning_actions=None)
+        self.assertEqual(empty, omitted)
+        self.assertEqual(empty, explicit_none)
+
+    def test_later_actions_ordered_by_instant_not_iso_string(self):
+        actions = [self.event(actionId="EARLIER", dueAt="2026-12-24T01:00:00+14:00"),
+                   self.event(actionId="LATER", dueAt="2026-12-23T23:00:00-12:00")]
+        result = rank_actions(now=NOW, actions=actions)
+        self.assertEqual([a["actionId"] for a in result["laterActions"]], ["EARLIER", "LATER"])
+        self.assertIsNone(result["topAction"])
+
+    def test_later_equal_instant_uses_id_and_null_deadline_last(self):
+        actions = [self.event(actionId="B", dueAt="2026-12-23T00:00:00Z"),
+                   self.event(actionId="A", dueAt="2026-12-23T09:00:00+09:00"),
+                   self.event(actionId="NO-DUE", kind="learning", dueAt=None, sourceStatus="needs_review")]
+        result = rank_actions(now=NOW, actions=actions)
+        self.assertEqual([a["actionId"] for a in result["laterActions"]], ["A", "B", "NO-DUE"])
+        self.assertEqual(result["laterActions"][-1]["status"], "needs_review")
+
     def test_composition_preserves_input_and_not_graduation_decision(self):
         original = deepcopy(self.data)
         result = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW)

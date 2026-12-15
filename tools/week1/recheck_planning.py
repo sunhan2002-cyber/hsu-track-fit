@@ -5,6 +5,8 @@ even when the pre-existing test suite passes. Evidence never overwrites the
 original implementation evidence.
 """
 from copy import deepcopy
+import argparse
+import hashlib
 import json
 from pathlib import Path
 import platform
@@ -16,7 +18,6 @@ sys.path.insert(0, str(ROOT))
 from domain.planning import (PlanningError, build_seed, evaluate_roadmap,
                             validate_dataset, rank_actions)
 
-OUT = ROOT / "docs/week-01/submissions/sunhan/v2/recheck-evidence"
 NOW = "2026-12-15T09:00:00+09:00"
 
 
@@ -30,6 +31,11 @@ def result(bundle, **kwargs):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Reproduce planning acceptance probes")
+    parser.add_argument("--phase", choices=("recheck", "fix"), default="recheck",
+                        help="fix writes separate evidence, preserving the original failed audit")
+    options = parser.parse_args()
+    OUT = ROOT / f"docs/week-01/submissions/sunhan/v2/{options.phase}-evidence"
     OUT.mkdir(parents=True, exist_ok=True)
     suites = []
     for name, args in (
@@ -83,8 +89,15 @@ def main():
           lambda: {"ids": [a["actionId"] for a in rank_actions(now=NOW, actions=actions)["laterActions"]]},
           lambda x: x.get("ids") == ["EARLIER", "LATER"])
 
+    checked_files = [*ROOT.glob("domain/**/*.py"), *ROOT.glob("tests/planning/*.py"),
+                     ROOT / "fixtures/week-01/seed.json", ROOT / "data/academic/demo-v1.json",
+                     Path(__file__).resolve()]
     output = {"reviewedCommit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
               "clientDate": "2026-12-15", "python": platform.python_version(),
+              "phase": options.phase,
+              "uncommittedCodeChanges": bool(subprocess.check_output(
+                  ["git", "status", "--porcelain", "--", "domain", "tests/planning", "tools/week1/recheck_planning.py"], cwd=ROOT, text=True).strip()),
+              "sha256": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(checked_files)},
               "fixedScenarioClock": NOW, "suites": suites, "acceptanceProbes": probes,
               "failedProbes": sum(not p["passed"] for p in probes),
               "scope": "local recheck only; no production changes, DB/HTTP/UI/deployment execution"}

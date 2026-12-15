@@ -39,6 +39,16 @@ def identifier(value, label):
     return value
 
 
+def enum_value(value, allowed, label):
+    # Type-check before set lookup: JSON arrays/objects are unhashable.
+    require(isinstance(value, str) and value in allowed, f"invalid {label}")
+
+
+def course_reference(value, courses):
+    identifier(value, "courseId")
+    require(value in courses, "unknown course reference", "UNKNOWN_COURSE")
+
+
 def indexed(rows, key):
     require(isinstance(rows, list), f"{key}: array required")
     result = {}
@@ -81,7 +91,8 @@ def validate_profile(profile):
 
 
 def validate_scope(record):
-    require(record.get("sourceStatus") in SOURCES, "sourceStatus required")
+    require(isinstance(record, dict), "scoped record must be object")
+    enum_value(record.get("sourceStatus"), SOURCES, "sourceStatus")
     scope = record.get("applicability", {})
     require(isinstance(scope, dict), "applicability must be object")
     require(not (set(scope) - {"cohortFrom", "cohortTo", "collegeIds", "trackIds"}), "unknown scope key")
@@ -106,10 +117,10 @@ def validate_plan(profile, plan, courses):
     require(type(plan.get("version")) is int and plan["version"] >= 1, "positive version required")
     for item in indexed(plan.get("items"), "itemId").values():
         require(item.get("kind") == "course", "W1 planning accepts course items only")
-        require(item.get("courseId") in courses, "unknown course reference", "UNKNOWN_COURSE")
+        course_reference(item.get("courseId"), courses)
         require(isinstance(item.get("term"), str) and re.fullmatch(r"\d{4}-[12]", item["term"]), "term must be YYYY-1 or YYYY-2")
-        require(item.get("status") in ITEM_STATES, "invalid item status")
-        require(item.get("recognitionStatus", "needs_review") in {"approved", "needs_review", "rejected"}, "invalid recognitionStatus")
+        enum_value(item.get("status"), ITEM_STATES, "item status")
+        enum_value(item.get("recognitionStatus", "needs_review"), {"approved", "needs_review", "rejected"}, "recognitionStatus")
 
 
 def validate_dataset(data):
@@ -123,6 +134,7 @@ def validate_dataset(data):
         number(course.get("credits"), "credits")
         validate_scope(course)
     for plan in indexed(data.get("roadmaps"), "roadmapId").values():
+        identifier(plan.get("studentId"), "studentId")
         require(plan.get("studentId") in students, "unknown student reference")
         validate_plan(students[plan["studentId"]], plan, courses)
     for rule in indexed(data.get("rules", []), "ruleId").values():
@@ -131,7 +143,7 @@ def validate_dataset(data):
         params = rule.get("parameters")
         require(isinstance(params, dict), "rule parameters required")
         if rule["kind"] in {"required_course", "offering"}:
-            require(params.get("courseId") in courses, "unknown rule course", "UNKNOWN_COURSE")
+            course_reference(params.get("courseId"), courses)
         if rule["kind"] == "offering":
             require(isinstance(params.get("semesters"), list) and bool(params["semesters"]) and
                     all(type(v) is int and v in (1, 2) for v in params["semesters"]), "invalid semesters")
@@ -139,6 +151,8 @@ def validate_dataset(data):
             number(params.get("targetPoints"), "targetPoints")
     for event in indexed(data.get("calendar", []), "actionId").values():
         validate_action(event)
+        if event.get("courseId") is not None:
+            course_reference(event["courseId"], courses)
     return data
 
 
@@ -253,7 +267,7 @@ def calculate_progress(*, target_points, point_records, remaining_terms):
     approved = Decimal(0)
     for record in records.values():
         value = number(record.get("points"), "points")
-        require(record.get("status") in {"approved", "planned", "rejected", "needs_review"}, "invalid points status")
+        enum_value(record.get("status"), {"approved", "planned", "rejected", "needs_review"}, "points status")
         if record["status"] == "approved":
             approved += value
     target = number(target_points, "targetPoints") if target_points is not None else None
@@ -273,11 +287,14 @@ def calculate_progress(*, target_points, point_records, remaining_terms):
 
 
 def validate_action(event):
+    require(isinstance(event, dict), "action must be object")
     identifier(event.get("actionId"), "actionId")
     validate_scope(event)
-    require(event.get("kind") in {"deadline", "learning", "prerequisite", "plan_check"}, "invalid action kind")
+    enum_value(event.get("kind"), {"deadline", "learning", "prerequisite", "plan_check"}, "action kind")
     require(isinstance(event.get("reason"), str) and bool(event["reason"].strip()), "reason required")
-    require(event.get("status", "pending") in {"pending", "completed", "cancelled"}, "invalid action status")
+    enum_value(event.get("status", "pending"), {"pending", "completed", "cancelled"}, "action status")
+    if event.get("courseId") is not None:
+        identifier(event["courseId"], "courseId")
     if event.get("dueAt"):
         instant(event["dueAt"])
     if event.get("availableFrom"):
@@ -308,23 +325,29 @@ def rank_actions(*, now, actions):
         candidates.append(((priority, due or datetime.max.replace(tzinfo=KST), action["actionId"]), action))
     ordered = [a for _, a in sorted(candidates, key=lambda pair: pair[0])]
     return {"asOf": now.isoformat(), "timezone": "Asia/Seoul", "topAction": ordered[0] if ordered else None,
-            "nextActions": ordered[1:], "laterActions": sorted(later, key=lambda a: (a["dueAt"] or "9999", a["actionId"])),
+            "nextActions": ordered[1:], "laterActions": sorted(later, key=lambda a: (instant(a["dueAt"]) if a["dueAt"] else datetime.max.replace(tzinfo=KST), a["actionId"])),
             "excludedActionIds": sorted(excluded)}
 
 
 def evaluate_roadmap(profile, plan, data, *, now, max_credits=None,
                      point_records=None, remaining_terms=None, learning_actions=None):
     """Server-facing composition; explicit inputs, no mutation, no inferred consent."""
+    point_records = [] if point_records is None else point_records
+    learning_actions = [] if learning_actions is None else learning_actions
+    require(isinstance(point_records, list), "point_records: array required")
+    require(isinstance(learning_actions, list), "learning_actions: array required")
     now = instant(now)
     catalog = list_applicable_catalog(profile, data, on=now.date().isoformat())
     checks = check_plan(profile, plan, data, on=now.date().isoformat(), max_credits=max_credits)
-    targets = [r for r in catalog["rules"] if r["kind"] == "points_target" and r["applicabilityStatus"] == "applies"]
-    target = targets[0]["parameters"]["targetPoints"] if len(targets) == 1 else None
-    actions = [e for e in catalog["calendar"] if e["applicabilityStatus"] == "applies"] + deepcopy(learning_actions or [])
+    # Catalog already excludes definite mismatches. Any unresolved target can
+    # still change this student's requirement, so never declare it met yet.
+    targets = [r for r in catalog["rules"] if r["kind"] == "points_target"]
+    target = targets[0]["parameters"]["targetPoints"] if len(targets) == 1 and targets[0]["applicabilityStatus"] == "applies" else None
+    actions = [e for e in catalog["calendar"] if e["applicabilityStatus"] == "applies"] + deepcopy(learning_actions)
     for issue in checks["issues"]:
         actions.append({"actionId": f"check:{issue['ruleId']}:{issue['code']}:{','.join(issue['itemIds'])}",
                         "kind": "plan_check", "reason": issue["message"], "sourceStatus": issue["sourceStatus"] if issue["status"] != "needs_review" else "needs_review",
                         "sourceUrl": next((r.get("sourceUrl") for r in catalog["rules"] if r["ruleId"] == issue["ruleId"]), None)})
     return {"studentId": profile["studentId"], "roadmapId": plan["roadmapId"], "version": plan["version"],
-            "checks": checks, "progress": calculate_progress(target_points=target, point_records=point_records or [], remaining_terms=remaining_terms),
+            "checks": checks, "progress": calculate_progress(target_points=target, point_records=point_records, remaining_terms=remaining_terms),
             "today": rank_actions(now=now, actions=actions)}
