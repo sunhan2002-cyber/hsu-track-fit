@@ -27,6 +27,7 @@ function apiWith(overrides: Partial<QuestApi>): QuestApi {
   return {
     courses: async () => [{ courseId: "C-1", title: "동명 과목" }, { courseId: "C-2", title: "동명 과목" }],
     documents: async () => [{ documentId: "D-1", courseId: "C-1", filename: "fixture.pdf", status: "ready" }],
+    generationJob: async () => ({ documentId: "D-1", stage: "generate", status: "succeeded", errorCode: null }),
     review: async () => [review],
     save: async (_id, version, fields) => ({ ...review, ...fields, version: version + 1 }),
     approve: async () => ({ ...review, status: "approved" }),
@@ -99,4 +100,33 @@ it("과목을 전환하면 늦게 도착한 기존 과목 기록을 표시하지
   expect(history.mock.calls[0][1].aborted).toBe(true);
   await act(() => finish([attempt]));
   expect(screen.queryByText(attempt.prompt)).toBeNull();
+});
+
+it("재생성 상태를 조회하고 완료 후 새 목록을 불러온다", async () => {
+  const generationJob = vi.fn<QuestApi["generationJob"]>()
+    .mockResolvedValueOnce({ documentId: "D-1", stage: "generate", status: "running", errorCode: null })
+    .mockResolvedValue({ documentId: "D-1", stage: "generate", status: "succeeded", errorCode: null });
+  const loadReview = vi.fn<QuestApi["review"]>()
+    .mockResolvedValueOnce([])
+    .mockResolvedValue([review]);
+  const router = open("/quests?courseId=C-1&documentId=D-1&jobId=J-1", apiWith({ generationJob, review: loadReview }));
+  await screen.findByText("문항을 생성하고 있습니다…");
+  expect(generationJob).toHaveBeenCalledWith("J-1", expect.any(AbortSignal));
+  const refresh = await screen.findByRole("button", { name: "생성 문항 목록 갱신" }, { timeout: 4000 });
+  fireEvent.click(refresh);
+  await screen.findByRole("option", { name: /검수 대기.*먼저 들어온 자료/ });
+  expect(router.state.location.search).not.toContain("jobId");
+});
+
+it("근거 본문을 열지 못해도 결과를 유지하고 같은 문서로 재시도한다", async () => {
+  const pages = vi.fn<QuestApi["pages"]>()
+    .mockRejectedValueOnce(new Error("failed source"))
+    .mockResolvedValueOnce({ pages: [{ pageNumber: 1, text: "복구된 근거 본문" }] });
+  open("/results?courseId=C-1&attemptId=A-1", apiWith({ pages }));
+  fireEvent.click(await screen.findByRole("button", { name: "1쪽 본문 보기" }));
+  await screen.findByRole("alert");
+  expect(screen.getByText("정답입니다.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
+  await screen.findByText("복구된 근거 본문");
+  expect(pages.mock.calls.map(([documentId]) => documentId)).toEqual(["D-1", "D-1"]);
 });

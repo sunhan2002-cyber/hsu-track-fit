@@ -9,6 +9,7 @@ export function createQuestApi(request: Request): QuestApi {
   return {
     courses: (signal) => request("/courses", signal),
     documents: (id, signal) => request(`/documents${courseQuery(id)}`, signal),
+    generationJob: (id, signal) => request(`/jobs/${pathId(id)}`, signal),
     review: (id, signal) => request(`/documents/${pathId(id)}/quests`, signal),
     save: (id, expectedVersion, fields, signal) =>
       request(`/quests/${pathId(id)}`, signal, "PATCH", { ...fields, expectedVersion }),

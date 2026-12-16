@@ -4,6 +4,12 @@ export type DocumentSummary = {
   documentId: string; courseId: string; filename: string;
   status: "uploaded" | "extracting" | "ready" | "failed";
 };
+export type GenerationJob = {
+  documentId: string;
+  stage: "extract" | "generate";
+  status: "queued" | "running" | "succeeded" | "failed";
+  errorCode: string | null;
+};
 export type Source = { pageNumber: number; quote: string };
 export type Option = { optionId: string; text: string };
 export type PlayQuest = {
@@ -33,6 +39,7 @@ export type Selection = {
 export interface QuestApi {
   courses(signal: AbortSignal): Promise<Course[]>;
   documents(courseId: string, signal: AbortSignal): Promise<DocumentSummary[]>;
+  generationJob(jobId: string, signal: AbortSignal): Promise<GenerationJob>;
   review(documentId: string, signal: AbortSignal): Promise<ReviewQuest[]>;
   save(questId: string, version: number, fields: ReviewFields, signal: AbortSignal): Promise<ReviewQuest>;
   approve(questId: string, version: number, signal: AbortSignal): Promise<ReviewQuest>;

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { paths } from "../../app/paths";
 import { type AttemptInput, type Course, type PlayQuest, type QuestApi, type ReviewQuest, type Selection } from "./contracts";
+import { GenerationStatus } from "./GenerationStatus";
 import { Failure, Notice, QuestionCard } from "./QuizUi";
 import { ReviewEditor } from "./ReviewEditor";
 import { useAction } from "./useAction";
@@ -26,6 +27,7 @@ export function QuestScreen({ api }: { api: QuestApi }) {
   const courseId = params.get("courseId") ?? "";
   const documentId = params.get("documentId") ?? "";
   const questId = params.get("questId") ?? "";
+  const jobId = params.get("jobId") ?? "";
   function update(changes: Record<string, string>) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
@@ -44,19 +46,19 @@ export function QuestScreen({ api }: { api: QuestApi }) {
       <button aria-pressed={!review} onClick={() => update({ mode: "play", questId: "" })}>풀이</button>
     </div>
     <CoursePicker courses={courses.state.value} value={courseId}
-      change={(id) => update({ courseId: id, documentId: "", questId: "" })} />
+      change={(id) => update({ courseId: id, documentId: "", questId: "", jobId: "" })} />
     {!knownCourse && <Notice>과목을 선택하면 문항을 확인할 수 있습니다.</Notice>}
     {knownCourse && (review
       ? <ReviewDocuments key={courseId} api={api} courseId={courseId} documentId={documentId}
-          questId={questId} selectDocument={(id) => update({ documentId: id, questId: "" })}
-          selectQuest={(id) => update({ questId: id })} />
+          questId={questId} jobId={jobId} selectDocument={(id) => update({ documentId: id, questId: "", jobId: "" })}
+          selectQuest={(id) => update({ questId: id })} showGenerated={() => update({ jobId: "", questId: "" })} />
       : <Playable key={courseId} api={api} courseId={courseId} />)}
   </div>;
 }
 
-function ReviewDocuments({ api, courseId, documentId, questId, selectDocument, selectQuest }: {
-  api: QuestApi; courseId: string; documentId: string; questId: string;
-  selectDocument: (id: string) => void; selectQuest: (id: string) => void;
+function ReviewDocuments({ api, courseId, documentId, questId, jobId, selectDocument, selectQuest, showGenerated }: {
+  api: QuestApi; courseId: string; documentId: string; questId: string; jobId: string;
+  selectDocument: (id: string) => void; selectQuest: (id: string) => void; showGenerated: () => void;
 }) {
   const load = useCallback((signal: AbortSignal) => api.documents(courseId, signal), [api, courseId]);
   const { state, retry } = useResource(load);
@@ -73,7 +75,9 @@ function ReviewDocuments({ api, courseId, documentId, questId, selectDocument, s
       {selected.status === "failed" ? "자료 처리에 실패했습니다. 학습 자료에서 상태를 확인하세요." : "자료 본문을 처리하고 있습니다."}
       {" "}<button type="button" onClick={retry}>자료 상태 갱신</button>
     </Notice>}
-    {selected?.status === "ready" && <ReviewList key={documentId} api={api} documentId={documentId}
+    {selected?.status === "ready" && jobId && <GenerationStatus key={`${documentId}:${jobId}`}
+      api={api} documentId={documentId} jobId={jobId} showQuests={showGenerated} />}
+    {selected?.status === "ready" && <ReviewList key={`${documentId}:${jobId}`} api={api} documentId={documentId}
       questId={questId} selectQuest={selectQuest} />}
   </>;
 }
