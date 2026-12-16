@@ -1,6 +1,10 @@
 import { Link } from "react-router";
 import { paths } from "../app/paths";
-import { PlaceholderPage } from "./PlaceholderPage";
+import { usePageTitle } from "../app/usePageTitle";
+import { ErrorNotice } from "../components/ErrorNotice";
+import { CurrentStudent } from "../session/CurrentStudent";
+import { useSession } from "../session/SessionProvider";
+import { StudentPicker } from "../session/StudentPicker";
 
 const firstWeekFlow = [
   { to: paths.home, label: "가상 학생으로 시작 (목표 직무 없이도 시작)" },
@@ -11,13 +15,58 @@ const firstWeekFlow = [
   { to: paths.results, label: "결과 저장과 새로고침 후 복원" },
 ];
 
+/** 시작 화면: 가상 학생 세션 시작·복원·전환 (W1R2-GH-02). */
 export function HomePage() {
+  usePageTitle("시작하기");
+  const { state, retry } = useSession();
+
   return (
-    <PlaceholderPage
-      title="시작하기"
-      summary="가상 학생을 고르고 세션을 시작하는 화면이 들어올 자리입니다."
-      owners={["신기훈 W1R2-GH-02 (화면·공통 client)", "김재겸 W1R2-JG-03 (서버 세션·소유권)"]}
-    >
+    <section aria-labelledby="page-title">
+      <h1 id="page-title">시작하기</h1>
+
+      {state.status === "checking" && <p role="status">세션을 확인하는 중…</p>}
+
+      {state.status === "error" && (
+        <>
+          <ErrorNotice title="세션 상태를 확인하지 못했습니다" error={state.error} onRetry={retry} />
+          <p className="hint">기존 자료를 보호하려고, 확인에 실패했을 때는 새 세션을 자동으로 만들지 않습니다.</p>
+        </>
+      )}
+
+      {state.status === "none" && (
+        <>
+          {state.expired && (
+            <p className="notice" role="alert">
+              세션이 만료되었거나 끝났습니다. 다시 시작하면 새 세션이 만들어지며 이전 세션의 자료는 볼 수 없습니다.
+            </p>
+          )}
+          <StudentPicker mode="start" />
+        </>
+      )}
+
+      {state.status === "active" && (
+        <>
+          <CurrentStudent />
+          <StudentPicker mode="switch" />
+        </>
+      )}
+
+      <section aria-labelledby="session-policy-title" className="policy">
+        <h2 id="session-policy-title">세션 유지·전환·종료 안내</h2>
+        <ul>
+          <li>
+            세션은 이 브라우저의 쿠키로 유지됩니다(서버 제안 유효기간 30일). 새로고침하거나 다시 접속하면 같은 세션이 자동으로
+            복원됩니다.
+          </li>
+          <li>학생을 전환해도 같은 세션입니다. 학생마다 자료가 따로 저장되고, 다시 돌아오면 그대로 있습니다.</li>
+          <li>
+            세션 종료(로그아웃) 기능은 아직 서버에 없습니다. 브라우저 쿠키를 지우면 세션이 끝나고, 다시 시작하면 새 세션이
+            만들어져 이전 자료는 볼 수 없습니다.
+          </li>
+          <li>모든 학생은 가상(합성) 자료입니다. 실제 학적 정보를 입력하지 마세요.</li>
+        </ul>
+      </section>
+
       <h2>1주차 기본 흐름</h2>
       <ol className="flow">
         {firstWeekFlow.map((step) => (
@@ -26,6 +75,6 @@ export function HomePage() {
           </li>
         ))}
       </ol>
-    </PlaceholderPage>
+    </section>
   );
 }

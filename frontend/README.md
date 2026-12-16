@@ -1,8 +1,8 @@
-# 트랙 fit 프런트엔드 (실행골격)
+# 트랙 fit 프런트엔드
 
-담당: 신기훈 · 작업ID `W1R2-GH-01` · 보고서 [W1R2-GH-01.md](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md)
+담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01)
 
-> **상태:** 화면 경로와 공통 틀만 연결된 실행골격입니다. 데이터·서버 연결, 로드맵 편집, 업로드, 문항 기능은 아직 없습니다.
+> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료)이 실제 API 서버(PR #3)와 연결되어 있습니다. 로드맵 편집, 이번 주 할 일, 업로드 화면은 아직 없습니다.
 > **도구는 제안 단계입니다.** 프런트 도구는 [DECISIONS](../docs/week-01/DECISIONS.md)에서 아직 미정이고, 아래 구성은 기획 후보(React·TypeScript)로 만든 제안입니다. 폴더 이름 `frontend/`와 `package.json`·`package-lock.json` 소유도 D1 합의 전입니다.
 
 ## 실행 방법
@@ -24,6 +24,23 @@ npm run dev       # 개발 서버 http://localhost:5173
 | `npm run preview` | `dist/`를 http://localhost:4173 으로 띄움 |
 | `npm run check:routes` | `dist/`를 띄워 모든 경로의 직접 접속(200)과 실험 번들 분리를 검사 |
 | `npm run verify` | 위 검사 전부 (typecheck → test → build → check:routes) |
+
+## API 서버와 함께 실행
+
+화면은 `/api`로 요청하고, 개발 서버(`npm run dev`, 5173)와 `npm run preview`(4173)는 이를 API 서버로 넘깁니다(Vite 프록시). 화면과 API가 같은 주소로 보여서 세션 쿠키(HttpOnly, `path=/api`)가 그대로 붙고 CORS 설정이 필요 없습니다.
+
+1. API 서버(김재겸, PR #3)를 [server/README](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/w1/jaegyeom/server/server/README.md) 순서대로 띄웁니다. 기본 주소 `http://localhost:8000`.
+2. `npm run dev` 후 http://localhost:5173 을 엽니다.
+3. API 서버 주소가 다르면 `TRACKFIT_API_TARGET=http://localhost:9000 npm run dev`처럼 지정합니다.
+
+API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습니다 (HTTP 502)"를 보여 주고 새 세션을 만들지 않습니다.
+
+## 공통 API client·세션 (W1R2-GH-02)
+
+- 서버 요청은 [`src/api/client.ts`](src/api/client.ts)의 `api.request(path, { method, body, signal })`로 보냅니다. 오류는 `ApiError`(`kind`·`status`·`code`·`requestId`)로 오고, 화면 분기는 `code`로 합니다. 호출한 쪽이 취소하면 `ApiError`가 아니라 AbortError가 오니 무시하면 됩니다.
+- 학생별 자료는 [`useSessionResource`](src/session/SessionProvider.tsx)로 불러옵니다. 학생이 바뀌거나 전환 중이면 이전 요청을 취소하고, 늦게 온 응답은 버립니다.
+- 김우영 `createQuestApi(request)`에는 `createQuestApi(toPathRequest(api))`로 같은 client를 넣을 수 있습니다.
+- 세션 규칙: 시작 시 `GET /api/demo/sessions/current`로 복원하고, **401일 때만** 학생을 골라 `POST`로 새 세션을 만듭니다(POST는 항상 새 소유자라 기존 자료를 잃기 때문). 전환은 `PUT`. 세션 종료 API는 서버에 아직 없습니다.
 
 ## 경로
 
@@ -53,6 +70,6 @@ npm run dev       # 개발 서버 http://localhost:5173
 
 ## 아직 없는 것
 
-- 서버 연결: API 기본 주소, FastAPI 개발 서버 프록시, 세션 처리는 GH-02에서 김재겸과 정한 뒤 넣습니다. 서버가 준비되지 않은 부분은 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
+- 화면 기능: 로드맵(GH-03)·이번 주 할 일(GH-04)·업로드(GH-05)는 아직 placeholder입니다. 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.

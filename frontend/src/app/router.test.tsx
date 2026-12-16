@@ -1,12 +1,18 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
+import { createFakeServer, json, sessionRequired, students } from "../test/fakeServer";
 import { buildRoutes, type LabModule } from "./router";
 
 afterEach(cleanup);
 
 function renderAt(path: string, options: Parameters<typeof buildRoutes>[0] = { labEnabled: true }) {
-  const router = createMemoryRouter(buildRoutes(options), { initialEntries: [path] });
+  // 경로 검사에서는 세션이 없는 서버(401)를 가짜로 둔다. 세션 동작은 session.test.tsx에서 검사한다.
+  const { api } = createFakeServer({
+    "GET /demo/sessions/current": sessionRequired,
+    "GET /demo/students": () => json(200, [students.noGoal, students.withGoal]),
+  });
+  const router = createMemoryRouter(buildRoutes({ api, ...options }), { initialEntries: [path] });
   render(<RouterProvider router={router} />);
   return router;
 }
