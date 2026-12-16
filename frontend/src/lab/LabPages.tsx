@@ -6,6 +6,7 @@
 import { NavLink, Outlet } from "react-router";
 import { paths } from "../app/paths";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
+export { MirrorExperiment as Lab3DMirrorPage } from "./MirrorExperiment";
 
 export function LabLayout() {
   return (
@@ -40,15 +41,6 @@ export function LabHomePage() {
   );
 }
 
-export function Lab3DMirrorPage() {
-  return (
-    <PlaceholderPage
-      title="3D·미러 실험"
-      summary="웹캠 미러 영상 위 3D 카드와 클릭 선택 실험이 들어올 자리입니다. 영상은 저장하지 않습니다."
-      owners={["김우영 W1R2-WY-08"]}
-    />
-  );
-}
 
 export function LabInputPage() {
   return (

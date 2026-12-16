@@ -1,11 +1,13 @@
-import { PlaceholderPage } from "./PlaceholderPage";
+import { usePageTitle } from "../app/usePageTitle";
+import { questApi } from "../features/quests/api";
+import { ResultsScreen } from "../features/quests/ResultsScreen";
+import { SessionGate } from "../features/quests/SessionGate";
 
 export function ResultsPage() {
-  return (
-    <PlaceholderPage
-      title="결과·기록"
-      summary="서버가 채점한 결과, 근거 페이지, 시도 기록 조회가 들어올 자리입니다."
-      owners={["김우영 W1R2-WY-06 (결과·기록 기능)", "신기훈 W1R2-GH-07 (기록·전역 상태 복원)"]}
-    />
-  );
+  const title = "결과·기록";
+  usePageTitle(title);
+  return <section className="quiz">
+    <h1>{title}</h1>
+    <SessionGate>{(scope) => <ResultsScreen key={scope} api={questApi} />}</SessionGate>
+  </section>;
 }

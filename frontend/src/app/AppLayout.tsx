@@ -35,7 +35,7 @@ export function AppLayout({ labEnabled }: Props) {
         )}
       </header>
       <p className="dev-banner" role="note">
-        개발용 실행골격입니다. 화면 경로만 연결되어 있고, 데이터·서버 연결 전입니다.
+        개발 환경입니다. 가상 학생과 가상 학습 자료를 사용하세요.
       </p>
       <main id="main" tabIndex={-1}>
         <Outlet />
