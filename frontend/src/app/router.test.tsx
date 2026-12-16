@@ -33,7 +33,7 @@ describe("앱 경로 (W1R2-GH-01)", () => {
   });
 
   it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", async () => {
-    renderAt("/roadmap");
+    renderAt("/documents");
     expect(await screen.findByText("경로만 연결됨 · 기능 미구현")).toBeTruthy();
   });
 

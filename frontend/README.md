@@ -1,8 +1,8 @@
 # 트랙 fit 프런트엔드
 
-담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01)
+담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02)
 
-> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료)이 실제 API 서버(PR #3)와 연결되어 있습니다. 로드맵 편집, 이번 주 할 일, 업로드 화면은 아직 없습니다.
+> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료), 로드맵 편집·점검, 이번 주 할 일이 실제 API 서버(PR #3)와 연결되어 있습니다. 업로드·문항 화면 연결은 아직 없습니다.
 > **도구는 제안 단계입니다.** 프런트 도구는 [DECISIONS](../docs/week-01/DECISIONS.md)에서 아직 미정이고, 아래 구성은 기획 후보(React·TypeScript)로 만든 제안입니다. 폴더 이름 `frontend/`와 `package.json`·`package-lock.json` 소유도 D1 합의 전입니다.
 
 ## 실행 방법
@@ -42,6 +42,13 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 - 김우영 `createQuestApi(request)`에는 `createQuestApi(toPathRequest(api))`로 같은 client를 넣을 수 있습니다.
 - 세션 규칙: 시작 시 `GET /api/demo/sessions/current`로 복원하고, **401일 때만** 학생을 골라 `POST`로 새 세션을 만듭니다(POST는 항상 새 소유자라 기존 자료를 잃기 때문). 전환은 `PUT`. 세션 종료 API는 서버에 아직 없습니다.
 
+## 로드맵·이번 주 할 일 (W1R2-GH-03·04)
+
+- 코드는 [`src/roadmap/`](src/roadmap/)에 있습니다. 학점 합계·필수과목·준비량·행동 순서는 **서버(김선한 도메인)가 계산**하고 화면은 표시만 합니다.
+- 편집은 편집본([`draft.ts`](src/roadmap/draft.ts))에만 반영하고, 학생이 "변경 확인 → 확인하고 저장"을 눌러야 `PATCH`(전체 items + `expectedVersion`)를 보냅니다. 새 항목은 `itemId` 없이, 기존 항목은 서버 `itemId` 그대로 보내며 `recognitionStatus`는 보내지 않습니다.
+- 409 `VERSION_CONFLICT`면 서버 최신본을 보여 주고, 학생이 "서버 최신본에 내 변경 다시 적용"을 고른 뒤 다시 저장합니다. 자동으로 덮어쓰지 않습니다.
+- 저장·불러오기에 실패해도 편집본은 남습니다. 점검은 저장된 version 기준이며, 남은 학기·최대 학점은 학생이 입력한 값만 보냅니다.
+
 ## 경로
 
 | 경로 | 화면 | 기능 구현 담당 |
@@ -70,6 +77,6 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 
 ## 아직 없는 것
 
-- 화면 기능: 로드맵(GH-03)·이번 주 할 일(GH-04)·업로드(GH-05)는 아직 placeholder입니다. 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
+- 화면 기능: 업로드(GH-05)는 아직 placeholder이고, 문항·결과 화면은 김우영 PR #4와 연결 전입니다(GH-06). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.
