@@ -1,0 +1,53 @@
+
+> trackfit-frontend@0.1.0 verify
+> npm run typecheck && npm run test && npm run build && npm run check:routes
+
+
+> trackfit-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+
+> trackfit-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/hansung/Desktop/웹앱공모전/hsu-track-fit/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  21:34:39
+   Duration  2.58s (environment 58%, import 20%, tests 14%, transform 8%)
+
+
+> trackfit-frontend@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 113 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.40 kB │ gzip:   0.28 kB
+dist/assets/index-CxGtxU8Q.css      1.35 kB │ gzip:   0.66 kB
+dist/assets/LabPages-D1injyjG.js    1.42 kB │ gzip:   0.76 kB
+dist/assets/index-BcWM2TRl.js     323.27 kB │ gzip: 102.48 kB
+
+✓ built in 183ms
+
+> trackfit-frontend@0.1.0 check:routes
+> node scripts/check-routes.mjs
+
+OK   / -> 200
+OK   /roadmap -> 200
+OK   /today -> 200
+OK   /documents -> 200
+OK   /quests -> 200
+OK   /results -> 200
+OK   /lab -> 200
+OK   /lab/3d-mirror -> 200
+OK   /lab/input -> 200
+OK   /no-such-page -> 200
+OK   실험 화면은 별도 번들(LabPages-D1injyjG.js), entry(index-BcWM2TRl.js)와 분리됨
+
+경로 검사 통과
