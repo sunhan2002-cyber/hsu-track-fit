@@ -1,5 +1,7 @@
 # 김우영 1주차 v2 제출
 
+[2026-12-17 재검수 보완 결과](revision-after-review.md). 아래 실행 표는 첫 제출의 기록이다.
+
 - 구현 SHA `eabaf9eeb41446fe85fb95ee58ef7658c1c9ed0d`
 - 프런트 기반 [신기훈 PR #2](https://github.com/sunhan2002-cyber/hsu-track-fit/pull/2) (`61a0c246`)
 - 서버 검증 기반 [재겸 PR #3](https://github.com/sunhan2002-cyber/hsu-track-fit/pull/3)이 포함된 감사 브랜치 `f4fef3af`
