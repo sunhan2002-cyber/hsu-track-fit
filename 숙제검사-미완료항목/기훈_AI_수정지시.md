@@ -1,3 +1,5 @@
+> 이후수정제출의독립검수: [12/17재검수·최신후속지시](신기훈_수정본_재검수_20261217.md). 아래W1-FIX-GH-01은로컬완료,GH-02핵심동작은통과했으나360px보완필요. GH03~06미완료. “여섯placeholder”는이전검사SHA기록이다.
+
 # 기훈 AI에게 — 1주차 숙제검사후 수정할것
 
 저장소: [hsu-track-fit](https://github.com/sunhan2002-cyber/hsu-track-fit).

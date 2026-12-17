@@ -1,0 +1,101 @@
+{
+  "clientDate": "2026-12-17",
+  "browser": "159.0.8154.59",
+  "headless": true,
+  "realHttp": true,
+  "realSqlite": true,
+  "realOpenAiCalled": false,
+  "physicalMobileTested": false,
+  "httpsTested": false,
+  "observations": [
+    {
+      "id": "GH-SESSION-START-GOAL-NULL",
+      "passed": true,
+      "detail": "Actual UI creates server cookie session for student with goal=null."
+    },
+    {
+      "id": "GH-SESSION-RESTORE",
+      "passed": true,
+      "detail": "Full reload keeps same selected student."
+    },
+    {
+      "id": "GH-REMOVE-REQUIRED",
+      "passed": true,
+      "detail": "Actual save v2, planned credits6→3 and required warning."
+    },
+    {
+      "id": "GH-TODAY-AFTER-SAVE",
+      "passed": true,
+      "detail": "Server-clock synthetic deadline first and missing-course plan-check next."
+    },
+    {
+      "id": "GH-RESTORE-RELOAD",
+      "passed": true,
+      "detail": "Deleted plan persisted after reload; explicit restore/save v3 clears warning."
+    },
+    {
+      "id": "GH-CONFLICT-EXPLICIT-REBASE",
+      "passed": true,
+      "detail": "Two real tabs: stale v3 save409, no overwrite, user reapplies onto v4 and savesv5."
+    },
+    {
+      "id": "GH-INVALID-TERM-PRESERVED",
+      "passed": true,
+      "detail": "Invalid term rejected by actual server; draft kept; server version unchanged."
+    },
+    {
+      "id": "GH-NETWORK-FAILURE-RETRY",
+      "passed": true,
+      "detail": "One PATCH network failure injected before sending; draft kept; explicit retry actual server savesv6."
+    },
+    {
+      "id": "GH-APPROVED-POINTS-ONLY",
+      "passed": true,
+      "detail": "Private audit DB seeded approved200/planned900, real API target800→remaining600/3terms=200; UI displays200pt. Not a points-entry UI test."
+    },
+    {
+      "id": "GH-ZERO-REMAINING-TERMS",
+      "passed": true,
+      "detail": "Actual check response renders no_remaining_terms without division error."
+    },
+    {
+      "id": "GH-ROADMAP-360",
+      "passed": false,
+      "detail": {
+        "width": 360,
+        "scroll": 444,
+        "overflowElements": [
+          {
+            "tag": "LABEL",
+            "text": "과목과목 선택자료구조 학습 실습 (SYN-COURSE-01) · 3학점 · 합성소프트웨어 ",
+            "right": 444,
+            "width": 428
+          },
+          {
+            "tag": "SELECT",
+            "text": "과목 선택",
+            "right": 444,
+            "width": 428
+          }
+        ]
+      }
+    },
+    {
+      "id": "GH-LATE-AFTER-STUDENT-SWITCH",
+      "passed": true,
+      "detail": "Actual second-tab UI switched toB while A roadmap response held; visibilitychange explicitly dispatched; lateA discarded, B3credits/ID shown."
+    },
+    {
+      "id": "GH-SWITCH-BACK-PRESERVES-A",
+      "passed": true,
+      "detail": "Explicit student A switch restores prior saved roadmapv6."
+    },
+    {
+      "id": "GH-EXPIRED-SESSION",
+      "passed": true,
+      "detail": "Actual cookie removed; API401 resets UI to require session instead of showing success."
+    }
+  ],
+  "pageErrors": [],
+  "failures": 1
+}
