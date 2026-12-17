@@ -222,7 +222,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         {displayItems.length === 0 ? (
           <p>계획한 과목이 없습니다.</p>
         ) : (
-          <table className="roadmap-items" data-testid="roadmap-items">
+          <table className="data-table roadmap-items" data-testid="roadmap-items">
             <thead>
               <tr>
                 <th scope="col">학기</th>

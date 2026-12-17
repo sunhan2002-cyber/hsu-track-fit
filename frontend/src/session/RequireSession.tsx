@@ -10,7 +10,7 @@ import type { Student } from "./sessionApi";
  * children은 학생·epoch를 받는다. 호출하는 쪽은 `key`에 둘을 넣어 학생이 바뀌면 화면 상태(편집본 등)를 새로 시작한다.
  */
 export function RequireSession({ children }: { children: (student: Student, epoch: number) => ReactNode }) {
-  const { state, pending, epoch, retry } = useSession();
+  const { state, pending, epoch, retry, notice } = useSession();
   if (state.status === "checking") return <p role="status">세션 확인 중…</p>;
   if (state.status === "error") {
     return <ErrorNotice title="세션을 확인하지 못했습니다" error={state.error} onRetry={retry} />;
@@ -26,5 +26,15 @@ export function RequireSession({ children }: { children: (student: Student, epoc
     );
   }
   if (pending) return <p role="status">학생을 전환하는 중…</p>;
-  return <>{children(state.student, epoch)}</>;
+  return (
+    <>
+      {/* 다른 탭 전환 등으로 서버 학생에 다시 맞췄을 때, 이 화면에서도 이유를 알 수 있게 한다. */}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
+      {children(state.student, epoch)}
+    </>
+  );
 }

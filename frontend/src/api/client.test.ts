@@ -68,6 +68,22 @@ describe("공통 API client (W1R2-GH-02)", () => {
     expect(await caught(api.request("/slow"))).toMatchObject({ kind: "timeout", code: "CLIENT_TIMEOUT" });
   });
 
+  it("요청별 상한(timeoutMs)을 주면 그 요청만 그 시간까지 기다리고, 넘기면 CLIENT_TIMEOUT으로 끝낸다", async () => {
+    const fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(new Response("{\"ok\":true}", { status: 200 })), 60);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      }),
+    );
+    const api = createApiClient({ fetch, timeoutMs: 20 });
+    expect(await api.request("/upload", { timeoutMs: 200 })).toEqual({ ok: true }); // 기본 20ms였다면 시간 초과
+    const error = await caught(api.request("/upload", { timeoutMs: 30 }));
+    expect(error).toMatchObject({ kind: "timeout", code: "CLIENT_TIMEOUT" });
+  });
+
   it("호출한 쪽이 취소하면, fetch가 취소를 무시하고 늦게 끝나도 값 대신 AbortError를 던진다", async () => {
     const late = deferred<Response>();
     const server = createFakeServer({ "GET /students/me": () => late.promise });

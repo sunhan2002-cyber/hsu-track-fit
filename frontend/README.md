@@ -1,8 +1,8 @@
 # 트랙 fit 프런트엔드
 
-담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02)
+담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02), [W1-FIX-GH-03 PDF 업로드·작업 상태](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-03)
 
-> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료), 로드맵 편집·점검, 이번 주 할 일이 실제 API 서버(PR #3)와 연결되어 있습니다. 업로드·문항 화면 연결은 아직 없습니다.
+> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료), 로드맵 편집·점검, 이번 주 할 일, 학습 자료(PDF 업로드·추출 작업 상태)가 실제 API 서버(PR #3)와 연결되어 있습니다. 문항 화면(김우영 PR #4) 연결은 아직 없습니다.
 > **도구는 제안 단계입니다.** 프런트 도구는 [DECISIONS](../docs/week-01/DECISIONS.md)에서 아직 미정이고, 아래 구성은 기획 후보(React·TypeScript)로 만든 제안입니다. 폴더 이름 `frontend/`와 `package.json`·`package-lock.json` 소유도 D1 합의 전입니다.
 
 ## 실행 방법
@@ -49,6 +49,15 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 - 409 `VERSION_CONFLICT`면 서버 최신본을 보여 주고, 학생이 "서버 최신본에 내 변경 다시 적용"을 고른 뒤 다시 저장합니다. 자동으로 덮어쓰지 않습니다.
 - 저장·불러오기에 실패해도 편집본은 남습니다. 점검은 저장된 version 기준이며, 남은 학기·최대 학점은 학생이 입력한 값만 보냅니다.
 
+## 학습 자료 (W1R2-GH-05)
+
+- 코드는 [`src/documents/`](src/documents/)에 있습니다. PDF가 맞는지, 쪽마다 글자가 있는지, 추출 성공·실패는 **서버(김원광 엔진)가 판정**하고 화면은 결과만 보여 줍니다.
+- 과목을 고르고 PDF 1개를 올립니다. 브라우저에서는 확장자·빈 파일·10MiB 초과만 먼저 막고, 나머지는 서버 응답(오류 `code`)으로 안내합니다. 상한 값은 [`pdfRules.ts`](src/documents/pdfRules.ts)에 서버 정책 파일 값을 옮겨 적은 것이라 정책이 바뀌면 같이 고쳐야 합니다.
+- 업로드 응답(202)의 `jobId`를 2초 간격으로 조회해 `ready`·`failed`를 표시합니다. 조회가 실패하면 자료를 실패로 바꾸지 않고 "상태 다시 확인"을 보여 줍니다. 3분이 지나면 자동 조회를 멈춥니다.
+- "다시 시도"는 서버가 `canRetry=true`로 준 실패(TIMEOUT 등)에만 나옵니다. 처리 중에는 새 업로드·삭제를 막습니다(서버도 한 번에 하나만 처리).
+- 문항 생성 요청은 추출이 끝난(`ready`) 자료에서 쪽을 골라야만 보낼 수 있습니다. 요청이 접수되면 문항 검수 화면(`/quests?courseId&documentId&jobId`)으로 가는 링크를 보여 줍니다.
+- 학습 자료 화면의 요청이 404를 받으면 다른 탭에서 학생이 바뀌었을 수 있어 서버의 현재 학생을 다시 확인합니다.
+
 ## 경로
 
 | 경로 | 화면 | 기능 구현 담당 |
@@ -77,6 +86,6 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 
 ## 아직 없는 것
 
-- 화면 기능: 업로드(GH-05)는 아직 placeholder이고, 문항·결과 화면은 김우영 PR #4와 연결 전입니다(GH-06). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
+- 화면 기능: 문항·결과 화면은 김우영 PR #4와 연결 전입니다(W1-FIX-GH-04). 실제 문항 생성(OpenAI 호출)은 키·비용 승인이 없어 확인하지 않았습니다. 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.
