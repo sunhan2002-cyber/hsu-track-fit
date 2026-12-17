@@ -1,0 +1,125 @@
+{
+  "browserVersion": "159.0.8154.59",
+  "headless": true,
+  "clientDate": "2026-12-17",
+  "realHttp": true,
+  "realSqlite": true,
+  "realPdfExtraction": true,
+  "realOpenAi": false,
+  "physicalWebcamTested": false,
+  "physicalMobileTested": false,
+  "httpsTested": false,
+  "observations": [
+    {
+      "id": "UI-SESSION-START",
+      "passed": true,
+      "detail": "Goal-free synthetic student started through UI; actual server cookie."
+    },
+    {
+      "id": "UI-GENERATION-WAIT",
+      "passed": true,
+      "detail": "Actual queued/running job shown; six-second fake provider, real job queue."
+    },
+    {
+      "id": "UI-GENERATION-REFRESH-EDIT-RELOAD",
+      "passed": true,
+      "detail": "Generated list refreshed; saved edit restored after full reload."
+    },
+    {
+      "id": "UI-INVALID-SOURCE",
+      "passed": true,
+      "detail": "UI approval disabled; actual server also returns 422."
+    },
+    {
+      "id": "UI-APPROVE",
+      "passed": true,
+      "detail": "Source corrected, saved new version and approved through actual UI/API."
+    },
+    {
+      "id": "VIEWPORT-REVIEW-1440",
+      "passed": true,
+      "detail": {
+        "width": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "id": "VIEWPORT-REVIEW-360",
+      "passed": true,
+      "detail": {
+        "width": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "id": "UI-UNSAVED-AND-NO-ANSWER-LEAK",
+      "passed": true,
+      "detail": "Unsaved route change blocked; selection required; answer not exposed in play UI."
+    },
+    {
+      "id": "UI-CORRECT-DOUBLECLICK-HISTORY-SOURCE",
+      "passed": true,
+      "detail": "Correct answer stored once; reload restored verdict; source page opened."
+    },
+    {
+      "id": "VIEWPORT-RESULTS-360",
+      "passed": true,
+      "detail": {
+        "width": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "id": "UI-KEYBOARD-WRONG-SECOND-ATTEMPT",
+      "passed": true,
+      "detail": "Keyboard selection/submission produced new wrong attempt; server isCorrect used."
+    },
+    {
+      "id": "UI-COURSE-FILTER",
+      "passed": true,
+      "detail": "Other course empty; original course restores both attempts."
+    },
+    {
+      "id": "VIEWPORT-RESULTS-1440",
+      "passed": true,
+      "detail": {
+        "width": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "id": "UI-STUDENT-SWITCH-WITHOUT-RELOAD",
+      "passed": false,
+      "detail": {
+        "studentBServerAttempts": 0,
+        "staleStudentATitleCount": 2,
+        "method": "Actual second-tab session PUT followed by focus return; mounted ResultsPage"
+      }
+    },
+    {
+      "id": "UI-STUDENT-RELOAD-ISOLATION",
+      "passed": true,
+      "detail": "Full reload clears B results; full reload on A restores two attempts."
+    },
+    {
+      "id": "CAMERA-VIRTUAL-START-STOP",
+      "passed": true,
+      "detail": "Chromium fake video device only; track ended and srcObject cleared. Physical webcam not tested."
+    },
+    {
+      "id": "CAMERA-MOCK-DENIAL-2D",
+      "passed": true,
+      "detail": "Mocked getUserMedia permission denial retained keyboard selection. OS permission denial not tested."
+    },
+    {
+      "id": "VIEWPORT-MIRROR-360",
+      "passed": true,
+      "detail": {
+        "width": 360,
+        "scroll": 360
+      }
+    }
+  ],
+  "pageErrors": [],
+  "failures": 1
+}
