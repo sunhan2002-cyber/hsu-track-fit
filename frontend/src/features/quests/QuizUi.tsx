@@ -1,15 +1,14 @@
 import { useId, type ReactNode } from "react";
-import { messageOf, type Attempt, type PlayQuest, type Selection } from "./contracts";
+import { ErrorNotice } from "../../components/ErrorNotice";
+import { type Attempt, type PlayQuest, type Selection } from "./contracts";
 
 export function Notice({ children }: { children: ReactNode }) {
   return <p className="quiz-notice" role="status">{children}</p>;
 }
 
 export function Failure({ error, retry }: { error: unknown; retry?: () => void }) {
-  return <div className="quiz-error" role="alert">
-    <p>{messageOf(error)}</p>
-    {retry && <button type="button" onClick={retry}>다시 불러오기</button>}
-  </div>;
+  return <ErrorNotice title="퀴즈 요청을 처리하지 못했습니다" error={error}
+    onRetry={retry} retryLabel="다시 불러오기" />;
 }
 
 export function QuestionCard({ quest, selected, onSelect, disabled }: {

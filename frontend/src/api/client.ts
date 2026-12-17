@@ -113,6 +113,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
     const headerRequestId = response.headers.get("x-request-id");
     const text = await readText(response, signal, controller);
+    if (signal?.aborted) throw abortError();
+    if (controller.signal.aborted) throw timeoutError();
 
     if (!response.ok) {
       const parsed = parseJson(text);

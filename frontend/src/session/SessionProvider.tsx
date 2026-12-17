@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ApiError, isAbortError, isApiError, SESSION_REQUIRED, type ApiClient } from "../api/client";
 import { createSessionApi, type SessionApi, type Student } from "./sessionApi";
+import { announceSessionChange } from "./scopeEvents";
 
 /**
  * 가상 학생 세션 상태 (W1R2-GH-02).
@@ -47,6 +48,8 @@ export type SessionContextValue = {
   isCurrentEpoch(epoch: number): boolean;
   /** 응답의 학생이 화면 학생과 다를 때 부른다. 서버의 현재 학생으로 다시 맞춘다. */
   verifyWithServer(): void;
+  /** 민감한 화면이 재확인 성공 후에만 현재 학생 범위를 표시할 수 있게 한다. */
+  revalidateScope(epoch: number, signal: AbortSignal): Promise<void>;
   sessionApi: SessionApi;
   api: ApiClient;
 };
@@ -116,26 +119,35 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
     [api, commit],
   );
 
-  /** 서버의 현재 학생과 화면이 다르면 서버 쪽으로 맞춘다. 401은 위 리스너가, 그 밖의 실패는 현재 화면을 유지한다. */
-  const resync = useCallback(
-    async (message: string) => {
-      if (pendingRef.current || stateRef.current.status !== "active") return;
-      const startedEpoch = epochRef.current;
-      try {
-        const student = await sessionApi.current();
-        const now = stateRef.current;
-        if (pendingRef.current || epochRef.current !== startedEpoch || now.status !== "active") return;
-        if (now.student.studentId !== student.studentId) {
-          commit({ status: "active", student });
-          setActionError(null);
-          setNotice(message);
-        }
-      } catch {
-        // 확인 실패는 무시한다. 다음 요청이나 다음 확인에서 다시 드러난다.
+  const syncCurrent = useCallback(
+    async (message: string, startedEpoch: number, signal?: AbortSignal) => {
+      const studentBefore = stateRef.current;
+      if (signal?.aborted || pendingRef.current || epochRef.current !== startedEpoch || studentBefore.status !== "active") {
+        throw new DOMException("세션 확인이 취소되었습니다.", "AbortError");
+      }
+      const student = await sessionApi.current(signal);
+      if (signal?.aborted || pendingRef.current || epochRef.current !== startedEpoch || stateRef.current.status !== "active") {
+        throw new DOMException("세션 확인이 취소되었습니다.", "AbortError");
+      }
+      if (studentBefore.student.studentId !== student.studentId) {
+        commit({ status: "active", student });
+        setActionError(null);
+        setNotice(message);
       }
     },
     [sessionApi, commit],
   );
+
+  const resync = useCallback(async (message: string) => {
+    try {
+      await syncCurrent(message, epochRef.current);
+    } catch {
+      // 일반 화면의 백그라운드 확인 실패는 기존 상태를 유지한다.
+    }
+  }, [syncCurrent]);
+
+  const revalidateScope = useCallback((startedEpoch: number, signal: AbortSignal) =>
+    syncCurrent("현재 학생이 바뀌어 서버의 세션으로 다시 맞췄습니다.", startedEpoch, signal), [syncCurrent]);
 
   // 3) 다른 탭에서 학생을 바꿨을 수 있으므로 화면으로 돌아올 때 확인한다.
   useEffect(() => {
@@ -155,6 +167,7 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
       setActionError(null);
       try {
         const student = await sessionApi.start(studentId);
+        announceSessionChange();
         setNotice(null);
         commit({ status: "active", student });
       } catch (error) {
@@ -178,6 +191,7 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
       let unsure = false;
       try {
         const student = await sessionApi.switchTo(studentId);
+        announceSessionChange();
         if (stateRef.current.status === "active") commit({ status: "active", student });
       } catch (error) {
         if (isAbortError(error) || isApiError(error, SESSION_REQUIRED)) return;
@@ -217,10 +231,11 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
       retry,
       isCurrentEpoch,
       verifyWithServer,
+      revalidateScope,
       sessionApi,
       api,
     }),
-    [state, epoch, pending, actionError, notice, start, switchTo, retry, isCurrentEpoch, verifyWithServer, sessionApi, api],
+    [state, epoch, pending, actionError, notice, start, switchTo, retry, isCurrentEpoch, verifyWithServer, revalidateScope, sessionApi, api],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -5,6 +5,7 @@ import { type AttemptInput, type Course, type PlayQuest, type QuestApi, type Rev
 import { GenerationStatus } from "./GenerationStatus";
 import { Failure, Notice, QuestionCard } from "./QuizUi";
 import { ReviewEditor } from "./ReviewEditor";
+import { applySelection } from "./selection";
 import { useAction } from "./useAction";
 import { useResource } from "./useResource";
 
@@ -134,8 +135,8 @@ function PlayCard({ quest, api, refresh }: { quest: PlayQuest; api: QuestApi; re
   const [attemptId, setAttemptId] = useState("");
   const action = useAction();
   function select(event: Selection) {
-    if (pending || attemptId || event.questId !== quest.questId || event.version !== quest.version) return;
-    if (quest.options.some((option) => option.optionId === event.optionId)) setSelected(event.optionId);
+    if (pending || attemptId) return;
+    applySelection(quest, event, (accepted) => setSelected(accepted.optionId));
   }
 
   return <form className="quiz-card quiz-stack" onSubmit={(event) => {

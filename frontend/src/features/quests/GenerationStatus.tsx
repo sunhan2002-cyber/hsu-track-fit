@@ -1,3 +1,4 @@
+import { isAbortError } from "../../api/client";
 import { useEffect, useState } from "react";
 import { type GenerationJob, type QuestApi } from "./contracts";
 import { Failure, Notice } from "./QuizUi";
@@ -22,7 +23,7 @@ export function GenerationStatus({ api, jobId, documentId, showQuests }: {
           timer = setTimeout(() => void poll(), 2000);
         }
       } catch (error) {
-        if (!controller.signal.aborted) setFailure({ error });
+        if (!controller.signal.aborted && !isAbortError(error)) setFailure({ error });
       }
     }
     void poll();

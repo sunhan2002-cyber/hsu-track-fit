@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePageTitle } from "../app/usePageTitle";
 import { type Selection } from "../features/quests/contracts";
 import { Notice, QuestionCard } from "../features/quests/QuizUi";
+import { applySelection } from "../features/quests/selection";
 import "./mirror.css";
 
 const sample = {
@@ -69,7 +70,7 @@ export function MirrorExperiment() {
     {camera === "failed" && <Notice>카메라를 사용할 수 없습니다. 2D 카드로 계속 선택할 수 있습니다.</Notice>}
     <div className="mirror-stage" data-camera={camera}>
       <video ref={video} autoPlay muted playsInline aria-hidden="true" />
-      <QuestionCard quest={sample} selected={selected?.optionId ?? ""} onSelect={setSelected} />
+      <QuestionCard quest={sample} selected={selected?.optionId ?? ""} onSelect={(event) => applySelection(sample, event, setSelected)} />
     </div>
     {selected && <Notice>{sample.options.find((option) => option.optionId === selected.optionId)?.text} 선택됨</Notice>}
   </section>;

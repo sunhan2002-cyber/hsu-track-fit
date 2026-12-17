@@ -1,3 +1,4 @@
+import { isAbortError } from "../../api/client";
 import { useEffect, useRef, useState } from "react";
 
 export function useAction() {
@@ -19,7 +20,7 @@ export function useAction() {
       const value = await request(controller.signal);
       if (!controller.signal.aborted) succeed(value);
     } catch (error) {
-      if (!controller.signal.aborted) setFailure({ error });
+      if (!controller.signal.aborted && !isAbortError(error)) setFailure({ error });
     } finally {
       if (active.current === controller) {
         active.current = null;

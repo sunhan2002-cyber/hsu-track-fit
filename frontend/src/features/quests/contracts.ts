@@ -1,5 +1,4 @@
 export type Course = { courseId: string; title: string };
-export type Student = { studentId: string };
 export type DocumentSummary = {
   documentId: string; courseId: string; filename: string;
   status: "uploaded" | "extracting" | "ready" | "failed";
@@ -49,12 +48,3 @@ export interface QuestApi {
   attempt(attemptId: string, signal: AbortSignal): Promise<Attempt>;
   pages(documentId: string, signal: AbortSignal): Promise<{ pages: { pageNumber: number; text: string }[] }>;
 }
-
-export class RequestError extends Error {
-  constructor(public status: number, public code: string, message: string) {
-    super(message);
-  }
-}
-
-export const messageOf = (error: unknown) =>
-  error instanceof RequestError ? error.message : "서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.";
