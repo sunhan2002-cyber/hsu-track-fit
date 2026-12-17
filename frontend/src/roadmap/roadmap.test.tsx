@@ -1,0 +1,432 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildRoutes } from "../app/router";
+import { apiError, createFakeServer, deferred, json, students, type Handler } from "../test/fakeServer";
+import type { Student } from "../session/sessionApi";
+import type { ItemInput, Roadmap, Today } from "./roadmapApi";
+
+/*
+ * 테스트 전용 가짜 서버. 응답 모양은 재겸 PR #3(0d74bcb) 실제 서버를 호출해 확인한 값에 맞췄다.
+ * 점검 결과 계산은 화면 테스트를 위한 흉내이며 선한 도메인을 대신하지 않는다. 실제 서버 검증은 보고서에 따로 적는다.
+ */
+
+afterEach(cleanup);
+
+const A = students.noGoal; // SYN-STU-01: 필수과목 규칙·800pt 목표가 있는 학생
+const B = students.withGoal; // SYN-STU-02
+
+const courses = [
+  { courseId: "SYN-COURSE-01", title: "자료구조 학습 실습", credits: 3, sourceStatus: "synthetic", applicabilityStatus: "applies" },
+  { courseId: "SYN-COURSE-02", title: "소프트웨어 검증 실습", credits: 3, sourceStatus: "synthetic", applicabilityStatus: "applies" },
+  { courseId: "SYN-COURSE-03", title: "진로 프로젝트 실습", credits: 2, sourceStatus: "synthetic", applicabilityStatus: "applies" },
+  { courseId: "SYN-COURSE-04", title: "자료구조 학습 실습", credits: 1, sourceStatus: "synthetic", applicabilityStatus: "applies" },
+];
+const rules = [
+  {
+    ruleId: "SYN-RULE-REQUIRED-01",
+    kind: "required_course",
+    parameters: { courseId: "SYN-COURSE-01" },
+    sourceStatus: "synthetic",
+    sourceUrl: null,
+    applicabilityStatus: "applies",
+  },
+  { ruleId: "SYN-RULE-POINTS-01", kind: "points_target", parameters: { targetPoints: 800 }, sourceStatus: "synthetic", applicabilityStatus: "applies" },
+];
+const deadline = {
+  actionId: "SYN-ACTION-01",
+  kind: "deadline",
+  reason: "합성 일정: 로드맵 신청 내용을 확인하세요.",
+  availableFrom: "2026-12-15T00:00:00+09:00",
+  dueAt: "2026-12-18T23:59:59+09:00",
+  sourceUrl: null,
+  sourceStatus: "synthetic",
+  applicabilityStatus: "applies",
+  status: "pending",
+  priority: "deadline",
+};
+
+let nextId = 100;
+
+type Store = { roadmap: Roadmap };
+
+function makeRoadmap(student: Student, items: [string, string][]): Roadmap {
+  return {
+    roadmapId: `RM-${student.studentId}`,
+    studentId: student.studentId,
+    version: 1,
+    sourceRoadmapId: "SYN-ROADMAP",
+    updatedAt: "2026-12-16T02:00:00+00:00",
+    items: items.map(([courseId, term]) => ({
+      itemId: `I-${nextId++}`,
+      courseId,
+      term,
+      kind: "course",
+      status: "planned",
+      recognitionStatus: "needs_review",
+    })),
+  };
+}
+
+/** 현재 학생별 로드맵을 가진 가짜 서버. 세션 학생은 box.current. */
+function roadmapServer(initial: Student = A, overrides: Record<string, Handler> = {}) {
+  const box = { current: initial };
+  const stores: Record<string, Store> = {
+    [A.studentId]: { roadmap: makeRoadmap(A, [["SYN-COURSE-01", "2027-1"], ["SYN-COURSE-02", "2027-1"]]) },
+    [B.studentId]: { roadmap: makeRoadmap(B, [["SYN-COURSE-03", "2027-1"], ["SYN-COURSE-04", "2027-1"]]) },
+  };
+  const store = () => stores[box.current.studentId];
+  const evaluate = (remainingTerms: number | undefined) => {
+    const { roadmap } = store();
+    const planned = roadmap.items.reduce((sum, i) => sum + (courses.find((c) => c.courseId === i.courseId)?.credits ?? 0), 0);
+    const missing = box.current === A && !roadmap.items.some((i) => i.courseId === "SYN-COURSE-01");
+    const issues = missing
+      ? [
+          {
+            code: "REQUIRED_COURSE_MISSING",
+            ruleId: "SYN-RULE-REQUIRED-01",
+            sourceStatus: "synthetic",
+            itemIds: [],
+            status: "action_required",
+            severity: "warning",
+            message: "계획에 필수과목을 추가하거나 인정 이력을 확인하세요.",
+          },
+        ]
+      : [];
+    const terms = remainingTerms ?? null;
+    return {
+      studentId: box.current.studentId,
+      roadmapId: roadmap.roadmapId,
+      version: roadmap.version,
+      checks: {
+        roadmapId: roadmap.roadmapId,
+        version: roadmap.version,
+        issues,
+        credits: { plannedCredits: planned, plannedCreditsByTerm: planned ? { "2027-1": planned } : {}, earnedCredits: 0, issues: [] },
+        assessmentStatus: "checked",
+        coverage: "loaded_rules_only",
+        graduationDecision: "not_evaluated",
+      },
+      progress: {
+        targetPoints: 800,
+        approvedPoints: 0,
+        remainingPoints: 800,
+        remainingTerms: terms,
+        averagePerTerm: terms ? Math.ceil(800 / terms) : null,
+        status: terms === null ? "needs_review" : terms === 0 ? "no_remaining_terms" : "in_progress",
+      },
+    };
+  };
+  const today = (): { studentId: string; roadmapId: string; version: number; today: Today } => {
+    const result = evaluate(undefined);
+    return {
+      studentId: result.studentId,
+      roadmapId: result.roadmapId,
+      version: result.version,
+      today: {
+        asOf: "2026-12-16T11:08:41+09:00",
+        timezone: "Asia/Seoul",
+        topAction: deadline,
+        nextActions: result.checks.issues.map((issue) => ({
+          actionId: `check:${issue.ruleId}:${issue.code}:`,
+          kind: "plan_check",
+          reason: issue.message,
+          sourceStatus: "synthetic",
+          sourceUrl: null,
+          dueAt: null,
+          status: "pending",
+          priority: "preparation",
+        })),
+        laterActions: [],
+        excludedActionIds: ["SYN-ACTION-EXPIRED"],
+      },
+    };
+  };
+  const rid = () => store().roadmap.roadmapId;
+  const server = createFakeServer({
+    "GET /demo/sessions/current": () => json(200, { student: box.current }),
+    "GET /demo/students": () => json(200, [A, B]),
+    "GET /students/me": () => json(200, box.current),
+    "GET /catalog": () => json(200, { courses, rules: box.current === A ? rules : [], calendar: [] }),
+    "GET /roadmaps": () => json(200, [store().roadmap]),
+    [`GET /roadmaps/RM-${A.studentId}`]: () => json(200, stores[A.studentId].roadmap),
+    [`PATCH /roadmaps/RM-${A.studentId}`]: ({ body }) => {
+      const { expectedVersion, items } = body as { expectedVersion: number; items: ItemInput[] };
+      const current = store().roadmap;
+      if (current.version !== expectedVersion) {
+        return json(
+          409,
+          { code: "VERSION_CONFLICT", message: "다른 곳에서 먼저 수정됐습니다. 다시 불러온 뒤 수정하세요.", requestId: "req-409", details: { currentVersion: current.version } },
+          "req-409",
+        );
+      }
+      if (items.some((i) => !/^\d{4}-[12]$/.test(i.term))) {
+        return apiError(400, "INVALID_INPUT", "term must be YYYY-1 or YYYY-2", "req-term");
+      }
+      if (items.some((i) => "recognitionStatus" in i)) return apiError(400, "INVALID_INPUT", "extra_forbidden");
+      store().roadmap = {
+        ...current,
+        version: current.version + 1,
+        items: items.map((i) => ({ ...i, itemId: i.itemId ?? `I-${nextId++}`, recognitionStatus: "needs_review" })),
+      };
+      return json(200, store().roadmap);
+    },
+    [`POST /roadmaps/RM-${A.studentId}/checks`]: ({ body }) => json(200, evaluate((body as { remainingTerms?: number }).remainingTerms)),
+    [`POST /roadmaps/RM-${B.studentId}/checks`]: ({ body }) => json(200, evaluate((body as { remainingTerms?: number }).remainingTerms)),
+    [`GET /today?roadmapId=RM-${A.studentId}`]: () => json(200, today()),
+    [`GET /today?roadmapId=RM-${B.studentId}`]: () => json(200, today()),
+    ...overrides,
+  });
+  return { ...server, box, stores, rid };
+}
+
+function renderAt(server: ReturnType<typeof createFakeServer>, path: string) {
+  const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+const plannedCredits = () => screen.getByTestId("planned-credits").textContent;
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const course01 = "자료구조 학습 실습 (SYN-COURSE-01)";
+
+async function addCourse(courseId: string, term: string) {
+  const form = screen.getByRole("form", { name: "과목 추가" });
+  fireEvent.change(within(form).getByRole("combobox", { name: "과목" }), { target: { value: courseId } });
+  fireEvent.change(within(form).getByRole("combobox", { name: "학기" }), { target: { value: term } });
+  fireEvent.click(within(form).getByRole("button", { name: "편집본에 추가" }));
+}
+
+async function confirmAndSave() {
+  click("변경 확인");
+  click("확인하고 저장");
+}
+
+const patchBodies = (server: ReturnType<typeof createFakeServer>) =>
+  server.calls.filter((c) => c.method === "PATCH").map((c) => c.body as { expectedVersion: number; items: ItemInput[] });
+
+describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
+  it("6학점 → 필수과목 삭제·저장 3학점+경고 → 다시 추가·저장 6학점+경고 해소", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    expect(screen.getByTestId("no-issues")).toBeTruthy();
+
+    click(`${course01} 2027-1 삭제`);
+    expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(0); // 확인 전에는 보내지 않는다
+    expect(screen.getByText("삭제 예정")).toBeTruthy();
+    await confirmAndSave();
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("2"));
+    await waitFor(() => expect(plannedCredits()).toBe("3학점"));
+    const issue = screen.getByTestId("issues");
+    expect(within(issue).getByText(/계획에 필수과목을 추가하거나/)).toBeTruthy();
+    expect(within(issue).getByText(new RegExp(`필수과목 자료구조 학습 실습 \\(SYN-COURSE-01\\)`))).toBeTruthy();
+    expect(within(issue).getByText("합성")).toBeTruthy();
+
+    await addCourse("SYN-COURSE-01", "2027-1");
+    expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy();
+    await confirmAndSave();
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("3"));
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    expect(screen.getByTestId("no-issues")).toBeTruthy();
+
+    const [first, second] = patchBodies(server);
+    expect(first.expectedVersion).toBe(1);
+    expect(first.items).toEqual([{ itemId: expect.any(String), courseId: "SYN-COURSE-02", term: "2027-1", kind: "course", status: "planned" }]);
+    expect(second.expectedVersion).toBe(2);
+    expect(second.items[1]).toEqual({ courseId: "SYN-COURSE-01", term: "2027-1", kind: "course", status: "planned" }); // 새 항목은 itemId 없이
+    expect(JSON.stringify(patchBodies(server))).not.toContain("recognitionStatus");
+  });
+
+  it("409: 서버 version을 보여 주고 자동으로 덮어쓰지 않는다. 학생이 다시 적용하면 새 version으로 저장한다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    // 다른 탭에서 SYN-COURSE-03을 추가해 서버가 version 2가 됐다.
+    const other = server.stores[A.studentId].roadmap;
+    server.stores[A.studentId].roadmap = {
+      ...other,
+      version: 2,
+      items: [...other.items, { itemId: "I-OTHER", courseId: "SYN-COURSE-03", term: "2027-2", kind: "course", status: "planned", recognitionStatus: "needs_review" }],
+    };
+
+    click(`${course01} 2027-1 삭제`);
+    await confirmAndSave();
+    const conflict = await screen.findByTestId("version-conflict");
+    expect(within(conflict).getByText(/내 편집 기준 version 1, 서버 version 2/)).toBeTruthy();
+    await within(conflict).findByText(/2027-2 · 진로 프로젝트 실습/);
+    expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(1);
+    expect(screen.getByText("삭제 예정")).toBeTruthy(); // 내 변경이 그대로 남아 있다
+    expect(screen.getByRole("button", { name: `${course01} 2027-1 삭제 취소` }).hasAttribute("disabled")).toBe(true);
+
+    click("서버 최신본에 내 변경 다시 적용");
+    expect(screen.getByText(/서버 version 2 위에 내 변경\(추가 0개, 삭제 1개\)/)).toBeTruthy();
+    expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(1); // 다시 적용만으로는 저장하지 않는다
+    await confirmAndSave();
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("3"));
+    const last = patchBodies(server).at(-1)!;
+    expect(last.expectedVersion).toBe(2);
+    expect(last.items.map((i) => i.courseId)).toEqual(["SYN-COURSE-02", "SYN-COURSE-03"]);
+  });
+
+  it("잘못된 학기는 서버 오류(코드·요청 ID)를 보여 주고 편집본을 그대로 둔다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    await addCourse("SYN-COURSE-03", "2027-3");
+    await confirmAndSave();
+    const alert = await screen.findByText(/저장하지 못했습니다/);
+    expect(alert.closest("[role=alert]")!.textContent).toMatch(/INVALID_INPUT.*req-term/);
+    expect(screen.getByText("2027-3")).toBeTruthy();
+    expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy();
+    expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("1");
+    // 학생이 고치면(잘못 넣은 항목을 빼면) 이전 저장 오류는 사라진다.
+    click("진로 프로젝트 실습 (SYN-COURSE-03) 2027-3 삭제");
+    expect(screen.queryByText(/저장하지 못했습니다/)).toBeNull();
+    expect(screen.getByText("저장할 변경이 없습니다.")).toBeTruthy();
+  });
+
+  it("저장 중 네트워크 실패: 실패로 표시하고 편집본을 보존한다(저장 여부 불확실 안내)", async () => {
+    const server = roadmapServer(A, {
+      [`PATCH /roadmaps/RM-${A.studentId}`]: () => Promise.reject(new TypeError("Failed to fetch")),
+    });
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    click(`${course01} 2027-1 삭제`);
+    await confirmAndSave();
+    expect((await screen.findByText(/저장하지 못했습니다/)).closest("[role=alert]")!.textContent).toContain("NETWORK_ERROR");
+    expect(screen.getByText(/저장됐는지 확인하지 못했습니다/)).toBeTruthy();
+    expect(screen.getByText("삭제 예정")).toBeTruthy();
+    expect(screen.queryByText(/으로 저장했습니다/)).toBeNull();
+  });
+
+  it("저장 버튼을 여러 번 눌러도 PATCH는 한 번만 보낸다", async () => {
+    const gate = deferred<Response>();
+    const server = roadmapServer(A, { [`PATCH /roadmaps/RM-${A.studentId}`]: () => gate.promise });
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    click(`${course01} 2027-1 삭제`);
+    click("변경 확인");
+    const save = screen.getByRole("button", { name: "확인하고 저장" });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    expect(screen.getByRole("button", { name: "저장하는 중…" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "저장하는 중…" }));
+    expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(1);
+    await act(async () => gate.resolve(json(200, { ...server.stores[A.studentId].roadmap, version: 2, items: [] })));
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("2"));
+  });
+
+  it("불러오기 실패는 오류로 보여 주고 다시 시도할 수 있다", async () => {
+    let fail = true;
+    const server = roadmapServer(A, {
+      "GET /catalog": () => (fail ? apiError(500, "INTERNAL_ERROR", "서버 오류") : json(200, { courses, rules, calendar: [] })),
+    });
+    renderAt(server, "/roadmap");
+    expect((await screen.findByText("로드맵을 불러오지 못했습니다")).closest("[role=alert]")!.textContent).toContain("INTERNAL_ERROR");
+    expect(screen.queryByTestId("roadmap-items")).toBeNull();
+    fail = false;
+    click("다시 시도");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+  });
+
+  it("남은 학기 0을 입력하면 서버 결과대로 '남은 학기 없음'과 평균 계산 불가를 보여 준다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    expect(screen.getByTestId("progress-status").textContent).toBe("남은 학기를 입력하면 학기당 필요량을 계산합니다");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "남은 학기 수 (선택)" }), { target: { value: "0" } });
+    click("이 조건으로 다시 점검");
+    await waitFor(() => expect(screen.getByTestId("progress").dataset.status).toBe("no_remaining_terms"));
+    expect(screen.getByTestId("progress-status").textContent).toBe("남은 학기 없음 — 목표까지 부족");
+    expect(screen.getByTestId("average-per-term").textContent).toBe("계산할 수 없음 (남은 학기 0)");
+    const checkCalls = server.calls.filter((c) => c.method === "POST" && c.path.endsWith("/checks"));
+    expect(checkCalls.at(-1)!.body).toEqual({ remainingTerms: 0 });
+    expect(screen.getByText(/승인된 기록만 합산합니다. 예정\(planned\)/)).toBeTruthy();
+  });
+
+  it("목표가 확정되지 않으면(needs_review, targetPoints=null) 충족으로 표시하지 않는다", async () => {
+    const server = roadmapServer(A, {
+      [`POST /roadmaps/RM-${A.studentId}/checks`]: () =>
+        json(200, {
+          studentId: A.studentId,
+          roadmapId: `RM-${A.studentId}`,
+          version: 1,
+          checks: { issues: [], credits: { plannedCredits: 6, plannedCreditsByTerm: { "2027-1": 6 }, earnedCredits: 0, issues: [] }, assessmentStatus: "checked", coverage: "loaded_rules_only", graduationDecision: "not_evaluated" },
+          progress: { targetPoints: null, approvedPoints: 300, remainingPoints: null, remainingTerms: 2, averagePerTerm: null, status: "needs_review" },
+        }),
+    });
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(screen.getByTestId("progress-status").textContent).toBe("목표 미확인 — 계산 보류"));
+    expect(screen.queryByText(/충족/)).toBeNull();
+    expect(screen.getByText("300pt")).toBeTruthy();
+  });
+
+  it("다른 탭에서 학생이 바뀌면 이전 학생의 늦은 로드맵 응답이 새 학생 화면을 덮어쓰지 않는다", async () => {
+    const lateA = deferred<Response>();
+    let firstA = true;
+    const server = roadmapServer(A, {
+      "GET /roadmaps": () => {
+        if (server.box.current === A && firstA) {
+          firstA = false;
+          return lateA.promise;
+        }
+        return json(200, [server.stores[server.box.current.studentId].roadmap]);
+      },
+    });
+    renderAt(server, "/roadmap");
+    await screen.findByText("로드맵을 불러오는 중…");
+    server.box.current = B; // 다른 탭에서 B로 전환
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").textContent).toContain(`RM-${B.studentId}`));
+    await act(async () => lateA.resolve(json(200, [server.stores[A.studentId].roadmap])));
+    const table = screen.getByTestId("roadmap-items");
+    expect(within(table).getByText(/진로 프로젝트 실습 \(SYN-COURSE-03\)/)).toBeTruthy();
+    expect(within(table).queryByText(course01)).toBeNull();
+    expect(screen.getByTestId("roadmap-meta").textContent).toContain(`RM-${B.studentId}`);
+  });
+});
+
+describe("이번 주 할 일 (W1-FIX-GH-02)", () => {
+  it("첫 행동·이어서·나중 목록을 나눠 보여 주고, 합성 일정의 빈 출처를 링크로 꾸미지 않는다", async () => {
+    const server = roadmapServer();
+    server.stores[A.studentId].roadmap.items = server.stores[A.studentId].roadmap.items.slice(1); // 필수과목 없음
+    renderAt(server, "/today");
+    const top = await screen.findByTestId("top-action-card");
+    expect(top.dataset.actionId).toBe("SYN-ACTION-01");
+    expect(top.textContent).toContain("마감 2026. 12. 18. 23:59 (한국 시간)");
+    expect(top.textContent).toContain("합성 일정 — 출처 링크 없음");
+    expect(within(top).queryByRole("link", { name: "출처" })).toBeNull();
+    const next = screen.getByTestId("next-actions");
+    expect(within(next).getByText(/계획에 필수과목을 추가하거나/)).toBeTruthy();
+    expect(within(next).getByRole("link", { name: "로드맵에서 고치기" })).toBeTruthy();
+    expect(screen.getByTestId("later-actions-empty")).toBeTruthy();
+    expect(screen.getByTestId("excluded-actions").textContent).toContain("1개");
+    await waitFor(() => expect(screen.getByTestId("issues")).toBeTruthy());
+  });
+
+  it("topAction이 없으면 할 일이 없다고 표시한다", async () => {
+    const server = roadmapServer(B, {
+      [`GET /today?roadmapId=RM-${B.studentId}`]: () =>
+        json(200, {
+          studentId: B.studentId,
+          roadmapId: `RM-${B.studentId}`,
+          version: 1,
+          today: { asOf: "2026-12-20T09:00:00+09:00", timezone: "Asia/Seoul", topAction: null, nextActions: [], laterActions: [], excludedActionIds: ["SYN-ACTION-01", "SYN-ACTION-EXPIRED"] },
+        }),
+    });
+    renderAt(server, "/today");
+    expect(await screen.findByTestId("no-top-action")).toBeTruthy();
+    expect(screen.getByTestId("next-actions-empty")).toBeTruthy();
+    expect(screen.getByTestId("excluded-actions").textContent).toContain("2개");
+  });
+
+  it("세션이 없으면 자료를 요청하지 않고 시작 화면으로 안내한다", async () => {
+    const server = createFakeServer({
+      "GET /demo/sessions/current": () => apiError(401, "SESSION_REQUIRED", "가상 세션을 먼저 시작하세요."),
+    });
+    renderAt(server, "/today");
+    expect(await screen.findByRole("link", { name: "시작 화면에서 가상 학생 고르기" })).toBeTruthy();
+    expect(server.calls.some((c) => c.path.startsWith("/today") || c.path.startsWith("/roadmaps"))).toBe(false);
+  });
+});

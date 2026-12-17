@@ -1,12 +1,18 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
+import { createFakeServer, json, sessionRequired, students } from "../test/fakeServer";
 import { buildRoutes, type LabModule } from "./router";
 
 afterEach(cleanup);
 
 function renderAt(path: string, options: Parameters<typeof buildRoutes>[0] = { labEnabled: true }) {
-  const router = createMemoryRouter(buildRoutes(options), { initialEntries: [path] });
+  // 경로 검사에서는 세션이 없는 서버(401)를 가짜로 둔다. 세션 동작은 session.test.tsx에서 검사한다.
+  const { api } = createFakeServer({
+    "GET /demo/sessions/current": sessionRequired,
+    "GET /demo/students": () => json(200, [students.noGoal, students.withGoal]),
+  });
+  const router = createMemoryRouter(buildRoutes({ api, ...options }), { initialEntries: [path] });
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -27,7 +33,7 @@ describe("앱 경로 (W1R2-GH-01)", () => {
   });
 
   it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", async () => {
-    renderAt("/roadmap");
+    renderAt("/documents");
     expect(await screen.findByText("경로만 연결됨 · 기능 미구현")).toBeTruthy();
   });
 

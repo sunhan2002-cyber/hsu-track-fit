@@ -1,4 +1,5 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
+import { api as defaultApi, type ApiClient } from "../api/client";
 import { DocumentsPage } from "../pages/DocumentsPage";
 import { HomePage } from "../pages/HomePage";
 import { NotFoundPage } from "../pages/NotFoundPage";
@@ -6,6 +7,7 @@ import { QuestsPage } from "../pages/QuestsPage";
 import { ResultsPage } from "../pages/ResultsPage";
 import { RoadmapPage } from "../pages/RoadmapPage";
 import { TodayPage } from "../pages/TodayPage";
+import { SessionProvider } from "../session/SessionProvider";
 import { AppLayout } from "./AppLayout";
 import { appConfig } from "./config";
 import { AppError, LabError, RouteLoading } from "./RouteErrors";
@@ -18,9 +20,11 @@ type BuildOptions = {
   labEnabled: boolean;
   /** 테스트에서 실험 모듈 로딩 실패를 흉내 낼 때만 바꾼다. */
   loadLab?: () => Promise<LabModule>;
+  /** 공통 API client. 테스트에서는 가짜 응답을 주는 client를 넣는다. */
+  api?: ApiClient;
 };
 
-export function buildRoutes({ labEnabled, loadLab = importLab }: BuildOptions): RouteObject[] {
+export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi }: BuildOptions): RouteObject[] {
   const children: RouteObject[] = [
     { index: true, Component: HomePage },
     { path: "roadmap", Component: RoadmapPage },
@@ -56,7 +60,12 @@ export function buildRoutes({ labEnabled, loadLab = importLab }: BuildOptions): 
   return [
     {
       path: "/",
-      element: <AppLayout labEnabled={labEnabled} />,
+      // 세션은 모든 화면이 공유한다(가상 학생·늦은 응답 차단 기준).
+      element: (
+        <SessionProvider api={api}>
+          <AppLayout labEnabled={labEnabled} />
+        </SessionProvider>
+      ),
       ErrorBoundary: AppError,
       HydrateFallback: RouteLoading,
       children,

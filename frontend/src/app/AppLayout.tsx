@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router";
+import { SessionBadge } from "../session/SessionBadge";
 import { mainNav, paths } from "./paths";
 
 type Props = { labEnabled: boolean };
@@ -28,6 +29,7 @@ export function AppLayout({ labEnabled }: Props) {
             ))}
           </ul>
         </nav>
+        <SessionBadge />
         {labEnabled && (
           <nav aria-label="실험 메뉴" className="lab-nav">
             <NavLink to={paths.lab}>실험</NavLink>

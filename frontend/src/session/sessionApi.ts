@@ -1,0 +1,69 @@
+import { ApiError, type ApiClient } from "../api/client";
+
+/**
+ * 가상 학생 학적 프로필(CONTRACT Student). `studentId`는 학적 프로필이고 세션 소유자(ownerId)가 아니다.
+ * ownerId는 서버가 HttpOnly 쿠키로만 관리하며 응답에 없다(재겸 계약 week1-v1).
+ */
+export type Student = {
+  studentId: string;
+  cohortYear: number | null;
+  term?: string | null;
+  collegeId: string | null;
+  trackIds: string[] | null;
+  /** 목표 직무. 미정이면 null이며, null이어도 시작할 수 있다. */
+  goal: string | null;
+  isSynthetic: boolean;
+  /** 서버가 더 보낼 수 있는 필드(year 등). 화면은 알려진 필드만 쓴다. */
+  [extra: string]: unknown;
+};
+
+type SessionBody = { student: Student };
+
+function isStudent(value: unknown): value is Student {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return typeof record.studentId === "string" && typeof record.isSynthetic === "boolean";
+}
+
+function invalid(): ApiError {
+  return new ApiError("invalid_response", null, "INVALID_RESPONSE", "서버의 세션 응답 형식이 계약과 다릅니다.", null);
+}
+
+function student(body: SessionBody): Student {
+  if (!isStudent(body?.student)) throw invalid();
+  return body.student;
+}
+
+/** 재겸 서버 세션 API(`/api/demo/*`, `/api/students/me`). 경로·의미는 docs/contracts/week1-v1 기준. */
+export function createSessionApi(client: ApiClient) {
+  return {
+    /** 고를 수 있는 가상 학생 목록. 세션 없이 호출할 수 있다. */
+    async students(signal?: AbortSignal): Promise<Student[]> {
+      const list = await client.request<unknown>("/demo/students", { signal });
+      if (!Array.isArray(list) || !list.every(isStudent)) throw invalid();
+      return list;
+    },
+    /** 쿠키의 현재 세션. 세션이 없거나 만료되면 401 SESSION_REQUIRED. */
+    async current(signal?: AbortSignal): Promise<Student> {
+      return student(await client.request<SessionBody>("/demo/sessions/current", { signal }));
+    },
+    /** 새 세션 시작. **항상 새 소유자**가 만들어져 이전 세션 자료는 볼 수 없게 된다. 세션이 없을 때(401)만 부른다. */
+    async start(studentId: string, signal?: AbortSignal): Promise<Student> {
+      return student(await client.request<SessionBody>("/demo/sessions", { method: "POST", body: { studentId }, signal }));
+    },
+    /** 같은 세션(소유자) 안에서 학생만 바꾼다. 학생별 자료는 따로 보관되고 돌아오면 그대로 있다. */
+    async switchTo(studentId: string, signal?: AbortSignal): Promise<Student> {
+      return student(
+        await client.request<SessionBody>("/demo/sessions/current", { method: "PUT", body: { studentId }, signal }),
+      );
+    },
+    /** 현재 세션 학생의 학적 프로필. */
+    async me(signal?: AbortSignal): Promise<Student> {
+      const value = await client.request<unknown>("/students/me", { signal });
+      if (!isStudent(value)) throw invalid();
+      return value;
+    },
+  };
+}
+
+export type SessionApi = ReturnType<typeof createSessionApi>;
