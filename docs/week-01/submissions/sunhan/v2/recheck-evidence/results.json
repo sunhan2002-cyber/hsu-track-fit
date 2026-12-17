@@ -1,0 +1,76 @@
+{
+  "reviewedCommit": "45d51e1241db4e19423195b473b87b56112d085e",
+  "clientDate": "2026-12-15",
+  "python": "3.12.16",
+  "fixedScenarioClock": "2026-12-15T09:00:00+09:00",
+  "suites": [
+    {
+      "command": "python -X utf8 -m unittest discover -s tests/planning -v",
+      "exitCode": 0,
+      "evidence": "domain-tests.txt"
+    },
+    {
+      "command": "python -X utf8 -m unittest discover -s tests/week1 -v",
+      "exitCode": 0,
+      "evidence": "fixture-tests.txt"
+    },
+    {
+      "command": "python -X utf8 -m domain.planning --now 2026-12-15T09:00:00+09:00",
+      "exitCode": 0,
+      "evidence": "scenario.json"
+    }
+  ],
+  "acceptanceProbes": [
+    {
+      "id": "RV01",
+      "expected": "800 known + 1000 unconfirmed target: needs_review, not target_met",
+      "actual": {
+        "targetPoints": 800.0,
+        "approvedPoints": 800.0,
+        "remainingPoints": 0.0,
+        "remainingTerms": 3,
+        "averagePerTerm": 0,
+        "status": "target_met"
+      },
+      "passed": false
+    },
+    {
+      "id": "RV02",
+      "expected": "calendar courseId missing from courses: PlanningError UNKNOWN_COURSE",
+      "actual": {
+        "accepted": true
+      },
+      "passed": false
+    },
+    {
+      "id": "RV03",
+      "expected": "array sourceStatus: PlanningError INVALID_INPUT, not TypeError",
+      "actual": {
+        "exception": "TypeError",
+        "code": null
+      },
+      "passed": false
+    },
+    {
+      "id": "RV04",
+      "expected": "point_records={} and learning_actions={}: PlanningError INVALID_INPUT",
+      "actual": {
+        "accepted": true
+      },
+      "passed": false
+    },
+    {
+      "id": "RV05",
+      "expected": "laterActions sorted by actual instant: EARLIER then LATER",
+      "actual": {
+        "ids": [
+          "LATER",
+          "EARLIER"
+        ]
+      },
+      "passed": false
+    }
+  ],
+  "failedProbes": 5,
+  "scope": "local recheck only; no production changes, DB/HTTP/UI/deployment execution"
+}

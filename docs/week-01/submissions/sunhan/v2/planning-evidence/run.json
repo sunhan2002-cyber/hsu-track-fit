@@ -1,0 +1,39 @@
+{
+  "clientDate": "2026-12-15",
+  "python": "3.12.16",
+  "fixedScenarioClock": "2026-12-15T09:00:00+09:00",
+  "scope": "local domain and fixture regression only; no HTTP/UI/DB/deployment verification",
+  "commands": [
+    {
+      "command": "python -X utf8 -m unittest discover -s tests/planning -v",
+      "exitCode": 0,
+      "evidence": "unit-tests.txt"
+    },
+    {
+      "command": "python -X utf8 -m unittest discover -s tests/week1 -v",
+      "exitCode": 0,
+      "evidence": "fixture-regression.txt"
+    },
+    {
+      "command": "python -X utf8 -m domain.planning --now 2026-12-15T09:00:00+09:00",
+      "exitCode": 0,
+      "evidence": "scenario.json"
+    },
+    {
+      "command": "python -X utf8 -m domain.planning --now 2026-12-15T09:00:00+09:00 --export-seed",
+      "exitCode": 0,
+      "evidence": "seed-export.json"
+    }
+  ],
+  "sha256": {
+    "data/academic/demo-v1.json": "96a16a3ad0c595a8f48a8cfa76f8cac729535a28e433e85384c0f43b6b49d1e9",
+    "domain/__init__.py": "f6303b89da35aa6558c90b7bbb0baebd4ffa57ad8ab96e7488ed1486a8d7aa62",
+    "domain/planning/__init__.py": "44ebb698142456757d9ae40caa9f400b8acaf8d3b4e818b32661aa7fad6eb760",
+    "domain/planning/__main__.py": "9c275240a8aa468e279c21fb4896bae91003dbd53781c51f7049dadeb2776485",
+    "domain/planning/engine.py": "ee82beb06027e440284e006d3eb698ddbbd416ec9715ba2c2b08c77bd041b615",
+    "domain/planning/seed.py": "c2afe73c2f56bb80f47589fb1dae61121a2111b8e76e284ff776a4fe51419f60",
+    "fixtures/week-01/seed.json": "319cdd951b5eb1c0e74cbd4fbf688d40ceaae0c92895fab69cf8bed44bca0a99",
+    "tests/planning/test_planning.py": "a1d5eec21d7b69699adac561e38198f8966fae51198986b40464756bb38040ba",
+    "tools/week1/record_planning_validation.py": "b0342d7f8f3aaa287e91643a1b46f9fd9202c1c36650122425a05e6caf66bf55"
+  }
+}
