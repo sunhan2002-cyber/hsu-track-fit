@@ -1,0 +1,508 @@
+[
+  {
+    "mode": "production-adapter",
+    "passed": true,
+    "realHttp": true,
+    "realSqlite": true,
+    "realPdfExtraction": true,
+    "realOpenAi": false,
+    "model": "not called; key absent",
+    "restartPersisted": true,
+    "frontendHttpRoutes": "SPA HTML served; no browser interaction tested",
+    "events": [
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "path": "/api/demo/sessions",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/students/me",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3/checks",
+        "status": 200
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3/checks",
+        "status": 200
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3",
+        "status": 409
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3/checks",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/today",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents",
+        "status": 202
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/800f1f4c-57d5-4d46-b623-183dba2aac38",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/800f1f4c-57d5-4d46-b623-183dba2aac38",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/800f1f4c-57d5-4d46-b623-183dba2aac38",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents",
+        "status": 202
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/de47baa9-e463-4867-a9f3-bc8a6d752ef9",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/de47baa9-e463-4867-a9f3-bc8a6d752ef9",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/de47baa9-e463-4867-a9f3-bc8a6d752ef9",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c/quests",
+        "status": 503
+      },
+      {
+        "method": "POST",
+        "path": "/api/demo/sessions",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/attempts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/attempts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "mode": "fake-model",
+    "passed": true,
+    "realHttp": true,
+    "realSqlite": true,
+    "realPdfExtraction": true,
+    "realOpenAi": false,
+    "model": "explicit fake adapter",
+    "restartPersisted": true,
+    "frontendHttpRoutes": "SPA HTML served; no browser interaction tested",
+    "events": [
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps",
+        "status": 401
+      },
+      {
+        "method": "POST",
+        "path": "/api/demo/sessions",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/students/me",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2/checks",
+        "status": 200
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2/checks",
+        "status": 200
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2",
+        "status": 409
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2/checks",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/today",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents",
+        "status": 202
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/d4137631-ee65-496e-b731-3ce3f9e480e1",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/d4137631-ee65-496e-b731-3ce3f9e480e1",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/d4137631-ee65-496e-b731-3ce3f9e480e1",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/71df156b-3fde-4f60-b6d8-764353ba0601",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents",
+        "status": 202
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/c88f6a3f-c575-470f-851c-8e15ac63147b",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/c88f6a3f-c575-470f-851c-8e15ac63147b",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/c88f6a3f-c575-470f-851c-8e15ac63147b",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents/71df156b-3fde-4f60-b6d8-764353ba0601/quests",
+        "status": 202
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/285cb391-a993-4b06-ad64-47cacb004d65",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/285cb391-a993-4b06-ad64-47cacb004d65",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/285cb391-a993-4b06-ad64-47cacb004d65",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/71df156b-3fde-4f60-b6d8-764353ba0601/quests",
+        "status": 200
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c/approve",
+        "status": 422
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c/approve",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/courses/SYN-COURSE-01/quests",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/attempts",
+        "status": 201
+      },
+      {
+        "method": "POST",
+        "path": "/api/attempts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/attempts",
+        "status": 201
+      },
+      {
+        "method": "POST",
+        "path": "/api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7/quests",
+        "status": 202
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/0d5b6d8b-0cee-452e-a63b-4b2588b06c81",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/0d5b6d8b-0cee-452e-a63b-4b2588b06c81",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/jobs/0d5b6d8b-0cee-452e-a63b-4b2588b06c81",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7/quests",
+        "status": 200
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f/approve",
+        "status": 422
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f/approve",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/courses/SYN-COURSE-02/quests",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/attempts",
+        "status": 201
+      },
+      {
+        "method": "POST",
+        "path": "/api/attempts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/attempts",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/attempts",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "path": "/api/demo/sessions",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/71df156b-3fde-4f60-b6d8-764353ba0601",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7",
+        "status": 404
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/71df156b-3fde-4f60-b6d8-764353ba0601",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/attempts",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/71df156b-3fde-4f60-b6d8-764353ba0601",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "path": "/api/attempts",
+        "status": 200
+      }
+    ]
+  }
+]

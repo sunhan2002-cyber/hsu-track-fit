@@ -1,0 +1,6 @@
+# 서버 직접 의존성. 고정 버전은 requirements-server.txt (uv pip compile 결과)를 쓴다.
+-r requirements-pdf-engine.txt
+fastapi
+python-dotenv
+python-multipart
+uvicorn

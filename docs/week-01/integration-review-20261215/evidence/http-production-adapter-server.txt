@@ -1,0 +1,50 @@
+INFO:     Started server process [26280]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:56185 (Press CTRL+C to quit)
+INFO:     127.0.0.1:56195 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/roadmaps HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:56195 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:56195 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "POST /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "PATCH /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "POST /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "PATCH /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:56195 - "PATCH /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "POST /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/today HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "POST /api/documents HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56195 - "GET /api/jobs/800f1f4c-57d5-4d46-b623-183dba2aac38 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/jobs/800f1f4c-57d5-4d46-b623-183dba2aac38 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/jobs/800f1f4c-57d5-4d46-b623-183dba2aac38 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "POST /api/documents HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:56195 - "GET /api/jobs/de47baa9-e463-4867-a9f3-bc8a6d752ef9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/jobs/de47baa9-e463-4867-a9f3-bc8a6d752ef9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/jobs/de47baa9-e463-4867-a9f3-bc8a6d752ef9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "POST /api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c/quests HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:56196 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:56196 - "GET /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56196 - "GET /api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56196 - "GET /api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:56195 - "GET /roadmap HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /today HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /results HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56195 - "GET /api/attempts HTTP/1.1" 200 OK
+INFO:     Started server process [3660]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:56185 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57648 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57648 - "GET /api/roadmaps/31fb7f9f-314b-4a94-99f0-ab66a508a8f3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57648 - "GET /api/documents/21856048-3cf0-4ab1-ab6d-2ea12163c70c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57648 - "GET /api/documents/af5f136c-a63c-44e2-b244-f184a28e0fd9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57648 - "GET /api/attempts HTTP/1.1" 200 OK

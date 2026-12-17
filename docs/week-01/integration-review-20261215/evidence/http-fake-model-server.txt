@@ -1,0 +1,76 @@
+INFO:     Started server process [16228]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:57649 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57656 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/roadmaps HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:57656 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57656 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "PATCH /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "PATCH /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:57656 - "PATCH /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/today HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/documents HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:57656 - "GET /api/jobs/d4137631-ee65-496e-b731-3ce3f9e480e1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/d4137631-ee65-496e-b731-3ce3f9e480e1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/d4137631-ee65-496e-b731-3ce3f9e480e1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/documents/71df156b-3fde-4f60-b6d8-764353ba0601 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/documents HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:57656 - "GET /api/jobs/c88f6a3f-c575-470f-851c-8e15ac63147b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/c88f6a3f-c575-470f-851c-8e15ac63147b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/c88f6a3f-c575-470f-851c-8e15ac63147b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/documents/71df156b-3fde-4f60-b6d8-764353ba0601/quests HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:57656 - "GET /api/jobs/285cb391-a993-4b06-ad64-47cacb004d65 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/285cb391-a993-4b06-ad64-47cacb004d65 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/285cb391-a993-4b06-ad64-47cacb004d65 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/documents/71df156b-3fde-4f60-b6d8-764353ba0601/quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "PATCH /api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c/approve HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:57656 - "PATCH /api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/quests/375e9cd6-1527-479c-9b4f-6ddd9605715c/approve HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/courses/SYN-COURSE-01/quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57656 - "POST /api/attempts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57656 - "POST /api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7/quests HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:57656 - "GET /api/jobs/0d5b6d8b-0cee-452e-a63b-4b2588b06c81 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/0d5b6d8b-0cee-452e-a63b-4b2588b06c81 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/jobs/0d5b6d8b-0cee-452e-a63b-4b2588b06c81 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7/quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "PATCH /api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f/approve HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:57656 - "PATCH /api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/quests/281aa91e-5e86-473a-91c8-e7c29af3007f/approve HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/courses/SYN-COURSE-02/quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57656 - "POST /api/attempts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "POST /api/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57656 - "GET /api/attempts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57657 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57657 - "GET /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57657 - "GET /api/documents/71df156b-3fde-4f60-b6d8-764353ba0601 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57657 - "GET /api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57656 - "GET /roadmap HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /today HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /results HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/documents/71df156b-3fde-4f60-b6d8-764353ba0601 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57656 - "GET /api/attempts HTTP/1.1" 200 OK
+INFO:     Started server process [30324]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:57649 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64352 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64352 - "GET /api/roadmaps/03173426-ceef-4b24-8867-38d4eca64fd2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64352 - "GET /api/documents/71df156b-3fde-4f60-b6d8-764353ba0601 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64352 - "GET /api/documents/ea8e8f68-ac68-42fb-9f60-7ec499d5e3d7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64352 - "GET /api/attempts HTTP/1.1" 200 OK
