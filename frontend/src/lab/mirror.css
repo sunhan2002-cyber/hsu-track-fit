@@ -1,0 +1,35 @@
+.mirror-stage {
+  position: relative;
+  isolation: isolate;
+  padding: 1rem;
+  background: #e9eef5;
+  border-radius: .5rem;
+}
+.mirror-stage video {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  border-radius: inherit;
+  z-index: -1;
+}
+.mirror-stage[data-camera="on"] {
+  min-height: 19rem;
+  display: grid;
+  align-items: center;
+  perspective: 700px;
+  background: #16263a;
+}
+.mirror-stage[data-camera="on"] video { display: block; }
+.mirror-stage[data-camera="on"] .quiz-options { transform: rotateX(9deg) rotateY(-8deg); }
+.mirror-stage[data-camera="on"] .quiz-options legend {
+  background: #fff;
+  padding: .3rem .6rem;
+  border-radius: .25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror-stage[data-camera="on"] .quiz-options { transform: none; }
+}
