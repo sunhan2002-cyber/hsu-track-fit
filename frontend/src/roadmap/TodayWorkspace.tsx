@@ -120,7 +120,11 @@ function ActionCard({ action, testId }: { action: Action; testId?: string }) {
         )}
       </p>
       {action.kind === "plan_check" && <Link to={paths.roadmap}>로드맵에서 고치기</Link>}
-      {action.kind === "learning" && <Link to={paths.quests}>문항 풀러 가기</Link>}
+      {action.kind === "learning" && (
+        <Link to={`${paths.quests}?${new URLSearchParams(action.courseId ? { mode: "play", courseId: action.courseId } : { mode: "play" })}`}>
+          문항 풀러 가기
+        </Link>
+      )}
     </article>
   );
 }

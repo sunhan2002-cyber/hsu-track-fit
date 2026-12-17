@@ -10,7 +10,7 @@ import {
 } from "react";
 import { ApiError, isAbortError, isApiError, SESSION_REQUIRED, type ApiClient } from "../api/client";
 import { createSessionApi, type SessionApi, type Student } from "./sessionApi";
-import { announceSessionChange } from "./scopeEvents";
+import { announceSessionChange, onSessionChange } from "./scopeEvents";
 
 /**
  * 가상 학생 세션 상태 (W1R2-GH-02).
@@ -21,6 +21,7 @@ import { announceSessionChange } from "./scopeEvents";
  * - 학생이 바뀔 때마다 epoch(세대 번호)를 올린다. 이전 epoch에서 시작한 요청의 결과는 화면에 반영하지 않는다.
  * - 시작·전환은 한 번에 하나만 처리한다(중복 클릭·동시 전환 방지).
  * - 어떤 요청이든 401을 받으면 세션 만료로 보고 학생 선택 화면으로 돌아간다.
+ * - 같은 브라우저의 다른 탭이 학생을 시작·전환하면(scopeEvents 신호) 보이는 탭도 바로 서버 학생으로 맞춘다.
  */
 export type SessionState =
   | { status: "checking" }
@@ -159,6 +160,20 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [resync]);
+
+  // 4) 다른 탭이 학생을 시작·전환했다는 신호(W1-FIX-GH-04). 창을 나란히 띄워 visibilitychange가 없을 때도 맞춘다.
+  //    신호에는 학생·소유자 정보가 없으므로 항상 서버에 다시 묻는다. 이 탭이 보낸 신호는 이미 반영했으므로 건너뛴다.
+  useEffect(
+    () =>
+      onSessionChange(() => {
+        if (pendingRef.current) return;
+        const now = stateRef.current.status;
+        if (now === "active") void resync("다른 탭이나 창에서 학생이 바뀌어, 서버의 현재 학생으로 다시 맞췄습니다.");
+        // 세션이 없던 탭은 다른 탭이 시작한 세션을 복원한다(새 세션은 만들지 않는다).
+        else if (now === "none") setCheckRevision((value) => value + 1);
+      }, { ignoreOwn: true }),
+    [resync],
+  );
 
   const start = useCallback(
     async (studentId: string) => {

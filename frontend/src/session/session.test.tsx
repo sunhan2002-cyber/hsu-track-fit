@@ -54,6 +54,13 @@ async function profileOf(studentId: string) {
 
 const badge = () => screen.getByRole("link", { name: /학생 |세션 / });
 
+/** 다른 탭이 보낸 세션 변경 신호(scopeEvents와 같은 채널, 다른 탭 표시). */
+function signalFromOtherTab() {
+  const channel = new BroadcastChannel("trackfit:session-changed");
+  channel.postMessage({ type: "changed", from: "other-tab" });
+  channel.close();
+}
+
 describe("가상 학생 세션 (W1R2-GH-02)", () => {
   it("쿠키 세션이 있으면 새로 만들지 않고 같은 학생으로 복원한다(새로고침 복원)", async () => {
     const server = sessionServer(B);
@@ -230,5 +237,39 @@ describe("가상 학생 세션 (W1R2-GH-02)", () => {
     });
     await profileOf("SYN-STU-02");
     expect(screen.getByText("다른 탭이나 창에서 학생이 바뀌어, 서버의 현재 학생으로 다시 맞췄습니다.")).toBeTruthy();
+  });
+
+  it("다른 탭이 학생을 바꿨다는 신호를 받으면, 이 탭이 계속 보이는 상태여도 서버 학생으로 맞춘다 (W1-FIX-GH-04)", async () => {
+    const server = sessionServer(A);
+    renderHome(server);
+    await profileOf("SYN-STU-01");
+    server.box.current = B; // 다른 탭에서 전환. 이 탭에는 visibilitychange가 오지 않는다(창을 나란히 띄운 경우)
+    await act(async () => signalFromOtherTab());
+    await profileOf("SYN-STU-02");
+    expect(screen.getByText("다른 탭이나 창에서 학생이 바뀌어, 서버의 현재 학생으로 다시 맞췄습니다.")).toBeTruthy();
+    expect(server.count("PUT", "/demo/sessions/current")).toBe(0); // 이 탭은 아무것도 바꾸지 않는다
+  });
+
+  it("이 탭이 보낸 전환 신호로는 서버를 다시 확인하지 않는다 (W1-FIX-GH-04)", async () => {
+    const server = sessionServer(A);
+    renderHome(server);
+    await profileOf("SYN-STU-01");
+    const checks = server.count("GET", "/demo/sessions/current");
+    await chooseAndSubmit("SYN-STU-02", "이 학생으로 전환");
+    await profileOf("SYN-STU-02");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(server.count("GET", "/demo/sessions/current")).toBe(checks);
+  });
+
+  it("세션이 없던 탭은 다른 탭이 시작한 세션을 신호로 복원하고, 새 세션을 만들지 않는다 (W1-FIX-GH-04)", async () => {
+    const server = sessionServer(null);
+    renderHome(server);
+    await screen.findByRole("radio", { name: /SYN-STU-01/ });
+    server.box.current = A; // 다른 탭에서 시작
+    await act(async () => signalFromOtherTab());
+    await profileOf("SYN-STU-01");
+    expect(server.count("POST", "/demo/sessions")).toBe(0);
   });
 });

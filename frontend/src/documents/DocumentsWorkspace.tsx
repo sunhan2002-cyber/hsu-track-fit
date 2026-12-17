@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ApiError, isAbortError } from "../api/client";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
@@ -126,7 +126,22 @@ export function DocumentsWorkspace({ student }: { student: Student }) {
   const [retrying, setRetrying] = useState<string | null>(null);
   const retryingRef = useRef(false);
   const [actionFailure, setActionFailure] = useState<ActionFailure>(null);
-  const [selection, setSelection] = useState<Selection>(null);
+  // 열어 둔 자료는 주소(?documentId=)에도 남긴다. 다른 화면(문항 검수 등)에서 이 자료로 바로 올 수 있고, 새로고침해도 다시 열린다.
+  const [params, setParams] = useSearchParams();
+  const linkedId = params.get("documentId");
+  const [selection, setSelectionState] = useState<Selection>(() => (linkedId ? { documentId: linkedId, mode: "open" } : null));
+  const setSelection = (next: Selection) => {
+    setSelectionState(next);
+    setParams(
+      (previous) => {
+        const updated = new URLSearchParams(previous);
+        if (next?.mode === "open") updated.set("documentId", next.documentId);
+        else updated.delete("documentId");
+        return updated;
+      },
+      { replace: true },
+    );
+  };
 
   useEffect(() => {
     if (!uploading) return;
@@ -295,6 +310,14 @@ export function DocumentsWorkspace({ student }: { student: Student }) {
         </table>
       )}
       {actionFailure && <ErrorNotice title={actionFailure.title} error={actionFailure.error} />}
+      {selection?.mode === "open" && list.documents !== null && !selected && (
+        <p className="notice" role="status" data-testid="linked-missing">
+          주소에 있는 자료를 이 학생의 자료에서 찾지 못했습니다. 지워졌거나 다른 학생의 자료일 수 있습니다.{" "}
+          <button type="button" onClick={() => setSelection(null)}>
+            닫기
+          </button>
+        </p>
+      )}
 
       {selected && selection?.mode === "delete" && (
         <DeleteConfirm
@@ -706,6 +729,11 @@ function DocumentPanel({
             onToggle={toggle}
             disabled={requesting}
           />
+          <p>
+            <Link to={`${paths.quests}?${new URLSearchParams({ courseId: document.courseId, documentId: document.documentId })}`}>
+              이 자료로 만든 문항 검수하기
+            </Link>
+          </p>
           <p className="hint">
             문항은 서버가 고른 쪽의 본문으로 AI(OpenAI)에 요청해 만듭니다. 만든 문항은 학생이 검수·승인하기 전에는 풀이에 나오지 않습니다.
           </p>

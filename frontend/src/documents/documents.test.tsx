@@ -163,9 +163,10 @@ function documentsServer(initial: Student = A, overrides: Record<string, Handler
 
 type Server = ReturnType<typeof documentsServer>;
 
-function renderDocuments(server: Server) {
-  const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/documents"] });
+function renderDocuments(server: Server, path = "/documents") {
+  const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: [path] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 const pdf = (name: string, size?: number) => {
@@ -468,5 +469,31 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     await screen.findByTestId("no-documents");
     expect(server.count("DELETE", `/documents/${doc.documentId}`)).toBe(1);
     expect(screen.getByText(/old.pdf과\(와\) 이 자료로 만든 문항·풀이 기록을 지웠습니다/)).toBeTruthy();
+  });
+
+  it("주소의 documentId로 자료 패널을 바로 열고, 패널에서 그 자료의 문항 검수 화면으로 갈 수 있다 (W1-FIX-GH-04)", async () => {
+    const server = documentsServer();
+    const doc = server.addDoc(A, { courseId: "SYN-COURSE-02", filename: "linked.pdf", status: "ready", pages: textPages(2) });
+    const router = renderDocuments(server, `/documents?documentId=${doc.documentId}`);
+    const panel = await screen.findByTestId("document-panel");
+    expect(within(panel).getByRole("heading", { name: "linked.pdf" })).toBeTruthy();
+    const review = await within(panel).findByRole("link", { name: "이 자료로 만든 문항 검수하기" });
+    expect(review.getAttribute("href")).toBe(`/quests?courseId=SYN-COURSE-02&documentId=${doc.documentId}`);
+    fireEvent.click(within(panel).getByRole("button", { name: "닫기" }));
+    expect(screen.queryByTestId("document-panel")).toBeNull();
+    expect(router.state.location.search).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "linked.pdf 본문 보기·문항 만들기" }));
+    await screen.findByTestId("document-panel");
+    expect(router.state.location.search).toBe(`?documentId=${doc.documentId}`); // 새로고침해도 다시 열린다
+  });
+
+  it("주소의 자료가 현재 학생의 것이 아니면 열지 않고 알린다 (W1-FIX-GH-04)", async () => {
+    const server = documentsServer();
+    server.addDoc(A, { courseId: "SYN-COURSE-01", filename: "mine.pdf", status: "ready", pages: textPages(1) });
+    const other = server.addDoc(B, { courseId: "SYN-COURSE-03", filename: "other.pdf", status: "ready", pages: textPages(1) });
+    renderDocuments(server, `/documents?documentId=${other.documentId}`);
+    expect(await screen.findByTestId("linked-missing")).toBeTruthy();
+    expect(screen.queryByTestId("document-panel")).toBeNull();
+    expect(screen.queryByText("other.pdf", { selector: "td" })).toBeNull();
   });
 });
