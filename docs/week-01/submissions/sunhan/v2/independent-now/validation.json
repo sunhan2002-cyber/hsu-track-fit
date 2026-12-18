@@ -1,0 +1,1635 @@
+{
+  "passed": true,
+  "checks": 405,
+  "productExecutionPerformed": false,
+  "scope": "documentation evidence verification only",
+  "results": [
+    {
+      "check": "14 unique ADR contract rows",
+      "passed": true
+    },
+    {
+      "check": "12 unique original INT rows",
+      "passed": true
+    },
+    {
+      "check": "Contract IDs originate in actual ADR",
+      "passed": true
+    },
+    {
+      "check": "INT IDs originate in original REVIEW",
+      "passed": true
+    },
+    {
+      "check": "Source inventory has no duplicates",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: frontend/package.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: domain/planning/__init__.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/frontend.txt",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: server/db.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: server/seed.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: tests/planning/test_server_integration.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/planning.txt",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: server/sessions.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: tests/server/test_planning_api.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/server.txt",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: server/roadmaps.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: domain/planning/engine.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: frontend/src/roadmap/roadmapApi.ts",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/contracts/week1-v1/openapi.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/environment.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/regression.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/browser-results.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/wooyoung-recheck-20261218/evidence/server.txt",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: tests/planning/test_planning.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: domain/planning/seed.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: server/app.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/github-actions-jobs.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/submissions/sunhan/v2/integration-20261218/browser-results.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: tests/server/test_quests_api.py",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/wooyoung-recheck-20261218/evidence/contract-probes.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/wooyoung-recheck-20261218/evidence/browser-results.json",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: docs/week-01/jg-gh-recheck-20261218/evidence/smoke-after-restart.txt",
+      "passed": true
+    },
+    {
+      "check": "Immutable source hash: frontend/src/lab/LabPages.tsx",
+      "passed": true
+    },
+    {
+      "check": "Reference 0 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 0",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 0",
+      "passed": true
+    },
+    {
+      "check": "Reference 1 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 1",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 1",
+      "passed": true
+    },
+    {
+      "check": "Reference 2 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 2",
+      "passed": true
+    },
+    {
+      "check": "Reference 3 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 3",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 3",
+      "passed": true
+    },
+    {
+      "check": "Reference 4 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 4",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 4",
+      "passed": true
+    },
+    {
+      "check": "Reference 5 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 5",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 5",
+      "passed": true
+    },
+    {
+      "check": "Reference 6 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 6",
+      "passed": true
+    },
+    {
+      "check": "Reference 7 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 7",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 7",
+      "passed": true
+    },
+    {
+      "check": "Reference 8 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 8",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 8",
+      "passed": true
+    },
+    {
+      "check": "Reference 9 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 9",
+      "passed": true
+    },
+    {
+      "check": "Reference 10 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 10",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 10",
+      "passed": true
+    },
+    {
+      "check": "Reference 11 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 11",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 11",
+      "passed": true
+    },
+    {
+      "check": "Reference 12 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 12",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 12",
+      "passed": true
+    },
+    {
+      "check": "Reference 13 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 13",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 13",
+      "passed": true
+    },
+    {
+      "check": "Reference 14 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 14",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 14",
+      "passed": true
+    },
+    {
+      "check": "Reference 15 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 15",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 15",
+      "passed": true
+    },
+    {
+      "check": "Reference 16 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 16",
+      "passed": true
+    },
+    {
+      "check": "Reference 17 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 17",
+      "passed": true
+    },
+    {
+      "check": "Reference 18 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 18",
+      "passed": true
+    },
+    {
+      "check": "Reference 19 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: INTEGRATION-SAME-SESSION-FOCUS-DRAFT",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 19",
+      "passed": true
+    },
+    {
+      "check": "Reference 20 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 20",
+      "passed": true
+    },
+    {
+      "check": "Reference 21 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 21",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 21",
+      "passed": true
+    },
+    {
+      "check": "Reference 22 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 22",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 22",
+      "passed": true
+    },
+    {
+      "check": "Reference 23 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 23",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 23",
+      "passed": true
+    },
+    {
+      "check": "Reference 24 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 24",
+      "passed": true
+    },
+    {
+      "check": "Reference 25 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 25",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 25",
+      "passed": true
+    },
+    {
+      "check": "Reference 26 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 26",
+      "passed": true
+    },
+    {
+      "check": "Reference 27 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 27",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 27",
+      "passed": true
+    },
+    {
+      "check": "Reference 28 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 28",
+      "passed": true
+    },
+    {
+      "check": "Reference 29 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 29",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 29",
+      "passed": true
+    },
+    {
+      "check": "Reference 30 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 30",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 30",
+      "passed": true
+    },
+    {
+      "check": "Reference 31 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 31",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 31",
+      "passed": true
+    },
+    {
+      "check": "Reference 32 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 32",
+      "passed": true
+    },
+    {
+      "check": "Reference 33 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 33",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 33",
+      "passed": true
+    },
+    {
+      "check": "Reference 34 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 34",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 34",
+      "passed": true
+    },
+    {
+      "check": "Reference 35 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 35",
+      "passed": true
+    },
+    {
+      "check": "Reference 36 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-CONFLICT-EXPLICIT-REBASE",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 36",
+      "passed": true
+    },
+    {
+      "check": "Reference 37 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 37",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 37",
+      "passed": true
+    },
+    {
+      "check": "Reference 38 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 38",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 38",
+      "passed": true
+    },
+    {
+      "check": "Reference 39 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 39",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 39",
+      "passed": true
+    },
+    {
+      "check": "Reference 40 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 40",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 40",
+      "passed": true
+    },
+    {
+      "check": "Reference 41 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 41",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 41",
+      "passed": true
+    },
+    {
+      "check": "Reference 42 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 42",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 42",
+      "passed": true
+    },
+    {
+      "check": "Reference 43 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 43",
+      "passed": true
+    },
+    {
+      "check": "Reference 44 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-APPROVED-POINTS-ONLY",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 44",
+      "passed": true
+    },
+    {
+      "check": "Reference 45 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-ZERO-REMAINING-TERMS",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 45",
+      "passed": true
+    },
+    {
+      "check": "Reference 46 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-REMOVE-REQUIRED",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 46",
+      "passed": true
+    },
+    {
+      "check": "Reference 47 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-TODAY-AFTER-SAVE",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 47",
+      "passed": true
+    },
+    {
+      "check": "Reference 48 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: INTEGRATION-SAME-SESSION-FOCUS-DRAFT",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 48",
+      "passed": true
+    },
+    {
+      "check": "Reference 49 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: INTEGRATION-SAME-SESSION-FOCUS-SELECTION",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 49",
+      "passed": true
+    },
+    {
+      "check": "Reference 50 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 50",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 50",
+      "passed": true
+    },
+    {
+      "check": "Reference 51 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 51",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 51",
+      "passed": true
+    },
+    {
+      "check": "Reference 52 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 52",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 52",
+      "passed": true
+    },
+    {
+      "check": "Reference 53 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 53",
+      "passed": true
+    },
+    {
+      "check": "Reference 54 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-INVALID-TERM-PRESERVED",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 54",
+      "passed": true
+    },
+    {
+      "check": "Reference 55 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 55",
+      "passed": true
+    },
+    {
+      "check": "Reference 56 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 56",
+      "passed": true
+    },
+    {
+      "check": "Reference 57 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 57",
+      "passed": true
+    },
+    {
+      "check": "Reference 58 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-SESSION-START-GOAL-NULL",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 58",
+      "passed": true
+    },
+    {
+      "check": "Reference 59 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-REMOVE-REQUIRED",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 59",
+      "passed": true
+    },
+    {
+      "check": "Reference 60 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-RESTORE-RELOAD",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 60",
+      "passed": true
+    },
+    {
+      "check": "Reference 61 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 61",
+      "passed": true
+    },
+    {
+      "check": "Reference 62 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-APPROVED-POINTS-ONLY",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 62",
+      "passed": true
+    },
+    {
+      "check": "Reference 63 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-ZERO-REMAINING-TERMS",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 63",
+      "passed": true
+    },
+    {
+      "check": "Reference 64 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 64",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 64",
+      "passed": true
+    },
+    {
+      "check": "Reference 65 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 65",
+      "passed": true
+    },
+    {
+      "check": "Reference 66 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 66",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 66",
+      "passed": true
+    },
+    {
+      "check": "Reference 67 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 67",
+      "passed": true
+    },
+    {
+      "check": "Reference 68 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-UPLOAD-TWO-COURSES-AFTER-ERROR",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 68",
+      "passed": true
+    },
+    {
+      "check": "Reference 69 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-DOCUMENT-TO-QUEST-LINK-GENERATION",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 69",
+      "passed": true
+    },
+    {
+      "check": "Reference 70 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 70",
+      "passed": true
+    },
+    {
+      "check": "Reference 71 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-INVALID-SOURCE",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 71",
+      "passed": true
+    },
+    {
+      "check": "Reference 72 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-APPROVE",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 72",
+      "passed": true
+    },
+    {
+      "check": "Reference 73 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-UNSAVED-AND-NO-ANSWER-LEAK",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 73",
+      "passed": true
+    },
+    {
+      "check": "Reference 74 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 74",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 74",
+      "passed": true
+    },
+    {
+      "check": "Reference 75 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 75",
+      "passed": true
+    },
+    {
+      "check": "Reference 76 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-CORRECT-DOUBLECLICK-HISTORY-SOURCE",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 76",
+      "passed": true
+    },
+    {
+      "check": "Reference 77 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-KEYBOARD-WRONG-SECOND-ATTEMPT",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 77",
+      "passed": true
+    },
+    {
+      "check": "Reference 78 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 78",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 78",
+      "passed": true
+    },
+    {
+      "check": "Reference 79 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 79",
+      "passed": true
+    },
+    {
+      "check": "Reference 80 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 80",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 80",
+      "passed": true
+    },
+    {
+      "check": "Reference 81 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 81",
+      "passed": true
+    },
+    {
+      "check": "Reference 82 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 82",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 82",
+      "passed": true
+    },
+    {
+      "check": "Reference 83 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 83",
+      "passed": true
+    },
+    {
+      "check": "Reference 84 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: JG-GH-ACTUAL-PROCESS-RESTART",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 84",
+      "passed": true
+    },
+    {
+      "check": "Reference 85 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 85",
+      "passed": true
+    },
+    {
+      "check": "Reference 86 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 86",
+      "passed": true
+    },
+    {
+      "check": "Reference 87 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 87",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 87",
+      "passed": true
+    },
+    {
+      "check": "Reference 88 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 88",
+      "passed": true
+    },
+    {
+      "check": "Reference 89 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-LATE-AFTER-STUDENT-SWITCH",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 89",
+      "passed": true
+    },
+    {
+      "check": "Reference 90 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-SAME-STUDENT-NEW-OWNER",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 90",
+      "passed": true
+    },
+    {
+      "check": "Reference 91 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-COOKIE-REMOVAL-401",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 91",
+      "passed": true
+    },
+    {
+      "check": "Reference 92 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-UPLOAD-DAMAGED-NO-GENERATION",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 92",
+      "passed": true
+    },
+    {
+      "check": "Reference 93 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-NETWORK-FAILURE-RETRY",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 93",
+      "passed": true
+    },
+    {
+      "check": "Reference 94 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: INTEGRATION-SAME-SESSION-FOCUS-DRAFT",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 94",
+      "passed": true
+    },
+    {
+      "check": "Reference 95 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 95",
+      "passed": true
+    },
+    {
+      "check": "Reference 96 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: GH-ROADMAP-360",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 96",
+      "passed": true
+    },
+    {
+      "check": "Reference 97 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: UI-KEYBOARD-WRONG-SECOND-ATTEMPT",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 97",
+      "passed": true
+    },
+    {
+      "check": "Reference 98 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: INTEGRATION-SAME-SESSION-FOCUS-SELECTION",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 98",
+      "passed": true
+    },
+    {
+      "check": "Reference 99 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: CAMERA-VIRTUAL-START-STOP",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 99",
+      "passed": true
+    },
+    {
+      "check": "Reference 100 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Actual observation preserved: CAMERA-MOCK-DENIAL-2D",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 100",
+      "passed": true
+    },
+    {
+      "check": "Reference 101 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Code line and symbol 101",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 101",
+      "passed": true
+    },
+    {
+      "check": "Reference 102 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 102",
+      "passed": true
+    },
+    {
+      "check": "Reference 103 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 103",
+      "passed": true
+    },
+    {
+      "check": "Reference 104 recorded in source inventory",
+      "passed": true
+    },
+    {
+      "check": "Immutable URL matches reference 104",
+      "passed": true
+    },
+    {
+      "check": "14 document sections match structured rows",
+      "passed": true
+    },
+    {
+      "check": "12 handoff sections match structured rows",
+      "passed": true
+    },
+    {
+      "check": "SH01-C01 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-C01 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-C02 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-C02 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-C03 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-C03 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-C04 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-C04 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-C05 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-C05 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-C06 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-C06 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K01 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K01 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K02 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K02 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K03 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K03 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K04 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K04 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K05 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K05 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K06 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K06 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K07 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K07 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "SH01-K08 both owners have explicit questions",
+      "passed": true
+    },
+    {
+      "check": "SH01-K08 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT01 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT01 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT02 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT02 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT03 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT03 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT04 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT04 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT05 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT05 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT06 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT06 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT07 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT07 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT08 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT08 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT09 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT09 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT10 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT10 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT11 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT11 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT12 input, expected, actual, owner, gate, command supplied",
+      "passed": true
+    },
+    {
+      "check": "INT12 document includes all evidence",
+      "passed": true
+    },
+    {
+      "check": "INT statuses conservative and counted",
+      "passed": true
+    },
+    {
+      "check": "Original SH tasks not promoted",
+      "passed": true
+    },
+    {
+      "check": "No fresh product execution or paid call claimed",
+      "passed": true
+    },
+    {
+      "check": "Latest UI 21 observations, 2 failures",
+      "passed": true
+    },
+    {
+      "check": "Both focus losses retained",
+      "passed": true
+    },
+    {
+      "check": "Browser is fake/local, not real AI or HTTPS",
+      "passed": true
+    },
+    {
+      "check": "Historical intermittent failure and recent pass coexist",
+      "passed": true
+    },
+    {
+      "check": "Actual adapter four failures not replaced by fake pass",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree frontend",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree server",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree domain",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree trackfit_pdf",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree tests",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree fixtures",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree data",
+      "passed": true
+    },
+    {
+      "check": "Recorded identical product tree config",
+      "passed": true
+    },
+    {
+      "check": "No key pattern in sunhan-contract-evidence.md",
+      "passed": true
+    },
+    {
+      "check": "Local link ../../../../independent-now/sunhan-AI.md",
+      "passed": true
+    },
+    {
+      "check": "Local link ../../../../../decisions/ADR-002-sh01-integration-agreement.md",
+      "passed": true
+    },
+    {
+      "check": "Local link evidence-index.json",
+      "passed": true
+    },
+    {
+      "check": "Local link verify_evidence.py",
+      "passed": true
+    },
+    {
+      "check": "Local link validation.json",
+      "passed": true
+    },
+    {
+      "check": "Local link validation.txt",
+      "passed": true
+    },
+    {
+      "check": "No key pattern in sunhan-int-handoff.md",
+      "passed": true
+    },
+    {
+      "check": "Local link ../../../../REVIEW.md",
+      "passed": true
+    },
+    {
+      "check": "Local link evidence-index.json",
+      "passed": true
+    },
+    {
+      "check": "Local link verify_evidence.py",
+      "passed": true
+    },
+    {
+      "check": "Local link validation.json",
+      "passed": true
+    },
+    {
+      "check": "No key pattern in README.md",
+      "passed": true
+    },
+    {
+      "check": "Local link sunhan-contract-evidence.md",
+      "passed": true
+    },
+    {
+      "check": "Local link sunhan-int-handoff.md",
+      "passed": true
+    },
+    {
+      "check": "Local link evidence-index.json",
+      "passed": true
+    },
+    {
+      "check": "Local link verify_evidence.py",
+      "passed": true
+    },
+    {
+      "check": "Local link validation.json",
+      "passed": true
+    },
+    {
+      "check": "Local link validation.txt",
+      "passed": true
+    }
+  ],
+  "executedAtKST": "2026-12-18T15:50:26.546620+09:00",
+  "sourceInventorySha256": "a3e0bbd7d10d3fcbc1b92dbb5fb4a780e54646ddf6c56689a2cdbc782120d346",
+  "documentSha256": {
+    "README.md": "4dc8de48869dcc04cddc8ffdfe9788ad97854910d79fb6b627e5bd565534081a",
+    "sunhan-contract-evidence.md": "0d5b66386e45fab89fa7a43b9d6862ab684c526eef2ca0f8a342655c6220469a",
+    "sunhan-int-handoff.md": "fb3b779126e0b205a657642284cf73910420d33761298659d610e65d1196aad0"
+  }
+}

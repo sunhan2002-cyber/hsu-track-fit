@@ -1,0 +1,64 @@
+{
+  "clientDate": "2026-12-15",
+  "reviewedCommit": "ae5f2960fa837394f80c4dc5d7e0b4a182ec6564",
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "node": "v22.23.2",
+  "realOpenAiCalled": false,
+  "results": [
+    {
+      "name": "planning",
+      "command": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/planning",
+        "-v"
+      ],
+      "cwd": ".",
+      "exitCode": 0,
+      "log": "planning.txt"
+    },
+    {
+      "name": "pdf-and-fixtures",
+      "command": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/week1",
+        "-v"
+      ],
+      "cwd": ".",
+      "exitCode": 0,
+      "log": "pdf-and-fixtures.txt"
+    },
+    {
+      "name": "server",
+      "command": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/server",
+        "-t",
+        ".",
+        "-v"
+      ],
+      "cwd": ".",
+      "exitCode": 0,
+      "log": "server.txt"
+    },
+    {
+      "name": "frontend",
+      "command": [
+        "run",
+        "verify"
+      ],
+      "cwd": "frontend",
+      "exitCode": 0,
+      "log": "frontend.txt"
+    }
+  ]
+}

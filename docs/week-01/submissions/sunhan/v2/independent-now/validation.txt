@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "checks": 405,
+  "productExecutionPerformed": false,
+  "scope": "documentation evidence verification only",
+  "executedAtKST": "2026-12-18T15:50:26.546620+09:00",
+  "sourceInventorySha256": "a3e0bbd7d10d3fcbc1b92dbb5fb4a780e54646ddf6c56689a2cdbc782120d346",
+  "documentSha256": {
+    "README.md": "4dc8de48869dcc04cddc8ffdfe9788ad97854910d79fb6b627e5bd565534081a",
+    "sunhan-contract-evidence.md": "0d5b66386e45fab89fa7a43b9d6862ab684c526eef2ca0f8a342655c6220469a",
+    "sunhan-int-handoff.md": "fb3b779126e0b205a657642284cf73910420d33761298659d610e65d1196aad0"
+  }
+}
