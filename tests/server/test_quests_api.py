@@ -132,8 +132,10 @@ class GenerationTests(ServerCase):
     def test_restart_never_reruns_generation(self):
         with patch("server.worker.Worker._claim", return_value=None):
             jobs = [self.ok(self.generate(self.client, self.document, (p,)), 202)["jobId"] for p in (1, 2)]
-            with db.opened(self.settings.db_path) as conn:
-                conn.execute("UPDATE jobs SET status = 'running' WHERE job_id = ?", (jobs[0],))
+            # 이전 worker가 끝난 뒤에 patch를 푼다. 먼저 풀면 2번 작업을 실제로 집어 가 running이 된다.
+            self.shutdown()
+        with db.opened(self.settings.db_path) as conn:
+            conn.execute("UPDATE jobs SET status = 'running' WHERE job_id = ?", (jobs[0],))
         self.use(fakes.fake_ok)
         for job_id in jobs:
             self.assertEqual("INTERRUPTED", self.ok(self.client.get(f"/api/jobs/{job_id}"))["errorCode"])

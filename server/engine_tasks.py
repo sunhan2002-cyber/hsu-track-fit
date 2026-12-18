@@ -13,8 +13,8 @@ NOT_SENT = {"API_KEY_MISSING", "INPUT_TOO_LARGE", "INVALID_CONFIG"}
 
 
 class ChildFailure(Exception):
-    def __init__(self, code):
-        self.code = code
+    def __init__(self, code, started=True):
+        self.code, self.started = code, started
         super().__init__(code)
 
 
@@ -28,6 +28,8 @@ def _child(conn, target, args):
 
 
 def run_in_child(target, args, timeout, stop):
+    if stop.is_set():
+        raise ChildFailure("INTERRUPTED", started=False)
     context = multiprocessing.get_context("spawn")
     receiver, sender = context.Pipe(duplex=False)
     process = context.Process(target=_child, args=(sender, target, args), daemon=True)
