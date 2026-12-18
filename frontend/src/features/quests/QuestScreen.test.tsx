@@ -130,3 +130,34 @@ it("근거 본문을 열지 못해도 결과를 유지하고 같은 문서로 �
   await screen.findByText("복구된 근거 본문");
   expect(pages.mock.calls.map(([documentId]) => documentId)).toEqual(["D-1", "D-1"]);
 });
+
+it("작업 상태 조회를 재시도한 뒤 생성 실패를 완료로 표시하지 않는다", async () => {
+  const generationJob = vi.fn<QuestApi["generationJob"]>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ documentId: "D-1", stage: "generate", status: "queued", errorCode: null })
+    .mockResolvedValue({ documentId: "D-1", stage: "generate", status: "failed", errorCode: "MODEL_RATE_LIMIT" });
+  open("/quests?courseId=C-1&documentId=D-1&jobId=J-1", apiWith({ generationJob, review: async () => [] }));
+  fireEvent.click(await screen.findByRole("button", { name: "다시 불러오기" }));
+  await screen.findByText("문항 생성 순서를 기다리고 있습니다.");
+  await screen.findByText(/MODEL_RATE_LIMIT/, {}, { timeout: 4000 });
+  expect(generationJob.mock.calls.map(([id]) => id)).toEqual(["J-1", "J-1", "J-1"]);
+  expect(screen.queryByRole("button", { name: "생성 문항 목록 갱신" })).toBeNull();
+});
+
+it("자료를 교체하면 취소를 무시한 이전 생성 상태를 버린다", async () => {
+  let deliver!: (job: Awaited<ReturnType<QuestApi["generationJob"]>>) => void;
+  const generationJob = vi.fn<QuestApi["generationJob"]>(() => new Promise((resolve) => { deliver = resolve; }));
+  const api = apiWith({
+    generationJob,
+    documents: async () => ["D-1", "D-2"].map((documentId) => ({
+      documentId, courseId: "C-1", filename: documentId + ".pdf", status: "ready",
+    })),
+  });
+  open("/quests?courseId=C-1&documentId=D-1&jobId=J-1", api);
+  const selector = await screen.findByRole("combobox", { name: "자료" });
+  await waitFor(() => expect(generationJob).toHaveBeenCalledTimes(1));
+  fireEvent.change(selector, { target: { value: "D-2" } });
+  expect(generationJob.mock.calls[0][1].aborted).toBe(true);
+  await act(() => deliver({ documentId: "D-1", stage: "generate", status: "succeeded", errorCode: null }));
+  expect(screen.queryByRole("button", { name: "생성 문항 목록 갱신" })).toBeNull();
+});
