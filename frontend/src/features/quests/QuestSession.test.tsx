@@ -17,10 +17,10 @@ const attempt = {
   sources: [], submittedAt: "2026-12-17T00:00:00Z",
 };
 
-function setup(path: string) {
-  const scope = { student: students.noGoal, hasRecords: true, expired: false };
+function setup(path: string, scopeId?: string) {
+  const scope = { student: students.noGoal, hasRecords: true, expired: false, scopeId };
   const server = createFakeServer({
-    "GET /demo/sessions/current": () => scope.expired ? sessionRequired() : json(200, { student: scope.student }),
+    "GET /demo/sessions/current": () => scope.expired ? sessionRequired() : json(200, { student: scope.student, scopeId: scope.scopeId }),
     "GET /courses": () => json(200, [{ courseId: "C1", title: "과목" }]),
     "GET /attempts": () => json(200, scope.hasRecords ? [attempt] : []),
     "GET /courses/C1/quests": () => json(200, scope.hasRecords ? [question] : []),
@@ -123,4 +123,51 @@ it("공통 선택 명령은 현재 문항과 버전의 선지만 전달한다", 
   applySelection(question, { ...event, optionId: "unknown" }, accept);
   applySelection(question, event, accept);
   expect(delivered).toEqual([event]);
+});
+
+const editPath = "/quests?courseId=C1&documentId=D1&questId=Q1";
+
+it("확인된 같은 세션 범위로 복귀하면 편집을 유지한다", async () => {
+  const { server } = setup(editPath, "scope-a");
+  fireEvent.change(await screen.findByRole("textbox", { name: "문제" }), { target: { value: "저장 전 문장" } });
+  const check = deferred<Response>();
+  server.routes["GET /demo/sessions/current"] = () => check.promise;
+  fireEvent.focus(window);
+  await act(async () => check.resolve(json(200, { student: students.noGoal, scopeId: "scope-a" })));
+  expect((await screen.findByRole("textbox", { name: "문제" }) as HTMLTextAreaElement).value).toBe("저장 전 문장");
+});
+
+it("확인된 같은 세션 범위에서는 선택한 답을 유지한다", async () => {
+  const { server } = setup("/quests?mode=play&courseId=C1", "scope-a");
+  fireEvent.click(await screen.findByRole("radio", { name: "첫째" }), { detail: 1 });
+  const check = deferred<Response>();
+  server.routes["GET /demo/sessions/current"] = () => check.promise;
+  fireEvent.focus(window);
+  await act(async () => check.resolve(json(200, { student: students.noGoal, scopeId: "scope-a" })));
+  expect((await screen.findByRole("radio", { name: "첫째" }) as HTMLInputElement).checked).toBe(true);
+});
+
+it("같은 학생이어도 다른 범위 표식이면 편집과 이전 조회를 폐기한다", async () => {
+  const { scope } = setup(editPath, "scope-a");
+  fireEvent.change(await screen.findByRole("textbox", { name: "문제" }), { target: { value: "이전 소유자 편집" } });
+  scope.scopeId = "scope-b";
+  scope.hasRecords = false;
+  fireEvent.focus(window);
+  await screen.findByText(/이 과목의 자료가 없습니다/);
+  expect(screen.queryByDisplayValue("이전 소유자 편집")).toBeNull();
+});
+
+it("같은 범위를 확인하기 전에는 기록을 숨기고, 확인 실패 후 재시도해 편집을 복구한다", async () => {
+  const { server } = setup(editPath, "scope-a");
+  fireEvent.change(await screen.findByRole("textbox", { name: "문제" }), { target: { value: "보존할 입력" } });
+  const check = deferred<Response>();
+  server.routes["GET /demo/sessions/current"] = () => check.promise;
+  fireEvent.focus(window);
+  expect(screen.queryByRole("textbox", { name: "문제" })).toBeNull();
+  await act(async () => check.reject(new TypeError("offline")));
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("textbox", { name: "문제" })).toBeNull();
+  server.routes["GET /demo/sessions/current"] = () => json(200, { student: students.noGoal, scopeId: "scope-a" });
+  fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
+  expect((await screen.findByRole("textbox", { name: "문제" }) as HTMLTextAreaElement).value).toBe("보존할 입력");
 });

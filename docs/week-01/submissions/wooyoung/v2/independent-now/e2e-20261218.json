@@ -1,0 +1,220 @@
+[
+  {
+    "mode": "prototype",
+    "frontendCommit": "a393e60bdc58b23b46230389b852618cc4c0284f",
+    "startedAt": "2026-12-18 18:20:23 KST",
+    "chrome": "159.0.8154.108",
+    "node": "v24.19.0",
+    "python": "Python 3.14.6",
+    "exitCode": 0,
+    "summary": {
+      "pass": 23,
+      "fail": 0,
+      "aborted": 0,
+      "error": 0
+    },
+    "checks": [
+      {
+        "id": "SESSION-START-GOAL-NULL",
+        "status": "pass"
+      },
+      {
+        "id": "SESSION-RESTORE-RELOAD",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-DELETE-SAVE",
+        "status": "pass"
+      },
+      {
+        "id": "TODAY-AFTER-SAVE",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-409-REBASE",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-INVALID-TERM-KEPT",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-NETWORK-RETRY",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-SAME-SCOPE-DRAFT",
+        "status": "pass"
+      },
+      {
+        "id": "UPLOAD-DAMAGED-NO-GENERATE",
+        "status": "pass"
+      },
+      {
+        "id": "UPLOAD-GOOD-READY",
+        "status": "pass"
+      },
+      {
+        "id": "GENERATE-FAKE-REVIEW",
+        "status": "pass"
+      },
+      {
+        "id": "QUEST-SAME-SCOPE-DRAFT",
+        "status": "pass"
+      },
+      {
+        "id": "QUEST-APPROVE",
+        "status": "pass"
+      },
+      {
+        "id": "PLAY-SAME-SCOPE-SELECTION",
+        "status": "pass"
+      },
+      {
+        "id": "PLAY-SUBMIT-RESULT",
+        "status": "pass"
+      },
+      {
+        "id": "SERVER-RESTART-RESTORE",
+        "status": "pass"
+      },
+      {
+        "id": "SWITCH-OTHER-TAB-CLEARS",
+        "status": "pass"
+      },
+      {
+        "id": "LATE-SAVE-RESPONSE-BLOCKED",
+        "status": "pass"
+      },
+      {
+        "id": "NEW-OWNER-OTHER-TAB-START",
+        "status": "pass"
+      },
+      {
+        "id": "NEW-OWNER-COOKIE-FOCUS",
+        "status": "pass"
+      },
+      {
+        "id": "EXPIRED-401-CLEARS",
+        "status": "pass"
+      },
+      {
+        "id": "OWNER-ISOLATION",
+        "status": "pass"
+      },
+      {
+        "id": "LAYOUT-360",
+        "status": "pass"
+      }
+    ]
+  },
+  {
+    "mode": "current",
+    "frontendCommit": "a393e60bdc58b23b46230389b852618cc4c0284f",
+    "startedAt": "2026-12-18 18:20:21 KST",
+    "chrome": "159.0.8154.108",
+    "node": "v24.19.0",
+    "python": "Python 3.14.6",
+    "exitCode": 1,
+    "summary": {
+      "pass": 20,
+      "fail": 3,
+      "aborted": 0,
+      "error": 0
+    },
+    "checks": [
+      {
+        "id": "SESSION-START-GOAL-NULL",
+        "status": "pass"
+      },
+      {
+        "id": "SESSION-RESTORE-RELOAD",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-DELETE-SAVE",
+        "status": "pass"
+      },
+      {
+        "id": "TODAY-AFTER-SAVE",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-409-REBASE",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-INVALID-TERM-KEPT",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-NETWORK-RETRY",
+        "status": "pass"
+      },
+      {
+        "id": "ROADMAP-SAME-SCOPE-DRAFT",
+        "status": "pass"
+      },
+      {
+        "id": "UPLOAD-DAMAGED-NO-GENERATE",
+        "status": "pass"
+      },
+      {
+        "id": "UPLOAD-GOOD-READY",
+        "status": "pass"
+      },
+      {
+        "id": "GENERATE-FAKE-REVIEW",
+        "status": "pass"
+      },
+      {
+        "id": "QUEST-SAME-SCOPE-DRAFT",
+        "status": "fail"
+      },
+      {
+        "id": "QUEST-APPROVE",
+        "status": "pass"
+      },
+      {
+        "id": "PLAY-SAME-SCOPE-SELECTION",
+        "status": "fail"
+      },
+      {
+        "id": "PLAY-SUBMIT-RESULT",
+        "status": "pass"
+      },
+      {
+        "id": "SERVER-RESTART-RESTORE",
+        "status": "pass"
+      },
+      {
+        "id": "SWITCH-OTHER-TAB-CLEARS",
+        "status": "pass"
+      },
+      {
+        "id": "LATE-SAVE-RESPONSE-BLOCKED",
+        "status": "pass"
+      },
+      {
+        "id": "NEW-OWNER-OTHER-TAB-START",
+        "status": "pass"
+      },
+      {
+        "id": "NEW-OWNER-COOKIE-FOCUS",
+        "status": "fail"
+      },
+      {
+        "id": "EXPIRED-401-CLEARS",
+        "status": "pass"
+      },
+      {
+        "id": "OWNER-ISOLATION",
+        "status": "pass"
+      },
+      {
+        "id": "LAYOUT-360",
+        "status": "pass"
+      }
+    ]
+  }
+]

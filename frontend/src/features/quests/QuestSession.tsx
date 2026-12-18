@@ -16,39 +16,51 @@ export function QuestSession({ children }: Props) {
 }
 
 function VerifiedScope({ children, epoch }: Props & { epoch: number }) {
-  const { api, isCurrentEpoch, revalidateScope } = useSession();
+  const { api, state, isCurrentEpoch, revalidateScope } = useSession();
+  const scopeKnown = state.status === "active" && state.scopeId !== null;
   const verified = useRef<AbortController | null>(null);
   const active = useRef<AbortController | null>(null);
-  const [scope, setScope] = useState<AbortController>();
+  const sequence = useRef(0);
+  const [scope, setScope] = useState<{ controller: AbortController; key: number }>();
+  const [checking, setChecking] = useState(false);
+
+  const renew = useCallback((controller: AbortController) => {
+    verified.current?.abort();
+    verified.current = controller;
+    sequence.current += 1;
+    setScope({ controller, key: sequence.current });
+  }, []);
   const [failure, setFailure] = useState<{ error: unknown }>();
 
   const check = useCallback(async () => {
     if (active.current || !isCurrentEpoch(epoch)) return;
-    // 동일 학적이라도 쿠키의 소유자는 바뀔 수 있다. 서버 확인 중 기존 자료를 숨긴다.
-    verified.current?.abort();
-    verified.current = null;
-    setScope(undefined);
+    // 표식이 없으면 동일 학적이라도 동일 소유자인지 알 수 없다.
+    if (!scopeKnown) {
+      verified.current?.abort();
+      verified.current = null;
+      setScope(undefined);
+    }
+    setChecking(true);
     setFailure(undefined);
     const controller = new AbortController();
     active.current = controller;
     try {
-      await revalidateScope(epoch, controller.signal);
-      if (!controller.signal.aborted && isCurrentEpoch(epoch)) {
-        verified.current = controller;
-        setScope(controller);
-      }
+      const result = await revalidateScope(epoch, controller.signal);
+      if (controller.signal.aborted || !isCurrentEpoch(epoch) || result === "changed") return;
+      if (result !== "same" || !verified.current) renew(controller);
     } catch (error) {
       if (!controller.signal.aborted && isCurrentEpoch(epoch) && !isAbortError(error)) setFailure({ error });
     } finally {
-      if (active.current === controller) active.current = null;
+      if (active.current === controller) {
+        active.current = null;
+        setChecking(false);
+      }
     }
-  }, [epoch, isCurrentEpoch, revalidateScope]);
+  }, [epoch, isCurrentEpoch, revalidateScope, renew, scopeKnown]);
 
   useEffect(() => {
     // 첫 진입에서는 공통 세션이 이미 복원됐다. 이후 화면 복귀 때 다시 확인한다.
-    const initial = new AbortController();
-    verified.current = initial;
-    setScope(initial);
+    renew(new AbortController());
     const onReturn = () => {
       if (document.visibilityState === "visible") void check();
     };
@@ -81,14 +93,18 @@ function VerifiedScope({ children, epoch }: Props & { epoch: number }) {
       verified.current?.abort();
       verified.current = null;
     };
-  }, [check, epoch, revalidateScope]);
+  }, [check, epoch, revalidateScope, renew]);
 
   const questApi = useMemo(() => {
     if (!scope) return null;
-    return createQuestApi(toPathRequest(api), scope.signal, () => isCurrentEpoch(epoch));
+    return createQuestApi(toPathRequest(api), scope.controller.signal, () => isCurrentEpoch(epoch));
   }, [api, epoch, isCurrentEpoch, scope]);
 
-  if (failure) return <Failure error={failure.error} retry={() => void check()} />;
-  if (!questApi) return <Notice>현재 학생 세션을 확인하고 있습니다…</Notice>;
-  return <>{children(questApi)}</>;
+  // 재확인 중에는 DOM을 유지하되 기존 자료를 숨기고 입력을 막는다.
+  const hidden = checking || !!failure;
+  return <>
+    {failure ? <Failure error={failure.error} retry={() => void check()} />
+      : (checking || !questApi) && <Notice>현재 학생 세션을 확인하고 있습니다…</Notice>}
+    {scope && questApi && <div key={scope.key} hidden={hidden} inert={hidden}>{children(questApi)}</div>}
+  </>;
 }
