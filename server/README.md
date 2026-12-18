@@ -47,6 +47,8 @@ python -m unittest discover -s tests/server -t .
 
 - 인스턴스는 **1개**, `/data`에는 재배포해도 남는 디스크. 작업 큐와 업로드 잠금이 단일 인스턴스를 전제로 한다. 이미지는 일반 사용자로 실행되므로 디스크에 쓰기 권한이 있어야 한다.
 - HTTPS에서 `TRACKFIT_COOKIE_SECURE=true`(Dockerfile 기본값).
+- 이미지: `docker build .`는 화면까지 포함한다(저장소에 `frontend/`가 있어야 한다). 화면을 따로 배포하면 `docker build --target server .`. 실행한 뒤 `python tools/server/check_web.py <주소> <커밋 SHA>`로 화면과 커밋을 확인한다.
+- 종료·재시작: 종료 신호 뒤에는 새 작업을 집지 않는다. 실행 중이던 작업은 `INTERRUPTED`가 된다. 생성은 자동으로 다시 실행하지 않고, 모델 요청이 나갔을 수 있으면 예약금을 유지하고 나가지 않은 것이 확실하면 돌려준다.
 - 백업: 서버를 끄고 `TRACKFIT_DATA_DIR` 폴더 전체를 복사한다. 복원은 그 폴더를 되돌리고 다시 켠다.
 
 ## AI 비용 원장
