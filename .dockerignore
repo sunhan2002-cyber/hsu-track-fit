@@ -6,3 +6,5 @@
 **/node_modules
 **/__pycache__
 tmp
+**/dist
+frontend/e2e/out

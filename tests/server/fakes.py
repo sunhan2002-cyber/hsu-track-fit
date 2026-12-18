@@ -1,5 +1,6 @@
 """가짜 OpenAI 어댑터. spawn 프로세스가 이름으로 다시 불러오므로 모듈 최상위 함수여야 한다."""
 import json
+import os
 import time
 
 from server.config import POLICY
@@ -53,3 +54,23 @@ def fake_too_long(**options):
 
 def fake_hang(**options):
     return lambda pages, count: time.sleep(60)
+
+
+def _count_call():
+    # 자식 프로세스에서 부르므로 파일에 남겨 호출 횟수를 센다.
+    with open(os.environ["TRACKFIT_FAKE_CALLS"], "a", encoding="utf-8") as file:
+        file.write("call\n")
+
+
+def fake_counted(**options):
+    def call(pages, count):
+        _count_call()
+        return reply(questions(pages, count))
+    return call
+
+
+def fake_counted_hang(**options):
+    def call(pages, count):
+        _count_call()
+        time.sleep(60)
+    return call

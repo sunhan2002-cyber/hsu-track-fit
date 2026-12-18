@@ -81,6 +81,8 @@ class Worker:
 
     def _claim(self, conn, stage):
         with db.transaction(conn):
+            if self.stop_event.is_set():  # 쓰기 잠금을 기다리는 사이에 종료가 시작됐을 수 있다.
+                return None
             job = conn.execute("SELECT * FROM jobs WHERE status = 'queued' AND stage = ? ORDER BY created_at, rowid "
                                "LIMIT 1", (stage,)).fetchone()
             if job:
@@ -151,8 +153,9 @@ class Worker:
             result = engine_tasks.run_in_child(engine_tasks.generate, (document, policy, self.factory),
                                                policy["requestTimeoutSeconds"] + STARTUP_GRACE_SECONDS, self.stop_event)
         except engine_tasks.ChildFailure as failure:
-            # 프로세스가 죽으면 요청이 나갔는지 알 수 없다 → 나간 것으로 본다.
-            result = {"sent": True, "reply": None, "error": "MODEL_TIMEOUT" if failure.code == "TIMEOUT" else failure.code}
+            # 시작한 프로세스가 죽으면 요청이 나갔는지 알 수 없다 → 나간 것으로 본다.
+            result = {"sent": failure.started, "reply": None,
+                      "error": "MODEL_TIMEOUT" if failure.code == "TIMEOUT" else failure.code}
         code = result.get("error")
         if not code and any(quests.errors_of(d, document, policy["optionsPerQuestion"]) for d in result["drafts"]):
             code = "INVALID_MODEL_OUTPUT"
