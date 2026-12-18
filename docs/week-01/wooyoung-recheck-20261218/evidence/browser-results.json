@@ -1,0 +1,157 @@
+{
+  "browserVersion": "159.0.8154.59",
+  "headless": true,
+  "clientDate": "2026-12-18",
+  "realHttp": true,
+  "realSqlite": true,
+  "realPdfExtraction": true,
+  "realOpenAi": false,
+  "physicalWebcamTested": false,
+  "physicalMobileTested": false,
+  "httpsTested": false,
+  "observations": [
+    {
+      "id": "UI-SESSION-START",
+      "passed": true,
+      "detail": "Goal-free synthetic student started through UI; actual server cookie."
+    },
+    {
+      "id": "UI-GENERATION-WAIT",
+      "passed": true,
+      "detail": "Actual queued/running job shown; six-second fake provider, real job queue."
+    },
+    {
+      "id": "UI-GENERATION-REFRESH-EDIT-RELOAD",
+      "passed": true,
+      "detail": "Generated list refreshed; saved edit restored after full reload."
+    },
+    {
+      "id": "UI-REAL-409-INPUT-PRESERVED",
+      "passed": true,
+      "detail": "Concurrent actual API edit causes 409; input retained; explicit refresh and resave recover."
+    },
+    {
+      "id": "UI-INVALID-SOURCE",
+      "passed": true,
+      "detail": "UI approval disabled; actual server also returns 422."
+    },
+    {
+      "id": "UI-APPROVE",
+      "passed": true,
+      "detail": "Source corrected, saved new version and approved through actual UI/API."
+    },
+    {
+      "id": "VIEWPORT-REVIEW-1440",
+      "passed": true,
+      "detail": {
+        "width": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "id": "VIEWPORT-REVIEW-360",
+      "passed": true,
+      "detail": {
+        "width": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "id": "UI-UNSAVED-AND-NO-ANSWER-LEAK",
+      "passed": true,
+      "detail": "Unsaved route change blocked; selection required; answer not exposed in play UI."
+    },
+    {
+      "id": "UI-CORRECT-DOUBLECLICK-HISTORY-SOURCE",
+      "passed": true,
+      "detail": "Correct answer stored once; reload restored verdict; source page opened."
+    },
+    {
+      "id": "VIEWPORT-RESULTS-360",
+      "passed": true,
+      "detail": {
+        "width": 360,
+        "scroll": 360
+      }
+    },
+    {
+      "id": "UI-KEYBOARD-WRONG-SECOND-ATTEMPT",
+      "passed": true,
+      "detail": "Keyboard selection/submission produced new wrong attempt; server isCorrect used."
+    },
+    {
+      "id": "UI-COURSE-FILTER",
+      "passed": true,
+      "detail": "Other course empty; original course restores both attempts."
+    },
+    {
+      "id": "VIEWPORT-RESULTS-1440",
+      "passed": true,
+      "detail": {
+        "width": 1440,
+        "scroll": 1440
+      }
+    },
+    {
+      "id": "UI-STUDENT-SWITCH-WITHOUT-RELOAD",
+      "passed": true,
+      "detail": {
+        "studentBServerAttempts": 0,
+        "early1600msTitleCount": 2,
+        "staleStudentATitleCount": 0,
+        "events": [],
+        "method": "Actual second-tab session PUT then bringToFront; allow submitted 3s backup. No forced event or reload."
+      }
+    },
+    {
+      "id": "UI-STUDENT-RELOAD-ISOLATION",
+      "passed": true,
+      "detail": "Full reload clears B results; full reload on A restores two attempts."
+    },
+    {
+      "id": "UI-DELAYED-A-RESPONSE-AFTER-B",
+      "passed": true,
+      "detail": "Actual A HTTP body held; forced focus revalidation on B; released old response cannot restore A. Explicit timing injection."
+    },
+    {
+      "id": "UI-A-RETURN-WITHOUT-RELOAD",
+      "passed": true,
+      "detail": "A returns via server revalidation and restores only its two persisted attempts."
+    },
+    {
+      "id": "UI-COMMON-PICKER-BROADCAST",
+      "passed": true,
+      "detail": "Actual second-tab common student picker switches A to B; mounted results clear without reload."
+    },
+    {
+      "id": "UI-SAME-STUDENT-NEW-OWNER",
+      "passed": true,
+      "detail": "Same student selected in new server session: old owner results removed on focus; server history empty."
+    },
+    {
+      "id": "UI-COOKIE-REMOVAL-401",
+      "passed": true,
+      "detail": "Real cookie removed; actual server 401 clears prior content and shows session start. Not a 30-day time-expiry test."
+    },
+    {
+      "id": "CAMERA-VIRTUAL-START-STOP",
+      "passed": true,
+      "detail": "Chromium fake video device only; track ended and srcObject cleared. Physical webcam not tested."
+    },
+    {
+      "id": "CAMERA-MOCK-DENIAL-2D",
+      "passed": true,
+      "detail": "Mocked getUserMedia permission denial retained keyboard selection. OS permission denial not tested."
+    },
+    {
+      "id": "VIEWPORT-MIRROR-360",
+      "passed": true,
+      "detail": {
+        "width": 360,
+        "scroll": 360
+      }
+    }
+  ],
+  "pageErrors": [],
+  "failures": 0
+}

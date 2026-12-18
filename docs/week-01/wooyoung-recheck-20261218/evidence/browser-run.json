@@ -1,0 +1,7 @@
+{
+  "reviewedProductCommit": "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71",
+  "pr4Head": "c016c6a8a1c66381af027c0ed46a7e043848a240",
+  "exitCode": 0,
+  "realModelCalled": false,
+  "modelMode": "six-second explicit fake provider, real server queue"
+}

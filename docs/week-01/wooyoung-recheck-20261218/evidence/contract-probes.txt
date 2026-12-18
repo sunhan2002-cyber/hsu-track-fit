@@ -1,0 +1,76 @@
+{
+  "reviewedCommit": "cd9f70285f6b5454947738ba924946d51c52e2d1",
+  "realOpenAiCalled": false,
+  "checks": [
+    {
+      "id": "ADAPTER-SIGNATURE",
+      "passed": false,
+      "expectedParameters": [
+        "max_input_tokens",
+        "max_output_tokens",
+        "model",
+        "reasoning_effort",
+        "store",
+        "timeout_seconds"
+      ],
+      "actualParameters": [
+        "max_output_tokens",
+        "model",
+        "timeout_seconds"
+      ]
+    },
+    {
+      "id": "ADAPTER-STORE",
+      "passed": false,
+      "actualStore": null,
+      "expectedStore": false
+    },
+    {
+      "id": "ADAPTER-REASONING",
+      "passed": false,
+      "actualReasoning": null,
+      "expectedEffort": "none"
+    },
+    {
+      "id": "ADAPTER-METADATA",
+      "passed": false,
+      "actualReturnType": "str",
+      "expected": "text + usage + requestId + model"
+    }
+  ],
+  "failedContractChecks": 4,
+  "mockedHttpErrorCodes": {
+    "400": "MODEL_UNAVAILABLE",
+    "401": "MODEL_UNAVAILABLE",
+    "404": "MODEL_UNAVAILABLE",
+    "429": "MODEL_RATE_LIMIT",
+    "500": "MODEL_UNAVAILABLE"
+  },
+  "mixedPdf": {
+    "pageCount": 4,
+    "emptyTextPages": [
+      4
+    ],
+    "pageRecordKeys": [
+      "pageNumber",
+      "text"
+    ],
+    "documentKeys": [
+      "courseId",
+      "documentId",
+      "ownerId",
+      "pageCount",
+      "pages"
+    ]
+  },
+  "quoteStrictness": {
+    "observation": "Exact quoting is intentional; do not silently weaken provenance checks",
+    "outputs": {
+      "exact_newline": [],
+      "space_instead_of_newline": [
+        "SOURCE_QUOTE_NOT_FOUND"
+      ]
+    }
+  },
+  "placeholderPages": {}
+}

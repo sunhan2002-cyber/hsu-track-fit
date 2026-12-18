@@ -1,0 +1,43 @@
+{
+  "clientDate": "2026-12-18",
+  "productAndBrowserCommit": "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71",
+  "automatedRegressionCommit": "cd9f70285f6b5454947738ba924946d51c52e2d1",
+  "sameProductTrees": {
+    "frontend": {
+      "cd9f702": "d61f0d62eac57895be5f57246b04ecd8252f6416",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "d61f0d62eac57895be5f57246b04ecd8252f6416"
+    },
+    "server": {
+      "cd9f702": "fb7c956a74d823cf7bd215714546fb408f0edcb2",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "fb7c956a74d823cf7bd215714546fb408f0edcb2"
+    },
+    "domain": {
+      "cd9f702": "423c0d0ba7888643e93141b974984127be0dc54f",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "423c0d0ba7888643e93141b974984127be0dc54f"
+    },
+    "trackfit_pdf": {
+      "cd9f702": "ca255f3d44a31721584864ae16495281bdf6d2f6",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "ca255f3d44a31721584864ae16495281bdf6d2f6"
+    },
+    "tests": {
+      "cd9f702": "7ede457b212122d8978c34517473b43886bda13a",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "7ede457b212122d8978c34517473b43886bda13a"
+    },
+    "fixtures": {
+      "cd9f702": "528dc3c075a7fa38df6ee6a63d6daabd2818d110",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "528dc3c075a7fa38df6ee6a63d6daabd2818d110"
+    },
+    "data": {
+      "cd9f702": "cc7ca0975f8b90aba1d678c91472465916613afe",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "cc7ca0975f8b90aba1d678c91472465916613afe"
+    },
+    "config": {
+      "cd9f702": "9ee3d5d5912d66bb677275e89541aa65949705e8",
+      "29c1cd5a9186c7516eb7d2b8b57a35c2966cda71": "9ee3d5d5912d66bb677275e89541aa65949705e8"
+    }
+  },
+  "python": "3.12.16",
+  "realOpenAiCalled": false,
+  "frontendSourceMatchesWooyoungQuestAndLab": true,
+  "pdfSourceMatchesWongwang": true
+}
