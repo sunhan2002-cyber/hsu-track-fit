@@ -1,3 +1,5 @@
+> 2026-12-18 최신: [독립 계약 재검사 후 원광 AI 보완 지시](원광_AI_재검수후_보완지시_20261218.md). 아래는 최초 검수 시점 기록입니다.
+
 # 원광 AI에게 — 1주차 숙제검사후 수정할것
 
 저장소: [hsu-track-fit](https://github.com/sunhan2002-cyber/hsu-track-fit).
