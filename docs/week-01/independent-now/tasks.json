@@ -8,8 +8,10 @@
       "original": "SH01",
       "task": "본인 계약 근거와 미결정 목록 정리",
       "submission": "docs/week-01/submissions/sunhan/v2/independent-now/sunhan-contract-evidence.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "기존 통합 SHA·ADR-002만 필요. 재겸/기훈 새 회신 없이 제출 가능. 합의 완료는 별도."
+      "status": "완료(독립 산출물 자체검증 제출; 재겸/기훈 교차검수 대기)",
+      "final_gate": "기존 통합 SHA·ADR-002만 필요. 재겸/기훈 새 회신 없이 제출 가능. 합의 완료는 별도.",
+      "validation": "docs/week-01/submissions/sunhan/v2/independent-now/validation.json",
+      "report": "docs/week-01/submissions/sunhan/v2/independent-now/README.md"
     },
     {
       "id": "SH-NOW-02",
@@ -17,8 +19,10 @@
       "original": "SH09/SH10",
       "task": "INT12개 검수 인계와 남은 판정 정리",
       "submission": "docs/week-01/submissions/sunhan/v2/independent-now/sunhan-int-handoff.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "게시된 감사 자료만 필요. 기훈 runner·배포가 없어도 제출 가능. SH09 교차실행·SH10 완료는 보류."
+      "status": "완료(독립 산출물 자체검증 제출; 재겸/기훈 교차검수 대기)",
+      "final_gate": "게시된 감사 자료만 필요. 기훈 runner·배포가 없어도 제출 가능. SH09 교차실행·SH10 완료는 보류.",
+      "validation": "docs/week-01/submissions/sunhan/v2/independent-now/validation.json",
+      "report": "docs/week-01/submissions/sunhan/v2/independent-now/README.md"
     },
     {
       "id": "JG-NOW-01",
