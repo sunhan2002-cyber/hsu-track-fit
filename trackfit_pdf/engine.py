@@ -74,7 +74,10 @@ def extract_pdf(
             if monotonic() >= deadline:
                 raise EngineError("TIMEOUT", "PDF extraction timed out")
             content = page.extract_text() or ""
-            pages.append({"pageNumber": number, "text": content})
+            # Empty extracted text cannot distinguish a blank page from an
+            # image-only page reliably. Keep the existing fields intact.
+            pages.append({"pageNumber": number, "text": content,
+                          "extractionStatus": "extracted" if content.strip() else "unknown"})
             has_text |= bool(content.strip())
             has_images |= bool(page.images)
         if not has_text:
@@ -132,6 +135,8 @@ def validate_question(candidate: dict[str, Any], document: dict[str, Any]) -> li
             number, quote = source.get("pageNumber"), source.get("quote")
             if not isinstance(number, int) or isinstance(number, bool) or number not in page_map:
                 errors.append("INVALID_SOURCE_PAGE")
-            elif not isinstance(quote, str) or not quote.strip() or quote not in (page_map[number] or ""):
+            elif (not isinstance(page_map[number], str) or not page_map[number].strip()
+                  or not isinstance(quote, str) or not quote.strip()
+                  or quote not in page_map[number]):
                 errors.append("SOURCE_QUOTE_NOT_FOUND")
     return list(dict.fromkeys(errors))
