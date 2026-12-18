@@ -1,3 +1,5 @@
+> 2026-12-18 선한 실연결 제출: **완료7·부분2·미완료1**. 실제 DB·계획 API·Chrome 로드맵/today 통과. 서버 전체 회귀1건 불안정·교차실행·HTTPS 남음. [새 근거](submissions/sunhan/v2/INTEGRATION-20261218.md). 다른 담당자의 종전 판정은 유지합니다.
+
 > 2026-12-17 기훈PR2수정본독립재검수: **완료3·부분2·미완료5**. 자동70개통과·실브라우저14중13통과/360px폼넘침1실패. [재검수·후속과제](../../숙제검사-미완료항목/신기훈_수정본_재검수_20261217.md). 우영·다른팀원의기존판정은그대로유지한다.
 
 > 2026-12-17 우영 PR4 독립검수 갱신: **로컬 완료5·부분5, 전체통과아님**. 자동검사148개통과·실브라우저18개관찰중17통과/학생전환잔상1실패. [검수결과·보완지시](../../숙제검사-미완료항목/김우영_1주차_검수결과_20261217.md). 아래12월15일 세사람검수는 당시SHA기록이며 이번에는 우영10개만 새로 판정했다.
@@ -13,7 +15,7 @@
 | 김원광 | PR1, 고정pypdf6.6.0 엔진6+fixture12 통과 | 실제 factory/metadata·정책·혼합PDF·OCR/근거질문·배포 |
 | 신기훈 | 수정PR2 8f2e199: 프런트52+계획API18통과·세션/로드맵/today실UI확인 | 360px선택폼넘침·업로드/퀴즈연결/공통선택/E2E/배포남음 |
 | 김재겸 | PR3, 서버55·실제HTTP/SQLite/PDF/재시작 통과 | 실제어댑터·UI·프런트포함CI·HTTPS배포·운영인수 |
-| 김선한 | 개인브랜치 수정 구현, 이번 도메인56 재통과 | 기존 계약/실DB·UI/E2E/배포 과제 판정은 별도. 아래 기존 기록 동기화 |
+| 김선한 | 통합 브랜치 실DB·API·Chrome 제출, 완료7·부분2·미완료1 | ADR합의·E2E교차실행·HTTPS/INT12 남음 |
 | 김우영 | PR4 제출, UI/API 독립검수: 로컬완료5·부분5 | 학생전환잔상·공통세션/선택·물리장비·실AI/HTTPS남음 |
 
 **전체 앱 최종 통과·시연 가능 여부: 불가.** API fake-model 시연과 전체 앱 실 AI/클릭 시연을 구분한다.
@@ -24,16 +26,16 @@
 
 | 작업ID | 담당 | 판정 | 근거 |
 |---|---|---|---|
-| W1R2-SH-01 | 김선한 | 부분완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-02 | 김선한 | 완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-03 | 김선한 | 완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-04 | 김선한 | 완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-05 | 김선한 | 완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-06 | 김선한 | 완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-07 | 김선한 | 부분완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-08 | 김선한 | 미완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-09 | 김선한 | 미완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
-| W1R2-SH-10 | 김선한 | 미완료 | [선한 기존 제출](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/05c64aff1630b12f02c2a7890bd96de57a1c0d7d/docs/week-01/submissions/sunhan/v2/FIX.md) |
+| W1R2-SH-01 | 김선한 | 부분완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-02 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-03 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-04 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-05 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-06 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-07 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-08 | 김선한 | 완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-09 | 김선한 | 부분완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
+| W1R2-SH-10 | 김선한 | 미완료 | [12/18 실연결 제출](submissions/sunhan/v2/INTEGRATION-20261218.md) |
 | W1R2-JG-01 | 김재겸 | 부분완료 | [통합검수](<../../숙제검사-미완료항목/1주차 숙제검사후 수정할것.md>) |
 | W1R2-JG-02 | 김재겸 | 완료 | [통합검수](<../../숙제검사-미완료항목/1주차 숙제검사후 수정할것.md>) |
 | W1R2-JG-03 | 김재겸 | 완료 | [통합검수](<../../숙제검사-미완료항목/1주차 숙제검사후 수정할것.md>) |
