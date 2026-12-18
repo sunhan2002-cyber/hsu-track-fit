@@ -47,6 +47,8 @@ def generate_drafts(document: dict[str, Any], *, count: int,
         raise EngineError("NO_SOURCE_TEXT", "Document has no source text")
     source_pages = [p for p in pages if isinstance(p, dict) and isinstance(p.get("text"), str)
                     and p["text"].strip()]
+    if len(pages) > 5:
+        raise EngineError("TOO_MANY_SOURCE_PAGES", "Select at most five PDF pages")
     try:
         reply = model_call(source_pages, count)
         result = json.loads(reply["text"] if isinstance(reply, dict) else reply)

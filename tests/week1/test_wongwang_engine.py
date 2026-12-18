@@ -48,7 +48,8 @@ class PdfEngineTests(unittest.TestCase):
         document = self.extract("structures.pdf")
         question = {"documentId": "DOC-1", "courseId": "COURSE-1", "ownerId": "OWNER-1",
                     "objective": "스택 이해", "prompt": "스택은 무엇인가?",
-                    "options": [{"optionId": "a", "text": "LIFO"}, {"optionId": "b", "text": "FIFO"}],
+                    "options": [{"optionId": "a", "text": "LIFO"}, {"optionId": "b", "text": "FIFO"},
+                                {"optionId": "c", "text": "무작위"}],
                     "correctOptionId": "a", "explanation": "나중에 넣은 항목을 먼저 꺼낸다.",
                     "sources": [{"pageNumber": 1, "quote": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."}]}
         self.assertEqual([], validate_question(question, document))
@@ -61,7 +62,8 @@ class PdfEngineTests(unittest.TestCase):
     def test_generation_uses_model_output_and_keeps_draft(self):
         document = self.extract("structures.pdf")
         answer = {"questions": [{"objective": "스택 이해", "prompt": "첫 제거 항목은?",
-                 "options": [{"optionId": "a", "text": "C"}, {"optionId": "b", "text": "A"}],
+                 "options": [{"optionId": "a", "text": "C"}, {"optionId": "b", "text": "A"},
+                             {"optionId": "c", "text": "B"}],
                  "correctOptionId": "a", "explanation": "LIFO", "sources": [
                      {"pageNumber": 1, "quote": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."}]}]}
         drafts = generate_drafts(document, count=1,

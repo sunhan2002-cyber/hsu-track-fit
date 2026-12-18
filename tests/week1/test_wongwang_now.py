@@ -94,6 +94,20 @@ class NowTests(unittest.TestCase):
                          find_exact_evidence(document, "stack"))
         self.assertEqual([], find_exact_evidence(document, "moon potatoes"))
 
+    def test_generation_limits_five_pages_and_three_options(self):
+        document = {"documentId": "d", "courseId": "c", "ownerId": "o",
+                    "pages": [{"pageNumber": i, "text": "source"} for i in range(1, 7)]}
+        with self.assertRaises(EngineError) as raised:
+            generate_drafts(document, count=1,
+                            model_call=lambda pages, count: self.fail("model called"))
+        self.assertEqual("TOO_MANY_SOURCE_PAGES", raised.exception.code)
+        document["pages"] = document["pages"][:1]
+        question = {"documentId": "d", "courseId": "c", "ownerId": "o",
+                    "objective": "x", "prompt": "x", "explanation": "x",
+                    "options": [{"optionId": "a", "text": "a"}, {"optionId": "b", "text": "b"}],
+                    "correctOptionId": "a", "sources": [{"pageNumber": 1, "quote": "source"}]}
+        self.assertIn("INVALID_OPTIONS", validate_question(question, document))
+
     def test_mixed_pdf_unknown_page_never_sent_or_cited(self):
         from pathlib import Path
         root = Path(__file__).resolve().parents[2]
@@ -115,7 +129,8 @@ class NowTests(unittest.TestCase):
         self.assertEqual([1, 2, 3], [p["pageNumber"] for p in sent])
         candidate = {"documentId": "d", "courseId": "c", "ownerId": "o",
                      "objective": "x", "prompt": "x", "explanation": "x",
-                     "options": [{"optionId": "a", "text": "a"}, {"optionId": "b", "text": "b"}],
+                     "options": [{"optionId": "a", "text": "a"}, {"optionId": "b", "text": "b"},
+                                 {"optionId": "c", "text": "c"}],
                      "correctOptionId": "a", "sources": [{"pageNumber": 4, "quote": "fake"}]}
         self.assertIn("SOURCE_QUOTE_NOT_FOUND", validate_question(candidate, document))
 
