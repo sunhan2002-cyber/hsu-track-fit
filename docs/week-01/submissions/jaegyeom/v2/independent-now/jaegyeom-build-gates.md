@@ -1,8 +1,8 @@
 # JG-NOW-02 — 프런트 포함 CI·이미지 (W1R2-JG-09)
 
 - 담당: 김재겸(작성 AI: Claude) · 2026-12-19 KST
-- 구현: `w1/jaegyeom/server`의 `11d375b` · 통합 작업 브랜치: `w1/jaegyeom/integration-gates`(`857d8ed`)
-- 자체 판정: **부분완료**. 로컬 검사는 끝났고, GitHub Actions와 Docker 실행은 push 뒤에 확인한다.
+- 구현: `w1/jaegyeom/server`의 `11d375b` · 통합 작업 브랜치: `w1/jaegyeom/integration-gates`(`7361221`)
+- 자체 판정: **완료**(독립 산출물). 같은 통합 코드에서 프런트 검사·이미지·게이트가 GitHub Actions로 실제 실행됐다. HTTPS 배포는 포함하지 않는다.
 
 통합 작업 브랜치는 게시된 통합 코드 `2dcb1da`(audit/gihoon-d79c005-20261218)에 재겸 브랜치를 합친 것이다. 기훈 manifest·lockfile은 바꾸지 않았고 main에 제품을 병합하지 않았다.
 
@@ -20,7 +20,7 @@
 
 ## 로컬 검증
 
-통합 작업 브랜치 `de6ee4f`에서 실행했다. 이후 `857d8ed`까지 바뀐 것은 서버 README와 세션 검사뿐이다.
+통합 작업 브랜치 `de6ee4f`에서 실행했다. 이후 `7361221`까지 바뀐 것은 서버 README와 서버 검사뿐이다.
 
 | 검사 | 결과 | 근거 |
 |---|---|---|
@@ -42,11 +42,21 @@
 | 실행 중인 커밋이 다름 | `check_web` 종료 1 |
 | job 하나가 failure 또는 skipped | `gate` 종료 1 |
 
-환경: macOS, Node 26.8.1(CI와 이미지는 24), Python 3.12.16. 이 Mac에는 Docker가 없어 이미지는 만들지 못했다.
+환경: macOS, Node 26.8.1(CI와 이미지는 24), Python 3.12.16. 이 Mac에는 Docker가 없어 이미지는 GitHub Actions에서만 확인했다.
 
 ## GitHub Actions
 
-push 전이라 실행 기록이 없다(확인불가). push한 뒤 실행 주소, head SHA, 단계별 success/skipped, 산출물 위치를 여기에 적는다.
+| 실행 | head SHA | python | frontend | container | gate |
+|---|---|---|---|---|---|
+| [50365161581](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50365161581) 통합 작업 브랜치(push) | `7361221` | success | success | success | **success** |
+| [50364012400](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50364012400) 통합 작업 브랜치(push), 첫 실행 | `857d8ed` | **failure** | success | skipped | failure |
+| [50364019417](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50364019417) PR #3, 첫 실행 | `af18a3c` | success | **failure**(`frontend/` 없음) | skipped | failure |
+| [50365174179](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50365174179) PR #3 | `c5f9107` | success | **failure**(`frontend/` 없음) | skipped | failure |
+
+- **첫 실행의 실패:** 서버 검사 63개 중 `test_hard_timeout_kills_the_process_then_retry_succeeds` 1개. 실제 추출이 0.01초 제한을 확인하기 전에 끝나면 실패하는 재겸의 검사 결함이었다. 그 순서를 강제하면 5번 중 5번 같은 오류가 났다. 끝나지 않는 추출로 바꿨고(`c5f9107`) 서버 코드는 바꾸지 않았다. 그때 container가 건너뛰어졌고 `gate`가 전체를 실패로 막았다.
+- **프런트(Node 24.24.0):** `npm ci`, `npm run verify`가 건너뛰지 않고 실행됐다. 산출물은 [실행 화면](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50365161581)의 `frontend-dist`(압축 129,904바이트, 2027-03-18까지 보관)다.
+- **이미지:** `docker build`가 프런트를 빌드해 포함했다. 컨테이너가 index 395바이트, js 408,100바이트, css 6,939바이트와 직접 경로 5개를 제공했고 `commitSha`가 head와 같았다. 저장한 뒤 컨테이너를 지우고 새로 띄워도 같은 세션·로드맵·문서가 복원됐다. 이미지는 CI 안에서만 만들고 어디에도 올리지 않는다.
+- PR 실행이 검사하는 코드는 head가 아니라 main과 합친 임시 커밋이다. 통합 작업 브랜치는 push 실행이라 head와 같다.
 
 ## 배포 형식 선택지(팀장 결정 필요)
 
@@ -63,5 +73,4 @@ push 전이라 실행 기록이 없다(확인불가). push한 뒤 실행 주소,
 
 ## 남은 것
 
-- GitHub Actions 실행 확인(재겸, push 뒤)
 - HTTPS 배포(팀장의 호스팅 결정 뒤)

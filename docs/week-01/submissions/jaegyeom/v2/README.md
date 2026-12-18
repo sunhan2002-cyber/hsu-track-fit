@@ -20,7 +20,7 @@
 | 새 작업 | 원래 과제 | 결과 | 자체 판정 |
 |---|---|---|---|
 | [JG-NOW-01](independent-now/jaegyeom-worker-restart.md) | JG-08·10 | 예약금 간헐 실패를 고정해 재현했다. 검사 결함 1개와 제품 결함 2개를 고쳤다 | 완료 |
-| [JG-NOW-02](independent-now/jaegyeom-build-gates.md) | JG-09 | 프런트가 없거나 깨지면 실패하는 CI, 프런트 포함 이미지 | 부분완료(GitHub Actions 확인 전) |
+| [JG-NOW-02](independent-now/jaegyeom-build-gates.md) | JG-09 | 프런트가 없거나 깨지면 실패하는 CI, 프런트 포함 이미지 | 완료([통과한 CI](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50365161581)) |
 | [JG-NOW-03](independent-now/jaegyeom-session-proposal.md), [SH01-ACK](SH01-ACK.md) | SH01·JG-06 | 14개 항목 회신, `scopeId` 제안과 [패치](handover/JG-NOW-03-scope-id.patch) | 완료 |
 
 원래 과제의 HTTPS 배포, 실제 모델 호출, 전원 검수는 그대로 남아 있다.

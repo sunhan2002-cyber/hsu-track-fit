@@ -37,6 +37,10 @@
 python -m unittest tests.server.test_restart -v
 ```
 
+## CI에서 추가로 찾은 간헐 실패
+
+push 뒤 첫 CI에서 다른 검사 1개(`test_hard_timeout…`)가 실패했다. 재시작·예약금과는 무관한 검사 결함이며 `c5f9107`에서 고쳤다([경과](jaegyeom-build-gates.md#github-actions)). 이후 서버 검사 63개를 평상시, CPU 과부하(10코어에 작업 20개), 부모가 1.5초 늦게 확인하는 강제 순서에서 각각 실행해 모두 통과했고, 다음 CI에서도 통과했다.
+
 ## 남은 것
 
 - 과거 실패는 Windows에서 났다. 수정 후 Windows 실행은 하지 않았다(선한 PC에서 확인 필요).

@@ -15,7 +15,7 @@
 
 | 항목 ID | 판정 | 실제 파일·함수·SHA | 실행 명령·입력·기대·실제·종료 코드 또는 미실행 사유 | 변경 필요·연결 담당 |
 |---|---|---|---|---|
-| SH01-C01 | 적용가능 | `server/app.py` `frontend()`, `Dockerfile`, `.github/workflows/ci.yml`(`11d375b`) | 통합 작업 브랜치에서 `npm ci && npm run verify` 종료 0(94개). 그 dist를 서버가 제공해 자산·직접 경로 5개 확인([로그](independent-now/evidence/web-image-local.txt)). Docker 이미지와 GitHub Actions는 push 전이라 미실행 | 프런트 CI를 건너뛰던 문제는 [JG-NOW-02](independent-now/jaegyeom-build-gates.md)에서 고쳤다. 배포 형식은 팀장 결정 |
+| SH01-C01 | 적용가능 | `server/app.py` `frontend()`, `Dockerfile`, `.github/workflows/ci.yml`(`11d375b`) | 통합 작업 브랜치에서 `npm ci && npm run verify` 종료 0(94개). 그 dist를 서버가 제공해 자산·직접 경로 5개 확인([로그](independent-now/evidence/web-image-local.txt)). GitHub Actions에서 프런트 포함 Docker 이미지까지 통합 작업 브랜치 `7361221` 통과([실행](https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/50365161581)) | 프런트 CI를 건너뛰던 문제는 [JG-NOW-02](independent-now/jaegyeom-build-gates.md)에서 고쳤다. 배포 형식은 팀장 결정 |
 | SH01-C02 | 적용가능(조건부) | `server/db.py` `connect`·`transaction`·`migrate`, `server/migrations/0001_init.sql` | test_concurrent_updates…: 동시 저장 6건 중 1건만 200, 5건 409. 저장 → `kill -9` → 재시작 → 복원 일치(실제 실행) | 조건: **인스턴스 1개**, 지속 디스크 `/data`, 서버를 끄고 폴더 전체 백업. 여러 인스턴스가 필요해지면 작업 큐·업로드 잠금까지 다시 설계해야 한다 |
 | SH01-C03 | 수정필요(필드 추가 제안) | `server/sessions.py` `create`·`resolve`·`switch`, `LIFETIME` 30일 | test_session_lasts_exactly_thirty_days…: 30일-1초 유지, 30일 401, 연장 없음. test_session_response_does_not_tell…: 같은 학생의 새 소유자와 응답이 같음 | 쿠키·30일은 유지. `scopeId` 추가를 [제안](independent-now/jaegyeom-session-proposal.md)한다. 팀장 승인, 기훈·우영 소비 확인 필요 |
 | SH01-C04 | 수정필요(경로표 보완) | 아래 "경로표에 없는 파일" | 코드 대조(`git log --format=%an`) | 선한 정리 |
@@ -53,6 +53,6 @@
 - 변경 내용: JG-NOW-01·02·03 보고서 참조.
 - 검증 결과: 단위·DB·API는 서버 검사 63개, 실 UI는 E2E 20/23, 배포는 미실행.
 - 재사용한 기존 증거: 없음. 모두 이번에 새로 실행했다.
-- 미완료/미확인: GitHub Actions·Docker(push 뒤, 재겸), HTTPS(호스팅 결정 뒤, 재겸), 실제 OpenAI 호출(원광·재겸), Windows 재확인(선한).
+- 미완료/미확인: HTTPS(호스팅 결정 뒤, 재겸), 실제 OpenAI 호출(원광·재겸), Windows 재확인(선한).
 - 제출 commit/PR: [PR #3](https://github.com/sunhan2002-cyber/hsu-track-fit/pull/3)(draft)
 - 본 회신은 기술 확인이다. 사람 담당자 및 팀장 승인 여부는 별도 사실로 기록한다.
