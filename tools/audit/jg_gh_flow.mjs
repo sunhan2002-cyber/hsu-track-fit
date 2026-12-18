@@ -23,11 +23,10 @@ export async function learningFlow({ page, context, base, api, record, out }) {
   await page.getByRole('link', { name: '학습 자료', exact: true }).click();
   await upload('AUDIT-BAD.pdf', 'SYN-COURSE-01', 'invalid/damaged.pdf');
   const bad = await pollDocument('AUDIT-BAD.pdf', 'failed');
-  await page.getByRole('button', { name: 'AUDIT-BAD.pdf 본문 보기·문항 만들기' }).click();
-  await page.getByTestId('document-panel').waitFor();
+  await page.getByText('DAMAGED_PDF', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'AUDIT-BAD.pdf 본문 보기·문항 만들기' }).count(), 0);
   assert.equal(await page.getByRole('button', { name: /고른 .*쪽으로 문항 만들기 요청/ }).count(), 0);
   record('GH-UPLOAD-DAMAGED-NO-GENERATION', true, { status: bad.status, failureCode: bad.failureCode, realUploadUI: true });
-  await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   await upload('AUDIT-STRUCTURES.pdf', 'SYN-COURSE-01', 'structures.pdf');
   const document = await pollDocument('AUDIT-STRUCTURES.pdf', 'ready');
