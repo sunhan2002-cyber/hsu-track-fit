@@ -1,0 +1,26 @@
+{
+  "runnerProcessExitedWithCode": 1,
+  "temporaryDataDirectoryRemoved": true,
+  "serverListenPortClosed": true,
+  "browserProcessInventory": "CIM query unavailable in sandbox; no blanket process-cleanup claim",
+  "reviewCommit": "76bb57a7e522e40aea47a484e9e28d4e2234497b",
+  "gihoonHead": "d79c005850097e544f2b28414e82bcb7562b432f",
+  "frontendMatchesSubmission": true,
+  "serverMatchesJaegyeom": true,
+  "nodeDependency": "playwright-core@1.66.1; npm ci completed with lockfile",
+  "realOpenAiCalled": false,
+  "prototypeScopeMarker": false,
+  "productSourceChangedDuringReview": false,
+  "ack14RowsPresent": true,
+  "patchOnlyCheckedNotApplied": true,
+  "fileSha256": {
+    "fail-NEW-OWNER-COOKIE-FOCUS.png": "0b528b1a9c0e763f5bc63307977e0312775cc97df801b9da0d441586d152bf28",
+    "fail-PLAY-SAME-SCOPE-SELECTION.png": "1d93f39c28625bca1b38cd381247c708fef5978702a386686f6494ff771ed229",
+    "fail-QUEST-SAME-SCOPE-DRAFT.png": "74e3dd680b81d97e2ae91775d77f112f257e53f91ad04827acfdd4cbbf54ab6d",
+    "frontend.txt": "785b8eab3be9c75db4edffa66b1fa401230323c54a5ba7456f9cb5688359bc8e",
+    "layout-360-results.png": "5afbe9f5f2b583a88d3d4565ff541235a3c04c097d8ba03e080d7a8815533954",
+    "results.json": "e527eeaebe4190ca7684989471201466af6bf97bfc018b30fa76b10cb1472f22",
+    "runner-console.txt": "20dcaa2194ff49009d5c24f76d3f8cab78ea649ea962b5229591917fd4f75866",
+    "server.log": "8c701de770815fff361393cd6a52dc72f7bf6c9fce5482ccd3722bca9adca830"
+  }
+}
