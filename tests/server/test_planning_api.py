@@ -69,6 +69,22 @@ class SessionTests(ServerCase):
         self.clock.advance(days=31)
         self.fails(client.get("/api/demo/sessions/current"), 401, "SESSION_REQUIRED")
 
+    def test_session_lasts_exactly_thirty_days_and_use_does_not_extend_it(self):
+        client = self.guest()
+        response = client.post("/api/demo/sessions", json={"studentId": STUDENT_1})
+        self.assertIn("Max-Age=2592000", response.headers["set-cookie"])
+        self.clock.advance(days=30, seconds=-1)
+        self.assertNotIn("set-cookie", client.get("/api/demo/sessions/current").headers)
+        self.clock.advance(seconds=1)
+        self.fails(client.get("/api/demo/sessions/current"), 401, "SESSION_REQUIRED")
+
+    def test_session_response_does_not_tell_a_new_owner_apart(self):
+        # 지금 계약의 한계(ADR-002 C03). 범위 표식을 승인하면 이 검사도 바꾼다.
+        a, b = (self.ok(c.get("/api/demo/sessions/current")) for c in (self.session(), self.session()))
+        self.assertEqual({"student"}, set(a))
+        self.assertEqual(a, b)
+        self.assertEqual(2, len({r["owner_id"] for r in self.sql("SELECT owner_id FROM sessions")}))
+
     def test_same_profile_different_owner_is_isolated(self):
         a, b = self.session(), self.session()
         mine, theirs = (self.ok(c.get("/api/roadmaps"))[0] for c in (a, b))
