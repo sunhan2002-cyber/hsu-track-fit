@@ -1,0 +1,34 @@
+# 일부러 망가뜨린 입력에서 게이트가 막는지. 2026-12-19 03:30 KST, 통합 작업 브랜치 de6ee4f, 실행 후 모두 되돌림
+
+## 1. frontend/ 없음 (w1/jaegyeom/server 11d375b 트리, ci.yml의 명령 그대로)
+::error::frontend/가 없어 화면을 검사할 수 없습니다(통과 아님)
+exit 1
+
+## 2. 타입 오류
+src/gate-broken.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
+npm run verify exit 1
+npm run build(이미지 빌드 명령) exit 1
+
+## 3. 테스트 실패
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 94 passed (95)
+npm run verify exit 1
+
+## 4. 빌드 결과에서 js 파일만 빠짐(서버는 index.html을 200으로 돌려줌)
+OK / → index.html 395바이트
+실패: /assets/index-saKLAB4N.js 파일이 없습니다(text/html, 395바이트)
+check_web exit 1
+
+## 5. 빌드 결과 없음
+실패: http://localhost:8131/ → HTTP Error 500: Internal Server Error
+check_web exit 1
+
+## 6. 실행 중인 코드와 커밋이 다름
+실패: 실행 중인 코드는 abc, 예상은 de6ee4f7f9f59daee60225e0b4dbf7e0842489c9
+OK /results 직접 접속
+check_web exit 1
+
+## 7. gate job의 판정식
+gate 'success success success' → exit 0
+gate 'success failure skipped' → exit 1
+gate 'success success skipped' → exit 1

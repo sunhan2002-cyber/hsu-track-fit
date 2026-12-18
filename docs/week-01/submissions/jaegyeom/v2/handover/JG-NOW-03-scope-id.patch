@@ -1,0 +1,187 @@
+diff --git a/docs/contracts/week1-v1/README.md b/docs/contracts/week1-v1/README.md
+index 6dba65b..4378b7e 100644
+--- a/docs/contracts/week1-v1/README.md
++++ b/docs/contracts/week1-v1/README.md
+@@ -8,6 +8,7 @@
+ |---|---|
+ | 세션 | `HttpOnly` 쿠키 하나가 소유자 하나다. 30일 유지(제안). `ownerId`는 응답에 없다. |
+ | 세션 복원 | 앱 시작 시 `GET /api/demo/sessions/current`. 401이면 `GET /api/demo/students`로 고르고 `POST /api/demo/sessions`. **POST는 항상 새 소유자**를 만들어 이전 자료를 볼 수 없게 된다. |
++| 세션 범위 표식 | 세 세션 응답의 `scopeId`. 새 세션이면 바뀌고, 학생 전환·재시작에는 그대로다. `scopeId`와 `studentId`가 **둘 다** 같을 때만 같은 범위다. 비밀이 아니며 서버는 이 값으로 권한을 주지 않는다. |
+ | 학생 전환 | `PUT /api/demo/sessions/current`. 자료는 학생별로 나뉘고, 돌아오면 그대로 있다. 이전 학생 자료에 대한 늦은 요청은 404다. |
+ | 첫 로드맵 | 학생을 처음 고르면 합성 로드맵이 새 ID로 복사된다. `GET /api/roadmaps`로 찾는다. `sourceRoadmapId`가 원본 ID다. |
+ | 로드맵 수정 | `PATCH`에 **전체 items**와 `expectedVersion`을 보낸다. 새 항목(삭제했다 되살린 항목 포함)은 `itemId` 없이 보낸다. `recognitionStatus`는 보낼 수 없다. |
+diff --git a/docs/contracts/week1-v1/openapi.json b/docs/contracts/week1-v1/openapi.json
+index e7b1939..489fda0 100644
+--- a/docs/contracts/week1-v1/openapi.json
++++ b/docs/contracts/week1-v1/openapi.json
+@@ -1013,12 +1013,18 @@
+       },
+       "Session": {
+         "properties": {
++          "scopeId": {
++            "description": "비밀이 아닌 세션 범위 표식. 새 세션이면 바뀌고 학생 전환·재시작에는 그대로다. 인증에 쓰지 않는다.",
++            "title": "Scopeid",
++            "type": "string"
++          },
+           "student": {
+             "$ref": "#/components/schemas/Student"
+           }
+         },
+         "required": [
+-          "student"
++          "student",
++          "scopeId"
+         ],
+         "title": "Session",
+         "type": "object"
+diff --git a/server/app.py b/server/app.py
+index 4e012d7..556484d 100644
+--- a/server/app.py
++++ b/server/app.py
+@@ -145,20 +145,23 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
+     def demo_students(conn: Read):
+         return roadmaps.dataset(conn)["students"]
+ 
++    def session_body(conn, scope):
++        return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id}
++
+     @app.post("/api/demo/sessions", response_model=s.Session, status_code=201)
+     def start_session(body: s.SessionRequest, response: Response, conn: Write):
+         token, scope = sessions.create(conn, body.studentId, clock())
+         response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()), httponly=True,
+                             samesite="lax", secure=settings.cookie_secure, path="/api")
+-        return {"student": sessions.student(conn, scope.student_id)}
++        return session_body(conn, scope)
+ 
+     @app.get("/api/demo/sessions/current", response_model=s.Session)
+     def restore_session(scope: Scope, conn: Read):
+-        return {"student": sessions.student(conn, scope.student_id)}
++        return session_body(conn, scope)
+ 
+     @app.put("/api/demo/sessions/current", response_model=s.Session)
+     def switch_student(body: s.SessionRequest, scope: Scope, conn: Write):
+-        return {"student": sessions.student(conn, sessions.switch(conn, scope, body.studentId, clock()).student_id)}
++        return session_body(conn, sessions.switch(conn, scope, body.studentId, clock()))
+ 
+     @app.get("/api/students/me", response_model=s.Student)
+     def me(scope: Scope, conn: Read):
+diff --git a/server/migrations/0002_session_scope.sql b/server/migrations/0002_session_scope.sql
+new file mode 100644
+index 0000000..1de20ec
+--- /dev/null
++++ b/server/migrations/0002_session_scope.sql
+@@ -0,0 +1,3 @@
++-- 화면이 "같은 세션으로 돌아왔는지" 비교하는 표식. 비밀이 아니고 인증에 쓰지 않는다(ADR-002 C03).
++ALTER TABLE sessions ADD COLUMN scope_id TEXT;
++UPDATE sessions SET scope_id = lower(hex(randomblob(16)));
+diff --git a/server/schemas.py b/server/schemas.py
+index 5935cb5..142bebb 100644
+--- a/server/schemas.py
++++ b/server/schemas.py
+@@ -105,6 +105,7 @@ class Student(BaseModel):
+ 
+ class Session(BaseModel):
+     student: Student
++    scopeId: str = Field(description="비밀이 아닌 세션 범위 표식. 새 세션이면 바뀌고 학생 전환·재시작에는 그대로다. 인증에 쓰지 않는다.")
+ 
+ 
+ class Course(BaseModel):
+diff --git a/server/sessions.py b/server/sessions.py
+index 9d10e6a..a2203f1 100644
+--- a/server/sessions.py
++++ b/server/sessions.py
+@@ -1,5 +1,5 @@
+ """가상 세션. 쿠키 토큰 하나가 소유자(ownerId) 하나이고, 학적 프로필(studentId)은 그 안에서 고른다."""
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+ from datetime import timedelta
+ import hashlib
+ import json
+@@ -17,6 +17,7 @@ LIFETIME = timedelta(days=30)
+ class Scope:
+     owner_id: str
+     student_id: str
++    scope_id: str  # 응답에 나가는 무작위 표식. owner_id·토큰에서 계산하지 않는다.
+ 
+ 
+ def _hash(token):
+@@ -50,25 +51,26 @@ def _open_profile(conn, scope, now):
+ 
+ def create(conn, student_id, now):
+     token = secrets.token_urlsafe(32)
+-    scope = Scope(db.new_id(), student_id)
++    scope = Scope(db.new_id(), student_id, secrets.token_hex(16))
+     with db.transaction(conn):
+         student(conn, student_id)
+         _open_profile(conn, scope, now)
+-        conn.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?)",
+-                     (_hash(token), scope.owner_id, student_id, db.iso(now), db.iso(now + LIFETIME)))
++        conn.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
++                     (_hash(token), scope.owner_id, student_id, db.iso(now), db.iso(now + LIFETIME),
++                      scope.scope_id))
+     return token, scope
+ 
+ 
+ def resolve(conn, token, now):
+-    row = token and conn.execute("SELECT owner_id, student_id FROM sessions WHERE token_hash = ? AND expires_at > ?",
++    row = token and conn.execute("SELECT owner_id, student_id, scope_id FROM sessions WHERE token_hash = ? AND expires_at > ?",
+                                  (_hash(token), db.iso(now))).fetchone()
+     if not row:
+         raise ApiError(401, "SESSION_REQUIRED", "가상 세션을 먼저 시작하세요.")
+-    return Scope(row["owner_id"], row["student_id"])
++    return Scope(*row)
+ 
+ 
+ def switch(conn, scope, student_id, now):
+-    target = Scope(scope.owner_id, student_id)
++    target = replace(scope, student_id=student_id)
+     with db.transaction(conn):
+         student(conn, student_id)
+         _open_profile(conn, target, now)
+diff --git a/tests/server/test_planning_api.py b/tests/server/test_planning_api.py
+index 64150f6..197b567 100644
+--- a/tests/server/test_planning_api.py
++++ b/tests/server/test_planning_api.py
+@@ -78,12 +78,23 @@ class SessionTests(ServerCase):
+         self.clock.advance(seconds=1)
+         self.fails(client.get("/api/demo/sessions/current"), 401, "SESSION_REQUIRED")
+ 
+-    def test_session_response_does_not_tell_a_new_owner_apart(self):
+-        # 지금 계약의 한계(ADR-002 C03). 범위 표식을 승인하면 이 검사도 바꾼다.
+-        a, b = (self.ok(c.get("/api/demo/sessions/current")) for c in (self.session(), self.session()))
+-        self.assertEqual({"student"}, set(a))
+-        self.assertEqual(a, b)
+-        self.assertEqual(2, len({r["owner_id"] for r in self.sql("SELECT owner_id FROM sessions")}))
++    def test_scope_marker_follows_the_owner_and_is_not_a_secret(self):
++        current = lambda client: self.ok(client.get("/api/demo/sessions/current"))["scopeId"]
++        a, b = self.session(), self.session()
++        marker = current(a)
++        self.assertNotEqual(marker, current(b))  # 같은 학생, 새 소유자
++        switched = self.ok(a.put("/api/demo/sessions/current", json={"studentId": STUDENT_2}))
++        self.assertEqual((STUDENT_2, marker), (switched["student"]["studentId"], switched["scopeId"]))
++        cookie = a.cookies["trackfit_session"]
++        self.shutdown()
++        self.boot()
++        a = self.guest()
++        a.cookies.set("trackfit_session", cookie)
++        self.assertEqual(marker, current(a))
++        row = self.sql("SELECT * FROM sessions WHERE scope_id = ?", marker)[0]
++        self.assertNotIn(marker, (row["owner_id"], row["token_hash"], cookie))
++        a.cookies.set("trackfit_session", marker)  # 표식을 알아도 로그인되지 않는다.
++        self.fails(a.get("/api/demo/sessions/current"), 401, "SESSION_REQUIRED")
+ 
+     def test_same_profile_different_owner_is_isolated(self):
+         a, b = self.session(), self.session()
+diff --git a/tests/server/test_quests_api.py b/tests/server/test_quests_api.py
+index fda29be..c29c8dc 100644
+--- a/tests/server/test_quests_api.py
++++ b/tests/server/test_quests_api.py
+@@ -296,7 +296,7 @@ class BoundaryTests(ServerCase):
+     def test_health_and_unknown_api(self):
+         client = self.guest()
+         health = self.ok(client.get("/api/health"))
+-        self.assertEqual(("ok", ["0001_init.sql"]), (health["status"], health["migrations"]))
++        self.assertEqual(("ok", ["0001_init.sql", "0002_session_scope.sql"]), (health["status"], health["migrations"]))
+         self.fails(client.get("/api/nope"), 404, "NOT_FOUND")
+         with patch("server.db.connect", side_effect=db.sqlite3.OperationalError("disk")):
+             self.fails(client.get("/api/health"), 503, "DATABASE_UNAVAILABLE")

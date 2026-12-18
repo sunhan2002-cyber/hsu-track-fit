@@ -1,0 +1,14 @@
+# 새 검사 + 수정 후 제품 코드. 2026-12-19 03:28 KST, macOS, Python 3.12.16
+test_kill_then_restart (tests.server.test_restart.RealProcessTests.test_kill_then_restart) ... ok
+test_terminate_then_restart (tests.server.test_restart.RealProcessTests.test_terminate_then_restart) ... ok
+test_extraction_is_not_claimed_after_stop_and_runs_after_restart (tests.server.test_restart.StopOrderTests.test_extraction_is_not_claimed_after_stop_and_runs_after_restart) ... ok
+test_generation_is_not_claimed_after_stop (tests.server.test_restart.StopOrderTests.test_generation_is_not_claimed_after_stop) ... ok
+test_running_call_keeps_and_queued_call_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_running_call_keeps_and_queued_call_returns_the_reservation) ... ok
+test_stop_before_the_child_starts_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_stop_before_the_child_starts_returns_the_reservation) ... ok
+test_restart_never_reruns_generation (tests.server.test_quests_api.GenerationTests.test_restart_never_reruns_generation) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 7.602s
+
+OK
+exit 0

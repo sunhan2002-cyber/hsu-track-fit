@@ -1,0 +1,48 @@
+# 새 검사 + 수정 전 제품 코드(server/ = 0d74bcb). 2026-12-19 03:28 KST, macOS, Python 3.12.16
+test_kill_then_restart (tests.server.test_restart.RealProcessTests.test_kill_then_restart) ... ok
+test_terminate_then_restart (tests.server.test_restart.RealProcessTests.test_terminate_then_restart) ... ok
+test_extraction_is_not_claimed_after_stop_and_runs_after_restart (tests.server.test_restart.StopOrderTests.test_extraction_is_not_claimed_after_stop_and_runs_after_restart) ... FAIL
+test_generation_is_not_claimed_after_stop (tests.server.test_restart.StopOrderTests.test_generation_is_not_claimed_after_stop) ... FAIL
+test_running_call_keeps_and_queued_call_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_running_call_keeps_and_queued_call_returns_the_reservation) ... ok
+test_stop_before_the_child_starts_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_stop_before_the_child_starts_returns_the_reservation) ... FAIL
+
+======================================================================
+FAIL: test_extraction_is_not_claimed_after_stop_and_runs_after_restart (tests.server.test_restart.StopOrderTests.test_extraction_is_not_claimed_after_stop_and_runs_after_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/server/test_restart.py", line 117, in test_extraction_is_not_claimed_after_stop_and_runs_after_restart
+    self.assertEqual({"status": "queued", "error_code": None}, self.job(queued["jobId"]))
+AssertionError: {'status': 'queued', 'error_code': None} != {'status': 'failed', 'error_code': 'INTERRUPTED'}
+- {'error_code': None, 'status': 'queued'}
++ {'error_code': 'INTERRUPTED', 'status': 'failed'}
+
+======================================================================
+FAIL: test_generation_is_not_claimed_after_stop (tests.server.test_restart.StopOrderTests.test_generation_is_not_claimed_after_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/server/test_restart.py", line 105, in test_generation_is_not_claimed_after_stop
+    self.assertEqual({"status": "queued", "error_code": None}, self.job(job_id))
+AssertionError: {'status': 'queued', 'error_code': None} != {'status': 'failed', 'error_code': 'INTERRUPTED'}
+- {'error_code': None, 'status': 'queued'}
++ {'error_code': 'INTERRUPTED', 'status': 'failed'}
+
+======================================================================
+FAIL: test_stop_before_the_child_starts_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_stop_before_the_child_starts_returns_the_reservation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/server/test_restart.py", line 134, in test_stop_before_the_child_starts_returns_the_reservation
+    self.assertEqual([("released", 0)], self.ledger())
+AssertionError: Lists differ: [('released', 0)] != [('retained', 40000000)]
+
+First differing element 0:
+('released', 0)
+('retained', 40000000)
+
+- [('released', 0)]
++ [('retained', 40000000)]
+
+----------------------------------------------------------------------
+Ran 6 tests in 7.187s
+
+FAILED (failures=3)
+exit 1
