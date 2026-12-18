@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
 import { apiError, createFakeServer, deferred, json, sessionRequired, students, type Handler } from "../test/fakeServer";
 import type { Student } from "./sessionApi";
+import { SessionProvider, useSession, type ScopeCheck, type SessionContextValue } from "./SessionProvider";
 
 afterEach(cleanup);
 
@@ -12,23 +13,25 @@ const B = students.withGoal; // SYN-STU-02
 
 /** 가짜 서버: 쿠키 세션의 현재 학생을 `current`로 흉내 낸다(null이면 세션 없음). */
 function sessionServer(initial: Student | null, overrides: Record<string, Handler> = {}) {
-  const box = { current: initial };
+  // scopeId: 서버의 세션 범위 표식(GH-R3-01 제안). null이면 지금 서버처럼 보내지 않는다.
+  const box = { current: initial, scopeId: null as string | null };
+  const payload = (student: Student) => (box.scopeId === null ? { student } : { student, scopeId: box.scopeId });
   const byId = (id: unknown) => [A, B].find((s) => s.studentId === id);
   const server = createFakeServer({
     "GET /demo/students": () => json(200, [A, B]),
-    "GET /demo/sessions/current": () => (box.current ? json(200, { student: box.current }) : sessionRequired()),
+    "GET /demo/sessions/current": () => (box.current ? json(200, payload(box.current)) : sessionRequired()),
     "POST /demo/sessions": ({ body }) => {
       const student = byId((body as { studentId: string }).studentId);
       if (!student) return apiError(400, "UNKNOWN_STUDENT", "선택할 수 없는 가상 학생입니다.");
       box.current = student;
-      return json(201, { student });
+      return json(201, payload(student));
     },
     "PUT /demo/sessions/current": ({ body }) => {
       if (!box.current) return sessionRequired();
       const student = byId((body as { studentId: string }).studentId);
       if (!student) return apiError(400, "UNKNOWN_STUDENT", "선택할 수 없는 가상 학생입니다.");
       box.current = student;
-      return json(200, { student });
+      return json(200, payload(student));
     },
     "GET /students/me": () => (box.current ? json(200, box.current) : sessionRequired()),
     ...overrides,
@@ -55,9 +58,9 @@ async function profileOf(studentId: string) {
 const badge = () => screen.getByRole("link", { name: /학생 |세션 / });
 
 /** 다른 탭이 보낸 세션 변경 신호(scopeEvents와 같은 채널, 다른 탭 표시). */
-function signalFromOtherTab() {
+function signalFromOtherTab(kind?: "start" | "switch") {
   const channel = new BroadcastChannel("trackfit:session-changed");
-  channel.postMessage({ type: "changed", from: "other-tab" });
+  channel.postMessage(kind ? { type: "changed", from: "other-tab", kind } : { type: "changed", from: "other-tab" });
   channel.close();
 }
 
@@ -271,5 +274,147 @@ describe("가상 학생 세션 (W1R2-GH-02)", () => {
     await act(async () => signalFromOtherTab());
     await profileOf("SYN-STU-01");
     expect(server.count("POST", "/demo/sessions")).toBe(0);
+  });
+});
+
+/** 공통 세션 값을 테스트에서 직접 읽는다(소비자 화면 흉내). */
+function renderProbe(server: ReturnType<typeof createFakeServer>) {
+  const ref: { current: SessionContextValue | null } = { current: null };
+  function Probe() {
+    const value = useSession();
+    ref.current = value;
+    const state = value.state;
+    return (
+      <p data-testid="probe" data-epoch={value.epoch}>
+        {state.status === "active" ? state.student.studentId : state.status}
+        {value.notice && <span>{value.notice}</span>}
+      </p>
+    );
+  }
+  render(
+    <SessionProvider api={server.api}>
+      <Probe />
+    </SessionProvider>,
+  );
+  return ref;
+}
+
+async function activeProbe(server: ReturnType<typeof createFakeServer>, studentId: string) {
+  const ref = renderProbe(server);
+  await waitFor(() => expect(screen.getByTestId("probe").textContent).toContain(studentId));
+  return ref;
+}
+
+const epochNow = () => Number(screen.getByTestId("probe").dataset.epoch);
+
+async function revalidate(ref: { current: SessionContextValue | null }): Promise<ScopeCheck> {
+  let result: ScopeCheck | undefined;
+  await act(async () => {
+    result = await ref.current!.revalidateScope(ref.current!.epoch, new AbortController().signal);
+  });
+  return result!;
+}
+
+describe("세션 범위 재확인 (GH-R3-01)", () => {
+  it("동일 범위 유지: 같은 학생·같은 범위 표식이면 same을 돌려주고 epoch를 올리지 않는다", async () => {
+    const server = sessionServer(A);
+    server.box.scopeId = "scope-1";
+    const ref = await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    expect(await revalidate(ref)).toBe("same");
+    expect(await revalidate(ref)).toBe("same");
+    expect(epochNow()).toBe(before);
+    expect(ref.current!.isCurrentEpoch(before)).toBe(true);
+  });
+
+  it("범위 변경: 같은 학생이어도 범위 표식이 바뀌면(새 소유자) changed, epoch를 올려 이전 응답을 버린다", async () => {
+    const server = sessionServer(A);
+    server.box.scopeId = "scope-1";
+    const ref = await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    server.box.scopeId = "scope-2"; // 다른 탭이 같은 학생으로 새 세션을 시작함
+    expect(await revalidate(ref)).toBe("changed");
+    expect(epochNow()).toBe(before + 1);
+    expect(ref.current!.isCurrentEpoch(before)).toBe(false);
+    expect(screen.getByText("같은 학생이지만 세션이 새로 시작되어, 이전 세션의 화면 자료를 비웠습니다.")).toBeTruthy();
+    // 새 범위로 다시 확인하면 그때부터는 같은 범위다.
+    expect(await revalidate(ref)).toBe("same");
+  });
+
+  it("학생 전환: 다른 학생이면 changed", async () => {
+    const server = sessionServer(A);
+    server.box.scopeId = "scope-1";
+    const ref = await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    server.box.current = B;
+    expect(await revalidate(ref)).toBe("changed");
+    expect(epochNow()).toBe(before + 1);
+    expect(screen.getByTestId("probe").textContent).toContain("SYN-STU-02");
+  });
+
+  it("서버가 범위 표식을 주지 않으면(지금 서버) unverified이고 studentId만으로 same이라 하지 않는다", async () => {
+    const server = sessionServer(A);
+    const ref = await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    expect(await revalidate(ref)).toBe("unverified");
+    expect(epochNow()).toBe(before);
+  });
+
+  it("401이면 재확인이 오류로 끝나고 세션 만료로 바뀐다", async () => {
+    const server = sessionServer(A);
+    server.box.scopeId = "scope-1";
+    const ref = await activeProbe(server, "SYN-STU-01");
+    server.box.current = null;
+    let failed: unknown = null;
+    await act(async () => {
+      await ref.current!.revalidateScope(ref.current!.epoch, new AbortController().signal).catch((error: unknown) => {
+        failed = error;
+      });
+    });
+    expect(failed).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("probe").textContent).toBe("none"));
+  });
+
+  it("범위 표식 형식이 계약과 다르면 성공으로 보지 않는다", async () => {
+    const server = sessionServer(A, { "GET /demo/sessions/current": () => json(200, { student: A, scopeId: 42 }) });
+    renderProbe(server);
+    await waitFor(() => expect(screen.getByTestId("probe").textContent).toBe("error"));
+  });
+
+  it("다른 탭의 새 세션 시작 신호는 학생이 같아도(표식 없음) 범위 변경으로 보고 epoch를 올린다", async () => {
+    const server = sessionServer(A); // 지금 서버처럼 범위 표식 없음
+    await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    act(() => signalFromOtherTab("start"));
+    await waitFor(() => expect(epochNow()).toBe(before + 1));
+    expect(screen.getByText("같은 학생이지만 세션이 새로 시작되어, 이전 세션의 화면 자료를 비웠습니다.")).toBeTruthy();
+    expect(server.count("POST", "/demo/sessions")).toBe(0);
+  });
+
+  it("다른 탭의 학생 전환 신호는 학생이 같으면 epoch를 올리지 않는다", async () => {
+    const server = sessionServer(A);
+    await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    act(() => signalFromOtherTab("switch"));
+    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBe(2));
+    expect(epochNow()).toBe(before);
+  });
+
+  it("화면 복귀 확인(visibilitychange): 같은 범위면 epoch 유지, 범위가 바뀌면 epoch를 올린다", async () => {
+    const server = sessionServer(A);
+    server.box.scopeId = "scope-1";
+    await activeProbe(server, "SYN-STU-01");
+    const before = epochNow();
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBe(2));
+    expect(epochNow()).toBe(before);
+    server.box.scopeId = "scope-2";
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(epochNow()).toBe(before + 1));
   });
 });

@@ -1,0 +1,142 @@
+diff --git a/frontend/src/features/quests/QuestSession.test.tsx b/frontend/src/features/quests/QuestSession.test.tsx
+index d734118..20e810c 100644
+--- a/frontend/src/features/quests/QuestSession.test.tsx
++++ b/frontend/src/features/quests/QuestSession.test.tsx
+@@ -1,6 +1,6 @@
+ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+ import { createMemoryRouter, RouterProvider } from "react-router";
+-import { afterEach, expect, it } from "vitest";
++import { afterEach, describe, expect, it } from "vitest";
+ import { buildRoutes } from "../../app/router";
+ import { createFakeServer, deferred, json, sessionRequired, students } from "../../test/fakeServer";
+ import { applySelection } from "./selection";
+@@ -18,9 +18,10 @@ const attempt = {
+ };
+ 
+ function setup(path: string) {
+-  const scope = { student: students.noGoal, hasRecords: true, expired: false };
++  const scope = { student: students.noGoal, hasRecords: true, expired: false, scopeId: null as string | null };
+   const server = createFakeServer({
+-    "GET /demo/sessions/current": () => scope.expired ? sessionRequired() : json(200, { student: scope.student }),
++    "GET /demo/sessions/current": () => scope.expired ? sessionRequired()
++      : json(200, scope.scopeId === null ? { student: scope.student } : { student: scope.student, scopeId: scope.scopeId }),
+     "GET /courses": () => json(200, [{ courseId: "C1", title: "과목" }]),
+     "GET /attempts": () => json(200, scope.hasRecords ? [attempt] : []),
+     "GET /courses/C1/quests": () => json(200, scope.hasRecords ? [question] : []),
+@@ -124,3 +125,60 @@ it("공통 선택 명령은 현재 문항과 버전의 선지만 전달한다",
+   applySelection(question, event, accept);
+   expect(delivered).toEqual([event]);
+ });
++
++describe("세션 범위 표식이 있을 때 (GH-R3-01 인계안)", () => {
++  const editPath = "/quests?courseId=C1&documentId=D1&questId=Q1";
++  const returnToScreen = async () => {
++    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
++    await act(async () => {
++      fireEvent.focus(window);
++      document.dispatchEvent(new Event("visibilitychange"));
++    });
++  };
++
++  it("동일 범위 유지: focus·visibility 복귀에도 검수 편집과 풀이 선택을 지킨다", async () => {
++    const { server, scope } = setup(editPath);
++    scope.scopeId = "scope-1";
++    // 첫 복원이 표식을 받도록 다시 그리지 않고, 표식이 생긴 뒤의 첫 확인을 기준으로 삼는다.
++    const box = await screen.findByRole("textbox", { name: "문제" });
++    fireEvent.change(box, { target: { value: "편집 중인 문제" } });
++    await returnToScreen();
++    // 첫 확인: 앱 시작 때는 표식이 없었으므로 changed → 다시 만들어진다(정상). 다시 편집한다.
++    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBeGreaterThanOrEqual(2));
++    const again = await screen.findByRole("textbox", { name: "문제" });
++    fireEvent.change(again, { target: { value: "편집 중인 문제" } });
++    const before = server.count("GET", "/demo/sessions/current");
++    await returnToScreen();
++    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBeGreaterThan(before));
++    expect((screen.getByRole("textbox", { name: "문제" }) as HTMLTextAreaElement).value).toBe("편집 중인 문제");
++  });
++
++  it("동일 범위 유지: 풀이 화면의 선택도 지킨다", async () => {
++    const { server, scope } = setup("/quests?mode=play&courseId=C1");
++    scope.scopeId = "scope-1";
++    await screen.findByRole("radio", { name: "첫째" });
++    await returnToScreen(); // 표식을 처음 받는 확인
++    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBeGreaterThanOrEqual(2));
++    const radio = await screen.findByRole("radio", { name: "첫째" });
++    fireEvent.click(radio, { detail: 1 });
++    expect((radio as HTMLInputElement).checked).toBe(true);
++    const before = server.count("GET", "/demo/sessions/current");
++    await returnToScreen();
++    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBeGreaterThan(before));
++    expect((screen.getByRole("radio", { name: "첫째" }) as HTMLInputElement).checked).toBe(true);
++  });
++
++  it("범위 변경: 같은 학생이어도 표식이 바뀌면 편집을 지우고 새 범위 자료로 다시 그린다", async () => {
++    const { server, scope } = setup(editPath);
++    scope.scopeId = "scope-1";
++    await screen.findByRole("textbox", { name: "문제" });
++    await returnToScreen();
++    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBeGreaterThanOrEqual(2));
++    fireEvent.change(await screen.findByRole("textbox", { name: "문제" }), { target: { value: "이전 범위 편집" } });
++    scope.scopeId = "scope-2";
++    scope.hasRecords = false;
++    await returnToScreen();
++    await screen.findByText("이 과목의 자료가 없습니다.", { exact: false });
++    expect(screen.queryByDisplayValue("이전 범위 편집")).toBeNull();
++  });
++});
+diff --git a/frontend/src/features/quests/QuestSession.tsx b/frontend/src/features/quests/QuestSession.tsx
+index cda3084..f807e12 100644
+--- a/frontend/src/features/quests/QuestSession.tsx
++++ b/frontend/src/features/quests/QuestSession.tsx
+@@ -16,7 +16,9 @@ export function QuestSession({ children }: Props) {
+ }
+ 
+ function VerifiedScope({ children, epoch }: Props & { epoch: number }) {
+-  const { api, isCurrentEpoch, revalidateScope } = useSession();
++  const { api, state, isCurrentEpoch, revalidateScope } = useSession();
++  // 서버가 세션 범위 표식(scopeId)을 주면 같은 범위인지 판단할 수 있다(GH-R3-01). 없으면 null.
++  const scopeKnown = state.status === "active" && state.scopeId !== null;
+   const verified = useRef<AbortController | null>(null);
+   const active = useRef<AbortController | null>(null);
+   const [scope, setScope] = useState<AbortController>();
+@@ -24,25 +26,30 @@ function VerifiedScope({ children, epoch }: Props & { epoch: number }) {
+ 
+   const check = useCallback(async () => {
+     if (active.current || !isCurrentEpoch(epoch)) return;
+-    // 동일 학적이라도 쿠키의 소유자는 바뀔 수 있다. 서버 확인 중 기존 자료를 숨긴다.
+-    verified.current?.abort();
+-    verified.current = null;
+-    setScope(undefined);
++    // 표식이 없으면 동일 학적이라도 쿠키의 소유자가 바뀌었는지 알 수 없다. 서버 확인 중 기존 자료를 숨긴다.
++    // 표식이 있으면 화면을 그대로 두고 확인한다. 범위가 바뀌면 공통 세션이 epoch를 올려 이 화면이 key로 새로 만들어진다.
++    if (!scopeKnown) {
++      verified.current?.abort();
++      verified.current = null;
++      setScope(undefined);
++    }
+     setFailure(undefined);
+     const controller = new AbortController();
+     active.current = controller;
+     try {
+-      await revalidateScope(epoch, controller.signal);
+-      if (!controller.signal.aborted && isCurrentEpoch(epoch)) {
+-        verified.current = controller;
+-        setScope(controller);
+-      }
++      const result = await revalidateScope(epoch, controller.signal);
++      if (controller.signal.aborted || !isCurrentEpoch(epoch)) return;
++      // 같은 범위로 확인되면 편집·선택을 그대로 둔다.
++      if (result === "same" && verified.current) return;
++      verified.current?.abort();
++      verified.current = controller;
++      setScope(controller);
+     } catch (error) {
+       if (!controller.signal.aborted && isCurrentEpoch(epoch) && !isAbortError(error)) setFailure({ error });
+     } finally {
+       if (active.current === controller) active.current = null;
+     }
+-  }, [epoch, isCurrentEpoch, revalidateScope]);
++  }, [epoch, isCurrentEpoch, revalidateScope, scopeKnown]);
+ 
+   useEffect(() => {
+     // 첫 진입에서는 공통 세션이 이미 복원됐다. 이후 화면 복귀 때 다시 확인한다.

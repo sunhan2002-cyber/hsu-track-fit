@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { ApiError, isAbortError, isApiError, SESSION_REQUIRED, type ApiClient } from "../api/client";
-import { createSessionApi, type SessionApi, type Student } from "./sessionApi";
+import { createSessionApi, type SessionApi, type SessionInfo, type Student } from "./sessionApi";
 import { announceSessionChange, onSessionChange } from "./scopeEvents";
 
 /**
@@ -22,14 +22,26 @@ import { announceSessionChange, onSessionChange } from "./scopeEvents";
  * - 시작·전환은 한 번에 하나만 처리한다(중복 클릭·동시 전환 방지).
  * - 어떤 요청이든 401을 받으면 세션 만료로 보고 학생 선택 화면으로 돌아간다.
  * - 같은 브라우저의 다른 탭이 학생을 시작·전환하면(scopeEvents 신호) 보이는 탭도 바로 서버 학생으로 맞춘다.
+ * - 세션 범위(GH-R3-01): 학생이 바뀌거나, 같은 학생이어도 서버의 범위 표식(scopeId)이 바뀌면(새 소유자) epoch를 올린다.
+ *   같은 범위로 확인되면 epoch를 그대로 두어 화면의 편집·선택을 지키게 한다. 표식이 없으면(지금 서버) "확인 불가"다.
+ *   다른 탭이 새 세션을 시작했다는 신호(kind "start")는 표식이 없어도 새 소유자이므로 epoch를 올린다.
  */
 export type SessionState =
   | { status: "checking" }
   | { status: "none"; expired: boolean }
-  | { status: "active"; student: Student }
+  | { status: "active"; student: Student; scopeId: string | null }
   | { status: "error"; error: unknown };
 
 export type SessionAction = "start" | "switch";
+
+/**
+ * 세션 재확인 결과(GH-R3-01, 퀴즈 화면 등 소비자용).
+ * - `same`: 서버가 같은 학생·같은 범위 표식(scopeId)을 돌려줬다. 미저장 편집·선택을 그대로 둬도 된다.
+ * - `changed`: 학생이나 범위 표식이 바뀌었다. 공통 세션이 이미 epoch를 올렸고, 이전 epoch 응답은 버려진다.
+ * - `unverified`: 서버가 범위 표식을 주지 않아 같은 범위인지 알 수 없다(학생은 같음). 소유자가 바뀌었을 수 있으니
+ *   민감한 화면은 지금처럼 보수적으로 다시 불러온다. studentId만 같다고 같은 범위로 보지 않는다.
+ */
+export type ScopeCheck = "same" | "changed" | "unverified";
 
 export type SessionContextValue = {
   state: SessionState;
@@ -49,8 +61,11 @@ export type SessionContextValue = {
   isCurrentEpoch(epoch: number): boolean;
   /** 응답의 학생이 화면 학생과 다를 때 부른다. 서버의 현재 학생으로 다시 맞춘다. */
   verifyWithServer(): void;
-  /** 민감한 화면이 재확인 성공 후에만 현재 학생 범위를 표시할 수 있게 한다. */
-  revalidateScope(epoch: number, signal: AbortSignal): Promise<void>;
+  /**
+   * 서버에 현재 세션을 다시 묻는다. 학생·범위가 바뀌었으면 서버 세션으로 맞추고 epoch를 올린다.
+   * 같은 범위인지(ScopeCheck)를 돌려준다. 401이면 세션 만료로 바뀌고 오류로 끝난다.
+   */
+  revalidateScope(epoch: number, signal: AbortSignal): Promise<ScopeCheck>;
   sessionApi: SessionApi;
   api: ApiClient;
 };
@@ -77,13 +92,17 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
   }, []);
 
   const commit = useCallback(
-    (next: SessionState) => {
+    (next: SessionState, newScope = false) => {
       const before = stateRef.current;
       stateRef.current = next;
       setState(next);
-      const sameStudent =
-        before.status === "active" && next.status === "active" && before.student.studentId === next.student.studentId;
-      if (!sameStudent) bumpEpoch();
+      // 같은 학생이어도 범위 표식이 다르면(새 소유자) 다른 범위다.
+      const sameScope =
+        before.status === "active" &&
+        next.status === "active" &&
+        before.student.studentId === next.student.studentId &&
+        before.scopeId === next.scopeId;
+      if (newScope || !sameScope) bumpEpoch();
     },
     [bumpEpoch],
   );
@@ -97,8 +116,8 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
   useEffect(() => {
     const controller = new AbortController();
     sessionApi.current(controller.signal).then(
-      (student) => {
-        if (!controller.signal.aborted) commit({ status: "active", student });
+      (info) => {
+        if (!controller.signal.aborted) commit({ status: "active", ...info });
       },
       (error: unknown) => {
         if (controller.signal.aborted || isAbortError(error)) return;
@@ -121,27 +140,36 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
   );
 
   const syncCurrent = useCallback(
-    async (message: string, startedEpoch: number, signal?: AbortSignal) => {
-      const studentBefore = stateRef.current;
-      if (signal?.aborted || pendingRef.current || epochRef.current !== startedEpoch || studentBefore.status !== "active") {
+    async (message: string, startedEpoch: number, signal?: AbortSignal, newScope = false): Promise<ScopeCheck> => {
+      const before = stateRef.current;
+      if (signal?.aborted || pendingRef.current || epochRef.current !== startedEpoch || before.status !== "active") {
         throw new DOMException("세션 확인이 취소되었습니다.", "AbortError");
       }
-      const student = await sessionApi.current(signal);
+      const info: SessionInfo = await sessionApi.current(signal);
       if (signal?.aborted || pendingRef.current || epochRef.current !== startedEpoch || stateRef.current.status !== "active") {
         throw new DOMException("세션 확인이 취소되었습니다.", "AbortError");
       }
-      if (studentBefore.student.studentId !== student.studentId) {
-        commit({ status: "active", student });
+      if (before.student.studentId !== info.student.studentId) {
+        commit({ status: "active", ...info });
         setActionError(null);
         setNotice(message);
+        return "changed";
       }
+      if (newScope || before.scopeId !== info.scopeId) {
+        // 같은 학생을 고른 새 세션(새 소유자) 등. 이전 범위의 화면 자료·늦은 응답을 모두 버린다.
+        commit({ status: "active", ...info }, true);
+        setActionError(null);
+        setNotice("같은 학생이지만 세션이 새로 시작되어, 이전 세션의 화면 자료를 비웠습니다.");
+        return "changed";
+      }
+      return info.scopeId === null ? "unverified" : "same";
     },
     [sessionApi, commit],
   );
 
-  const resync = useCallback(async (message: string) => {
+  const resync = useCallback(async (message: string, newScope = false) => {
     try {
-      await syncCurrent(message, epochRef.current);
+      await syncCurrent(message, epochRef.current, undefined, newScope);
     } catch {
       // 일반 화면의 백그라운드 확인 실패는 기존 상태를 유지한다.
     }
@@ -165,10 +193,11 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
   //    신호에는 학생·소유자 정보가 없으므로 항상 서버에 다시 묻는다. 이 탭이 보낸 신호는 이미 반영했으므로 건너뛴다.
   useEffect(
     () =>
-      onSessionChange(() => {
+      onSessionChange((signal) => {
         if (pendingRef.current) return;
         const now = stateRef.current.status;
-        if (now === "active") void resync("다른 탭이나 창에서 학생이 바뀌어, 서버의 현재 학생으로 다시 맞췄습니다.");
+        // 다른 탭의 새 세션 시작은 학생이 같아도 새 소유자다(GH-R3-01).
+        if (now === "active") void resync("다른 탭이나 창에서 학생이 바뀌어, 서버의 현재 학생으로 다시 맞췄습니다.", signal.kind === "start");
         // 세션이 없던 탭은 다른 탭이 시작한 세션을 복원한다(새 세션은 만들지 않는다).
         else if (now === "none") setCheckRevision((value) => value + 1);
       }, { ignoreOwn: true }),
@@ -181,10 +210,10 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
       setPendingAction("start");
       setActionError(null);
       try {
-        const student = await sessionApi.start(studentId);
-        announceSessionChange();
+        const info = await sessionApi.start(studentId);
+        announceSessionChange("start");
         setNotice(null);
-        commit({ status: "active", student });
+        commit({ status: "active", ...info });
       } catch (error) {
         if (!isAbortError(error)) setActionError(error);
       } finally {
@@ -205,9 +234,9 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
       bumpEpoch();
       let unsure = false;
       try {
-        const student = await sessionApi.switchTo(studentId);
-        announceSessionChange();
-        if (stateRef.current.status === "active") commit({ status: "active", student });
+        const info = await sessionApi.switchTo(studentId);
+        announceSessionChange("switch");
+        if (stateRef.current.status === "active") commit({ status: "active", ...info });
       } catch (error) {
         if (isAbortError(error) || isApiError(error, SESSION_REQUIRED)) return;
         setActionError(error);

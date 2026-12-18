@@ -1,0 +1,82 @@
+"""E2E 검사 전용 서버 진입점(GH-R3-03). 재겸 서버의 create_app을 그대로 쓰고 두 가지만 바꾼다.
+
+- 문항 생성 모델: 서버 저장소의 테스트용 가짜 `tests.server.fakes.fake_ok`. 실제 OpenAI를 부르지 않는다.
+- 시계: TRACKFIT_E2E_CLOCK(시간대가 있는 ISO 시각)으로 고정한다. 오늘 할 일 마감 순서를 매번 같게 하려는 것이다.
+
+OPENAI_API_KEY 자리에는 키가 아닌 표시 문자열을 둔다. 서버의 '키 설정됨' 확인만 통과시키며,
+가짜 모델이라 외부로 요청이 나가지 않는다. 실행한 사람의 환경에 진짜 키가 있어도 이 값으로 덮어써 서버에 넘기지 않는다.
+서버 코드는 고치지 않는다. 배포·실서비스에 쓰지 않는다.
+
+실행(run.mjs가 대신 한다): PYTHONPATH=<서버 저장소> python -m uvicorn fixture_app:app --app-dir frontend/e2e
+"""
+import os
+from datetime import datetime
+
+os.environ["OPENAI_API_KEY"] = "e2e-placeholder-not-a-key"
+
+from server.app import create_app  # noqa: E402
+from tests.server.fakes import fake_ok  # noqa: E402
+
+FIXED_NOW = datetime.fromisoformat(os.environ.get("TRACKFIT_E2E_CLOCK", "2026-12-17T09:00:00+09:00"))
+if FIXED_NOW.tzinfo is None:
+    raise SystemExit("TRACKFIT_E2E_CLOCK에는 시간대가 있어야 합니다(예: 2026-12-17T09:00:00+09:00).")
+
+
+def fixed_clock():
+    return FIXED_NOW
+
+
+# fake_ok는 생성 작업을 도는 spawn 자식 프로세스가 이름으로 다시 불러오므로 그대로 넘긴다.
+app = create_app(model_call_factory=fake_ok, clock=fixed_clock)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# GH-R3-01 범위 표식 **시제품**(기본 꺼짐, run.mjs --prototype-scope-marker 때만). 재겸 서버 구현이 아니다.
+# 제안한 계약(세션 응답의 비밀 아닌 scopeId)이 실제 서버·DB·화면에서 어떻게 동작하는지 보이려고, 서버 코드는 그대로 두고
+# 세션 응답에만 scopeId를 덧붙인다. 값은 서버 소유자 ID에 이 실행 전용 비밀 키를 건 HMAC 앞부분이라 ownerId·쿠키·토큰 해시가 아니다.
+# 실제 도입 방식(DB 열·HMAC·필드 이름)은 재겸과 합의한다.
+if os.environ.get("TRACKFIT_E2E_PROTOTYPE_SCOPE_MARKER") == "1":
+    import hashlib
+    import hmac
+    import json
+    import secrets
+    from pathlib import Path
+
+    from starlette.requests import Request
+    from starlette.responses import Response
+
+    from server import db, sessions
+    from server.config import Settings
+
+    _settings = Settings()
+    _key_file = Path(_settings.data_dir) / "e2e-prototype-scope-key"  # 재시작해도 같은 소유자는 같은 표식
+    if not _key_file.exists():
+        _key_file.write_bytes(secrets.token_bytes(32))
+    _KEY = _key_file.read_bytes()
+    _SESSION_PATHS = {"/api/demo/sessions", "/api/demo/sessions/current"}
+
+    def _scope_id(token):
+        if not token:
+            return None
+        with db.opened(_settings.db_path) as conn:
+            row = conn.execute("SELECT owner_id FROM sessions WHERE token_hash = ?", (sessions._hash(token),)).fetchone()
+        return hmac.new(_KEY, row["owner_id"].encode(), hashlib.sha256).hexdigest()[:24] if row else None
+
+    @app.middleware("http")
+    async def prototype_scope_marker(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path not in _SESSION_PATHS or response.status_code not in (200, 201):
+            return response
+        body = b"".join([chunk async for chunk in response.body_iterator])
+        token = request.cookies.get(sessions.COOKIE)
+        for header in response.headers.getlist("set-cookie"):  # 새 세션이면 응답의 새 쿠키가 기준
+            if header.startswith(sessions.COOKIE + "="):
+                token = header.split(";", 1)[0].split("=", 1)[1]
+        payload = json.loads(body)
+        payload["scopeId"] = _scope_id(token)
+        data = json.dumps(payload, ensure_ascii=False).encode()
+        headers = {k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "set-cookie")}
+        replaced = Response(content=data, status_code=response.status_code, headers=headers, media_type="application/json")
+        for header in response.headers.getlist("set-cookie"):
+            replaced.headers.append("set-cookie", header)
+        return replaced
