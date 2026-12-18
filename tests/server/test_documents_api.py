@@ -4,6 +4,7 @@ import threading
 from unittest.mock import patch
 
 from server import db, documents, engine_tasks
+from tests.server import fakes
 from tests.server.support import COURSE_1, COURSE_2, PDF, STUDENT_2, ServerCase
 
 
@@ -112,8 +113,10 @@ class ExtractionJobTests(ServerCase):
     def test_hard_timeout_kills_the_process_then_retry_succeeds(self):
         client, policy = self.session(), self.settings.policy["pdf"]
         policy["extractTimeoutSeconds"] = 0.01
-        queued = self.ok(self.upload(client), 202)
-        self.assertEqual("TIMEOUT", self.wait(client, queued["jobId"])["errorCode"])
+        # 실제 추출은 빠른 PC에서 제한 시간 확인보다 먼저 끝날 수 있어, 끝나지 않는 추출로 검사한다.
+        with patch.object(engine_tasks, "extract", new=fakes.hanging_extract):
+            queued = self.ok(self.upload(client), 202)
+            self.assertEqual("TIMEOUT", self.wait(client, queued["jobId"])["errorCode"])
         self.assertTrue(self.ok(client.get(f"/api/documents/{queued['documentId']}"))["canRetry"])
         policy["extractTimeoutSeconds"] = 30
         again = self.ok(client.post(f"/api/documents/{queued['documentId']}/retry"), 202)
