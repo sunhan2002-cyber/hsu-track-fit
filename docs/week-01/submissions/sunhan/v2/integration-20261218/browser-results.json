@@ -1,0 +1,229 @@
+{
+  "commit": "f9547b64504b45abc38c6460f4c3b2d691b5a266",
+  "recording": "video\\page@68673050641386bd6a0eb3981881af02.webm",
+  "observations": [
+    {
+      "name": "목표 직무 null 가상 학생 실제 세션 시작",
+      "passed": true
+    },
+    {
+      "name": "실제 DB 초기 계획 6학점·문제 없음",
+      "passed": true
+    },
+    {
+      "name": "학생 확인 후 저장 version2·3학점·필수 누락 발생",
+      "passed": true
+    },
+    {
+      "name": "today 실제 API: 고정시계 마감 우선·누락 행동 반영",
+      "passed": true
+    },
+    {
+      "name": "동명 과목을 ID로 복원·version3·6학점·0학기 나눗셈 오류 없음",
+      "passed": true
+    },
+    {
+      "name": "복원 후 today 누락 행동 해소",
+      "passed": true
+    },
+    {
+      "name": "새로고침 후 세션·저장 version3 유지",
+      "passed": true
+    },
+    {
+      "name": "같은 학생을 고른 새 owner는 기존 로드맵 접근 불가",
+      "passed": true
+    },
+    {
+      "name": "실제 학생 01→02→01 전환 후 로드맵·저장 버전 격리와 복원",
+      "passed": true
+    },
+    {
+      "name": "실행 중 미처리 JS 오류·API 5xx 없음",
+      "passed": true
+    }
+  ],
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/api/demo/sessions/current",
+      "status": 401
+    },
+    {
+      "method": "GET",
+      "path": "/api/demo/students",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/demo/sessions",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "path": "/api/students/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/demo/students",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/roadmaps",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/roadmaps",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/today",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/roadmaps",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/roadmaps",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/today",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/demo/sessions/current",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/roadmaps",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/today",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/demo/sessions/current",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/students/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/demo/students",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/demo/sessions/current",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/students/me",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "path": "/api/demo/sessions/current",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/students/me",
+      "status": 200
+    }
+  ],
+  "errors": []
+}

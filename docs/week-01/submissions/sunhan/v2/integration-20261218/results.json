@@ -1,0 +1,82 @@
+{
+  "commit": "f9547b64504b45abc38c6460f4c3b2d691b5a266",
+  "python": "3.12.16 (main, Dec  8 2026, 22:33:02) [MSC v.1944 64 bit (AMD64)]",
+  "clock": "2026-12-15T09:00:00+09:00",
+  "executedAt": "2026-12-18T11:04:37+0900",
+  "environment": "local HTTP, actual SQLite/API/UI, synthetic data only",
+  "openaiCalls": 0,
+  "checks": [
+    {
+      "name": "frontend",
+      "command": [
+        "npm.cmd",
+        "run",
+        "verify"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "domain",
+      "command": [
+        "C:\\Users\\hansung\\Desktop\\웹앱공모전\\hsu-track-fit\\tmp\\integration-venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/planning",
+        "-v"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "api",
+      "command": [
+        "C:\\Users\\hansung\\Desktop\\웹앱공모전\\hsu-track-fit\\tmp\\integration-venv\\Scripts\\python.exe",
+        "-m",
+        "unittest",
+        "tests.server.test_planning_api",
+        "-v"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "seed-first",
+      "command": [
+        "C:\\Users\\hansung\\Desktop\\웹앱공모전\\hsu-track-fit\\tmp\\integration-venv\\Scripts\\python.exe",
+        "-m",
+        "server.seed"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "seed-second",
+      "command": [
+        "C:\\Users\\hansung\\Desktop\\웹앱공모전\\hsu-track-fit\\tmp\\integration-venv\\Scripts\\python.exe",
+        "-m",
+        "server.seed"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "browser",
+      "command": [
+        "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/bin/node.exe",
+        "C:\\Users\\hansung\\Desktop\\웹앱공모전\\hsu-track-fit\\tools\\planning\\browser.mjs",
+        "http://127.0.0.1:64342",
+        "C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright",
+        "C:/Program Files/Google/Chrome/Application/chrome.exe",
+        "C:\\Users\\hansung\\Desktop\\웹앱공모전\\hsu-track-fit\\docs\\week-01\\submissions\\sunhan\\v2\\integration-20261218",
+        "f9547b64504b45abc38c6460f4c3b2d691b5a266"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "passed": true,
+  "frontendBuildSha256": {
+    "index.html": "8f36499b1d77f4a4371519e544585ea5b8d096e18712ff9fe87dfdf5f7a1ce3a",
+    "assets\\index-BmY60bT3.js": "4e2a36678f823e4447dfcf1052b2c509ffdca6b70a0c8a81a81fb51de8ab3fd2",
+    "assets\\index-D36yxF71.css": "e0221fe44b1a5d8d77eab73b1530b6c9d0a2ec6b29b8bbf14e9ce74a2443882b",
+    "assets\\LabPages-CGl5kb3X.css": "065a1f5b5b083d2f4589760fe50f403702ba6773ba844cd03399a769036a97fb",
+    "assets\\LabPages-DWcoZHxM.js": "211c83a52365f766c8e54d4fd8f4df8ee1bc9eef4a8309e6e92f6eaa364c2dff"
+  }
+}

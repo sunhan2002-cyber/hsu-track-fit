@@ -1,0 +1,1 @@
+C:\Users\hansung\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{a8430732-5ae5-4cdf-9728-c66ff9498fcb}\Temp\trackfit-planning-_bfz0nea\trackfit.sqlite3 {'students': 2, 'courses': 4, 'roadmaps': 2, 'rules': 4, 'calendar': 2}

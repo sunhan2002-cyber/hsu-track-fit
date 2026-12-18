@@ -1,0 +1,67 @@
+INFO:     Started server process [36632]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:64342 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64398 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /assets/index-BmY60bT3.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /assets/index-D36yxF71.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/demo/sessions/current HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:60390 - "GET /api/demo/students HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60390 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/demo/students HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "PATCH /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61880 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61880 - "GET /api/today?roadmapId=7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61880 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61880 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "PATCH /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/today?roadmapId=7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /today HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /assets/index-D36yxF71.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /assets/index-BmY60bT3.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/today?roadmapId=7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "POST /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps/7093eddf-eb94-41f0-83da-cd7f1f83939e HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /assets/index-BmY60bT3.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /assets/index-D36yxF71.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50456 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/demo/students HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "PUT /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "PUT /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60390 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64453 - "GET /api/roadmaps HTTP/1.1" 200 OK

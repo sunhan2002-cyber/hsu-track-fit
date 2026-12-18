@@ -83,3 +83,10 @@ calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과
 ## 실제 E2E·배포 검수에 필요한 증거
 
 현재는 도메인 시나리오만 실행했다. 전체 사용자 흐름은 미실행이다. 재겸·기훈 코드가 제출되면 서버 실제 명령, DB seed 두 번 실행/조회, API 응답, 브라우저 E2E, 배포 HTTPS URL과 통합 SHA를 남겨야 SH07~10을 완료 처리할 수 있다. PDF→문제→풀이→저장의 전체 검수는 원광·우영 모듈까지 통합한 뒤 수행한다.
+
+
+## 2026-12-18 실제 연결 확인
+
+`server.seed.load_bundle → build_seed → apply_seed → server.seed.make_upsert`를 실제 migration SQLite와 transaction에서 실행했다. sourceStatus는 record_json으로 보존된다. `server.roadmaps.catalog`는 list_applicable_catalog, `server.roadmaps.evaluate`는 evaluate_roadmap을 호출한다. 원격 HTTP·동의·소유권·expectedVersion 검사는 기존 서버에 맡긴다. 화면은 기존 공통 client와 RoadmapWorkspace/TodayWorkspace를 그대로 사용한다.
+
+같은 SHA에서 로드맵 삭제→문제 발생→today 갱신→복원→문제 해소를 확인했다. [실행 증거·한계](../week-01/submissions/sunhan/v2/INTEGRATION-20261218.md). 위의 ‘현재는 도메인만 실행’은 이전 시점의 기록이다. 전원 합의·HTTPS·실 OpenAI·전체 PDF/풀이 경로 검증까지 완료됐다는 뜻은 아니다.
