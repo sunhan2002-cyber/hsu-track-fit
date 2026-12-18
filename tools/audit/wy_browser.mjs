@@ -151,6 +151,11 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await overflow('VIEWPORT-RESULTS-1440');
   await page.screenshot({ path: path.join(out, 'before-student-switch.png'), fullPage: true });
+  await page.evaluate(() => {
+    window.__returnEvents = [];
+    window.addEventListener('focus', () => window.__returnEvents.push('focus'));
+    document.addEventListener('visibilitychange', () => window.__returnEvents.push(document.visibilityState));
+  });
   // Change the real cookie-scoped profile in a second browser tab, then return.
   const switchTab = await context.newPage();
   await switchTab.goto(base + '/');
@@ -162,9 +167,14 @@ try {
   assert.equal((await api('GET', '/api/attempts')).length, 0);
   await page.bringToFront();
   await page.waitForTimeout(1600);
+  const earlyCount = await page.getByText('독립 검수에서 수정한 문항', { exact: true }).count();
+  // Headless bringToFront need not emit OS focus; separately check the submitted 3s backup monitor.
+  await page.waitForFunction(() => !document.body.textContent.includes('독립 검수에서 수정한 문항'), null, { timeout: 6500 });
   const stale = await page.getByText('독립 검수에서 수정한 문항', { exact: true }).count();
   record('UI-STUDENT-SWITCH-WITHOUT-RELOAD', stale === 0,
-    { studentBServerAttempts: 0, staleStudentATitleCount: stale, method: 'Actual second-tab session PUT followed by focus return; mounted ResultsPage' });
+    { studentBServerAttempts: 0, early1600msTitleCount: earlyCount, staleStudentATitleCount: stale,
+      events: await page.evaluate(() => window.__returnEvents),
+      method: 'Actual second-tab session PUT then bringToFront; allow submitted 3s backup. No forced event or reload.' });
   await page.screenshot({ path: path.join(out, 'after-student-switch-stale.png'), fullPage: true });
   await switchTab.close();
   await page.reload();
@@ -202,6 +212,22 @@ try {
   await page.getByText('독립 검수에서 수정한 문항', { exact: true }).first().waitFor();
   assert.equal((await api('GET', '/api/attempts')).length, 2);
   record('UI-A-RETURN-WITHOUT-RELOAD', true, 'A returns via server revalidation and restores only its two persisted attempts.');
+  const pickerTab = await context.newPage();
+  await pickerTab.goto(base);
+  await pickerTab.getByRole('radio', { name: /SYN-STU-02/ }).check();
+  await pickerTab.getByRole('button', { name: '이 학생으로 전환', exact: true }).click();
+  await pickerTab.getByTestId('student-profile').waitFor();
+  await page.bringToFront();
+  await page.getByText('저장된 풀이 기록이 없습니다.').waitFor();
+  assert.equal((await api('GET', '/api/attempts')).length, 0);
+  assert.equal(await page.getByText('독립 검수에서 수정한 문항', { exact: true }).count(), 0);
+  record('UI-COMMON-PICKER-BROADCAST', true, 'Actual second-tab common student picker switches A to B; mounted results clear without reload.');
+  await pickerTab.bringToFront();
+  await pickerTab.getByRole('radio', { name: /SYN-STU-01/ }).check();
+  await pickerTab.getByRole('button', { name: '이 학생으로 전환', exact: true }).click();
+  await page.bringToFront();
+  await page.getByText('독립 검수에서 수정한 문항', { exact: true }).first().waitFor();
+  await pickerTab.close();
   await api('POST', '/api/demo/sessions', { data: { studentId: 'SYN-STU-01' } }, 201);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.getByText('저장된 풀이 기록이 없습니다.').waitFor();
@@ -210,7 +236,7 @@ try {
   record('UI-SAME-STUDENT-NEW-OWNER', true, 'Same student selected in new server session: old owner results removed on focus; server history empty.');
   await context.clearCookies();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await page.getByRole('button', { name: '이 학생으로 시작', exact: true }).waitFor();
+  await page.getByRole('link', { name: '시작 화면에서 가상 학생 고르기', exact: true }).waitFor();
   assert.equal(await page.getByText('독립 검수에서 수정한 문항', { exact: true }).count(), 0);
   record('UI-COOKIE-REMOVAL-401', true, 'Real cookie removed; actual server 401 clears prior content and shows session start. Not a 30-day time-expiry test.');
   await api('POST', '/api/demo/sessions', { data: { studentId: 'SYN-STU-01' } }, 201);
