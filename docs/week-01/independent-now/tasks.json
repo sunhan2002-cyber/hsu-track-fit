@@ -1,0 +1,132 @@
+{
+  "issued": "2026-12-18",
+  "purpose": "기존 잔여 과제의 독립 착수 범위; 기존 판정 변경 없음",
+  "tasks": [
+    {
+      "id": "SH-NOW-01",
+      "owner": "김선한",
+      "original": "SH01",
+      "task": "본인 계약 근거와 미결정 목록 정리",
+      "submission": "docs/week-01/submissions/sunhan/v2/independent-now/sunhan-contract-evidence.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "기존 통합 SHA·ADR-002만 필요. 재겸/기훈 새 회신 없이 제출 가능. 합의 완료는 별도."
+    },
+    {
+      "id": "SH-NOW-02",
+      "owner": "김선한",
+      "original": "SH09/SH10",
+      "task": "INT12개 검수 인계와 남은 판정 정리",
+      "submission": "docs/week-01/submissions/sunhan/v2/independent-now/sunhan-int-handoff.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "게시된 감사 자료만 필요. 기훈 runner·배포가 없어도 제출 가능. SH09 교차실행·SH10 완료는 보류."
+    },
+    {
+      "id": "JG-NOW-01",
+      "owner": "김재겸",
+      "original": "JG08/10",
+      "task": "worker 종료·예약금 경쟁 결정적 재현과 수정",
+      "submission": "docs/week-01/submissions/jaegyeom/v2/independent-now/jaegyeom-worker-restart.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "본인 코드와 기존 테스트로 가능. 원광/키/HTTPS 불필요."
+    },
+    {
+      "id": "JG-NOW-02",
+      "owner": "김재겸",
+      "original": "JG09",
+      "task": "통합 코드 기준 프런트 포함 CI·이미지 검증 준비",
+      "submission": "docs/week-01/submissions/jaegyeom/v2/independent-now/jaegyeom-build-gates.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "최신 공개 제출 코드와 본인 CI권한만 사용. 기훈 새 기능/원광 실호출/호스팅을 기다리지 않는다."
+    },
+    {
+      "id": "JG-NOW-03",
+      "owner": "김재겸",
+      "original": "SH01/JG06 접점",
+      "task": "서버 ACK·안전한 세션 범위 제안",
+      "submission": "docs/week-01/submissions/jaegyeom/v2/independent-now/jaegyeom-session-proposal.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "본인 서버로 독립 완료. 기훈/우영 새코드·선한 승인 없이 제안/ACK까지 제출."
+    },
+    {
+      "id": "GH-NOW-01",
+      "owner": "신기훈",
+      "original": "GH09",
+      "task": "기존 제출 코드로 반복 가능한 로컬 E2E 구현",
+      "submission": "docs/week-01/submissions/gihoon/v2/independent-now/gihoon-local-e2e.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "게시된 제품통합SHA·기존fixture만 필요. 원광실모델·배포·우영수정 대기 없이 runner 제출 가능."
+    },
+    {
+      "id": "GH-NOW-02",
+      "owner": "신기훈",
+      "original": "GH08",
+      "task": "손·음성 입력 adapter 최소 실험",
+      "submission": "docs/week-01/submissions/gihoon/v2/independent-now/gihoon-input-experiment.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "이미 공개된 공통Selection으로 시작. 우영/재겸 새API 불필요. 장비 의존 결과만 미확인으로 분리."
+    },
+    {
+      "id": "GH-NOW-03",
+      "owner": "신기훈",
+      "original": "SH01/GH06 접점",
+      "task": "공통 client ACK·세션 전이 소비자 계약",
+      "submission": "docs/week-01/submissions/gihoon/v2/independent-now/gihoon-scope-contract.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "본인코드로 소비자 요구/ACK까지 가능. 최종 공개계약과 우영 수정은 이후 합의."
+    },
+    {
+      "id": "WY-NOW-01",
+      "owner": "김우영",
+      "original": "WY03/05/10",
+      "task": "동일범위 복귀 입력유실 회귀·컨트롤러 수정안",
+      "submission": "docs/week-01/submissions/wooyoung/v2/independent-now/wooyoung-focus-regression.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "현재controller·명시mock범위로 바로 착수. 서버/client 새계약 없이 최종owner연결만 보류."
+    },
+    {
+      "id": "WY-NOW-02",
+      "owner": "김우영",
+      "original": "WY08",
+      "task": "물리장비 증거 정리·가능한 실제 재검증",
+      "submission": "docs/week-01/submissions/wooyoung/v2/independent-now/wooyoung-camera-evidence.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "팀원 코드 대기없음. 장비없는 경우 문서정리 완료와 원래WY08실장비조건 미완료 분리."
+    },
+    {
+      "id": "WY-NOW-03",
+      "owner": "김우영",
+      "original": "WY09/10",
+      "task": "현재 fake 경로의 로컬 오류복구 보완",
+      "submission": "docs/week-01/submissions/wooyoung/v2/independent-now/wooyoung-local-failure-recovery.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "기존 감사앱·현재server로가능. 새어댑터/HTTPS없이 독립완료, WY09최종완료는아님."
+    },
+    {
+      "id": "WG-NOW-01",
+      "owner": "김원광",
+      "original": "WG01/04/05/07",
+      "task": "비용 없는 실제 어댑터 계약 수정",
+      "submission": "docs/week-01/submissions/wongwang/v2/independent-now/wongwang-adapter-contract.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "기존서버계약만사용. 유효키/재겸수정/배포불필요. 실제호출증거는별도."
+    },
+    {
+      "id": "WG-NOW-02",
+      "owner": "김원광",
+      "original": "WG03/06",
+      "task": "혼합 PDF 안전 처리·기존계약 보존",
+      "submission": "docs/week-01/submissions/wongwang/v2/independent-now/wongwang-mixed-pdf.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "기존PDFfixture/본인엔진으로가능. 새페이지상태HTTP/UI반영은후속합의."
+    },
+    {
+      "id": "WG-NOW-03",
+      "owner": "김원광",
+      "original": "WG09",
+      "task": "OCR·근거질문 최소 로컬 실험",
+      "submission": "docs/week-01/submissions/wongwang/v2/independent-now/wongwang-ocr-source-experiment.md",
+      "status": "미착수(지시 발행; 새 실행 미검증)",
+      "final_gate": "팀원코드/비밀키/HTTPS불필요. 설치불가부분만별도막힘기록,비용없는근거실험은계속."
+    }
+  ]
+}
