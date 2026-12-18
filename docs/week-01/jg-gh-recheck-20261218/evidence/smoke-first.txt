@@ -1,0 +1,18 @@
+OK GET /api/health → 200
+OK GET /api/roadmaps → 401
+OK POST /api/demo/sessions → 201
+OK GET /api/roadmaps → 200
+OK PATCH /api/roadmaps/71566348-751c-4743-a019-87c4889df046 → 200
+OK PATCH /api/roadmaps/71566348-751c-4743-a019-87c4889df046 → 409
+OK POST /api/roadmaps/71566348-751c-4743-a019-87c4889df046/checks → 200
+OK POST /api/documents → 202
+OK GET /api/jobs/09dce277-cc5b-4056-bdd1-a480fe69ff01 → 200
+OK GET /api/jobs/09dce277-cc5b-4056-bdd1-a480fe69ff01 → 200
+OK GET /api/students/me → 200
+OK GET /api/roadmaps/71566348-751c-4743-a019-87c4889df046 → 200
+OK GET /api/documents/92993f0c-26c8-4228-9600-a60813e5dca8 → 200
+OK POST /api/demo/sessions → 201
+OK GET /api/roadmaps/71566348-751c-4743-a019-87c4889df046 → 404
+OK GET /api/documents/92993f0c-26c8-4228-9600-a60813e5dca8 → 404
+
+저장 확인 완료(commit 2490f3b1face8cbd7ebe437e8add1a8ee298dbb2, AI READY). 서버를 재시작하고 한 번 더 실행하세요.

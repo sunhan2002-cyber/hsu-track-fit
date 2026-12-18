@@ -1,0 +1,135 @@
+[
+  {
+    "name": "container",
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run docker build --build-arg TRACKFIT_COMMIT_SHA=fcbba8754913238fc19a3779c88c521c85c8c721 -t trackfit .",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "저장 → 컨테이너 교체 → 복원",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "python",
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-python@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run pip install -r requirements-server-dev.txt",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run python -m unittest discover -s tests/planning",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run python -m unittest discover -s tests/week1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run python -m unittest discover -s tests/server -t . -v",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-python@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  {
+    "name": "frontend",
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run if [ -f frontend/package-lock.json ]; then echo \"present=true\" >> \"$GITHUB_OUTPUT\"; else echo \"::notice::frontend/ 없음 - 검사하지 않음\"; fi",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v7",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Run npm ci && npm run verify",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run actions/checkout@v7",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  }
+]

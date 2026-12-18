@@ -1,0 +1,50 @@
+{
+  "reviewedProductCommit": "1be7dc15588d295b75f4b60d40c597b14b8eba1f",
+  "clientDate": "2026-12-18",
+  "python": "3.12.16",
+  "results": [
+    {
+      "name": "planning",
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/planning",
+        "-v"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "pdf-fixtures",
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/week1",
+        "-v"
+      ],
+      "exitCode": 0
+    },
+    {
+      "name": "server",
+      "command": [
+        "python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/server",
+        "-t",
+        ".",
+        "-v"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "realOpenAiCalled": false,
+  "serverModelMode": "explicit fake; actual SQLite/PDF spawn workers"
+}

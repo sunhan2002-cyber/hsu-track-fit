@@ -1,0 +1,5 @@
+OK GET /api/students/me → 200
+OK GET /api/roadmaps/71566348-751c-4743-a019-87c4889df046 → 200
+OK GET /api/documents/92993f0c-26c8-4228-9600-a60813e5dca8 → 200
+
+재시작 뒤에도 같은 세션·로드맵·문서가 복원됐습니다.

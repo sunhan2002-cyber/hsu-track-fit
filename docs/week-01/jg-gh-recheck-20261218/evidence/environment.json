@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-18",
+  "browserCommit": "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2",
+  "regressionCommit": "1be7dc1",
+  "frontendBuildCommit": "04f1978",
+  "sameProductTrees": {
+    "frontend": {
+      "04f1978": "d61f0d62eac57895be5f57246b04ecd8252f6416",
+      "1be7dc1": "d61f0d62eac57895be5f57246b04ecd8252f6416",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "d61f0d62eac57895be5f57246b04ecd8252f6416"
+    },
+    "server": {
+      "04f1978": "fb7c956a74d823cf7bd215714546fb408f0edcb2",
+      "1be7dc1": "fb7c956a74d823cf7bd215714546fb408f0edcb2",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "fb7c956a74d823cf7bd215714546fb408f0edcb2"
+    },
+    "domain": {
+      "04f1978": "423c0d0ba7888643e93141b974984127be0dc54f",
+      "1be7dc1": "423c0d0ba7888643e93141b974984127be0dc54f",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "423c0d0ba7888643e93141b974984127be0dc54f"
+    },
+    "trackfit_pdf": {
+      "04f1978": "ca255f3d44a31721584864ae16495281bdf6d2f6",
+      "1be7dc1": "ca255f3d44a31721584864ae16495281bdf6d2f6",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "ca255f3d44a31721584864ae16495281bdf6d2f6"
+    },
+    "tests": {
+      "04f1978": "7ede457b212122d8978c34517473b43886bda13a",
+      "1be7dc1": "7ede457b212122d8978c34517473b43886bda13a",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "7ede457b212122d8978c34517473b43886bda13a"
+    },
+    "fixtures": {
+      "04f1978": "528dc3c075a7fa38df6ee6a63d6daabd2818d110",
+      "1be7dc1": "528dc3c075a7fa38df6ee6a63d6daabd2818d110",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "528dc3c075a7fa38df6ee6a63d6daabd2818d110"
+    },
+    "data": {
+      "04f1978": "cc7ca0975f8b90aba1d678c91472465916613afe",
+      "1be7dc1": "cc7ca0975f8b90aba1d678c91472465916613afe",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "cc7ca0975f8b90aba1d678c91472465916613afe"
+    },
+    "config": {
+      "04f1978": "9ee3d5d5912d66bb677275e89541aa65949705e8",
+      "1be7dc1": "9ee3d5d5912d66bb677275e89541aa65949705e8",
+      "2490f3b1face8cbd7ebe437e8add1a8ee298dbb2": "9ee3d5d5912d66bb677275e89541aa65949705e8"
+    }
+  },
+  "python": "3.12.16",
+  "realModel": false,
+  "matchesJaegyeom": true,
+  "matchesGihoon": true
+}

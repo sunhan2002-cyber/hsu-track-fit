@@ -1,0 +1,14 @@
+{
+  "matchingRuns": [
+    {
+      "id": 49491477000,
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0d74bcb3f96007e7f22fa7009469051fa0bd7d0b",
+      "html_url": "https://github.com/sunhan2002-cyber/hsu-track-fit/actions/runs/49491477000"
+    }
+  ],
+  "headSha": "0d74bcb3f96007e7f22fa7009469051fa0bd7d0b",
+  "checked": "2026-12-18"
+}

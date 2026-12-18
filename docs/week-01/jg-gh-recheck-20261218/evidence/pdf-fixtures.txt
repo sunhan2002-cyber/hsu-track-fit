@@ -1,0 +1,26 @@
+test_answer_must_be_one_existing_option (test_sunhan_fixtures.FixtureTests.test_answer_must_be_one_existing_option) ... ok
+test_boundary_files_have_exact_sizes_and_stay_readable (test_sunhan_fixtures.FixtureTests.test_boundary_files_have_exact_sizes_and_stay_readable) ... ok
+test_cross_document_reference_rejected (test_sunhan_fixtures.FixtureTests.test_cross_document_reference_rejected) ... ok
+test_cross_owner_reference_rejected (test_sunhan_fixtures.FixtureTests.test_cross_owner_reference_rejected) ... ok
+test_duplicate_ids_rejected (test_sunhan_fixtures.FixtureTests.test_duplicate_ids_rejected) ... ok
+test_duplicate_options_rejected (test_sunhan_fixtures.FixtureTests.test_duplicate_options_rejected) ... ok
+test_goal_unknown_and_duplicate_course_title_are_preserved (test_sunhan_fixtures.FixtureTests.test_goal_unknown_and_duplicate_course_title_are_preserved) ... ok
+test_nonexistent_page_rejected (test_sunhan_fixtures.FixtureTests.test_nonexistent_page_rejected) ... ok
+test_plan_totals_are_not_completion_credits (test_sunhan_fixtures.FixtureTests.test_plan_totals_are_not_completion_credits) ... ok
+test_reference_data_cannot_be_mislabeled_as_ai_approved (test_sunhan_fixtures.FixtureTests.test_reference_data_cannot_be_mislabeled_as_ai_approved) ... ok
+test_reference_package_matches_actual_pdf (test_sunhan_fixtures.FixtureTests.test_reference_package_matches_actual_pdf) ... EOF marker not found
+invalid pdf header: b'Synth'
+EOF marker not found
+ok
+test_wrong_quote_rejected (test_sunhan_fixtures.FixtureTests.test_wrong_quote_rejected) ... ok
+test_byte_limit (test_wongwang_engine.PdfEngineTests.test_byte_limit) ... ok
+test_generation_uses_model_output_and_keeps_draft (test_wongwang_engine.PdfEngineTests.test_generation_uses_model_output_and_keeps_draft) ... ok
+test_invalid_fixtures (test_wongwang_engine.PdfEngineTests.test_invalid_fixtures) ... ok
+test_missing_key_fails_without_model_request (test_wongwang_engine.PdfEngineTests.test_missing_key_fails_without_model_request) ... ok
+test_question_source_and_identity (test_wongwang_engine.PdfEngineTests.test_question_source_and_identity) ... ok
+test_two_real_pdfs_have_ordered_pages_and_quotes (test_wongwang_engine.PdfEngineTests.test_two_real_pdfs_have_ordered_pages_and_quotes) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.170s
+
+OK
