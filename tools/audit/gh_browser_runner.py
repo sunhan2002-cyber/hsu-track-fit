@@ -37,6 +37,9 @@ def main():
                     time.sleep(.1)
             else:
                 raise RuntimeError("Audit server startup timeout")
+            smoke_command = [sys.executable, "tools/server/smoke.py", env["AUDIT_BASE_URL"], "--state", str(Path(folder) / "smoke-state.json")]
+            with (OUT / "smoke-first.txt").open("w", encoding="utf-8") as smoke_log:
+                subprocess.run(smoke_command, cwd=ROOT, env=env, stdout=smoke_log, stderr=subprocess.STDOUT, check=True, timeout=60)
             with (OUT / "browser.txt").open("w", encoding="utf-8") as browser_log:
                 run = subprocess.Popen([env["AUDIT_NODE"], str(ROOT / "tools/audit/gh_browser.mjs")], cwd=ROOT,
                                        env=env, stdout=browser_log, stderr=subprocess.STDOUT)
@@ -59,6 +62,8 @@ def main():
                                     time.sleep(.1)
                             else:
                                 raise RuntimeError("Restart health timeout")
+                            with (OUT / "smoke-after-restart.txt").open("w", encoding="utf-8") as smoke_log:
+                                subprocess.run(smoke_command, cwd=ROOT, env=env, stdout=smoke_log, stderr=subprocess.STDOUT, check=True, timeout=60)
                             (Path(folder) / "restart.done").write_text("actual uvicorn restarted", encoding="utf-8")
                         time.sleep(.1)
                 finally:
