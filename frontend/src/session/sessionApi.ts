@@ -17,7 +17,16 @@ export type Student = {
   [extra: string]: unknown;
 };
 
-type SessionBody = { student: Student };
+/**
+ * 세션 응답에서 화면이 쓰는 값(GH-R3-01).
+ * - `scopeId`: 서버가 발급하는 **비밀이 아닌** 세션 범위 표식(제안, 재겸 JG-R3-03과 합의 대기).
+ *   새 세션(새 소유자)이 만들어지면 바뀌고, 같은 세션 안의 학생 전환에서는 그대로다.
+ *   인증에 쓰지 않으며, 화면이 "같은 범위로 돌아왔는지"를 판단하는 데만 쓴다. 쿠키·ownerId·토큰 해시가 아니다.
+ *   지금 서버(PR #3 `0d74bcb`)는 보내지 않으므로 없으면 `null`이고, 그때 화면은 같은 범위인지 모른다고 본다.
+ */
+export type SessionInfo = { student: Student; scopeId: string | null };
+
+type SessionBody = { student: Student; scopeId?: unknown };
 
 function isStudent(value: unknown): value is Student {
   if (typeof value !== "object" || value === null) return false;
@@ -29,9 +38,12 @@ function invalid(): ApiError {
   return new ApiError("invalid_response", null, "INVALID_RESPONSE", "서버의 세션 응답 형식이 계약과 다릅니다.", null);
 }
 
-function student(body: SessionBody): Student {
+function session(body: SessionBody): SessionInfo {
   if (!isStudent(body?.student)) throw invalid();
-  return body.student;
+  const scopeId = body.scopeId;
+  if (scopeId === undefined || scopeId === null) return { student: body.student, scopeId: null };
+  if (typeof scopeId !== "string" || scopeId.length === 0) throw invalid();
+  return { student: body.student, scopeId };
 }
 
 /** 재겸 서버 세션 API(`/api/demo/*`, `/api/students/me`). 경로·의미는 docs/contracts/week1-v1 기준. */
@@ -44,16 +56,16 @@ export function createSessionApi(client: ApiClient) {
       return list;
     },
     /** 쿠키의 현재 세션. 세션이 없거나 만료되면 401 SESSION_REQUIRED. */
-    async current(signal?: AbortSignal): Promise<Student> {
-      return student(await client.request<SessionBody>("/demo/sessions/current", { signal }));
+    async current(signal?: AbortSignal): Promise<SessionInfo> {
+      return session(await client.request<SessionBody>("/demo/sessions/current", { signal }));
     },
     /** 새 세션 시작. **항상 새 소유자**가 만들어져 이전 세션 자료는 볼 수 없게 된다. 세션이 없을 때(401)만 부른다. */
-    async start(studentId: string, signal?: AbortSignal): Promise<Student> {
-      return student(await client.request<SessionBody>("/demo/sessions", { method: "POST", body: { studentId }, signal }));
+    async start(studentId: string, signal?: AbortSignal): Promise<SessionInfo> {
+      return session(await client.request<SessionBody>("/demo/sessions", { method: "POST", body: { studentId }, signal }));
     },
     /** 같은 세션(소유자) 안에서 학생만 바꾼다. 학생별 자료는 따로 보관되고 돌아오면 그대로 있다. */
-    async switchTo(studentId: string, signal?: AbortSignal): Promise<Student> {
-      return student(
+    async switchTo(studentId: string, signal?: AbortSignal): Promise<SessionInfo> {
+      return session(
         await client.request<SessionBody>("/demo/sessions/current", { method: "PUT", body: { studentId }, signal }),
       );
     },

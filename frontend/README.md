@@ -41,6 +41,7 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 - 학생별 자료는 [`useSessionResource`](src/session/SessionProvider.tsx)로 불러옵니다. 학생이 바뀌거나 전환 중이면 이전 요청을 취소하고, 늦게 온 응답은 버립니다.
 - 김우영 `createQuestApi(request)`에는 `createQuestApi(toPathRequest(api))`로 같은 client를 넣을 수 있습니다.
 - 세션 규칙: 시작 시 `GET /api/demo/sessions/current`로 복원하고, **401일 때만** 학생을 골라 `POST`로 새 세션을 만듭니다(POST는 항상 새 소유자라 기존 자료를 잃기 때문). 전환은 `PUT`. 세션 종료 API는 서버에 아직 없습니다.
+- 세션 범위 표식(GH-R3-01, **제안·재겸 합의 전**): 세션 응답에 비밀이 아닌 `scopeId`가 오면 화면은 그것으로 "같은 범위로 돌아왔는지"를 판단합니다. 없으면 `null`이고 같은 범위인지 모르는 것으로 봅니다. 형식이 틀리면(문자열이 아니거나 빈 값) 계약 위반 오류로 처리합니다. 쿠키·ownerId·토큰 해시는 화면에 오지 않고 읽지도 않습니다.
 
 ## 로드맵·이번 주 할 일 (W1R2-GH-03·04)
 
@@ -71,9 +72,9 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 | 오류 | 서버 오류는 `ApiError`(`kind`·`status`·`code`·`requestId`·`details`)입니다. 화면 분기는 `code`로 합니다: 409 `VERSION_CONFLICT`(문항 버전 충돌), 422 `QUEST_INVALID`(`details.errors`에 근거·선지 문제, 예: `SOURCE_QUOTE_NOT_FOUND`), 404(다른 학생 자료이거나 없음). |
 | 401 | 어느 화면이든 401이면 공통 세션이 "세션 만료"로 바꾸고 학생 선택으로 돌려보냅니다. 우영 화면이 따로 처리하지 않습니다. |
 | 취소 | 호출한 쪽이 취소하면 `ApiError`가 아니라 AbortError가 옵니다(`isAbortError`). 오류로 표시하지 않고 버립니다. |
-| epoch | 공통 세션은 **학생이 바뀔 때만** `epoch`를 올립니다. `isCurrentEpoch(epoch)`가 거짓이면 그 응답은 버립니다. `VerifiedScope`는 `[epoch, studentId]`를 key로 써서 학생이 바뀌면 문항·선택·편집·결과·생성 추적을 모두 비우고 새로 그립니다. |
-| 서버 재확인 | `revalidateScope(epoch, signal)`은 서버의 현재 학생을 다시 묻고, 다르면 서버 학생으로 맞춥니다(`epoch`가 오름). 같은 학생이면 아무것도 바꾸지 않습니다. |
-| 탭 사이 신호 | 시작·전환에 성공하면 `announceSessionChange()`가 같은 브라우저의 다른 탭에 신호만 보냅니다(학생·소유자 정보 없음). 공통 세션은 `onSessionChange(…, { ignoreOwn: true })`로 받아 서버에 다시 묻습니다. 창을 나란히 띄워 `visibilitychange`가 오지 않을 때도 맞추기 위해서입니다. |
+| epoch | 공통 세션은 **범위가 바뀔 때만** `epoch`를 올립니다: 학생이 바뀔 때, 같은 학생이어도 서버 범위 표식 `scopeId`가 바뀔 때(새 소유자), 다른 탭이 새 세션을 시작했다는 신호를 받을 때, 401로 만료될 때. `isCurrentEpoch(epoch)`가 거짓이면 그 응답은 버립니다. `VerifiedScope`는 `[epoch, studentId]`를 key로 써서 범위가 바뀌면 문항·선택·편집·결과·생성 추적을 모두 비우고 새로 그립니다. |
+| 서버 재확인 | `revalidateScope(epoch, signal)`은 서버의 현재 세션을 다시 묻고 결과 `ScopeCheck`를 돌려줍니다(GH-R3-01). `same`: 같은 학생·같은 `scopeId` → 편집·선택을 그대로 둬도 됩니다. `changed`: 학생이나 `scopeId`가 바뀜 → 공통 세션이 이미 `epoch`를 올렸습니다. `unverified`: 서버가 `scopeId`를 주지 않아(지금 서버 `0d74bcb`) 같은 범위인지 모름 → 민감한 화면은 지금처럼 다시 불러옵니다. studentId만 같다고 `same`이라 하지 않습니다. 우영 화면이 이 결과를 쓰는 방법은 [인계 패치](../docs/week-01/submissions/gihoon/v2/handover/GH-R3-01-quest-scope.patch)로 제안했습니다(우영 확인 전, 적용하지 않음). |
+| 탭 사이 신호 | 시작·전환에 성공하면 `announceSessionChange(kind)`(kind는 `start` 또는 `switch`)가 같은 브라우저의 다른 탭에 신호만 보냅니다(학생·소유자 정보 없음). 공통 세션은 `onSessionChange(listener, { ignoreOwn: true })`로 받아 서버에 다시 묻고, `start`면 학생이 같아도 새 소유자이므로 범위 변경으로 봅니다. listener는 `{ kind }`를 받으며 인자를 쓰지 않는 기존 listener도 그대로 동작합니다. 창을 나란히 띄워 `visibilitychange`가 오지 않을 때도 맞추기 위해서입니다. |
 | 화면 주소 | `/quests`: `mode=play`(없으면 검수), `courseId`, `documentId`, `questId`, `jobId`(생성 작업 추적). `/results`: `courseId`, `attemptId`. `/documents`: `documentId`. |
 | 들어가는 길 | 이번 주 할 일의 학습 행동 → `/quests?mode=play&courseId=…`(과목 없으면 `mode=play`만). 자료 패널 → `/quests?courseId&documentId`(검수). 생성 요청 접수 → `…&jobId=…`. 풀이 제출 → 우영 화면의 "채점 결과 보기" → `/results?courseId&attemptId`. |
 | 선택 이벤트 | 답 고르기는 우영 `contracts.ts`의 `Selection { questId, version, optionId, inputMode }`로 전달하고 `applySelection`이 현재 문항·버전이 아니면 버립니다. 키보드·음성·손 입력을 붙이는 공통 선택 계약은 W1-FIX-GH-05에서 이어서 정합니다. |
@@ -97,6 +98,22 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 
 경로 문자열은 [`src/app/paths.ts`](src/app/paths.ts)에만 둡니다. 다른 파일에서는 `paths.roadmap`처럼 가져다 씁니다.
 
+## 실제 서버 E2E (GH-R3-03)
+
+[`e2e/run.mjs`](e2e/run.mjs)는 새 임시 DB로 재겸 서버를 띄우고(가짜 모델·고정 시계, [`e2e/fixture_app.py`](e2e/fixture_app.py)), 같은 서버가 이 저장소의 `dist`를 제공하게 한 뒤 시스템 Chrome으로 실제 화면을 조작합니다. 응답을 꾸며 내지 않습니다(저장 1회 네트워크 실패 주입과 실제 응답 지연만 씀). 실제 OpenAI는 부르지 않습니다.
+
+```bash
+# 서버 저장소(server/app.py가 있는 폴더)와 그 의존성을 설치한 python이 필요합니다. Chrome은 설치된 것을 씁니다.
+npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/python
+# 같은 저장소에 server/가 함께 있으면 --server-root를 생략할 수 있습니다.
+```
+
+- 옵션: `--chrome <경로>`(없으면 설치된 Chrome), `--out <폴더>`(기본 `e2e/out/<시각>`, Git 제외), `--skip-build`, `--headed`, `--keep-data`, `--only ID,ID`, `--clock <ISO>`. 환경 변수 `TRACKFIT_E2E_SERVER_ROOT`·`_PYTHON`·`_CHROME`·`_OUT`도 받습니다.
+- 결과: `results.json`(검사별 pass/fail·근거·SHA·버전), `server.log`, 실패 화면 PNG. 로컬 절대 경로는 `<repo>`·`<tmp>` 같은 표시어로 바꿔 기록합니다. 쿠키·토큰은 기록하지 않습니다.
+- 종료 코드: 검사 하나라도 실패하면 1, 빌드·서버 시작 같은 준비 실패는 2. 끝나면 서버 프로세스 트리·브라우저를 닫고 임시 DB를 지웁니다.
+- `--prototype-scope-marker`: GH-R3-01 제안 계약(세션 응답의 `scopeId`) 시연용입니다. 서버 코드는 그대로 두고 fixture가 세션 응답에만 표식을 덧붙입니다. **재겸 서버 구현이 아니며** 기본 실행·완료 판정에 쓰지 않습니다.
+- 검사 목록과 최근 결과: [GH-R3 보고](../docs/week-01/submissions/gihoon/v2/revision-20261218.md#gh-r3-03).
+
 ## 실험 경로 분리
 
 - `/lab` 아래 화면은 [`src/lab/`](src/lab/)에 두고 동적 import로만 불러옵니다. 빌드하면 첫 화면 번들과 다른 파일(`LabPages-*.js`)이 되고, `/lab`에 들어갈 때만 내려받습니다. `npm run check:routes`가 이를 검사합니다.
@@ -111,6 +128,6 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 ## 아직 없는 것
 
 - 실제 문항 생성(OpenAI 호출)은 키·비용 승인이 없어 확인하지 않았습니다. 문항 흐름은 서버의 가짜 모델로만 끝까지 돌려 봤습니다(W1-FIX-GH-04 보고 참고). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
-- 공통 선택·키보드 계약과 장비 실험: W1-FIX-GH-05. 실제 브라우저 E2E 러너·통합 배포: W1-FIX-GH-06.
+- 공통 선택·키보드 계약과 장비 실험: GH-R3-02(손·음성 최소 실험, 아직 없음). 통합 배포·HTTPS·실모델: GH-R3-04. E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.

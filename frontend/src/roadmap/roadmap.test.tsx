@@ -387,6 +387,35 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
   });
 });
 
+describe("세션 범위와 편집본 (GH-R3-01)", () => {
+  it("동일 범위 유지: 같은 범위로 화면에 돌아오면 저장 전 편집본을 지키고, 범위가 바뀌면 비운다", async () => {
+    const scope = { id: "scope-1" };
+    const server = roadmapServer(A, {
+      "GET /demo/sessions/current": () => json(200, { student: A, scopeId: scope.id }),
+    });
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    await addCourse("SYN-COURSE-03", "2027-2");
+    expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy();
+
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(server.count("GET", "/demo/sessions/current")).toBe(2));
+    expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy(); // 같은 범위: 편집본 유지
+
+    scope.id = "scope-2"; // 같은 학생을 고른 새 세션(새 소유자)
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await screen.findByText("같은 학생이지만 세션이 새로 시작되어, 이전 세션의 화면 자료를 비웠습니다.");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    expect(screen.queryByText("새 항목 · 저장 전")).toBeNull(); // 이전 범위의 편집본은 비운다
+    expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(0);
+  });
+});
+
 describe("이번 주 할 일 (W1-FIX-GH-02)", () => {
   it("첫 행동·이어서·나중 목록을 나눠 보여 주고, 합성 일정의 빈 출처를 링크로 꾸미지 않는다", async () => {
     const server = roadmapServer();
