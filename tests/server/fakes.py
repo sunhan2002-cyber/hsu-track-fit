@@ -74,3 +74,7 @@ def fake_counted_hang(**options):
         _count_call()
         time.sleep(60)
     return call
+
+
+def hanging_extract(path, ids, pdf_policy):
+    time.sleep(60)
