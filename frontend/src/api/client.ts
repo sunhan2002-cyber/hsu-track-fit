@@ -35,6 +35,8 @@ export type RequestOptions = {
   /** 일반 값은 JSON으로 보낸다. FormData는 그대로 보낸다(파일 업로드). */
   body?: unknown;
   signal?: AbortSignal;
+  /** 이 요청만의 응답 대기 상한(밀리초). 큰 파일 업로드처럼 오래 걸리는 요청에 쓴다. */
+  timeoutMs?: number;
 };
 
 export type ApiClient = {
@@ -135,8 +137,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     return parsed as T;
   }
 
-  function timeoutError() {
-    return new ApiError("timeout", null, "CLIENT_TIMEOUT", `서버 응답이 ${Math.round(timeoutMs / 1000)}초 안에 오지 않았습니다.`, null);
+  function timeoutError(limitMs = timeoutMs) {
+    return new ApiError("timeout", null, "CLIENT_TIMEOUT", `서버 응답이 ${Math.round(limitMs / 1000)}초 안에 오지 않았습니다.`, null);
   }
 
   async function readText(response: Response, signal: AbortSignal | undefined, controller: AbortController) {
@@ -157,12 +159,17 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       const controller = new AbortController();
       const onAbort = () => controller.abort();
       signal?.addEventListener("abort", onAbort, { once: true });
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const limitMs = requestOptions.timeoutMs ?? timeoutMs;
+      const timer = setTimeout(() => controller.abort(), limitMs);
       try {
         const value = await send<T>(path, requestOptions, controller);
         // fetch 구현이 취소를 무시하고 늦게 끝나도, 취소된 요청의 값은 돌려주지 않는다.
         if (signal?.aborted) throw abortError();
         return value;
+      } catch (error) {
+        // 요청별 상한을 쓴 경우 안내 문구의 초도 그 값으로 맞춘다.
+        if (limitMs !== timeoutMs && isApiError(error, "CLIENT_TIMEOUT")) throw timeoutError(limitMs);
+        throw error;
       } finally {
         clearTimeout(timer);
         signal?.removeEventListener("abort", onAbort);

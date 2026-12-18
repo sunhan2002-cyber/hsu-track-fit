@@ -405,6 +405,41 @@ describe("이번 주 할 일 (W1-FIX-GH-02)", () => {
     await waitFor(() => expect(screen.getByTestId("issues")).toBeTruthy());
   });
 
+  it("학습 행동의 '문항 풀러 가기'는 그 과목의 풀이 화면(mode=play, courseId)으로 간다 (W1-FIX-GH-04)", async () => {
+    const learning = (actionId: string, courseId: string | null) => ({
+      actionId,
+      kind: "learning",
+      reason: "합성 학습 자료로 문항 풀기",
+      sourceStatus: "synthetic",
+      sourceUrl: null,
+      dueAt: null,
+      status: "pending",
+      priority: "learning",
+      courseId,
+    });
+    const server = roadmapServer(B, {
+      [`GET /today?roadmapId=RM-${B.studentId}`]: () =>
+        json(200, {
+          studentId: B.studentId,
+          roadmapId: `RM-${B.studentId}`,
+          version: 1,
+          today: {
+            asOf: "2026-12-17T09:00:00+09:00",
+            timezone: "Asia/Seoul",
+            topAction: learning("SYN-LEARN-01", "SYN-COURSE-02"),
+            nextActions: [learning("SYN-LEARN-02", null)],
+            laterActions: [],
+            excludedActionIds: [],
+          },
+        }),
+    });
+    renderAt(server, "/today");
+    const top = await screen.findByTestId("top-action-card");
+    expect(within(top).getByRole("link", { name: "문항 풀러 가기" }).getAttribute("href")).toBe("/quests?mode=play&courseId=SYN-COURSE-02");
+    const next = screen.getByTestId("next-actions");
+    expect(within(next).getByRole("link", { name: "문항 풀러 가기" }).getAttribute("href")).toBe("/quests?mode=play");
+  });
+
   it("topAction이 없으면 할 일이 없다고 표시한다", async () => {
     const server = roadmapServer(B, {
       [`GET /today?roadmapId=RM-${B.studentId}`]: () =>

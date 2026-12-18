@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { createFakeServer, json, sessionRequired, students } from "../test/fakeServer";
+import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { buildRoutes, type LabModule } from "./router";
 
 afterEach(cleanup);
@@ -32,9 +33,11 @@ describe("앱 경로 (W1R2-GH-01)", () => {
     expect(document.title).toBe(`${title} · 트랙 fit`);
   });
 
-  it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", async () => {
-    renderAt("/documents");
-    expect(await screen.findByText("경로만 연결됨 · 기능 미구현")).toBeTruthy();
+  it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", () => {
+    // 화면들이 차례로 실제 기능으로 바뀌므로 특정 경로 대신 자리 표시 컴포넌트 자체를 검사한다.
+    render(<PlaceholderPage title="예시 화면" summary="아직 기능이 없는 화면" owners={["담당 W1R2-XX-00"]} />);
+    expect(screen.getByText("경로만 연결됨 · 기능 미구현")).toBeTruthy();
+    expect(screen.getByText("담당 W1R2-XX-00")).toBeTruthy();
   });
 
   it("없는 경로는 404 화면을 보여 준다", async () => {

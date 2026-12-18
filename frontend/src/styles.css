@@ -249,19 +249,23 @@ button {
   color: #1f6f43;
 }
 
-.roadmap-items {
+.data-table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
   border-collapse: collapse;
 }
 
-.roadmap-items th,
-.roadmap-items td {
+.data-table th,
+.data-table td {
   padding: 6px 8px;
   border-bottom: 1px solid #d0d0d0;
   text-align: left;
   vertical-align: top;
+}
+
+.data-table td {
+  overflow-wrap: anywhere;
 }
 
 .roadmap-items tr[data-state="removed"] td {
@@ -273,7 +277,8 @@ button {
 }
 
 .add-item,
-.check-options {
+.check-options,
+.upload-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -282,24 +287,33 @@ button {
 }
 
 .add-item label,
-.check-options label {
+.check-options label,
+.upload-form label {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* flex 항목의 기본 최소 폭(내용 폭)을 풀어, 긴 과목 이름이 있어도 좁은 화면 폭까지 줄어들게 한다(GH-REV-01). */
+  min-width: 0;
+  max-width: 100%;
 }
 
 .add-item .hint,
-.add-item .field-error {
+.add-item .field-error,
+.upload-form .hint,
+.upload-form .field-error {
   flex-basis: 100%;
   margin: 0;
 }
 
 .add-item select,
 .add-item input,
-.check-options input {
+.check-options input,
+.upload-form select,
+.upload-form input {
   font: inherit;
   padding: 4px 6px;
   max-width: 100%;
+  box-sizing: border-box;
 }
 
 .field-error {
@@ -346,13 +360,13 @@ button {
   padding: 8px 0;
 }
 
-.roadmap-items th {
+.data-table th {
   white-space: nowrap;
 }
 
 /* 좁은 화면: 표 대신 항목별로 쌓는다. 열 이름은 data-label로 붙인다. */
 @media (max-width: 640px) {
-  .roadmap-items thead {
+  .data-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -360,27 +374,88 @@ button {
     clip-path: inset(50%);
   }
 
-  .roadmap-items,
-  .roadmap-items tbody,
-  .roadmap-items tr,
-  .roadmap-items td {
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
     display: block;
   }
 
-  .roadmap-items tr {
+  .data-table tr {
     padding: 8px 0;
     border-bottom: 1px solid #d0d0d0;
   }
 
-  .roadmap-items td {
+  .data-table td {
     padding: 2px 0;
     border: 0;
   }
 
-  .roadmap-items td[data-label]::before {
+  .data-table td[data-label]::before {
     content: attr(data-label);
     display: inline-block;
     min-width: 6em;
     font-weight: 700;
   }
+}
+
+/* 학습 자료 (W1R2-GH-05) */
+.upload-form input[type="file"] {
+  padding: 2px 0;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.failure {
+  color: #b3261e;
+}
+
+.watch-problem {
+  margin: 4px 0;
+  color: #b3261e;
+}
+
+.watch-problem p {
+  margin: 0 0 4px;
+}
+
+.document-panel {
+  margin: 24px 0;
+  padding: 12px;
+  border: 1px solid #d0d0d0;
+}
+
+.page-list {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid #d0d0d0;
+}
+
+.page-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-list li {
+  padding: 4px 0;
+}
+
+.page-text {
+  max-height: 16em;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: 8px;
+  background: #f6f6f6;
+}
+
+/* 요청 ID·작업 ID 같은 긴 값이 좁은 화면을 넘지 않게 한다. */
+code {
+  overflow-wrap: anywhere;
 }

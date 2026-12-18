@@ -1,8 +1,8 @@
 # 트랙 fit 프런트엔드
 
-담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02)
+담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02), [W1-FIX-GH-03 PDF 업로드·작업 상태](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-03)
 
-> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료), 로드맵 편집·점검, 이번 주 할 일이 실제 API 서버(PR #3)와 연결되어 있습니다. 업로드·문항 화면 연결은 아직 없습니다.
+> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료), 로드맵 편집·점검, 이번 주 할 일, 학습 자료(PDF 업로드·추출 작업 상태)가 실제 API 서버(PR #3)와 연결되어 있습니다. 문항 화면(김우영 PR #4) 연결은 아직 없습니다.
 > **도구는 제안 단계입니다.** 프런트 도구는 [DECISIONS](../docs/week-01/DECISIONS.md)에서 아직 미정이고, 아래 구성은 기획 후보(React·TypeScript)로 만든 제안입니다. 폴더 이름 `frontend/`와 `package.json`·`package-lock.json` 소유도 D1 합의 전입니다.
 
 ## 실행 방법
@@ -49,6 +49,39 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 - 409 `VERSION_CONFLICT`면 서버 최신본을 보여 주고, 학생이 "서버 최신본에 내 변경 다시 적용"을 고른 뒤 다시 저장합니다. 자동으로 덮어쓰지 않습니다.
 - 저장·불러오기에 실패해도 편집본은 남습니다. 점검은 저장된 version 기준이며, 남은 학기·최대 학점은 학생이 입력한 값만 보냅니다.
 
+## 학습 자료 (W1R2-GH-05)
+
+- 코드는 [`src/documents/`](src/documents/)에 있습니다. PDF가 맞는지, 쪽마다 글자가 있는지, 추출 성공·실패는 **서버(김원광 엔진)가 판정**하고 화면은 결과만 보여 줍니다.
+- 과목을 고르고 PDF 1개를 올립니다. 브라우저에서는 확장자·빈 파일·10MiB 초과만 먼저 막고, 나머지는 서버 응답(오류 `code`)으로 안내합니다. 상한 값은 [`pdfRules.ts`](src/documents/pdfRules.ts)에 서버 정책 파일 값을 옮겨 적은 것이라 정책이 바뀌면 같이 고쳐야 합니다.
+- 업로드 응답(202)의 `jobId`를 2초 간격으로 조회해 `ready`·`failed`를 표시합니다. 조회가 실패하면 자료를 실패로 바꾸지 않고 "상태 다시 확인"을 보여 줍니다. 3분이 지나면 자동 조회를 멈춥니다.
+- "다시 시도"는 서버가 `canRetry=true`로 준 실패(TIMEOUT 등)에만 나옵니다. 처리 중에는 새 업로드·삭제를 막습니다(서버도 한 번에 하나만 처리).
+- 문항 생성 요청은 추출이 끝난(`ready`) 자료에서 쪽을 골라야만 보낼 수 있습니다. 요청이 접수되면 문항 검수 화면(`/quests?courseId&documentId&jobId`)으로 가는 링크를 보여 줍니다.
+- 학습 자료 화면의 요청이 404를 받으면 다른 탭에서 학생이 바뀌었을 수 있어 서버의 현재 학생을 다시 확인합니다.
+- 열어 둔 자료는 주소(`/documents?documentId=…`)에 남아 새로고침·다른 화면에서 바로 열 수 있습니다. 그 자료가 현재 학생 것이 아니면 열지 않고 알립니다. 자료 패널에서 "이 자료로 만든 문항 검수하기"로 `/quests?courseId&documentId`에 갑니다.
+
+## 문항·결과 화면 연결 (W1-FIX-GH-04)
+
+문항 검수·풀이·결과 화면과 그 컨트롤러는 **김우영 담당**(`src/features/quests/`)이고, 기훈 쪽은 공통 client·세션을 넣어 주고 다른 화면에서 들어가는 길을 맞춥니다. 아래는 두 쪽이 지키는 약속입니다. 바꿀 때는 두 담당이 합의하고 이 표를 고칩니다.
+
+**주입 순서**: `QuestsPage`·`ResultsPage` → 우영 `QuestSession` → 기훈 `RequireSession`(세션 없음·만료·오류 화면) → 우영 `VerifiedScope` → `createQuestApi(toPathRequest(api), scope.signal, () => isCurrentEpoch(epoch))`.
+
+| 약속 | 내용 |
+|---|---|
+| 요청 함수 | `toPathRequest(api)`는 우영 컨트롤러의 `(path, signal, method, body)` 순서를 공통 client의 `request(path, { signal, method, body })`로 바꿉니다. 쿠키·`/api` 접두어·응답 대기 상한은 공통 client가 맡습니다. |
+| 오류 | 서버 오류는 `ApiError`(`kind`·`status`·`code`·`requestId`·`details`)입니다. 화면 분기는 `code`로 합니다: 409 `VERSION_CONFLICT`(문항 버전 충돌), 422 `QUEST_INVALID`(`details.errors`에 근거·선지 문제, 예: `SOURCE_QUOTE_NOT_FOUND`), 404(다른 학생 자료이거나 없음). |
+| 401 | 어느 화면이든 401이면 공통 세션이 "세션 만료"로 바꾸고 학생 선택으로 돌려보냅니다. 우영 화면이 따로 처리하지 않습니다. |
+| 취소 | 호출한 쪽이 취소하면 `ApiError`가 아니라 AbortError가 옵니다(`isAbortError`). 오류로 표시하지 않고 버립니다. |
+| epoch | 공통 세션은 **학생이 바뀔 때만** `epoch`를 올립니다. `isCurrentEpoch(epoch)`가 거짓이면 그 응답은 버립니다. `VerifiedScope`는 `[epoch, studentId]`를 key로 써서 학생이 바뀌면 문항·선택·편집·결과·생성 추적을 모두 비우고 새로 그립니다. |
+| 서버 재확인 | `revalidateScope(epoch, signal)`은 서버의 현재 학생을 다시 묻고, 다르면 서버 학생으로 맞춥니다(`epoch`가 오름). 같은 학생이면 아무것도 바꾸지 않습니다. |
+| 탭 사이 신호 | 시작·전환에 성공하면 `announceSessionChange()`가 같은 브라우저의 다른 탭에 신호만 보냅니다(학생·소유자 정보 없음). 공통 세션은 `onSessionChange(…, { ignoreOwn: true })`로 받아 서버에 다시 묻습니다. 창을 나란히 띄워 `visibilitychange`가 오지 않을 때도 맞추기 위해서입니다. |
+| 화면 주소 | `/quests`: `mode=play`(없으면 검수), `courseId`, `documentId`, `questId`, `jobId`(생성 작업 추적). `/results`: `courseId`, `attemptId`. `/documents`: `documentId`. |
+| 들어가는 길 | 이번 주 할 일의 학습 행동 → `/quests?mode=play&courseId=…`(과목 없으면 `mode=play`만). 자료 패널 → `/quests?courseId&documentId`(검수). 생성 요청 접수 → `…&jobId=…`. 풀이 제출 → 우영 화면의 "채점 결과 보기" → `/results?courseId&attemptId`. |
+| 선택 이벤트 | 답 고르기는 우영 `contracts.ts`의 `Selection { questId, version, optionId, inputMode }`로 전달하고 `applySelection`이 현재 문항·버전이 아니면 버립니다. 키보드·음성·손 입력을 붙이는 공통 선택 계약은 W1-FIX-GH-05에서 이어서 정합니다. |
+
+- 정답·해설은 풀이 목록 응답(`GET /api/courses/{id}/quests`)에 없습니다. 제출 뒤 결과(`GET /api/attempts/{id}`)에만 옵니다(서버 계약).
+- 이 화면들의 검증 실행 기록은 [수정 보고 W1-FIX-GH-04](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-04)에 있습니다.
+
+
 ## 경로
 
 | 경로 | 화면 | 기능 구현 담당 |
@@ -57,8 +90,8 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 | `/roadmap` | 로드맵 | 신기훈 GH-03, 김선한 SH-03·04, 김재겸 JG-04 |
 | `/today` | 이번 주 할 일 | 신기훈 GH-04, 김선한 SH-05·06 |
 | `/documents` | 학습 자료(PDF 업로드) | 신기훈 GH-05, 김재겸 JG-05, 김원광 WG-02·03 |
-| `/quests` | 문항 검수·풀이 | 김우영 WY-03·04·05, 신기훈 GH-06 |
-| `/results` | 결과·기록 | 김우영 WY-06, 신기훈 GH-07 |
+| `/quests` | 문항 검수·풀이 | 김우영 WY-03·04·05 (화면·컨트롤러), 신기훈 GH-06 (공통 세션·client 주입, 진입 링크) |
+| `/results` | 결과·기록 | 김우영 WY-06 (화면·컨트롤러), 신기훈 GH-07 (공통 세션·client 주입) |
 | `/lab`, `/lab/3d-mirror`, `/lab/input` | 실험 경로 | 김우영 WY-08, 신기훈 GH-08 |
 | 그 밖 | 404 | — |
 
@@ -77,6 +110,7 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 
 ## 아직 없는 것
 
-- 화면 기능: 업로드(GH-05)는 아직 placeholder이고, 문항·결과 화면은 김우영 PR #4와 연결 전입니다(GH-06). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
+- 실제 문항 생성(OpenAI 호출)은 키·비용 승인이 없어 확인하지 않았습니다. 문항 흐름은 서버의 가짜 모델로만 끝까지 돌려 봤습니다(W1-FIX-GH-04 보고 참고). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
+- 공통 선택·키보드 계약과 장비 실험: W1-FIX-GH-05. 실제 브라우저 E2E 러너·통합 배포: W1-FIX-GH-06.
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.
