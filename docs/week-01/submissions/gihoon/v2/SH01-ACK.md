@@ -3,8 +3,8 @@
 [회신 양식](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/main/docs/week-01/sh01/ACK-TEMPLATE.md)을 복사해 채웠다. 이 회신은 AI의 **기술 확인**이다. 신기훈 본인의 확인, 선한·재겸의 확인, 팀장 승인을 대신하지 않는다.
 
 - 담당자 / 작성 AI 여부: 신기훈 담당 / 작성 AI(Claude). 사람 담당자 검토 여부는 별도로 기록한다(작성 시점 미기록).
-- 확인일시(KST): 2026-12-18 16:00~16:40
-- 본인 브랜치·커밋 SHA: `w1/gihoon/app-skeleton` `52a7cb8` + 이 회신과 함께 커밋하는 변경(GH-R3-01·03). 커밋 SHA는 커밋 뒤 [보완 제출](revision-20261218.md)에 적는다.
+- 확인일시(KST): 2026-12-18 16:00~16:40 (코드 대조·첫 실행), 17:05~17:07 (`bc58a31`에서 다시 실행)
+- 본인 브랜치·커밋 SHA: `w1/gihoon/app-skeleton` [`bc58a31`](https://github.com/sunhan2002-cyber/hsu-track-fit/commit/bc58a31) (GH-R3-01·03 포함, 이전 `52a7cb8`). 실행 근거는 그다음 커밋에 있다.
 - 대조 통합 SHA: `f9547b64504b45abc38c6460f4c3b2d691b5a266`
 - 대조한 ADR-002 문서 커밋 SHA: `f55fcdc`(main, 2026-12-18 11:17 KST). main head `35a62b2`.
 - 서버 대조: 재겸 PR #3 `0d74bcb`의 `docs/contracts/week1-v1/openapi.json`. `f9547b6`의 같은 파일과 바이트가 같다(`cmp` 확인).
@@ -19,12 +19,12 @@
 
 | 항목 ID | 판정 | 실제 파일·함수·SHA | 실행 명령·입력·기대·실제·종료 코드 또는 미실행 사유 | 변경 필요·연결 담당 |
 |---|---|---|---|---|
-| SH01-C01 | 적용가능(프런트) | `frontend/package.json`·`package-lock.json`: React 19.3.1, TypeScript 7.0.2, Vite 8.4.3, React Router 8.5.4, Vitest 5.1.2, `engines.node >=22.22.0`, `.nvmrc` 24 | 자동검사: `npm run verify`(tsc → vitest 94개 → vite build → check:routes) 종료 0, 2026-12-18 16:33 KST, Node 24.15.0. 실제 실행: 같은 dist를 재겸 서버가 `TRACKFIT_FRONTEND_DIST`로 제공하고 E2E로 확인(아래 C06) | 유지 추천. 추가한 것은 E2E 전용 devDependency `playwright-core` 1.66.1 하나다(빌드 결과물에 들어가지 않음, 브라우저를 내려받지 않음). 배포 호환은 **재겸 확인 필요** |
+| SH01-C01 | 적용가능(프런트) | `frontend/package.json`·`package-lock.json`: React 19.3.1, TypeScript 7.0.2, Vite 8.4.3, React Router 8.5.4, Vitest 5.1.2, `engines.node >=22.22.0`, `.nvmrc` 24 | 자동검사: `npm run verify`(tsc → vitest 94개 → vite build → check:routes) 종료 0, 2026-12-18 17:05 KST, `bc58a31`, Node 24.15.0. 실제 실행: 같은 dist를 재겸 서버가 `TRACKFIT_FRONTEND_DIST`로 제공하고 E2E로 확인(아래 C06) | 유지 추천. 추가한 것은 E2E 전용 devDependency `playwright-core` 1.66.1 하나다(빌드 결과물에 들어가지 않음, 브라우저를 내려받지 않음). 배포 호환은 **재겸 확인 필요** |
 | SH01-C02 | 적용가능(소비자 영향만) | 프런트는 DB에 직접 닿지 않는다. 기대는 세 가지: 같은 쿠키로 같은 소유자 자료 복원, `version` 충돌 409, 재시작 뒤 같은 자료 | 실제 실행: E2E `SERVER-RESTART-RESTORE`. 실제 uvicorn 프로세스를 멈췄다 다시 띄우고 같은 SQLite 파일로 roadmaps·attempts·documents가 같고 화면이 복원됨을 확인(통과, `evidence/gh-r3/1-current-server`) | DB 제품 선택은 **재겸 결정**. 단일 인스턴스 전제가 바뀌면 세션·409 동작을 다시 검사해야 한다 |
 | SH01-C03 | 수정필요(필드 추가 제안) | `session/sessionApi.ts`·`SessionProvider.tsx`. 쿠키를 JS에서 읽지 않는다(`document.cookie` 사용 0건, grep). 복원은 `GET /demo/sessions/current`, 401일 때만 `POST`, 전환은 `PUT` | 자동검사: `session.test.tsx` 25개 통과. 실제 실행: E2E 세션 시작·새로고침 복원·다른 탭 전환·쿠키 삭제 401·새 소유자 격리 통과. 실패: `NEW-OWNER-COOKIE-FOCUS` — 같은 학생의 새 세션으로 쿠키가 바뀌면 focus 확인만으로는 구분할 수 없다 | 쿠키·30일 방식은 유지 추천. 다만 같은 범위 판단용으로 **비밀 아닌 `scopeId`** 선택 필드 추가를 제안한다([제안서](handover/GH-R3-01-scope-contract.md)). **재겸 확인 필요**(JG-R3-03) |
 | SH01-C04 | 수정필요(경로표 보완) | ADR-002 경로표에 없는 실제 파일: `frontend/src/test/fakeServer.ts`(기훈, 우영 테스트도 사용), `frontend/src/components/`, `frontend/scripts/`, `frontend/vite.config.ts`, `frontend/README.md`, `frontend/e2e/`(새로 만듦), `frontend/.nvmrc`(모두 기훈). `frontend/src/lab/`: `LabPages.tsx` 기훈·우영 공동, `MirrorExperiment.tsx`·`mirror.css` 우영. `frontend/src/session/scopeEvents.ts`: 우영이 만들고(`3a61425`) 기훈이 호환 유지로 고침 | 코드 대조(`git log --format=%an -- <경로>`) | 추천 소유자: 위 파일은 기훈. `src/lab/MirrorExperiment*`는 우영. `scopeEvents.ts`는 `session/` 경로이므로 기훈이 편집하고 우영은 소비자. **선한 정리·재겸 확인 필요** |
 | SH01-C05 | 적용가능 | 대조한 호출(`api/client.ts`, `session/sessionApi.ts`, `roadmap/roadmapApi.ts`, `documents/*`): `/demo/students`, `/demo/sessions` POST, `/demo/sessions/current` GET·PUT, `/students/me`, `/catalog`, `/roadmaps` GET·POST, `/roadmaps/{id}` GET·PATCH, `/roadmaps/{id}/checks` POST, `/today?roadmapId=`, `/documents` 계열. 모두 OpenAPI 경로·메서드와 일치 | 코드 대조와 실제 실행(E2E 20개 통과 항목이 이 호출들을 실제 서버로 사용) | 차이: 이 제출이 `Session`에 `scopeId` 선택 필드를 **읽을 준비**를 추가했다. 서버가 보내지 않으면 무시한다. 계약 변경은 재겸 합의 뒤에 확정한다 |
-| SH01-C06 | 적용가능 | 단위·화면: vitest 94개. 실제: `frontend/e2e/run.mjs`(새 임시 DB, 실제 서버·Chrome, 실패 시 종료 1, 결과 JSON·로그·실패 화면 저장) | 2026-12-18 16:33 KST 실행: 20 통과 / 3 실패, 종료 1. 실패 3개는 GH-R3-01 의존이며 숨기지 않았다 | CI 연결은 재겸 `ci.yml`에 [job 제안](handover/GH-R3-03-ci-job.md). 지금 CI 결과는 없다(확인불가). **재겸 확인 필요** |
+| SH01-C06 | 적용가능 | 단위·화면: vitest 94개. 실제: `frontend/e2e/run.mjs`(새 임시 DB, 실제 서버·Chrome, 실패 시 종료 1, 결과 JSON·로그·실패 화면 저장) | 2026-12-18 17:05 KST `bc58a31` 실행: 20 통과 / 3 실패, 종료 1. 실패 3개는 GH-R3-01 의존이며 숨기지 않았다 | CI 연결은 재겸 `ci.yml`에 [job 제안](handover/GH-R3-03-ci-job.md). 지금 CI 결과는 없다(확인불가). **재겸 확인 필요** |
 | SH01-K01 | 적용가능 | `ownerId`는 화면 코드에 없다(주석만). 화면·요청은 `studentId`·`roadmapId`·`itemId`·`courseId`로 연결한다. 오늘 할 일 → `/quests?mode=play&courseId=` 링크(`TodayWorkspace.tsx`) | 실제 실행: E2E `OWNER-ISOLATION`. 다른 브라우저(새 소유자)가 같은 학생을 골라도 첫 소유자의 `roadmapId`·`attemptId`는 404, 자료·기록 0개. `NEW-OWNER-OTHER-TAB-START`에서 새 소유자의 로드맵 ID가 원본 복사본과 다름 | 없음 |
 | SH01-K02 | 적용가능(표시) | `session/CurrentStudent.tsx`: goal null이면 "미정 (목표 직무 없이 시작)", 학적 null이면 "아직 선택하지 않음". `roadmap/labels.tsx`: `synthetic` 합성 / `verified` 검증 / `needs_review` 미확인, 합성은 "공식 학사 요건이 아닙니다" 문구 | 자동검사 통과. 실제 실행: E2E `SESSION-START-GOAL-NULL`(API goal=null, 화면 미정) | 출처 판정 자체는 서버·선한 도메인 몫이다. 프런트는 받은 값을 바꾸지 않는다 |
 | SH01-K03 | 해당없음(프런트) | 시드 적재는 서버(`server/seed.py`) 몫이다. 프런트는 적재된 ID(SYN-…)를 표시만 한다 | E2E가 매번 `python -m server.seed`로 새 임시 DB에 적재한 뒤 시작한다(적재 성공만 확인). 재적재 중복·rollback은 검사하지 않았다 | **재겸·선한 확인** |
@@ -71,5 +71,5 @@
 - 미완료/미확인 및 다음 담당자:
   - `scopeId`(재겸), 패치 채택(우영), CI 연결(재겸), 다른 PC 교차실행(선한·재겸).
   - 실제 모바일 기기 확인(미실행). 360px는 데스크톱 브라우저 흉내만 했다.
-- 제출 commit/PR 또는 push 검토 링크: 커밋·push 뒤 [보완 제출](revision-20261218.md)에 적는다.
+- 제출 commit/PR 또는 push 검토 링크: [`bc58a31`](https://github.com/sunhan2002-cyber/hsu-track-fit/commit/bc58a31)과 그다음 근거 커밋, [PR #2](https://github.com/sunhan2002-cyber/hsu-track-fit/pull/2)(draft).
 - 본 회신은 기술 확인이다. 사람 담당자 및 팀장 승인 여부는 별도 사실로 기록한다.
