@@ -67,7 +67,7 @@ export function HomePage() {
         </ul>
       </section>
 
-      <h2>1주차 기본 흐름</h2>
+      <h2>서비스 이용 순서</h2>
       <ol className="flow">
         {firstWeekFlow.map((step) => (
           <li key={step.label}>

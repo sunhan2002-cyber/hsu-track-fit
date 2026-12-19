@@ -1,0 +1,64 @@
+/* University-portal presentation. No gradients, rounded cards or ornamental effects. */
+:root { font-family: "Malgun Gothic", "Apple SD Gothic Neo", Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #30363d; background: #eef1f5; }
+body { min-width: 320px; }
+.app { min-height: 100vh; }
+.app :is(button,input,select,textarea,fieldset,dialog,.quiz-card,.quiz-option,.mirror-stage,.source-badge,.tag) { border-radius: 0 !important; box-shadow: none !important; }
+.app-header { min-height: 84px; padding: 16px 30px; background: #fff; border-bottom: 4px solid #17538a; gap: 20px; justify-content: space-between; }
+.portal-identity { display: flex; align-items: center; gap: 18px; }
+.brand { font-size: 28px; font-weight: 800; color: #144e84; letter-spacing: -1px; line-height: 1.2; }
+.portal-description { padding-left: 18px; border-left: 1px solid #d5dce3; font-size: 16px; color: #505b68; }
+.portal-account { display: flex; align-items: center; gap: 18px; font-size: 12px; }
+.portal-project { color: #637182; }
+.session-badge { font-size: 12px; }.session-badge a { padding: 5px 10px; border-color: #b6c3d1; background: #f9fafc; }
+.portal-body { display: grid; grid-template-columns: 222px minmax(0,1fr); min-height: calc(100vh - 84px); }
+.portal-sidebar { background: #f8fafc; border-right: 1px solid #cbd4df; }
+.portal-menu-title { background: #17538a; color: #fff; padding: 22px 24px; font-size: 19px; font-weight: 700; border-bottom: 4px solid #23a6ce; }
+.portal-sidebar .nav-list { display: block; }
+.portal-sidebar .nav-list li { border-bottom: 1px solid #dce2e9; }
+.portal-sidebar .nav-list a { display: block; padding: 15px 22px; color: #354658; text-decoration: none; border-left: 4px solid transparent; }
+.portal-sidebar .nav-list a:hover { background: #edf3f9; }
+.portal-sidebar .nav-list a.active { background: #e8f0f9; color: #124d83; border-left-color: #16a4ce; font-weight: 700; }
+.lab-nav { margin: 20px 22px 0; padding-top: 10px; border-top: 1px solid #d2dbe4; }.lab-nav a { color: #526379; font-size: 12px; }
+.portal-school-links { margin: 28px 22px; display: grid; gap: 9px; font-size: 12px; }.portal-school-links span { color: #6a7787; }.portal-school-links a { color: #3a526d; text-decoration: none; }
+.portal-workspace { min-width: 0; }
+.portal-pagebar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 30px; background: #fff; border-bottom: 1px solid #d7dee7; }
+.portal-pagebar strong { font-size: 16px; color: #263d56; }.portal-pagebar span { font-size: 12px; color: #748091; }
+.dev-banner { padding: 10px 30px; background: #f1f5f9; border-bottom: 1px solid #d6dfe9; color: #56677b; font-size: 12px; }
+main { max-width: 1400px; min-height: 65vh; margin: 24px 28px; padding: 26px 30px 34px; border: 1px solid #d5dce5; background: #fff; }
+main h1,.quiz h1 { color: #253b53; font-size: 24px; letter-spacing: -.7px; margin: 0 0 24px; padding: 0 0 16px; border-bottom: 2px solid #526d88; }
+main h2 { font-size: 17px; color: #2c4661; margin: 26px 0 12px; padding-left: 11px; border-left: 3px solid #1c8ebc; }
+main h3 { font-size: 15px; }main a { color: #1a588e; }
+.student-picker fieldset { position: relative; padding: 22px 20px 18px; border: 1px solid #cdd7e2; border-top: 2px solid #1b5b93; margin: 12px 0 25px; }
+.student-picker legend { padding: 0 8px; color: #244562; font-size: 15px; }
+.student-options { margin: 15px 0 18px; border-top: 1px solid #dae1e9; }
+.student-options li { padding: 13px 12px; border-bottom: 1px solid #dae1e9; background: #f8fafc; }
+.student-options label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }.student-options input { margin: 5px 0 0; flex-shrink: 0; }
+button,.quiz :is(button,.quiz-primary) { font: inherit; min-height: 36px; padding: 6px 15px; border: 1px solid #aab9c9; color: #334e69; background: #f8fafc; font-weight: 400; cursor: pointer; }
+button:hover:not(:disabled) { background: #edf3f9; border-color: #426f99; }
+button:disabled { cursor: default; opacity: .5; }
+button[type="submit"],.quiz :is(button[type="submit"],button[aria-pressed="true"],.quiz-primary) { background: #17588e; border-color: #17588e; color: #fff; }
+input,select,textarea { font: inherit; border: 1px solid #b9c4d0; padding: 6px 9px; background: #fff; color: #25384c; max-width: 100%; }
+input[type="radio"],input[type="checkbox"] { accent-color: #165b94; }
+.policy { border: 1px solid #d5dde6; padding: 0 20px 12px; margin-top: 25px; background: #fafbfd; }.policy h2 { margin-top: 16px; }.policy li { margin: 5px 0; color: #58687a; font-size: 13px; }
+.flow { list-style: decimal-leading-zero; padding: 0 0 0 35px; margin-bottom: 0; }.flow li { padding: 10px 12px; border-bottom: 1px solid #e1e6ec; }.flow a { text-decoration: none; }
+.meta,.facts { padding: 16px 18px; background: #f8fafc; border: 1px solid #d5dee7; gap: 9px 22px; }.meta dt,.facts dt { color: #536b83; }.meta dd,.facts dd { overflow-wrap: anywhere; }
+.data-table { width: 100%; border-top: 2px solid #52718e; margin-top: 14px; }.data-table th { background: #edf2f7; color: #344e68; font-weight: 600; }.data-table th,.data-table td { padding: 11px 12px; border-right: 1px solid #e0e5ec; border-bottom: 1px solid #d6dfe8; }
+.data-table tbody tr:nth-child(even) td { background: #fafbfd; }
+.add-item,.check-options,.upload-form { padding: 16px; background: #f6f8fb; border: 1px solid #d8e0e9; gap: 12px 18px; }
+.quiz { max-width: none; }.quiz-stack { gap: 18px; }.quiz-card { border: 1px solid #cbd6e2; border-top: 2px solid #577795; padding: 20px; }.quiz-card h2 { border: 0; padding-left: 0; margin: 0 0 14px; }
+.quiz :is(select,textarea,input:not([type="radio"])) { border-color: #b5c2d0; min-height: 36px; }.quiz-option { border: 0; border-bottom: 1px solid #dae2eb; background: #fafbfd; min-height: 44px; padding: 11px 12px; }.quiz-option:has(:checked) { background: #eaf2f9; border-color: #87a6c4; }.quiz-options { gap: 0; padding: 12px; }
+.quiz-notice,.notice { background: #f1f5f9; border: 1px solid #d6e0ea; padding: 12px 14px; color: #405b75; }.quiz-source { background: #f6f8fb; border: 1px solid #d8e0e8; }.quiz-error,.error-notice { background: #fff7f6; border: 1px solid #d5a29a; color: #8d3228; }
+.document-panel { border-top: 2px solid #52718e; padding: 18px; }.source-synthetic { color: #526b82; border-color: #b0bfcd; }.source-badge,.tag { font-size: 11px; background: #f6f8fb; }
+.portal-footer { padding: 0 28px 24px; color: #68798b; font-size: 12px; }.portal-footer span { display: block; margin-top: 4px; color: #8290a0; }
+.lab { border-top: 0; }.lab > nav { background: #f2f5f8; padding: 10px 14px; border: 1px solid #d4dee8; margin-bottom: 20px; }.lab .nav-list a { color: #405b75; }.mirror-stage { background: #f2f5f8; }
+@media(min-width: 1600px) { main { margin-left: 36px; margin-right: 36px; } }
+@media(max-width: 900px) { .portal-body { grid-template-columns: 180px minmax(0,1fr); } .portal-project { display: none; } main { margin: 18px; padding: 22px; } .portal-sidebar .nav-list a { padding: 13px 15px; } }
+@media(max-width: 640px) {
+  .app-header { padding: 14px 16px; gap: 12px; }.brand { font-size: 24px; }.portal-description { font-size: 12px; padding-left: 10px; }.portal-identity { gap: 10px; }.portal-account { width: 100%; }
+  .portal-body { display: block; }.portal-sidebar { border-right: 0; }.portal-menu-title,.portal-school-links { display: none; }
+  .portal-sidebar .nav-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; }.portal-sidebar .nav-list a { font-size: 12px; padding: 10px 6px; border-left: 0; border-bottom: 2px solid transparent; text-align: center; }.portal-sidebar .nav-list a.active { border-bottom-color: #1a82ad; }
+  .lab-nav { margin: 0; padding: 6px 14px; border-top: 0; font-size: 12px; }.portal-pagebar { padding: 12px 16px; }.portal-pagebar span { font-size: 10px; }.dev-banner { padding: 9px 16px; font-size: 11px; }
+  main { margin: 12px 10px; padding: 18px 14px; } main h1,.quiz h1 { font-size: 21px; } .policy { padding: 0 12px 10px; }.student-picker fieldset { padding: 16px 12px; }.student-options li { padding: 12px 8px; }
+  .meta,.facts { grid-template-columns: 1fr; gap: 4px; padding: 12px; }.meta dd,.facts dd { margin-bottom: 9px; }.portal-footer { padding: 4px 16px 20px; }.quiz-card { padding: 14px; }
+  .data-table td { border-right: 0; padding: 5px; }.data-table tr { padding: 8px 0; }.add-item,.check-options,.upload-form { padding: 12px; }
+}

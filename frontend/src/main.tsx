@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router/dom";
 import { createAppRouter } from "./app/router";
 import "./styles.css";
 import "./features/quests/quiz.css";
+import "./portal.css";
 
 const container = document.getElementById("root");
 if (!container) {
