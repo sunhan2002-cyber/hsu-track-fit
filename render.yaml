@@ -13,7 +13,6 @@ services:
     dockerContext: .
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass
-    maxShutdownDelaySeconds: 120
     envVars:
       - key: OPENAI_API_KEY
         sync: false
