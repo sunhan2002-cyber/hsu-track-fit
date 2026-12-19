@@ -1,0 +1,34 @@
+{
+  "productSha": "0e28382716e1c4e98c4cc84bf6d7b62bb6775c16",
+  "realOpenAiCalled": false,
+  "files": [
+    {
+      "path": "e2e.json",
+      "sha256": "f9633e49cb5132c43f0440b57dff82346c0de1024b2b039f0d625cf59274081c"
+    },
+    {
+      "path": "e2e.txt",
+      "sha256": "19cc38d334c34b05af6b6639c16540b64c2627bb26e42c22af6fc8b84fb8982c"
+    },
+    {
+      "path": "frontend.txt",
+      "sha256": "90ac81d87b561ab7c9b06206c0a80d5da661cab11fc1c61ea54b273a8ce8ce45"
+    },
+    {
+      "path": "meeting-smoke.txt",
+      "sha256": "4366ebfe059520abe71f1193f223022b17d7d5346ee6e2f4e2796de5592a9b41"
+    },
+    {
+      "path": "pdf.txt",
+      "sha256": "4cf35650e538221a7591618bef50b6a8566d1833c03099f8fa38e6596170af0e"
+    },
+    {
+      "path": "planning.txt",
+      "sha256": "e675a8baa0ca3338fa82a039785108f7f5446750d98ea3d289f43e9c23d9f7ca"
+    },
+    {
+      "path": "server.txt",
+      "sha256": "5ac838603228bd2e97654f470bf1ff3141ac0732e7da9720623f8a17b4f6c379"
+    }
+  ]
+}

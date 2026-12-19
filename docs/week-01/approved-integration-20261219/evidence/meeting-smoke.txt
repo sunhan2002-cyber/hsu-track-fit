@@ -1,0 +1,10 @@
+<repo>\.data\meeting-demo\trackfit.sqlite3 {'students': 2, 'courses': 4, 'roadmaps': 2, 'rules': 4, 'calendar': 2}
+Meeting demo: http://127.0.0.1:8769 - synthetic students/PDF, FAKE model, no OpenAI calls.
+Data persists in .data/meeting-demo. Stop with Ctrl+C.
+INFO:     Started server process [20780]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8769 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59930 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59931 - "GET /quests HTTP/1.1" 200 OK
+SMOKE PASS: /api/health, /quests; fake model; {"status":"ok","commitSha":"0e28382716e1c4e98c4cc84bf6d7b62bb6775c16","policyVersion":"2026-12-15.1","migrations":["0001_init.sql","0002_session_scope.sql"],"aiStatus":"READY"}

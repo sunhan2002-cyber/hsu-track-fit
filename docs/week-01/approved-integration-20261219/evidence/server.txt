@@ -1,0 +1,75 @@
+<repo>\tmp\integration-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_count_and_shape_errors_remain_distinct_and_block_approval (tests.server.test_approved_integration.ApprovedIntegrationTests.test_count_and_shape_errors_remain_distinct_and_block_approval) ... ok
+test_existing_database_sessions_and_data_survive_scope_migration (tests.server.test_approved_integration.ApprovedIntegrationTests.test_existing_database_sessions_and_data_survive_scope_migration) ... ok
+test_invalid_metadata_is_never_fabricated_and_unknown_cost_blocks (tests.server.test_approved_integration.ApprovedIntegrationTests.test_invalid_metadata_is_never_fabricated_and_unknown_cost_blocks) ... ok
+test_real_adapter_settles_and_allows_next_request (tests.server.test_approved_integration.ApprovedIntegrationTests.test_real_adapter_settles_and_allows_next_request) ... ok
+test_crash_is_a_failure_not_a_success (tests.server.test_documents_api.ExtractionJobTests.test_crash_is_a_failure_not_a_success) ... ok
+test_hard_timeout_kills_the_process_then_retry_succeeds (tests.server.test_documents_api.ExtractionJobTests.test_hard_timeout_kills_the_process_then_retry_succeeds) ... ok
+test_one_extraction_per_owner_and_queue_timeout (tests.server.test_documents_api.ExtractionJobTests.test_one_extraction_per_owner_and_queue_timeout) ... ok
+test_restart_marks_running_as_interrupted_and_sweeps_files (tests.server.test_documents_api.ExtractionJobTests.test_restart_marks_running_as_interrupted_and_sweeps_files) ... ok
+test_run_in_child_really_terminates (tests.server.test_documents_api.ExtractionJobTests.test_run_in_child_really_terminates) ... ok
+test_body_limit_counts_real_bytes_without_content_length (tests.server.test_documents_api.UploadTests.test_body_limit_counts_real_bytes_without_content_length) ... ok
+test_byte_boundaries (tests.server.test_documents_api.UploadTests.test_byte_boundaries) ... ok
+test_names_courses_and_shape (tests.server.test_documents_api.UploadTests.test_names_courses_and_shape) ... ok
+test_other_owner_cannot_touch_document_or_job (tests.server.test_documents_api.UploadTests.test_other_owner_cannot_touch_document_or_job) ... ok
+test_quota_counts_stored_files_and_delete_returns_it (tests.server.test_documents_api.UploadTests.test_quota_counts_stored_files_and_delete_returns_it) ... ok
+test_seven_bad_files_fail_and_release_storage (tests.server.test_documents_api.UploadTests.test_seven_bad_files_fail_and_release_storage) ... ok
+test_two_pdfs_keep_course_and_pages (tests.server.test_documents_api.UploadTests.test_two_pdfs_keep_course_and_pages) ... ok
+test_failed_seed_rolls_back (tests.server.test_planning_api.DatabaseTests.test_failed_seed_rolls_back) ... ok
+test_foreign_keys_are_enforced (tests.server.test_planning_api.DatabaseTests.test_foreign_keys_are_enforced) ... ok
+test_seed_twice_keeps_rows_and_user_copies (tests.server.test_planning_api.DatabaseTests.test_seed_twice_keeps_rows_and_user_copies) ... ok
+test_approved_points_come_from_this_owner_only (tests.server.test_planning_api.RoadmapTests.test_approved_points_come_from_this_owner_only) ... ok
+test_client_cannot_gain_credit_by_editing_an_approved_item (tests.server.test_planning_api.RoadmapTests.test_client_cannot_gain_credit_by_editing_an_approved_item) ... ok
+test_concurrent_updates_accept_exactly_one (tests.server.test_planning_api.RoadmapTests.test_concurrent_updates_accept_exactly_one) ... ok
+test_courses_and_catalog (tests.server.test_planning_api.RoadmapTests.test_courses_and_catalog) ... ok
+test_create_delete_and_same_title_courses (tests.server.test_planning_api.RoadmapTests.test_create_delete_and_same_title_courses) ... ok
+test_invalid_items_are_rejected_and_nothing_is_saved (tests.server.test_planning_api.RoadmapTests.test_invalid_items_are_rejected_and_nothing_is_saved) ... ok
+test_remove_then_restore_required_course (tests.server.test_planning_api.RoadmapTests.test_remove_then_restore_required_course) ... ok
+test_stale_version_is_rejected_without_change (tests.server.test_planning_api.RoadmapTests.test_stale_version_is_rejected_without_change) ... ok
+test_today_uses_server_clock (tests.server.test_planning_api.RoadmapTests.test_today_uses_server_clock) ... ok
+test_cookie_is_http_only_and_token_is_not_stored (tests.server.test_planning_api.SessionTests.test_cookie_is_http_only_and_token_is_not_stored) ... ok
+test_restore_expiry_and_goal_null (tests.server.test_planning_api.SessionTests.test_restore_expiry_and_goal_null) ... ok
+test_same_profile_different_owner_is_isolated (tests.server.test_planning_api.SessionTests.test_same_profile_different_owner_is_isolated) ... ok
+test_scope_marker_follows_the_owner_and_is_not_a_secret (tests.server.test_planning_api.SessionTests.test_scope_marker_follows_the_owner_and_is_not_a_secret) ... ok
+test_seed_template_is_not_reachable (tests.server.test_planning_api.SessionTests.test_seed_template_is_not_reachable) ... ok
+test_session_is_required_and_cannot_be_guessed (tests.server.test_planning_api.SessionTests.test_session_is_required_and_cannot_be_guessed) ... ok
+test_session_lasts_exactly_thirty_days_and_use_does_not_extend_it (tests.server.test_planning_api.SessionTests.test_session_lasts_exactly_thirty_days_and_use_does_not_extend_it) ... ok
+test_switch_student_hides_and_restores (tests.server.test_planning_api.SessionTests.test_switch_student_hides_and_restores) ... ok
+test_cors_allows_only_configured_origin (tests.server.test_quests_api.BoundaryTests.test_cors_allows_only_configured_origin) ... ok
+test_frontend_routes_and_path_escape (tests.server.test_quests_api.BoundaryTests.test_frontend_routes_and_path_escape) ... ok
+test_health_and_unknown_api (tests.server.test_quests_api.BoundaryTests.test_health_and_unknown_api) ... request 6c960a03-5f4f-44e7-ba27-bb5cdc8a1687 database error: None
+ok
+test_logs_and_errors_do_not_leak (tests.server.test_quests_api.BoundaryTests.test_logs_and_errors_do_not_leak) ... ok
+test_published_contract_matches_code (tests.server.test_quests_api.BoundaryTests.test_published_contract_matches_code) ... ok
+test_budget_caps (tests.server.test_quests_api.GenerationTests.test_budget_caps) ... ok
+test_daily_request_counts (tests.server.test_quests_api.GenerationTests.test_daily_request_counts) ... ok
+test_duplicate_running_request_is_one_job (tests.server.test_quests_api.GenerationTests.test_duplicate_running_request_is_one_job) ... ok
+test_failures_never_create_quests (tests.server.test_quests_api.GenerationTests.test_failures_never_create_quests) ... ok
+test_hang_is_killed_and_reservation_is_kept (tests.server.test_quests_api.GenerationTests.test_hang_is_killed_and_reservation_is_kept) ... ok
+test_page_selection (tests.server.test_quests_api.GenerationTests.test_page_selection) ... ok
+test_restart_never_reruns_generation (tests.server.test_quests_api.GenerationTests.test_restart_never_reruns_generation) ... ok
+test_success_creates_three_drafts_and_settles_real_cost (tests.server.test_quests_api.GenerationTests.test_success_creates_three_drafts_and_settles_real_cost) ... ok
+test_unknown_cost_blocks_every_new_call (tests.server.test_quests_api.GenerationTests.test_unknown_cost_blocks_every_new_call) ... ok
+test_unready_adapter_and_missing_key_are_refused_before_any_job (tests.server.test_quests_api.GenerationTests.test_unready_adapter_and_missing_key_are_refused_before_any_job) ... ok
+test_course_filter_and_learning_action (tests.server.test_quests_api.ReviewAndAttemptTests.test_course_filter_and_learning_action) ... ok
+test_deleting_document_removes_results_but_keeps_ledger (tests.server.test_quests_api.ReviewAndAttemptTests.test_deleting_document_removes_results_but_keeps_ledger) ... ok
+test_double_click_saves_once (tests.server.test_quests_api.ReviewAndAttemptTests.test_double_click_saves_once) ... ok
+test_everything_survives_restart (tests.server.test_quests_api.ReviewAndAttemptTests.test_everything_survives_restart) ... ok
+test_invalid_source_cannot_be_approved_until_fixed (tests.server.test_quests_api.ReviewAndAttemptTests.test_invalid_source_cannot_be_approved_until_fixed) ... ok
+test_old_attempt_is_unchanged_after_edit (tests.server.test_quests_api.ReviewAndAttemptTests.test_old_attempt_is_unchanged_after_edit) ... ok
+test_other_owner_and_other_profile_are_blocked (tests.server.test_quests_api.ReviewAndAttemptTests.test_other_owner_and_other_profile_are_blocked) ... ok
+test_play_response_hides_answer (tests.server.test_quests_api.ReviewAndAttemptTests.test_play_response_hides_answer) ... ok
+test_server_grades_and_ignores_client_claims (tests.server.test_quests_api.ReviewAndAttemptTests.test_server_grades_and_ignores_client_claims) ... ok
+test_versions_conflict_and_empty_edit (tests.server.test_quests_api.ReviewAndAttemptTests.test_versions_conflict_and_empty_edit) ... ok
+test_kill_then_restart (tests.server.test_restart.RealProcessTests.test_kill_then_restart) ... ok
+test_terminate_then_restart (tests.server.test_restart.RealProcessTests.test_terminate_then_restart) ... ok
+test_extraction_is_not_claimed_after_stop_and_runs_after_restart (tests.server.test_restart.StopOrderTests.test_extraction_is_not_claimed_after_stop_and_runs_after_restart) ... ok
+test_generation_is_not_claimed_after_stop (tests.server.test_restart.StopOrderTests.test_generation_is_not_claimed_after_stop) ... ok
+test_running_call_keeps_and_queued_call_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_running_call_keeps_and_queued_call_returns_the_reservation) ... ok
+test_stop_before_the_child_starts_returns_the_reservation (tests.server.test_restart.StopOrderTests.test_stop_before_the_child_starts_returns_the_reservation) ... ok
+
+----------------------------------------------------------------------
+Ran 67 tests in 108.320s
+
+OK
