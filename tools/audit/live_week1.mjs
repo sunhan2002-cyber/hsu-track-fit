@@ -6,7 +6,7 @@ import {spawn,execFileSync} from 'node:child_process';
 import {parseArgs} from 'node:util';
 import {chromium} from '../../frontend/node_modules/playwright-core/index.mjs';
 
-const {values:args}=parseArgs({options:{'allow-live-openai':{type:'boolean',default:false},python:{type:'string'},chrome:{type:'string'},out:{type:'string'}}});
+const {values:args}=parseArgs({options:{'allow-live-openai':{type:'boolean',default:false},python:{type:'string'},chrome:{type:'string'},out:{type:'string'},fixtures:{type:'string'}}});
 if(!args['allow-live-openai']||!process.env.OPENAI_API_KEY)throw Error('Explicit live-call flag and server key environment required.');
 const root=process.cwd();
 const python=args.python??'python';
@@ -20,6 +20,9 @@ const env={...process.env,PYTHONPATH:root,PYTHONUTF8:'1',TRACKFIT_DATA_DIR:data,
 execFileSync(python,['-m','server.seed'],{env,stdio:'ignore'});
 const port=await new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p));});});
 const base='http://127.0.0.1:'+port;
+const selectedFixtures=(args.fixtures??'structures.pdf,testing.pdf').split(',');
+checkFixtures();
+function checkFixtures(){if(!selectedFixtures.length||new Set(selectedFixtures).size!==selectedFixtures.length||selectedFixtures.some(f=>!['structures.pdf','testing.pdf'].includes(f)))throw Error('Only distinct synthetic fixture PDFs are permitted');}
 let server,browser,log;
 const report={sha,realOpenAiCalled:false,maximumGenerationRequests:2,startedAt:new Date().toISOString(),checks:[],documents:[],completed:false};
 function check(condition,message){if(!condition)throw Error(message);}
@@ -62,13 +65,15 @@ try{
  await page.getByRole('radio',{name:/SYN-STU-01/}).check();
  await page.getByRole('button',{name:'이 학생으로 시작',exact:true}).click();
  await page.getByTestId('student-profile').waitFor();
+ await context.storageState({path:path.join(data,'browser-state.json')}); // ignored private data; never publish cookies
  await page.getByRole('link',{name:'로드맵',exact:true}).click();
  await page.getByRole('button',{name:/SYN-COURSE-01.*2027-1 삭제$/}).click();
  await page.getByRole('button',{name:'변경 확인',exact:true}).click();
  await page.getByRole('button',{name:'확인하고 저장',exact:true}).click();
  await page.locator('[data-code="REQUIRED_COURSE_MISSING"]').waitFor();
  report.checks.push('UI roadmap save and required-course warning');
- for(const [fixture,course] of [['structures.pdf','SYN-COURSE-01'],['testing.pdf','SYN-COURSE-02']]){
+ for(const fixture of selectedFixtures){
+  const course=fixture==='structures.pdf'?'SYN-COURSE-01':'SYN-COURSE-02';
   const name='LIVE-'+fixture;
   await page.goto(base+'/documents');
   const form=page.getByRole('form',{name:'PDF 올리기'});
@@ -110,7 +115,8 @@ try{
   await page.getByRole('button',{name:'문항 승인',exact:true}).click();
   await page.getByText('문항을 승인했습니다. 풀이에서 확인할 수 있습니다.').waitFor();
   await page.getByRole('button',{name:'풀이',exact:true}).click();
-  await page.getByRole('radio',{name:'선지 '+q.correctOptionId,exact:true}).check();
+  const correctText=q.options.find(option=>option.optionId===q.correctOptionId).text;
+  await page.getByRole('radio',{name:correctText,exact:true}).check();
   await page.getByRole('button',{name:'답안 제출',exact:true}).click();
   await page.getByRole('link',{name:'채점 결과 보기',exact:true}).click();
   await page.getByText('정답입니다.',{exact:true}).waitFor();
@@ -130,7 +136,7 @@ try{
  const blocked=await stranger.request.get(base+'/api/attempts/'+before.attempts[0].attemptId);
  check(blocked.status()===404,'Other owner can read result');await stranger.close();
  report.checks.push('Different owner of same student cannot read saved result');
- check(generationRequests===2,'Unexpected generation request count');
+ check(generationRequests===selectedFixtures.length,'Unexpected generation request count');
  report.generationRequests=generationRequests;
  report.completed=true;
 }catch(error){report.failure=String(error.message).slice(0,500);process.exitCode=1;}
