@@ -1,3 +1,5 @@
+> 후속: 사용자가 Restart service를 실행했다고 알린 뒤 같은 세션으로 재접속해 PDF2개·문항6개·답안2개·로드맵version2 보존을 확인했다. 추가 AI호출0. [재시작 후 확인](restart-verification.json). 아래 재시작 대기 문구는 최초 검수 당시 기록이다.
+
 # HTTPS 배포본 검수 — 2026-12-19
 
 대상 https://hsu-track-fit.onrender.com, 실제 배포 SHA `7ad0034d27b1805b5b1bd67f9fd822f87f21960b`.

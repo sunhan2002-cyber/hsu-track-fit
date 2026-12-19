@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-19T11:28:24.558Z",
+  "origin": "https://hsu-track-fit.onrender.com",
+  "health": {
+    "status": "ok",
+    "commitSha": "7ad0034d27b1805b5b1bd67f9fd822f87f21960b",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "sameBrowserSessionRestored": true,
+  "studentId": "SYN-STU-01",
+  "preservedDocuments": 2,
+  "preservedQuestions": 6,
+  "preservedAttempts": 2,
+  "savedRoadmapVersion": 2,
+  "restartAction": "User reported Restart service executed",
+  "persistenceAfterReportedRestart": true,
+  "openAiCalls": 0
+}
