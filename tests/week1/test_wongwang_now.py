@@ -46,6 +46,11 @@ class NowTests(unittest.TestCase):
         self.assertFalse(seen[0]["store"])
         self.assertEqual({"effort": "none"}, seen[0]["reasoning"])
         self.assertNotIn("tools", seen[0])
+        questions = seen[0]["text"]["format"]["schema"]["properties"]["questions"]
+        self.assertEqual((1, 1), (questions["minItems"], questions["maxItems"]))
+        options = questions["items"]["properties"]["options"]
+        self.assertEqual((3, 3), (options["minItems"], options["maxItems"]))
+        self.assertEqual(["a", "b", "c"], options["items"]["properties"]["optionId"]["enum"])
 
     def test_input_limit_blocks_before_network(self):
         call = create_model_call(model="m", timeout_seconds=1, max_output_tokens=1,

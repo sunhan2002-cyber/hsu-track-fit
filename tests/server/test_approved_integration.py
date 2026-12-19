@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from server import db, engine_tasks, ledger, quests, seed, sessions
-from server.config import POLICY
+from server.config import POLICY, Settings
 from server.errors import ApiError
 from tests.server import fakes
 from trackfit_pdf import EngineError, validate_question
@@ -18,6 +18,12 @@ from trackfit_pdf.openai_adapter import create_model_call
 
 
 class ApprovedIntegrationTests(unittest.TestCase):
+    def test_host_commit_fallback_preserves_explicit_build_sha(self):
+        with patch.dict('os.environ', {'TRACKFIT_COMMIT_SHA': 'unknown', 'RENDER_GIT_COMMIT': 'host-sha'}):
+            self.assertEqual('host-sha', Settings().commit_sha)
+        with patch.dict('os.environ', {'TRACKFIT_COMMIT_SHA': 'build-sha', 'RENDER_GIT_COMMIT': 'host-sha'}):
+            self.assertEqual('build-sha', Settings().commit_sha)
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

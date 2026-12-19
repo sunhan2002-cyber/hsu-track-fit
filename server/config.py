@@ -19,6 +19,13 @@ def _env_list(name):
     return [v.strip() for v in os.environ.get(name, "").split(",") if v.strip()]
 
 
+def _commit_sha():
+    configured = os.environ.get("TRACKFIT_COMMIT_SHA", "")
+    if configured and configured != "unknown":
+        return configured
+    return os.environ.get("RENDER_GIT_COMMIT") or "unknown"
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.environ.get("TRACKFIT_DATA_DIR") or ROOT / ".data"))
@@ -26,7 +33,7 @@ class Settings:
     cookie_secure: bool = field(default_factory=lambda: os.environ.get("TRACKFIT_COOKIE_SECURE", "").lower() == "true")
     frontend_dist: Path | None = field(
         default_factory=lambda: Path(v) if (v := os.environ.get("TRACKFIT_FRONTEND_DIST")) else None)
-    commit_sha: str = field(default_factory=lambda: os.environ.get("TRACKFIT_COMMIT_SHA") or "unknown")
+    commit_sha: str = field(default_factory=_commit_sha)
     policy: dict = field(default_factory=lambda: POLICY)
 
     @property

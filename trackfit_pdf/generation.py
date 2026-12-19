@@ -15,13 +15,13 @@ MODEL_SCHEMA: dict[str, Any] = {
             "type": "object", "additionalProperties": False,
             "properties": {
                 "objective": {"type": "string"}, "prompt": {"type": "string"},
-                "options": {"type": "array", "items": {
+                "options": {"type": "array", "minItems": 3, "maxItems": 3, "items": {
                     "type": "object", "additionalProperties": False,
-                    "properties": {"optionId": {"type": "string"}, "text": {"type": "string"}},
+                    "properties": {"optionId": {"type": "string", "enum": ["a", "b", "c"]}, "text": {"type": "string"}},
                     "required": ["optionId", "text"]}},
-                "correctOptionId": {"type": "string"},
+                "correctOptionId": {"type": "string", "enum": ["a", "b", "c"]},
                 "explanation": {"type": "string"},
-                "sources": {"type": "array", "items": {
+                "sources": {"type": "array", "minItems": 1, "items": {
                     "type": "object", "additionalProperties": False,
                     "properties": {"pageNumber": {"type": "integer"}, "quote": {"type": "string"}},
                     "required": ["pageNumber", "quote"]}},

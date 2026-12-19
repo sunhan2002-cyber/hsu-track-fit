@@ -1,0 +1,31 @@
+# Prepared deployment; creating the paid service/disk requires account and cost approval.
+# No key value belongs in this file. API and frontend share one origin.
+services:
+  - type: web
+    name: hsu-track-fit
+    runtime: docker
+    repo: https://github.com/sunhan2002-cyber/hsu-track-fit
+    branch: main
+    region: singapore
+    plan: 0.5c-512mb
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: TRACKFIT_COOKIE_SECURE
+        value: 'true'
+      - key: TRACKFIT_DATA_DIR
+        value: /data
+      - key: TRACKFIT_FRONTEND_DIST
+        value: /app/frontend/dist
+      - key: TRACKFIT_CORS_ORIGINS
+        value: ''
+    disk:
+      name: trackfit-data
+      mountPath: /data
+      sizeGB: 1
