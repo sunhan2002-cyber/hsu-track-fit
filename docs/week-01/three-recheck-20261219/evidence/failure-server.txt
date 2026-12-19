@@ -1,0 +1,40 @@
+<home>\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{90eee568-f452-412c-aa92-4734f749d184}\Temp\trackfit-failure-audit-3tVDw7\trackfit.sqlite3 {'students': 2, 'courses': 4, 'roadmaps': 2, 'rules': 4, 'calendar': 2}
+INFO:     Started server process [23508]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8767 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52881 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /assets/index-BkLpnC4Z.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /assets/index-D36yxF71.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /api/demo/sessions/current HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:52882 - "GET /api/demo/students HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "POST /api/demo/sessions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:52883 - "GET /api/demo/students HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /api/students/me HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "POST /api/documents HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:52885 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /api/jobs/349e6ed9-042e-4021-b51d-5f507043091b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52885 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52885 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52885 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /api/demo/sessions/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52883 - "GET /api/documents HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52882 - "GET /api/roadmaps HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/catalog HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/documents/08795b4d-9072-4314-9d57-2076899ba417 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "POST /api/documents/08795b4d-9072-4314-9d57-2076899ba417/quests HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:52884 - "GET /api/courses HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/documents?courseId=SYN-COURSE-01 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/documents/08795b4d-9072-4314-9d57-2076899ba417/quests HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/jobs/1595466f-8996-4c1a-8dc5-2882fe89d7fb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52884 - "GET /api/jobs/1595466f-8996-4c1a-8dc5-2882fe89d7fb HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52885 - "GET /api/documents/08795b4d-9072-4314-9d57-2076899ba417/quests HTTP/1.1" 200 OK

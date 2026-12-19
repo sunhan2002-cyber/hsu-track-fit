@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "checks": 64,
+  "productIntegration": "NOT PASSED: server1/browser3 failures retained",
+  "realOpenAiCalled": false
+}

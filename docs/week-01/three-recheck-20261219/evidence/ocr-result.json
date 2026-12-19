@@ -1,0 +1,53 @@
+{
+  "document": "fixtures\\week-01\\pdf\\invalid\\scan-only.pdf",
+  "pages": [
+    {
+      "pageNumber": 1,
+      "embeddedTextLength": 0,
+      "variants": [
+        {
+          "scale": 2,
+          "lines": [
+            {
+              "text": "1.\u2264\u5367",
+              "score": 0.612
+            },
+            {
+              "text": "\uff1aAB,CC",
+              "score": 0.762
+            },
+            {
+              "text": "structures / page 1 of 3",
+              "score": 0.969
+            }
+          ]
+        },
+        {
+          "scale": 3,
+          "lines": [
+            {
+              "text": "1.",
+              "score": 0.996
+            },
+            {
+              "text": "\uff1aABC\u53f7C",
+              "score": 0.762
+            },
+            {
+              "text": "\u53f7\u53f7",
+              "score": 0.595
+            },
+            {
+              "text": "hhhBk",
+              "score": 0.705
+            },
+            {
+              "text": "structures / page 1 of 3",
+              "score": 0.988
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
