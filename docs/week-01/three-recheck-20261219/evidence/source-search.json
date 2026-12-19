@@ -1,0 +1,12 @@
+{
+  "inside": [
+    {
+      "documentId": "audit-source-doc",
+      "pageNumber": 1,
+      "quote": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."
+    }
+  ],
+  "outside": [],
+  "kind": "exact phrase search; no LLM answer or OCR",
+  "passed": true
+}

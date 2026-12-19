@@ -4,6 +4,8 @@
 
 검증 제품·실행 도구 SHA: `f9547b64504b45abc38c6460f4c3b2d691b5a266`. 제출 브랜치 `w1/sunhan/planning-integration`. 기훈 `52a7cb8`(공통 화면·업로드), 우영 `c016c6a`(퀴즈·세션), 재겸 `0d74bcb`(서버·DB), 선한 기존 도메인을 병합했다. 아래 결과는 이 통합 브랜치의 로컬 실행이며 main 배포를 뜻하지 않는다. 다른 팀원의 전체 과제 판정은 이 기록으로 변경하지 않는다.
 
+> main에는 검증 보고서와 과제 상태 문서만 반영했습니다. 구현 코드·원본 로그·화면·영상은 아래 고정 커밋 링크에서 확인합니다.
+
 ## 이번에 구현·연결한 것
 
 - 기존 seed adapter를 재겸 migration·transaction·upsert에 연결한 실제 SQLite 계약 검사 5개를 추가했다. 빈 DB 적재, ID/null 보존, 재적재 중복 방지, 출처 표식 보존, 중간 실패 전체 롤백, 잘못된 참조 시 기존 DB 불변을 검사한다.
@@ -29,20 +31,20 @@
 
 | 종류 | 명령·결과 | 근거 |
 |---|---|---|
-| 프런트 | `npm run verify` 타입·84테스트·빌드·경로 검사 통과 | [frontend.txt](integration-20261218/frontend.txt) |
-| 학사 | `python -m unittest discover -s tests/planning -v` 61개(기존56+실제DB5) 통과 | [domain.txt](integration-20261218/domain.txt) |
-| 계획 API | `python -m unittest tests.server.test_planning_api -v` 18개 통과 | [api.txt](integration-20261218/api.txt) |
-| 실제 DB | 격리된 빈 DB에 `python -m server.seed` 2회 성공 | [첫 실행](integration-20261218/seed-first.txt), [두 번째](integration-20261218/seed-second.txt) |
-| 실제 UI | Chrome 데스크톱 10개 관찰 전부 통과 | [관찰·응답 상태](integration-20261218/browser-results.json), 아래 영상 |
-| 서버 전체 추가 회귀 | 55개 중 54통과·1실패. 실패 항목 단독 재실행 1회는 통과 | [실패 원문](integration-20261218/full-server.txt), [재실행](integration-20261218/restart-retest.txt) |
+| 프런트 | `npm run verify` 타입·84테스트·빌드·경로 검사 통과 | [frontend.txt](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/frontend.txt) |
+| 학사 | `python -m unittest discover -s tests/planning -v` 61개(기존56+실제DB5) 통과 | [domain.txt](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/domain.txt) |
+| 계획 API | `python -m unittest tests.server.test_planning_api -v` 18개 통과 | [api.txt](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/api.txt) |
+| 실제 DB | 격리된 빈 DB에 `python -m server.seed` 2회 성공 | [첫 실행](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/seed-first.txt), [두 번째](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/seed-second.txt) |
+| 실제 UI | Chrome 데스크톱 10개 관찰 전부 통과 | [관찰·응답 상태](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/browser-results.json), 아래 영상 |
+| 서버 전체 추가 회귀 | 55개 중 54통과·1실패. 실패 항목 단독 재실행 1회는 통과 | [실패 원문](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/full-server.txt), [재실행](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/restart-retest.txt) |
 
-계획 API 18개는 서버 전체55개의 부분집합이므로 중복 합산하지 않는다. 전체 서버 회귀는 안정 통과로 판정하지 않는다. 실행 시각은 [results.json](integration-20261218/results.json), 프런트 산출물 해시도 같은 파일에 남겼다. 실행일은 12/18, 합성 마감 재현 시계는 12/15 09:00 KST다.
+계획 API 18개는 서버 전체55개의 부분집합이므로 중복 합산하지 않는다. 전체 서버 회귀는 안정 통과로 판정하지 않는다. 실행 시각은 [results.json](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/results.json), 프런트 산출물 해시도 같은 파일에 남겼다. 실행일은 12/18, 합성 마감 재현 시계는 12/15 09:00 KST다.
 
 브라우저 흐름: 목표 null 학생 시작 → 초기6학점 → 삭제 편집만 했을 때 DB version1 유지 → 학생 승인 저장 version2·3학점·필수누락 → today 경고 → courseId로 복원·version3·6학점 → 0학기 점검 → today 경고 해소 → 새로고침 유지 → 같은 학생의 별도 owner 접근404 → 학생01→02→01 격리·복원. 응답을 조작하거나 API를 mock하지 않았다.
 
-[기준 화면](integration-20261218/01-baseline.png) · [누락 경고](integration-20261218/02-missing-required.png) · [today](integration-20261218/03-today-warning.png) · [복원](integration-20261218/04-restored.png)
+[기준 화면](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/01-baseline.png) · [누락 경고](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/02-missing-required.png) · [today](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/03-today-warning.png) · [복원](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/04-restored.png)
 
-[실제 Chrome 실행 영상](integration-20261218/video/page@68673050641386bd6a0eb3981881af02.webm)
+[실제 Chrome 실행 영상](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/e11060c7bdbbf8e810692e5b6f4860526eb084a9/docs/week-01/submissions/sunhan/v2/integration-20261218/video/page@68673050641386bd6a0eb3981881af02.webm)
 
 ## 인계할 남은 작업과 AI 메시지
 

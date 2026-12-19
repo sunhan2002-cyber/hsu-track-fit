@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "upload": "real PDF via browser",
+  "firstRead": "NETWORK_ERROR",
+  "retry": "same job",
+  "final": "MODEL_RATE_LIMIT",
+  "quests": 0,
+  "successButton": 0,
+  "realOpenAiCalled": false,
+  "documentId": "08795b4d-9072-4314-9d57-2076899ba417",
+  "jobId": "1595466f-8996-4c1a-8dc5-2882fe89d7fb"
+}
