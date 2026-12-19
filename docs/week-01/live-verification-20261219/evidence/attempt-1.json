@@ -1,0 +1,41 @@
+{
+  "sha": "e3da0d02bf958f27112c232e946196c10e9fca3d",
+  "realOpenAiCalled": true,
+  "maximumGenerationRequests": 2,
+  "startedAt": "2026-12-19T11:01:54.371Z",
+  "checks": [
+    "UI roadmap save and required-course warning"
+  ],
+  "documents": [
+    {
+      "fixture": "structures.pdf",
+      "documentId": "aa513616-e72e-4532-a840-b1fe8dce8dc2",
+      "jobId": "1b85859f-fcca-4bda-93ff-fd851bbbc6f0",
+      "status": "failed",
+      "errorCode": "INVALID_MODEL_OUTPUT"
+    }
+  ],
+  "completed": false,
+  "health": {
+    "status": "ok",
+    "commitSha": "e3da0d02bf958f27112c232e946196c10e9fca3d",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "failure": "Real generation failed: INVALID_MODEL_OUTPUT",
+  "ledger": [
+    {
+      "status": "settled",
+      "charged_nano": 2756250,
+      "input_tokens": 345,
+      "output_tokens": 555,
+      "request_id": "resp_09d3f5c2d305d120016b2664288f8c87d08594afd1449ca49b",
+      "model": "gpt-5.4-mini-2026-03-17"
+    }
+  ],
+  "finishedAt": "2026-12-19T11:02:04.848Z"
+}

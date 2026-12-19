@@ -1,4 +1,4 @@
-# Prepared deployment; creating the paid service/disk requires account and cost approval.
+# Paid service/disk configuration approved 2026-12-19; account connection still required.
 # No key value belongs in this file. API and frontend share one origin.
 services:
   - type: web

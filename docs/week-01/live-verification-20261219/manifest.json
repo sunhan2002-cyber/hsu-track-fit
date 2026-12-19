@@ -1,0 +1,72 @@
+{
+  "files": [
+    {
+      "path": "attempt-1.json",
+      "sha256": "bdb4900b69413bd115130488a4e2c5f2dc1240960b0d8611d4e690eeb826977e"
+    },
+    {
+      "path": "attempt-2.json",
+      "sha256": "9a6bf5c70cba0ab4343f41779b36d5221e43fc8ca0b59dd5d6b288df5e03119e"
+    },
+    {
+      "path": "attempt-3.json",
+      "sha256": "211df1030881c5eb853e9008db0fd8ebf0d7d667003acf543e9679f47fee0608"
+    },
+    {
+      "path": "blueprint-validation.json",
+      "sha256": "56854e4440ed503a33f09420b9d588c173d08b7fb132deec935794f51a664baf"
+    },
+    {
+      "path": "fake-e2e.json",
+      "sha256": "83b2c4476a31117b4e6da8b183a1b27fa60a5cd0ce2d566a74ccfd0bc86a8f8a"
+    },
+    {
+      "path": "fake-e2e.txt",
+      "sha256": "2e4d17a9f5b57189dba79abc7e572a1954b5ce9ec25ade5f63210d729ede4ca8"
+    },
+    {
+      "path": "frontend-tests.txt",
+      "sha256": "6b07a9d417bf386be1a2c5007cd11a1c75871d0fbe5d2f596bba9e70611ae4c2"
+    },
+    {
+      "path": "https-http-rejection.txt",
+      "sha256": "739a93369416d1802a48d2a4f7b9276a64c35758e60040c3c9725bbb7dbbe9f3"
+    },
+    {
+      "path": "pdf-tests.txt",
+      "sha256": "9b39e54462057644f67cde3384a8fb63788b718f38c21acf6c2c296d28253ff9"
+    },
+    {
+      "path": "planning-tests.txt",
+      "sha256": "31b5a704d015720e5cdedeeab55d76ec9b7e588c0473e99ac0e516d3e212c035"
+    },
+    {
+      "path": "preflight.json",
+      "sha256": "c9f27aae2769aa54a7b49f6b61e0cb9dc13595158f6f769d5b51ee12156e238e"
+    },
+    {
+      "path": "server-tests.txt",
+      "sha256": "7177ac3c128553cb566272415bf6c9509bd37728bb3042ccf8990084d9e79aee"
+    },
+    {
+      "path": "structures-review.png",
+      "sha256": "462e39b57d2d560282fa9b7b163299fa2130eccbb767f308c8b553fbb73d3bc8"
+    },
+    {
+      "path": "testing-result.png",
+      "sha256": "a1c975947a54a7a05de7fba14ce32ec59f0c28b828646463227eb3f354f22c8b"
+    },
+    {
+      "path": "testing-review.png",
+      "sha256": "998b645f51099094c9220963ce97e88315e3f3732229f8db38a5e6f3d0e76865"
+    }
+  ],
+  "privateDataExcluded": [
+    "browser-state.json",
+    "private-data/",
+    "trackfit.sqlite3",
+    "server.log"
+  ],
+  "realCalls": 3,
+  "settledPolicyCostUsd": "0.00811575"
+}

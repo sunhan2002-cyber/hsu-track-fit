@@ -1,0 +1,148 @@
+{
+  "sha": "759c8c895b6c23274410b603921bfa71e48c0a17",
+  "realOpenAiCalled": true,
+  "maximumGenerationRequests": 2,
+  "startedAt": "2026-12-19T11:05:05.568Z",
+  "checks": [
+    "UI roadmap save and required-course warning",
+    "testing.pdf: actual PDF -> real OpenAI -> review -> UI approval -> click -> saved correct result -> reload",
+    "Actual process restart restores same session, roadmap, PDFs and attempts",
+    "Different owner of same student cannot read saved result"
+  ],
+  "documents": [
+    {
+      "fixture": "testing.pdf",
+      "documentId": "a5c87fba-be35-4bda-a7c0-269858b80769",
+      "jobId": "7051d4ec-6859-4540-8fc3-65c7fde51e48",
+      "status": "succeeded",
+      "errorCode": null,
+      "drafts": [
+        {
+          "questId": "3bb45ac3-9508-4e51-82d4-21bb66397682",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-02",
+          "documentId": "a5c87fba-be35-4bda-a7c0-269858b80769",
+          "objectiveId": "89633b44-97ea-45a2-9fa4-274fc41ae9dd",
+          "objective": "단위 검사의 의미를 이해한다.",
+          "prompt": "다음 중 단위 검사의 설명으로 가장 적절한 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "작은 함수나 모듈의 동작을 개별적으로 확인하는 검사"
+            },
+            {
+              "optionId": "b",
+              "text": "시스템 전체가 함께 동작하는지 확인하는 검사"
+            },
+            {
+              "optionId": "c",
+              "text": "사용자 화면의 배치를 확인하는 검사"
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인하는 검사이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인한다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "d62f4368-4f1a-4d1f-83ea-2db3c69ff888",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-02",
+          "documentId": "a5c87fba-be35-4bda-a7c0-269858b80769",
+          "objectiveId": "7a54a6cb-d3f6-4097-8777-c20ad6290f4d",
+          "objective": "단위 검사의 예시를 이해한다.",
+          "prompt": "다음 중 페이지에 제시된 단위 검사 예시로 맞는 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인한다"
+            },
+            {
+              "optionId": "b",
+              "text": "로그인 후 결제까지 전체 흐름이 정상인지 확인한다"
+            },
+            {
+              "optionId": "c",
+              "text": "서버가 여러 사용자를 동시에 처리하는지 확인한다"
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "페이지에는 합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인하는 예시가 제시되어 있다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "예: 합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인한다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "5e282286-86e2-415b-a2fb-3bc3eab4e3fe",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-02",
+          "documentId": "a5c87fba-be35-4bda-a7c0-269858b80769",
+          "objectiveId": "3737b1ba-3159-448f-ac76-8c3de71efd32",
+          "objective": "학습목표를 이해한다.",
+          "prompt": "페이지의 학습목표로 가장 알맞은 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "단위 검사와 전체 흐름 검사를 구분할 수 있다"
+            },
+            {
+              "optionId": "b",
+              "text": "프로그래밍 언어의 문법을 암기할 수 있다"
+            },
+            {
+              "optionId": "c",
+              "text": "그래픽 사용자 인터페이스를 설계할 수 있다"
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "학습목표는 단위 검사와 전체 흐름 검사를 구분할 수 있는 것이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "학습목표: 단위 검사와 전체 흐름 검사를 구분할 수 있다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        }
+      ]
+    }
+  ],
+  "completed": true,
+  "health": {
+    "status": "ok",
+    "commitSha": "759c8c895b6c23274410b603921bfa71e48c0a17",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "generationRequests": 1,
+  "ledger": [
+    {
+      "status": "settled",
+      "charged_nano": 2657250,
+      "input_tokens": 411,
+      "output_tokens": 522,
+      "request_id": "resp_05eccb8e0872e60e016b2664e748f087d09f1ede036b0d821b",
+      "model": "gpt-5.4-mini-2026-03-17"
+    }
+  ],
+  "finishedAt": "2026-12-19T11:05:17.456Z"
+}

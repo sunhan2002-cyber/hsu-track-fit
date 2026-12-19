@@ -1,0 +1,2 @@
+usage: verify_https.py [-h] --sha SHA [--out OUT] base_url
+verify_https.py: error: An HTTPS origin without credentials/path/query is required

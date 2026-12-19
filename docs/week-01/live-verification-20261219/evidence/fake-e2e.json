@@ -1,0 +1,298 @@
+{
+  "runner": "frontend/e2e/run.mjs (GH-R3-03)",
+  "startedAt": "2026-12-19 20:08:08 KST",
+  "frontend": {
+    "path": "<server-root>",
+    "sha": "5a2fa7618c0878a1b66cfae158693b24f867d9da",
+    "dirtyFiles": 0
+  },
+  "server": {
+    "path": "<server-root>",
+    "sha": "5a2fa7618c0878a1b66cfae158693b24f867d9da",
+    "dirtyFiles": 0
+  },
+  "clock": "2026-12-17T09:00:00+09:00",
+  "realOpenAiCalled": false,
+  "prototypeScopeMarker": false,
+  "model": "tests.server.fakes.fake_ok (서버 저장소의 테스트용 가짜)",
+  "node": "v24.22.3",
+  "playwrightCore": "1.66.1",
+  "python": "Python 3.12.16",
+  "health": {
+    "status": "ok",
+    "commitSha": "5a2fa7618c0878a1b66cfae158693b24f867d9da",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "chrome": "159.0.8154.112",
+  "finishedAt": "2026-12-19 20:08:45 KST",
+  "exitCode": 0,
+  "summary": {
+    "pass": 23,
+    "fail": 0,
+    "aborted": 0,
+    "error": 0
+  },
+  "results": [
+    {
+      "id": "SESSION-START-GOAL-NULL",
+      "title": "목표 직무 없는 가상 학생으로 실제 세션 시작",
+      "status": "pass",
+      "ms": 592,
+      "detail": {
+        "studentId": "SYN-STU-01",
+        "goal": null
+      }
+    },
+    {
+      "id": "SESSION-RESTORE-RELOAD",
+      "title": "새로고침하면 새 세션 없이 같은 학생 복원",
+      "status": "pass",
+      "ms": 159,
+      "detail": {
+        "sessionPosts": 1
+      }
+    },
+    {
+      "id": "ROADMAP-DELETE-SAVE",
+      "title": "필수과목 삭제 저장 → 서버 version 2, 6→3학점, 경고",
+      "status": "pass",
+      "ms": 531,
+      "detail": {
+        "roadmapId": "5f48849e-3ec1-49c7-976d-d28a59ea68ec",
+        "version": 2
+      }
+    },
+    {
+      "id": "TODAY-AFTER-SAVE",
+      "title": "저장한 계획으로 이번 주 할 일(서버 고정 시계)",
+      "status": "pass",
+      "ms": 117,
+      "detail": {
+        "top": "SYN-ACTION-01",
+        "planChecks": 1,
+        "clock": "2026-12-17T09:00:00+09:00"
+      }
+    },
+    {
+      "id": "ROADMAP-409-REBASE",
+      "title": "다른 탭 저장 뒤 오래된 저장 409 → 덮어쓰지 않고 다시 적용해 저장",
+      "status": "pass",
+      "ms": 843,
+      "detail": {
+        "conflictAt": 2,
+        "serverVersionAfterConflict": 3,
+        "savedVersion": 4
+      }
+    },
+    {
+      "id": "ROADMAP-INVALID-TERM-KEPT",
+      "title": "서버가 거절한 학기 → 편집본 유지, 서버 version 그대로",
+      "status": "pass",
+      "ms": 156,
+      "detail": {
+        "serverVersion": 4
+      }
+    },
+    {
+      "id": "ROADMAP-NETWORK-RETRY",
+      "title": "PATCH 1회 네트워크 실패 → 편집본 유지 → 다시 저장 성공",
+      "status": "pass",
+      "ms": 196,
+      "detail": {
+        "savedVersion": 5
+      }
+    },
+    {
+      "id": "ROADMAP-SAME-SCOPE-DRAFT",
+      "title": "같은 세션 focus·visibility 복귀 → 로드맵 저장 전 편집본 유지",
+      "status": "pass",
+      "ms": 466,
+      "detail": {
+        "sessionCheck": 200,
+        "keptDraftItems": 1
+      }
+    },
+    {
+      "id": "UPLOAD-DAMAGED-NO-GENERATE",
+      "title": "손상 PDF 업로드 → 실패 표시, 문항 만들기 없음",
+      "status": "pass",
+      "ms": 2563,
+      "detail": {
+        "status": "failed",
+        "failureCode": "DAMAGED_PDF"
+      }
+    },
+    {
+      "id": "UPLOAD-GOOD-READY",
+      "title": "정상 PDF 업로드 → ready",
+      "status": "pass",
+      "ms": 528,
+      "detail": {
+        "documentId": "e783191a-5d5c-4205-8300-cf970a449569",
+        "courseId": "SYN-COURSE-01",
+        "pageCount": null
+      }
+    },
+    {
+      "id": "GENERATE-FAKE-REVIEW",
+      "title": "고른 쪽으로 생성(가짜 모델) → 검수 화면 이동 → 초안 3개",
+      "status": "pass",
+      "ms": 2679,
+      "detail": {
+        "drafts": 3,
+        "questId": "590cb2f5-12e7-4430-8e8e-150edf333155",
+        "realOpenAiCalled": false
+      }
+    },
+    {
+      "id": "QUEST-SAME-SCOPE-DRAFT",
+      "title": "같은 세션 focus 복귀 → 검수 중 저장 전 문장 유지 (WY-GH04-01)",
+      "status": "pass",
+      "ms": 461,
+      "detail": {
+        "sessionCheck": 200
+      }
+    },
+    {
+      "id": "QUEST-APPROVE",
+      "title": "문항 승인",
+      "status": "pass",
+      "ms": 74,
+      "detail": null
+    },
+    {
+      "id": "PLAY-SAME-SCOPE-SELECTION",
+      "title": "같은 세션 focus 복귀 → 풀이 선택 유지 (WY-GH04-01)",
+      "status": "pass",
+      "ms": 501,
+      "detail": {
+        "sessionCheck": 200
+      }
+    },
+    {
+      "id": "PLAY-SUBMIT-RESULT",
+      "title": "답안 제출 → 채점 결과 → 서버 기록의 과목·자료 일치",
+      "status": "pass",
+      "ms": 161,
+      "detail": {
+        "attemptId": "0d11e804-9af6-45f9-9f66-1be153f802b7",
+        "questVersion": 1
+      }
+    },
+    {
+      "id": "SERVER-RESTART-RESTORE",
+      "title": "실제 서버 프로세스 재시작 → 같은 DB에서 세션·계획·기록 복원",
+      "status": "pass",
+      "ms": 1428,
+      "detail": {
+        "roadmaps": 1,
+        "attempts": 1,
+        "documents": 2
+      }
+    },
+    {
+      "id": "SWITCH-OTHER-TAB-CLEARS",
+      "title": "다른 탭에서 A→B 전환 → 열린 결과 화면에서 A 기록이 새로고침 없이 사라짐",
+      "status": "pass",
+      "ms": 539,
+      "detail": null
+    },
+    {
+      "id": "LATE-SAVE-RESPONSE-BLOCKED",
+      "title": "B 저장 응답을 붙잡은 사이 다른 탭이 A로 전환 → 늦게 온 B 응답을 화면에 반영하지 않음",
+      "status": "pass",
+      "ms": 8155,
+      "detail": {
+        "roadmapShown": "5f48849e-3ec1-49c7-976d-d28a59ea68ec",
+        "lateNoticeShown": 0
+      }
+    },
+    {
+      "id": "NEW-OWNER-OTHER-TAB-START",
+      "title": "쿠키가 사라진 뒤 다른 탭에서 같은 학생으로 새 세션 시작 → 이 탭의 이전 소유자 편집본·자료 제거",
+      "status": "pass",
+      "ms": 1447,
+      "detail": {
+        "newRoadmapId": "85309f2d-e63c-49da-9eae-98391d7ebfb7"
+      }
+    },
+    {
+      "id": "NEW-OWNER-COOKIE-FOCUS",
+      "title": "앱 밖에서 쿠키가 같은 학생의 새 세션으로 바뀐 뒤 focus 복귀 → 이전 소유자 편집본 제거 (서버 범위 표식 필요)",
+      "status": "pass",
+      "ms": 3578,
+      "detail": {
+        "scopeIdInSessionResponse": true
+      }
+    },
+    {
+      "id": "EXPIRED-401-CLEARS",
+      "title": "쿠키 삭제(세션 만료) 뒤 복귀 → 401로 만료 안내, 편집본 제거",
+      "status": "pass",
+      "ms": 3605,
+      "detail": {
+        "sessionCheck": 401
+      }
+    },
+    {
+      "id": "OWNER-ISOLATION",
+      "title": "다른 브라우저(새 소유자)가 같은 학생을 골라도 첫 소유자의 계획·자료·기록에 접근 불가",
+      "status": "pass",
+      "ms": 553,
+      "detail": {
+        "otherRoadmap": 404,
+        "otherAttempt": 404,
+        "documents": 0,
+        "attempts": 0
+      }
+    },
+    {
+      "id": "LAYOUT-360",
+      "title": "360px 너비(데스크톱 브라우저 흉내, 실제 모바일 아님)에서 가로 넘침 없음",
+      "status": "pass",
+      "ms": 3463,
+      "detail": {
+        "/": {
+          "scroll": 360,
+          "width": 360
+        },
+        "/roadmap": {
+          "scroll": 360,
+          "width": 360
+        },
+        "/today": {
+          "scroll": 360,
+          "width": 360
+        },
+        "/documents": {
+          "scroll": 360,
+          "width": 360
+        },
+        "/quests?mode=play": {
+          "scroll": 360,
+          "width": 360
+        },
+        "/results": {
+          "scroll": 360,
+          "width": 360
+        }
+      }
+    }
+  ],
+  "consoleErrors": [
+    "A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "A: Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "A: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "A: Failed to load resource: net::ERR_FAILED",
+    "A: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "A2: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "B: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ],
+  "keptDataDir": null
+}

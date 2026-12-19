@@ -1,0 +1,145 @@
+{
+  "sha": "759c8c895b6c23274410b603921bfa71e48c0a17",
+  "realOpenAiCalled": true,
+  "maximumGenerationRequests": 2,
+  "startedAt": "2026-12-19T11:03:55.611Z",
+  "checks": [
+    "UI roadmap save and required-course warning"
+  ],
+  "documents": [
+    {
+      "fixture": "structures.pdf",
+      "documentId": "cf44a5c6-bee0-4cd9-97bf-ff750ccf96ca",
+      "jobId": "6a9f302b-248b-4fef-aef7-7356fdf3cdc4",
+      "status": "succeeded",
+      "errorCode": null,
+      "drafts": [
+        {
+          "questId": "d81261e5-1736-4b9e-bb62-4ea6c129a1d6",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-01",
+          "documentId": "cf44a5c6-bee0-4cd9-97bf-ff750ccf96ca",
+          "objectiveId": "0d830aac-0422-4167-a4b6-44c364f8c3ae",
+          "objective": "스택의 기본 특징을 이해한다.",
+          "prompt": "다음 중 스택(stack)의 설명으로 가장 적절한 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "먼저 넣은 항목을 먼저 꺼내는 FIFO 구조이다."
+            },
+            {
+              "optionId": "b",
+              "text": "나중에 넣은 항목을 먼저 꺼내는 LIFO 구조이다."
+            },
+            {
+              "optionId": "c",
+              "text": "항목을 넣은 순서와 무관하게 임의로 꺼내는 구조이다."
+            }
+          ],
+          "correctOptionId": "b",
+          "explanation": "스택은 “나중에 넣은 항목을 먼저 꺼내는 LIFO 구조”이므로 b가 맞다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "7344f8d5-2ee6-4f66-82f6-59afefcff760",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-01",
+          "documentId": "cf44a5c6-bee0-4cd9-97bf-ff750ccf96ca",
+          "objectiveId": "cb5bc797-40da-4237-8651-c35fd550613c",
+          "objective": "스택에서 첫 번째로 제거되는 항목을 판단한다.",
+          "prompt": "A, B, C 순서로 스택에 넣었다면, 처음 꺼내는 항목은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "A"
+            },
+            {
+              "optionId": "b",
+              "text": "B"
+            },
+            {
+              "optionId": "c",
+              "text": "C"
+            }
+          ],
+          "correctOptionId": "c",
+          "explanation": "스택은 마지막에 넣은 항목을 먼저 꺼내므로, A, B, C 순서로 넣었다면 C가 처음 제거된다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "예: A, B, C 순서로 넣었다면 처음 꺼내는 항목은 C다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "28dd663b-372c-410d-a378-df24fed68c30",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-01",
+          "documentId": "cf44a5c6-bee0-4cd9-97bf-ff750ccf96ca",
+          "objectiveId": "8140e820-df4c-486f-8084-c295760f174d",
+          "objective": "학습목표에 제시된 내용을 이해한다.",
+          "prompt": "다음 중 학습목표에 가장 직접적으로 해당하는 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "삽입 순서에서 첫 제거 항목을 설명할 수 있다."
+            },
+            {
+              "optionId": "b",
+              "text": "삽입 순서와 무관하게 모든 항목의 우선순위를 계산할 수 있다."
+            },
+            {
+              "optionId": "c",
+              "text": "스택이 아닌 큐의 동작 원리를 설명할 수 있다."
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "페이지의 학습목표는 삽입 순서에서 첫 제거 항목을 설명하는 것이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "학습목표: 삽입 순서에서 첫 제거 항목을 설명할 수 있다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        }
+      ]
+    }
+  ],
+  "completed": false,
+  "health": {
+    "status": "ok",
+    "commitSha": "759c8c895b6c23274410b603921bfa71e48c0a17",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "failure": "locator.check: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('radio', { name: '선지 b', exact: true })\u001b[22m\n",
+  "ledger": [
+    {
+      "status": "settled",
+      "charged_nano": 2702250,
+      "input_tokens": 411,
+      "output_tokens": 532,
+      "request_id": "resp_052947c3954a5342016b2664a117f487d09e17b31476e62b6f",
+      "model": "gpt-5.4-mini-2026-03-17"
+    }
+  ],
+  "finishedAt": "2026-12-19T11:04:24.933Z"
+}
