@@ -62,7 +62,7 @@ def job(conn, scope, job_id):
 def errors_of(question, document, options_per_question):
     """엔진 검증에 첫 주 정책(선지 정확히 3개)을 더한다. 통과해도 정답이 맞다는 보장은 아니다."""
     errors = validate_question(question, document)
-    if len(question["options"]) != options_per_question:
+    if len(question["options"]) != options_per_question and "OPTION_COUNT" not in errors:
         errors.append("OPTION_COUNT")
     return errors
 

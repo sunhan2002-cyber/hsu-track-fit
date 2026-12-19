@@ -39,7 +39,7 @@
 
 ## 원광 어댑터에 필요한 것
 
-서버는 아래처럼 호출한다. 인자를 하나라도 받지 못하면 `AI_ADAPTER_NOT_READY`로 실호출을 막는다. PR #1의 `202277a`는 뒤의 세 인자가 없어 **현재 막혀 있다.**
+서버는 아래처럼 호출한다. 인자를 하나라도 받지 못하면 `AI_ADAPTER_NOT_READY`로 실호출을 막는다. 12/19 팀장 통합 수정으로 정책 인자와 사용량 반환 형식을 연결했다. 이전 `202277a`의 차단 기록은 과거 검수에 보존한다.
 
 ```python
 call = create_model_call(model=..., timeout_seconds=60, max_output_tokens=4096,
@@ -51,3 +51,12 @@ call(pages, count) == {"text": "<JSON 문자열>", "usage": {"inputTokens": 0, "
 - `text`는 서버가 꺼내 `generate_drafts`에 넘기므로 그 함수는 바꾸지 않아도 된다.
 - `API_KEY_MISSING` `INPUT_TOO_LARGE` `INVALID_CONFIG`는 **요청을 보내기 전**에만 써야 한다. 이 세 코드일 때만 예약금을 돌려준다.
 - 선지는 서버가 정확히 3개인지 다시 검사한다.
+
+## 12/19 팀장 승인 통합 계약
+
+- 사용량 정규화는 `trackfit_pdf.openai_adapter` 한 곳에서 한다. provider의 `input_tokens/output_tokens`를 모듈 계약의 `inputTokens/outputTokens`로 변환하며 원장은 기존 계약을 유지한다. 누락·음수·문자열·불리언 토큰은 metadata 오류로 처리하고 0으로 채우지 않는다. 결과 미상/불신 응답의 보수적 원장 처리는 유지한다.
+- 선지 리스트가 정확히 3개가 아니면 `OPTION_COUNT`, 리스트/선지의 ID·본문 형태가 잘못됐으면 `INVALID_OPTIONS`, 중복이면 `DUPLICATE_OPTIONS`다. 복합 오류는 함께 반환하지만 같은 코드는 중복하지 않는다. 개수 오류여도 형태·정답·출처 검증을 계속한다. PATCH의 validationErrors와 승인 실패422의 details.errors가 같은 계약을 따른다.
+- 사용자는 이번 지시에서 A1 `scopeId`의 정식 반영과 세션·화면 연결을 승인했다. 새 세션마다 무작위 표식을 DB에 저장하고 세 세션 응답에 제공한다. 학생 전환·서버 재시작은 표식을 유지하고 새 세션은 바뀐다. 인증에는 사용하지 않는다.
+- 기존 DB에는 `0002_session_scope.sql`을 적용한다. 세션 토큰·소유자·기존 학습 자료를 보존한다. 프런트는 scopeId+studentId가 확인된 동일 범위에서만 미저장 입력을 유지한다. 확인 실패 때는 민감 화면을 숨기고 재확인한다.
+- migration을 적용한 DB로 되돌릴 때는 scope 열을 모르는 구 서버의 `INSERT INTO sessions VALUES (...)`와 호환되지 않는다. DB 백업 없이 열을 삭제하지 말고 scope 지원 버전을 유지하거나 검증된 백업과 서버 버전을 함께 복원한다.
+- 이 승인은 세 가지 통합 수정 범위에 한정한다. SH01의 다른 미결정 정책·호스팅·실 AI 완료를 자동 승인하거나 완료 처리하지 않는다.

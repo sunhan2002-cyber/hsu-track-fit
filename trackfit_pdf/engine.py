@@ -111,9 +111,11 @@ def validate_question(candidate: dict[str, Any], document: dict[str, Any]) -> li
     if not isinstance(candidate.get("explanation"), str) or not candidate["explanation"].strip():
         errors.append("MISSING_EXPLANATION")
     options = candidate.get("options")
-    if not isinstance(options, list) or len(options) != 3:
+    if not isinstance(options, list):
         errors.append("INVALID_OPTIONS")
     else:
+        if len(options) != 3:
+            errors.append("OPTION_COUNT")
         ids = [o.get("optionId") for o in options if isinstance(o, dict)]
         texts = [o.get("text") for o in options if isinstance(o, dict)]
         if len(ids) != len(options) or any(not isinstance(x, str) or not x.strip() for x in ids + texts):

@@ -70,8 +70,8 @@ def create_model_call(*, model: str, timeout_seconds: float, max_output_tokens: 
         usage = body.get("usage")
         request_id = body.get("id")
         response_model = body.get("model")
-        if (not isinstance(usage, dict) or not isinstance(usage.get("input_tokens"), int)
-                or not isinstance(usage.get("output_tokens"), int)
+        if (not isinstance(usage, dict) or type(usage.get("input_tokens")) is not int
+                or type(usage.get("output_tokens")) is not int
                 or usage["input_tokens"] < 0 or usage["output_tokens"] < 0
                 or not isinstance(request_id, str) or not request_id
                 or not isinstance(response_model, str) or not response_model):
@@ -80,7 +80,12 @@ def create_model_call(*, model: str, timeout_seconds: float, max_output_tokens: 
             if item.get("type") == "message":
                 for part in item.get("content", []):
                     if part.get("type") == "output_text":
-                        return {"text": part["text"], "usage": usage,
+                        # Provider snake_case is normalized once at this boundary.
+                        # The engine/server contract uses camelCase; unknown usage
+                        # must fail above rather than becoming a fabricated zero.
+                        return {"text": part["text"],
+                                "usage": {"inputTokens": usage["input_tokens"],
+                                          "outputTokens": usage["output_tokens"]},
                                 "requestId": request_id, "model": response_model}
         raise EngineError("MODEL_INCOMPLETE", "Model returned no text")
 

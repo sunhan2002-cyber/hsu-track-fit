@@ -41,7 +41,7 @@ class NowTests(unittest.TestCase):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test"}), patch(
                 "trackfit_pdf.openai_adapter.urlopen", fake):
             result = self.call(self.pages, 1)
-        self.assertEqual({"text": "{}", "usage": body["usage"],
+        self.assertEqual({"text": "{}", "usage": {"inputTokens": 5, "outputTokens": 7},
                           "requestId": "resp-1", "model": "test-model"}, result)
         self.assertFalse(seen[0]["store"])
         self.assertEqual({"effort": "none"}, seen[0]["reasoning"])
@@ -106,7 +106,7 @@ class NowTests(unittest.TestCase):
                     "objective": "x", "prompt": "x", "explanation": "x",
                     "options": [{"optionId": "a", "text": "a"}, {"optionId": "b", "text": "b"}],
                     "correctOptionId": "a", "sources": [{"pageNumber": 1, "quote": "source"}]}
-        self.assertIn("INVALID_OPTIONS", validate_question(question, document))
+        self.assertEqual(["OPTION_COUNT"], validate_question(question, document))
 
     def test_mixed_pdf_unknown_page_never_sent_or_cited(self):
         from pathlib import Path
