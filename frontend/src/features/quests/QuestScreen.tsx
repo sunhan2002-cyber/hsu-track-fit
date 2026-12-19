@@ -76,9 +76,9 @@ function ReviewDocuments({ api, courseId, documentId, questId, jobId, selectDocu
       {selected.status === "failed" ? "자료 처리에 실패했습니다. 학습 자료에서 상태를 확인하세요." : "자료 본문을 처리하고 있습니다."}
       {" "}<button type="button" onClick={retry}>자료 상태 갱신</button>
     </Notice>}
-    {selected?.status === "ready" && jobId && <GenerationStatus key={`${documentId}:${jobId}`}
+    {selected?.status === "ready" && jobId && <GenerationStatus key={`generation:${documentId}:${jobId}`}
       api={api} documentId={documentId} jobId={jobId} showQuests={showGenerated} />}
-    {selected?.status === "ready" && <ReviewList key={`${documentId}:${jobId}`} api={api} documentId={documentId}
+    {selected?.status === "ready" && <ReviewList key={`review:${documentId}:${jobId}`} api={api} documentId={documentId}
       questId={questId} selectQuest={selectQuest} />}
   </>;
 }
