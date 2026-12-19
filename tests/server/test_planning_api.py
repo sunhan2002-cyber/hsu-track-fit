@@ -78,12 +78,23 @@ class SessionTests(ServerCase):
         self.clock.advance(seconds=1)
         self.fails(client.get("/api/demo/sessions/current"), 401, "SESSION_REQUIRED")
 
-    def test_session_response_does_not_tell_a_new_owner_apart(self):
-        # 지금 계약의 한계(ADR-002 C03). 범위 표식을 승인하면 이 검사도 바꾼다.
-        a, b = (self.ok(c.get("/api/demo/sessions/current")) for c in (self.session(), self.session()))
-        self.assertEqual({"student"}, set(a))
-        self.assertEqual(a, b)
-        self.assertEqual(2, len({r["owner_id"] for r in self.sql("SELECT owner_id FROM sessions")}))
+    def test_scope_marker_follows_the_owner_and_is_not_a_secret(self):
+        current = lambda client: self.ok(client.get("/api/demo/sessions/current"))["scopeId"]
+        a, b = self.session(), self.session()
+        marker = current(a)
+        self.assertNotEqual(marker, current(b))  # 같은 학생, 새 소유자
+        switched = self.ok(a.put("/api/demo/sessions/current", json={"studentId": STUDENT_2}))
+        self.assertEqual((STUDENT_2, marker), (switched["student"]["studentId"], switched["scopeId"]))
+        cookie = a.cookies["trackfit_session"]
+        self.shutdown()
+        self.boot()
+        a = self.guest()
+        a.cookies.set("trackfit_session", cookie)
+        self.assertEqual(marker, current(a))
+        row = self.sql("SELECT * FROM sessions WHERE scope_id = ?", marker)[0]
+        self.assertNotIn(marker, (row["owner_id"], row["token_hash"], cookie))
+        a.cookies.set("trackfit_session", marker)  # 표식을 알아도 로그인되지 않는다.
+        self.fails(a.get("/api/demo/sessions/current"), 401, "SESSION_REQUIRED")
 
     def test_same_profile_different_owner_is_isolated(self):
         a, b = self.session(), self.session()

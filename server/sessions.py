@@ -1,5 +1,5 @@
 """가상 세션. 쿠키 토큰 하나가 소유자(ownerId) 하나이고, 학적 프로필(studentId)은 그 안에서 고른다."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 import hashlib
 import json
@@ -17,6 +17,7 @@ LIFETIME = timedelta(days=30)
 class Scope:
     owner_id: str
     student_id: str
+    scope_id: str  # 응답에 나가는 무작위 표식. owner_id·토큰에서 계산하지 않는다.
 
 
 def _hash(token):
@@ -50,25 +51,26 @@ def _open_profile(conn, scope, now):
 
 def create(conn, student_id, now):
     token = secrets.token_urlsafe(32)
-    scope = Scope(db.new_id(), student_id)
+    scope = Scope(db.new_id(), student_id, secrets.token_hex(16))
     with db.transaction(conn):
         student(conn, student_id)
         _open_profile(conn, scope, now)
-        conn.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?)",
-                     (_hash(token), scope.owner_id, student_id, db.iso(now), db.iso(now + LIFETIME)))
+        conn.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+                     (_hash(token), scope.owner_id, student_id, db.iso(now), db.iso(now + LIFETIME),
+                      scope.scope_id))
     return token, scope
 
 
 def resolve(conn, token, now):
-    row = token and conn.execute("SELECT owner_id, student_id FROM sessions WHERE token_hash = ? AND expires_at > ?",
+    row = token and conn.execute("SELECT owner_id, student_id, scope_id FROM sessions WHERE token_hash = ? AND expires_at > ?",
                                  (_hash(token), db.iso(now))).fetchone()
     if not row:
         raise ApiError(401, "SESSION_REQUIRED", "가상 세션을 먼저 시작하세요.")
-    return Scope(row["owner_id"], row["student_id"])
+    return Scope(*row)
 
 
 def switch(conn, scope, student_id, now):
-    target = Scope(scope.owner_id, student_id)
+    target = replace(scope, student_id=student_id)
     with db.transaction(conn):
         student(conn, student_id)
         _open_profile(conn, target, now)

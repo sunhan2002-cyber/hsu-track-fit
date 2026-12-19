@@ -145,20 +145,23 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def demo_students(conn: Read):
         return roadmaps.dataset(conn)["students"]
 
+    def session_body(conn, scope):
+        return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id}
+
     @app.post("/api/demo/sessions", response_model=s.Session, status_code=201)
     def start_session(body: s.SessionRequest, response: Response, conn: Write):
         token, scope = sessions.create(conn, body.studentId, clock())
         response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()), httponly=True,
                             samesite="lax", secure=settings.cookie_secure, path="/api")
-        return {"student": sessions.student(conn, scope.student_id)}
+        return session_body(conn, scope)
 
     @app.get("/api/demo/sessions/current", response_model=s.Session)
     def restore_session(scope: Scope, conn: Read):
-        return {"student": sessions.student(conn, scope.student_id)}
+        return session_body(conn, scope)
 
     @app.put("/api/demo/sessions/current", response_model=s.Session)
     def switch_student(body: s.SessionRequest, scope: Scope, conn: Write):
-        return {"student": sessions.student(conn, sessions.switch(conn, scope, body.studentId, clock()).student_id)}
+        return session_body(conn, sessions.switch(conn, scope, body.studentId, clock()))
 
     @app.get("/api/students/me", response_model=s.Student)
     def me(scope: Scope, conn: Read):

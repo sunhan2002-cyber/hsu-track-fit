@@ -105,6 +105,7 @@ class Student(BaseModel):
 
 class Session(BaseModel):
     student: Student
+    scopeId: str = Field(description="비밀이 아닌 세션 범위 표식. 새 세션이면 바뀌고 학생 전환·재시작에는 그대로다. 인증에 쓰지 않는다.")
 
 
 class Course(BaseModel):

@@ -8,6 +8,7 @@
 |---|---|
 | 세션 | `HttpOnly` 쿠키 하나가 소유자 하나다. 30일 유지(제안). `ownerId`는 응답에 없다. |
 | 세션 복원 | 앱 시작 시 `GET /api/demo/sessions/current`. 401이면 `GET /api/demo/students`로 고르고 `POST /api/demo/sessions`. **POST는 항상 새 소유자**를 만들어 이전 자료를 볼 수 없게 된다. |
+| 세션 범위 표식 | 세 세션 응답의 `scopeId`. 새 세션이면 바뀌고, 학생 전환·재시작에는 그대로다. `scopeId`와 `studentId`가 **둘 다** 같을 때만 같은 범위다. 비밀이 아니며 서버는 이 값으로 권한을 주지 않는다. |
 | 학생 전환 | `PUT /api/demo/sessions/current`. 자료는 학생별로 나뉘고, 돌아오면 그대로 있다. 이전 학생 자료에 대한 늦은 요청은 404다. |
 | 첫 로드맵 | 학생을 처음 고르면 합성 로드맵이 새 ID로 복사된다. `GET /api/roadmaps`로 찾는다. `sourceRoadmapId`가 원본 ID다. |
 | 로드맵 수정 | `PATCH`에 **전체 items**와 `expectedVersion`을 보낸다. 새 항목(삭제했다 되살린 항목 포함)은 `itemId` 없이 보낸다. `recognitionStatus`는 보낼 수 없다. |
