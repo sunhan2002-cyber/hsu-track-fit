@@ -1,0 +1,253 @@
+{
+  "sha": "7ad0034d27b1805b5b1bd67f9fd822f87f21960b",
+  "realOpenAiCalled": true,
+  "maximumGenerationRequests": 2,
+  "startedAt": "2026-12-19T11:26:47.682Z",
+  "checks": [
+    "UI roadmap save and required-course warning",
+    "structures.pdf: actual PDF -> real OpenAI -> review -> UI approval -> click -> saved correct result -> reload",
+    "testing.pdf: actual PDF -> real OpenAI -> review -> UI approval -> click -> saved correct result -> reload",
+    "Remote repeated reads preserve session, roadmap, PDFs and attempts; NO restart performed",
+    "Different owner of same student cannot read saved result"
+  ],
+  "documents": [
+    {
+      "fixture": "structures.pdf",
+      "documentId": "36d4488d-99e3-4a65-b439-f65cdc33d45a",
+      "jobId": "2a7168f7-327d-421e-999f-e9574aba191d",
+      "status": "succeeded",
+      "errorCode": null,
+      "drafts": [
+        {
+          "questId": "292b7a46-613f-43e9-81da-6df16b081e50",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-01",
+          "documentId": "36d4488d-99e3-4a65-b439-f65cdc33d45a",
+          "objectiveId": "8772402e-b0a9-4a8e-a621-6b82379079cd",
+          "objective": "스택의 기본 개념을 이해한다.",
+          "prompt": "스택 자료구조의 동작 방식으로 가장 알맞은 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "먼저 넣은 항목을 먼저 꺼내는 FIFO 구조다."
+            },
+            {
+              "optionId": "b",
+              "text": "나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."
+            },
+            {
+              "optionId": "c",
+              "text": "항목을 무작위 순서로 꺼내는 구조다."
+            }
+          ],
+          "correctOptionId": "b",
+          "explanation": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "스택은 나중에 넣은 항목을 먼저 꺼내는 LIFO 구조다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "d63f62ae-6939-4b69-bf67-20b1ae7486a5",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-01",
+          "documentId": "36d4488d-99e3-4a65-b439-f65cdc33d45a",
+          "objectiveId": "3d07499e-7f9d-48f3-bacb-be5f9526c964",
+          "objective": "삽입 순서에 따른 첫 제거 항목을 판단한다.",
+          "prompt": "A, B, C 순서로 스택에 넣었다면 처음 꺼내는 항목은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "A"
+            },
+            {
+              "optionId": "b",
+              "text": "B"
+            },
+            {
+              "optionId": "c",
+              "text": "C"
+            }
+          ],
+          "correctOptionId": "c",
+          "explanation": "예시에서 A, B, C 순서로 넣었다면 처음 꺼내는 항목은 C이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "예: A, B, C 순서로 넣었다면 처음 꺼내는 항목은 C다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "bd5e886d-6668-470b-bb7c-e27669159bf9",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-01",
+          "documentId": "36d4488d-99e3-4a65-b439-f65cdc33d45a",
+          "objectiveId": "a0129fbc-8969-4722-888b-26fcd00de45a",
+          "objective": "삽입 순서에서 첫 제거 항목을 설명하는 학습목표를 확인한다.",
+          "prompt": "다음 중 이 페이지의 학습목표와 가장 일치하는 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "삽입 순서에서 첫 제거 항목을 설명할 수 있다."
+            },
+            {
+              "optionId": "b",
+              "text": "정렬 알고리즘의 시간 복잡도를 비교할 수 있다."
+            },
+            {
+              "optionId": "c",
+              "text": "트리의 높이를 계산할 수 있다."
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "페이지의 학습목표는 삽입 순서에서 첫 제거 항목을 설명할 수 있는지이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "학습목표: 삽입 순서에서 첫 제거 항목을 설명할 수 있다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        }
+      ]
+    },
+    {
+      "fixture": "testing.pdf",
+      "documentId": "ebad8161-5f95-4876-927f-4205005433a2",
+      "jobId": "74defddf-80fe-4e2f-bd8c-829353ab23c5",
+      "status": "succeeded",
+      "errorCode": null,
+      "drafts": [
+        {
+          "questId": "786e4df3-23e5-4d0b-ae3e-61d8b08279e9",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-02",
+          "documentId": "ebad8161-5f95-4876-927f-4205005433a2",
+          "objectiveId": "378cb780-9d94-47c4-81f9-1da6a1523b7a",
+          "objective": "단위 검사의 개념을 이해한다.",
+          "prompt": "다음 중 단위 검사에 대한 설명으로 가장 적절한 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "작은 함수나 모듈의 동작을 개별적으로 확인하는 검사이다."
+            },
+            {
+              "optionId": "b",
+              "text": "시스템 전체의 화면 흐름을 한 번에 확인하는 검사이다."
+            },
+            {
+              "optionId": "c",
+              "text": "사용자의 학업 성적을 평가하는 절차이다."
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "본문에 따르면 단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인하는 검사이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "단위 검사는 작은 함수나 모듈의 동작을 개별적으로 확인한다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "aa9a57ae-41ba-406f-b4d6-f94c2c031d95",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-02",
+          "documentId": "ebad8161-5f95-4876-927f-4205005433a2",
+          "objectiveId": "b291574d-aa27-4d3b-8b06-828db9bc2fe7",
+          "objective": "단위 검사의 예시를 이해한다.",
+          "prompt": "본문의 예시로 제시된 단위 검사 상황은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인한다."
+            },
+            {
+              "optionId": "b",
+              "text": "강의실 출석부를 확인한다."
+            },
+            {
+              "optionId": "c",
+              "text": "전체 웹사이트의 디자인을 평가한다."
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "본문에는 합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인하는 예시가 제시되어 있다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "예: 합계 함수에 2와 3을 입력했을 때 5가 나오는지 확인한다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        },
+        {
+          "questId": "e5698268-3dea-41a2-8363-0e24c338a1db",
+          "version": 1,
+          "studentId": "SYN-STU-01",
+          "courseId": "SYN-COURSE-02",
+          "documentId": "ebad8161-5f95-4876-927f-4205005433a2",
+          "objectiveId": "6a70282a-0e4c-46b2-8641-7b18c3facb37",
+          "objective": "학습목표를 이해한다.",
+          "prompt": "본문의 학습목표로 가장 알맞은 것은 무엇인가?",
+          "options": [
+            {
+              "optionId": "a",
+              "text": "단위 검사와 전체 흐름 검사를 구분할 수 있다."
+            },
+            {
+              "optionId": "b",
+              "text": "학교의 졸업 규칙을 외울 수 있다."
+            },
+            {
+              "optionId": "c",
+              "text": "모든 프로그램을 한 번에 배포할 수 있다."
+            }
+          ],
+          "correctOptionId": "a",
+          "explanation": "학습목표는 단위 검사와 전체 흐름 검사를 구분할 수 있는 것이다.",
+          "sources": [
+            {
+              "pageNumber": 1,
+              "quote": "학습목표: 단위 검사와 전체 흐름 검사를 구분할 수 있다."
+            }
+          ],
+          "status": "draft",
+          "validationErrors": []
+        }
+      ]
+    }
+  ],
+  "completed": true,
+  "health": {
+    "status": "ok",
+    "commitSha": "7ad0034d27b1805b5b1bd67f9fd822f87f21960b",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "persistenceRestartVerified": false,
+  "generationRequests": 2,
+  "ledger": [],
+  "remoteLedgerNotAccessible": true,
+  "finishedAt": "2026-12-19T11:27:17.313Z"
+}
