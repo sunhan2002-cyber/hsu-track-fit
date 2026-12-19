@@ -1,0 +1,30 @@
+[
+  {
+    "number": 5,
+    "title": "[WY-R3] 같은 세션 입력 유지·생성 상태·실장비 재검증",
+    "head": "b715184536968c2bfbd473834616e6efc49bc1b8",
+    "branch": "w1/wooyoung/quest-scope-recheck",
+    "draft": false
+  },
+  {
+    "number": 3,
+    "title": "[W1R2-JG] API 서버·DB·채점·CI 구현",
+    "head": "7b16ee9c2733b3f9404d4daf02a58491d4f14a72",
+    "branch": "w1/jaegyeom/server",
+    "draft": true
+  },
+  {
+    "number": 2,
+    "title": "[W1R2-GH-01~05·W1-FIX-GH-04·GH-R3-01·03] 앱 실행골격 + 공통 API client·가상 학생 세션 + 로드맵 편집·점검·today + PDF 업로드·작업 상태 + 우영 퀴즈 화면 연결 + 세션 범위 재확인·실제 서버 E2E·SH01 회신 (프런트 도구 제안 포함)",
+    "head": "d79c005850097e544f2b28414e82bcb7562b432f",
+    "branch": "w1/gihoon/app-skeleton",
+    "draft": true
+  },
+  {
+    "number": 1,
+    "title": "[W1R2-WG] PDF 추출·근거 검증 엔진 시작",
+    "head": "21f3da8ab6d6ce6f87320971c3621af5f7a59aa4",
+    "branch": "codex/wongwang-pdf-engine",
+    "draft": true
+  }
+]

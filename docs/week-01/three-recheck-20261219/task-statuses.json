@@ -1,0 +1,222 @@
+{
+  "reviewed": [
+    "JG",
+    "WG",
+    "WY"
+  ],
+  "otherMembers": "prior reviewed CSV statuses retained; not newly executed",
+  "counts": {
+    "SH": {
+      "완료": 7,
+      "부분완료": 2,
+      "미완료": 1,
+      "확인불가": 0
+    },
+    "JG": {
+      "완료": 6,
+      "부분완료": 4,
+      "미완료": 0,
+      "확인불가": 0
+    },
+    "WG": {
+      "완료": 3,
+      "부분완료": 6,
+      "미완료": 1,
+      "확인불가": 0
+    },
+    "WY": {
+      "완료": 5,
+      "부분완료": 5,
+      "미완료": 0,
+      "확인불가": 0
+    },
+    "GH": {
+      "완료": 5,
+      "부분완료": 3,
+      "미완료": 2,
+      "확인불가": 0
+    }
+  },
+  "tasks": [
+    {
+      "taskId": "W1R2-JG-01",
+      "owner": "김재겸",
+      "status": "부분완료",
+      "reason": "HTTPS URL 미제출"
+    },
+    {
+      "taskId": "W1R2-JG-02",
+      "owner": "김재겸",
+      "status": "완료",
+      "reason": "실 SQLite migration·seed·재시작 통과"
+    },
+    {
+      "taskId": "W1R2-JG-03",
+      "owner": "김재겸",
+      "status": "완료",
+      "reason": "API owner 격리 통과; 화면 scope 연결은 별도"
+    },
+    {
+      "taskId": "W1R2-JG-04",
+      "owner": "김재겸",
+      "status": "완료",
+      "reason": "저장·409·점검·today 실 API/UI 통과"
+    },
+    {
+      "taskId": "W1R2-JG-05",
+      "owner": "김재겸",
+      "status": "완료",
+      "reason": "PDF·손상·작업·시간초과·재시도 통과"
+    },
+    {
+      "taskId": "W1R2-JG-06",
+      "owner": "김재겸",
+      "status": "부분완료",
+      "reason": "R19-01 원장 및 R19-02 오류 계약 회귀 남음"
+    },
+    {
+      "taskId": "W1R2-JG-07",
+      "owner": "김재겸",
+      "status": "완료",
+      "reason": "실 채점·중복·버전별 과거 시도·복원 통과"
+    },
+    {
+      "taskId": "W1R2-JG-08",
+      "owner": "김재겸",
+      "status": "완료",
+      "reason": "종료 경쟁·실 terminate/kill·정산 정책·한도 회귀 통과"
+    },
+    {
+      "taskId": "W1R2-JG-09",
+      "owner": "김재겸",
+      "status": "부분완료",
+      "reason": "제출 CI 성공; 최신 통합·실 AI·HTTPS 남음"
+    },
+    {
+      "taskId": "W1R2-JG-10",
+      "owner": "김재겸",
+      "status": "부분완료",
+      "reason": "교차 실행 확인; 전체 서버1실패·최종 운영 인수 남음"
+    },
+    {
+      "taskId": "W1R2-WY-01",
+      "owner": "김우영",
+      "status": "완료",
+      "reason": "실 화면·로딩/빈/오류·입력 통과"
+    },
+    {
+      "taskId": "W1R2-WY-02",
+      "owner": "김우영",
+      "status": "완료",
+      "reason": "공통client/세션 소비·식별자 유지"
+    },
+    {
+      "taskId": "W1R2-WY-03",
+      "owner": "김우영",
+      "status": "부분완료",
+      "reason": "내부수정 확인; 현재 제출 scope 미연결 입력유실"
+    },
+    {
+      "taskId": "W1R2-WY-04",
+      "owner": "김우영",
+      "status": "완료",
+      "reason": "draft 차단·승인·목록갱신·오류 표시 통과"
+    },
+    {
+      "taskId": "W1R2-WY-05",
+      "owner": "김우영",
+      "status": "부분완료",
+      "reason": "클릭/중복/서버채점 구현; 현재 focus 선택유실"
+    },
+    {
+      "taskId": "W1R2-WY-06",
+      "owner": "김우영",
+      "status": "완료",
+      "reason": "실 결과/새로고침/학생전환/재시작·옛버전 복원"
+    },
+    {
+      "taskId": "W1R2-WY-07",
+      "owner": "김우영",
+      "status": "완료",
+      "reason": "Chrome360px·키보드 회귀 통과; 실모바일 아님"
+    },
+    {
+      "taskId": "W1R2-WY-08",
+      "owner": "김우영",
+      "status": "부분완료",
+      "reason": "장비 자체보고; 독립 물리/OS/모바일 미확인"
+    },
+    {
+      "taskId": "W1R2-WY-09",
+      "owner": "김우영",
+      "status": "부분완료",
+      "reason": "로컬 PDF/fake실패복구 통과; 실 AI/HTTPS 미완료"
+    },
+    {
+      "taskId": "W1R2-WY-10",
+      "owner": "김우영",
+      "status": "부분완료",
+      "reason": "내부회귀 수정; 기본E2E3실패·최종통합 미완료"
+    },
+    {
+      "taskId": "W1R2-WG-01",
+      "owner": "김원광",
+      "status": "부분완료",
+      "reason": "R19-01 usage 내부 필드 원장 연결 실패"
+    },
+    {
+      "taskId": "W1R2-WG-02",
+      "owner": "김원광",
+      "status": "완료",
+      "reason": "실 PDF2종 각3쪽·추적 통과"
+    },
+    {
+      "taskId": "W1R2-WG-03",
+      "owner": "김원광",
+      "status": "완료",
+      "reason": "불량/혼합 unknown·빈쪽 생성 제외 통과"
+    },
+    {
+      "taskId": "W1R2-WG-04",
+      "owner": "김원광",
+      "status": "부분완료",
+      "reason": "정책 어댑터 구현; 실제 호출·정산 미확인"
+    },
+    {
+      "taskId": "W1R2-WG-05",
+      "owner": "김원광",
+      "status": "부분완료",
+      "reason": "fake draft 생성; 실2종 내용평가 미실행"
+    },
+    {
+      "taskId": "W1R2-WG-06",
+      "owner": "김원광",
+      "status": "부분완료",
+      "reason": "검증 차단 유지; R19-02 오류 계약 회귀"
+    },
+    {
+      "taskId": "W1R2-WG-07",
+      "owner": "김원광",
+      "status": "부분완료",
+      "reason": "실패/지시경계 모의; 신규 오류계약·실오류 미확인"
+    },
+    {
+      "taskId": "W1R2-WG-08",
+      "owner": "김원광",
+      "status": "부분완료",
+      "reason": "fake 버전/과거 시도 통과; 실해설 의미평가 남음"
+    },
+    {
+      "taskId": "W1R2-WG-09",
+      "owner": "김원광",
+      "status": "완료",
+      "reason": "최소 OCR 실행/품질실패·검색 실험 재현; 제품OCR완료 아님"
+    },
+    {
+      "taskId": "W1R2-WG-10",
+      "owner": "김원광",
+      "status": "미완료",
+      "reason": "실제 배포 생성·다른PDF·오류복구 미실행"
+    }
+  ]
+}

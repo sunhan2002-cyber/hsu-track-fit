@@ -30,8 +30,10 @@
       "original": "JG08/10",
       "task": "worker 종료·예약금 경쟁 결정적 재현과 수정",
       "submission": "docs/week-01/submissions/jaegyeom/v2/independent-now/jaegyeom-worker-restart.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "본인 코드와 기존 테스트로 가능. 원광/키/HTTPS 불필요."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "본인 코드와 기존 테스트로 가능. 원광/키/HTTPS 불필요.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "7b16ee9c2733b3f9404d4daf02a58491d4f14a72"
     },
     {
       "id": "JG-NOW-02",
@@ -39,8 +41,10 @@
       "original": "JG09",
       "task": "통합 코드 기준 프런트 포함 CI·이미지 검증 준비",
       "submission": "docs/week-01/submissions/jaegyeom/v2/independent-now/jaegyeom-build-gates.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "최신 공개 제출 코드와 본인 CI권한만 사용. 기훈 새 기능/원광 실호출/호스팅을 기다리지 않는다."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "최신 공개 제출 코드와 본인 CI권한만 사용. 기훈 새 기능/원광 실호출/호스팅을 기다리지 않는다.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "7b16ee9c2733b3f9404d4daf02a58491d4f14a72"
     },
     {
       "id": "JG-NOW-03",
@@ -48,8 +52,10 @@
       "original": "SH01/JG06 접점",
       "task": "서버 ACK·안전한 세션 범위 제안",
       "submission": "docs/week-01/submissions/jaegyeom/v2/independent-now/jaegyeom-session-proposal.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "본인 서버로 독립 완료. 기훈/우영 새코드·선한 승인 없이 제안/ACK까지 제출."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "본인 서버로 독립 완료. 기훈/우영 새코드·선한 승인 없이 제안/ACK까지 제출.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "7b16ee9c2733b3f9404d4daf02a58491d4f14a72"
     },
     {
       "id": "GH-NOW-01",
@@ -90,8 +96,10 @@
       "original": "WY03/05/10",
       "task": "동일범위 복귀 입력유실 회귀·컨트롤러 수정안",
       "submission": "docs/week-01/submissions/wooyoung/v2/independent-now/wooyoung-focus-regression.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "현재controller·명시mock범위로 바로 착수. 서버/client 새계약 없이 최종owner연결만 보류."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "현재controller·명시mock범위로 바로 착수. 서버/client 새계약 없이 최종owner연결만 보류.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "b715184536968c2bfbd473834616e6efc49bc1b8"
     },
     {
       "id": "WY-NOW-02",
@@ -99,8 +107,10 @@
       "original": "WY08",
       "task": "물리장비 증거 정리·가능한 실제 재검증",
       "submission": "docs/week-01/submissions/wooyoung/v2/independent-now/wooyoung-camera-evidence.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "팀원 코드 대기없음. 장비없는 경우 문서정리 완료와 원래WY08실장비조건 미완료 분리."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "팀원 코드 대기없음. 장비없는 경우 문서정리 완료와 원래WY08실장비조건 미완료 분리.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "b715184536968c2bfbd473834616e6efc49bc1b8"
     },
     {
       "id": "WY-NOW-03",
@@ -108,8 +118,10 @@
       "original": "WY09/10",
       "task": "현재 fake 경로의 로컬 오류복구 보완",
       "submission": "docs/week-01/submissions/wooyoung/v2/independent-now/wooyoung-local-failure-recovery.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "기존 감사앱·현재server로가능. 새어댑터/HTTPS없이 독립완료, WY09최종완료는아님."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "기존 감사앱·현재server로가능. 새어댑터/HTTPS없이 독립완료, WY09최종완료는아님.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "b715184536968c2bfbd473834616e6efc49bc1b8"
     },
     {
       "id": "WG-NOW-01",
@@ -117,8 +129,10 @@
       "original": "WG01/04/05/07",
       "task": "비용 없는 실제 어댑터 계약 수정",
       "submission": "docs/week-01/submissions/wongwang/v2/independent-now/wongwang-adapter-contract.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "기존서버계약만사용. 유효키/재겸수정/배포불필요. 실제호출증거는별도."
+      "status": "부분완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "기존서버계약만사용. 유효키/재겸수정/배포불필요. 실제호출증거는별도.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "21f3da8ab6d6ce6f87320971c3621af5f7a59aa4"
     },
     {
       "id": "WG-NOW-02",
@@ -126,8 +140,10 @@
       "original": "WG03/06",
       "task": "혼합 PDF 안전 처리·기존계약 보존",
       "submission": "docs/week-01/submissions/wongwang/v2/independent-now/wongwang-mixed-pdf.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "기존PDFfixture/본인엔진으로가능. 새페이지상태HTTP/UI반영은후속합의."
+      "status": "부분완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "기존PDFfixture/본인엔진으로가능. 새페이지상태HTTP/UI반영은후속합의.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "21f3da8ab6d6ce6f87320971c3621af5f7a59aa4"
     },
     {
       "id": "WG-NOW-03",
@@ -135,8 +151,11 @@
       "original": "WG09",
       "task": "OCR·근거질문 최소 로컬 실험",
       "submission": "docs/week-01/submissions/wongwang/v2/independent-now/wongwang-ocr-source-experiment.md",
-      "status": "미착수(지시 발행; 새 실행 미검증)",
-      "final_gate": "팀원코드/비밀키/HTTPS불필요. 설치불가부분만별도막힘기록,비용없는근거실험은계속."
+      "status": "완료(2026-12-19 독립 검수; 원래 전체 통합 완료와 별도)",
+      "final_gate": "팀원코드/비밀키/HTTPS불필요. 설치불가부분만별도막힘기록,비용없는근거실험은계속.",
+      "review": "숙제검사-미완료항목/재겸_원광_우영_새제출_재검수_20261219.md",
+      "reviewedCommit": "21f3da8ab6d6ce6f87320971c3621af5f7a59aa4"
     }
-  ]
+  ],
+  "latestReview": "2026-12-19: JG/WG/WY only; other entries retained"
 }

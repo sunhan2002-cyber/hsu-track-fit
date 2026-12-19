@@ -1,0 +1,45 @@
+{
+  "reviewDate": "2026-12-19 KST",
+  "defaultProduct": "d1eb807548fd52ca2e4408efd8fd3dd782bc72f7",
+  "unapprovedScopeExperiment": "d841aa65b2ed91d53cb1661422a41ed5c4a8ea5c",
+  "mainBeforeReview": "047a846d55d1decd9b99cd091967d823a7518194",
+  "submissionDirectoryMatches": {
+    "7b16ee9c2733b3f9404d4daf02a58491d4f14a72": {
+      "paths": [
+        "server",
+        "tests/server",
+        ".github/workflows/ci.yml",
+        "Dockerfile",
+        ".dockerignore"
+      ],
+      "sameAsSubmitted": true
+    },
+    "21f3da8ab6d6ce6f87320971c3621af5f7a59aa4": {
+      "paths": [
+        "trackfit_pdf",
+        "tests/week1",
+        "requirements-ocr-probe.txt",
+        "tools/wongwang_ocr_probe.py"
+      ],
+      "sameAsSubmitted": true
+    },
+    "b715184536968c2bfbd473834616e6efc49bc1b8": {
+      "paths": [
+        "frontend"
+      ],
+      "sameAsSubmitted": true
+    }
+  },
+  "realOpenAiCalled": false,
+  "paidCalls": 0,
+  "physicalCameraIndependentlyTested": false,
+  "physicalMobileIndependentlyTested": false,
+  "localDockerAvailable": false,
+  "ciCommitIsNotLatestCombinedProduct": true,
+  "notes": [
+    "Default and proposal E2E have prototypeScopeMarker=false and dirtyFiles=0.",
+    "Proposal patch required git apply --ignore-space-change because the submitted patch contains CRLF context.",
+    "Early supplemental browser harness attempts omitted seed and failed in setup; final rerun uses server.seed and passes. These setup failures are not product defects.",
+    "Supplemental failure harness is in ignored tmp; tracked product code equals d1eb807. No physical camera was activated."
+  ]
+}
