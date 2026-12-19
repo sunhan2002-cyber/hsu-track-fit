@@ -1,0 +1,91 @@
+{
+  "reviewedCommit": "b5716e4e414ad29dd7e60af2c49127d6c44acbe0",
+  "clientDate": "2026-12-15",
+  "python": "3.12.16",
+  "phase": "fix",
+  "uncommittedCodeChanges": false,
+  "sha256": {
+    "data/academic/demo-v1.json": "96a16a3ad0c595a8f48a8cfa76f8cac729535a28e433e85384c0f43b6b49d1e9",
+    "domain/__init__.py": "f6303b89da35aa6558c90b7bbb0baebd4ffa57ad8ab96e7488ed1486a8d7aa62",
+    "domain/planning/__init__.py": "44ebb698142456757d9ae40caa9f400b8acaf8d3b4e818b32661aa7fad6eb760",
+    "domain/planning/__main__.py": "9c275240a8aa468e279c21fb4896bae91003dbd53781c51f7049dadeb2776485",
+    "domain/planning/engine.py": "512f87689bbf0751d28773f6231ad995dd10dafb7058f37da39201e9a85044aa",
+    "domain/planning/seed.py": "c2afe73c2f56bb80f47589fb1dae61121a2111b8e76e284ff776a4fe51419f60",
+    "fixtures/week-01/seed.json": "319cdd951b5eb1c0e74cbd4fbf688d40ceaae0c92895fab69cf8bed44bca0a99",
+    "tests/planning/test_planning.py": "635081b68109bc64dc47545db5a66233e93b4c53f5b6f9ca4a75809d5d4507d0",
+    "tools/week1/recheck_planning.py": "5f908e32accc9e6fe852524fcc159ef068486b24d255d33b7df939dd8f39fca9"
+  },
+  "fixedScenarioClock": "2026-12-15T09:00:00+09:00",
+  "suites": [
+    {
+      "command": "python -X utf8 -m unittest discover -s tests/planning -v",
+      "exitCode": 0,
+      "evidence": "domain-tests.txt"
+    },
+    {
+      "command": "python -X utf8 -m unittest discover -s tests/week1 -v",
+      "exitCode": 0,
+      "evidence": "fixture-tests.txt"
+    },
+    {
+      "command": "python -X utf8 -m domain.planning --now 2026-12-15T09:00:00+09:00",
+      "exitCode": 0,
+      "evidence": "scenario.json"
+    }
+  ],
+  "acceptanceProbes": [
+    {
+      "id": "RV01",
+      "expected": "800 known + 1000 unconfirmed target: needs_review, not target_met",
+      "actual": {
+        "targetPoints": null,
+        "approvedPoints": 800.0,
+        "remainingPoints": null,
+        "remainingTerms": 3,
+        "averagePerTerm": null,
+        "status": "needs_review"
+      },
+      "passed": true
+    },
+    {
+      "id": "RV02",
+      "expected": "calendar courseId missing from courses: PlanningError UNKNOWN_COURSE",
+      "actual": {
+        "exception": "PlanningError",
+        "code": "UNKNOWN_COURSE"
+      },
+      "passed": true
+    },
+    {
+      "id": "RV03",
+      "expected": "array sourceStatus: PlanningError INVALID_INPUT, not TypeError",
+      "actual": {
+        "exception": "PlanningError",
+        "code": "INVALID_INPUT"
+      },
+      "passed": true
+    },
+    {
+      "id": "RV04",
+      "expected": "point_records={} and learning_actions={}: PlanningError INVALID_INPUT",
+      "actual": {
+        "exception": "PlanningError",
+        "code": "INVALID_INPUT"
+      },
+      "passed": true
+    },
+    {
+      "id": "RV05",
+      "expected": "laterActions sorted by actual instant: EARLIER then LATER",
+      "actual": {
+        "ids": [
+          "EARLIER",
+          "LATER"
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "failedProbes": 0,
+  "scope": "local recheck only; no production changes, DB/HTTP/UI/deployment execution"
+}

@@ -1,0 +1,175 @@
+{
+  "isSynthetic": true,
+  "executionScope": "local_domain_only",
+  "baseline": {
+    "studentId": "SYN-STU-01",
+    "roadmapId": "SYN-ROADMAP-01",
+    "version": 1,
+    "checks": {
+      "roadmapId": "SYN-ROADMAP-01",
+      "version": 1,
+      "issues": [],
+      "credits": {
+        "plannedCredits": 6.0,
+        "plannedCreditsByTerm": {
+          "2027-1": 6.0
+        },
+        "earnedCredits": 0.0,
+        "issues": []
+      },
+      "assessmentStatus": "checked",
+      "coverage": "loaded_rules_only",
+      "graduationDecision": "not_evaluated"
+    },
+    "progress": {
+      "targetPoints": 800.0,
+      "approvedPoints": 200.0,
+      "remainingPoints": 600.0,
+      "remainingTerms": 3,
+      "averagePerTerm": 200,
+      "status": "in_progress"
+    },
+    "today": {
+      "asOf": "2026-12-15T09:00:00+09:00",
+      "timezone": "Asia/Seoul",
+      "topAction": {
+        "actionId": "SYN-ACTION-01",
+        "kind": "deadline",
+        "reason": "합성 일정: 로드맵 신청 내용을 확인하세요.",
+        "availableFrom": "2026-12-15T00:00:00+09:00",
+        "dueAt": "2026-12-18T23:59:59+09:00",
+        "sourceUrl": null,
+        "sourceStatus": "synthetic",
+        "applicabilityStatus": "applies",
+        "status": "pending",
+        "priority": "deadline"
+      },
+      "nextActions": [],
+      "laterActions": [],
+      "excludedActionIds": [
+        "SYN-ACTION-EXPIRED"
+      ]
+    }
+  },
+  "removed": {
+    "studentId": "SYN-STU-01",
+    "roadmapId": "SYN-ROADMAP-01",
+    "version": 2,
+    "checks": {
+      "roadmapId": "SYN-ROADMAP-01",
+      "version": 2,
+      "issues": [
+        {
+          "code": "REQUIRED_COURSE_MISSING",
+          "ruleId": "SYN-RULE-REQUIRED-01",
+          "sourceStatus": "synthetic",
+          "itemIds": [],
+          "status": "action_required",
+          "severity": "warning",
+          "message": "계획에 필수과목을 추가하거나 인정 이력을 확인하세요."
+        }
+      ],
+      "credits": {
+        "plannedCredits": 3.0,
+        "plannedCreditsByTerm": {
+          "2027-1": 3.0
+        },
+        "earnedCredits": 0.0,
+        "issues": []
+      },
+      "assessmentStatus": "checked",
+      "coverage": "loaded_rules_only",
+      "graduationDecision": "not_evaluated"
+    },
+    "progress": {
+      "targetPoints": 800.0,
+      "approvedPoints": 200.0,
+      "remainingPoints": 600.0,
+      "remainingTerms": 3,
+      "averagePerTerm": 200,
+      "status": "in_progress"
+    },
+    "today": {
+      "asOf": "2026-12-15T09:00:00+09:00",
+      "timezone": "Asia/Seoul",
+      "topAction": {
+        "actionId": "SYN-ACTION-01",
+        "kind": "deadline",
+        "reason": "합성 일정: 로드맵 신청 내용을 확인하세요.",
+        "availableFrom": "2026-12-15T00:00:00+09:00",
+        "dueAt": "2026-12-18T23:59:59+09:00",
+        "sourceUrl": null,
+        "sourceStatus": "synthetic",
+        "applicabilityStatus": "applies",
+        "status": "pending",
+        "priority": "deadline"
+      },
+      "nextActions": [
+        {
+          "actionId": "check:SYN-RULE-REQUIRED-01:REQUIRED_COURSE_MISSING:",
+          "kind": "plan_check",
+          "reason": "계획에 필수과목을 추가하거나 인정 이력을 확인하세요.",
+          "sourceStatus": "synthetic",
+          "sourceUrl": null,
+          "dueAt": null,
+          "status": "pending",
+          "priority": "preparation"
+        }
+      ],
+      "laterActions": [],
+      "excludedActionIds": [
+        "SYN-ACTION-EXPIRED"
+      ]
+    }
+  },
+  "restored": {
+    "studentId": "SYN-STU-01",
+    "roadmapId": "SYN-ROADMAP-01",
+    "version": 3,
+    "checks": {
+      "roadmapId": "SYN-ROADMAP-01",
+      "version": 3,
+      "issues": [],
+      "credits": {
+        "plannedCredits": 6.0,
+        "plannedCreditsByTerm": {
+          "2027-1": 6.0
+        },
+        "earnedCredits": 0.0,
+        "issues": []
+      },
+      "assessmentStatus": "checked",
+      "coverage": "loaded_rules_only",
+      "graduationDecision": "not_evaluated"
+    },
+    "progress": {
+      "targetPoints": 800.0,
+      "approvedPoints": 200.0,
+      "remainingPoints": 600.0,
+      "remainingTerms": 3,
+      "averagePerTerm": 200,
+      "status": "in_progress"
+    },
+    "today": {
+      "asOf": "2026-12-15T09:00:00+09:00",
+      "timezone": "Asia/Seoul",
+      "topAction": {
+        "actionId": "SYN-ACTION-01",
+        "kind": "deadline",
+        "reason": "합성 일정: 로드맵 신청 내용을 확인하세요.",
+        "availableFrom": "2026-12-15T00:00:00+09:00",
+        "dueAt": "2026-12-18T23:59:59+09:00",
+        "sourceUrl": null,
+        "sourceStatus": "synthetic",
+        "applicabilityStatus": "applies",
+        "status": "pending",
+        "priority": "deadline"
+      },
+      "nextActions": [],
+      "laterActions": [],
+      "excludedActionIds": [
+        "SYN-ACTION-EXPIRED"
+      ]
+    }
+  }
+}
