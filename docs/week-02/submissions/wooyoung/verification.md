@@ -29,5 +29,6 @@
 - Windows, Node 24.19.0, Python 3.14.6, Chrome 159.0.8154.113.
 - `npm --prefix frontend run verify` 종료 0. 프런트 105개, 타입·빌드·직접 경로 10개 통과. 별도 추천 화면 실제 Chrome 검사도 종료 0, 콘솔 예외 0.
 - 기존 공통 E2E는 `npm run e2e -- --server-root <동일 기준 서버 체크아웃> --python <venv-python> --skip-build`로 실행한다. 서버 범위 표식 시제품 옵션을 사용하지 않는다. 실제 PDF/HTTP/SQLite 흐름에 테스트용 모델을 주입했다. 종료 0, 23/23 통과. [검사별 결과](dayquiz-e2e.json)
+- 서버 `python -m unittest discover -s tests/server -t . -q`는 68개 중 67개 통과했다. OpenAPI 계약 시험은 로컬 서버 스냅숏에 계약 JSON이 빠져 오류가 났고, 같은 기준 커밋의 JSON을 복사한 뒤 해당 계약 시험을 별도로 재실행하여 통과했다.
 - 기존 1주차 HTTPS 배포의 실 OpenAI 합성 PDF 2종 및 재시작 보존은 팀장 게시 증거다. 이번 추천 PR은 해당 배포의 코드와 SHA가 다르다. 유료 OpenAI 요청을 새로 실행하지 않았다. [이전 HTTPS·실모델 검수](../../../week-01/https-verification-20261219/README.md)
 - 삼성 물리 내장 카메라 640×480, 브라우저 권한 허용·거부, 끄기와 경로 이탈 후 트랙 종료를 현지 Chrome에서 재검증했다. 카메라 영상 저장은 없었다. OS 권한 변경, 실 iOS·Android, 팀원 교차 실행은 확인하지 못했다.
