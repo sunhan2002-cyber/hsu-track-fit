@@ -1,0 +1,93 @@
+export const skillLabels = {
+  presentation: "발표", writing: "글쓰기", research: "자료 조사", collaboration: "협업", portfolio: "포트폴리오",
+};
+export type Skill = keyof typeof skillLabels;
+
+export type Source = { label: string; url?: string; checkedOn: string; kind: "official" | "synthetic" };
+export type Profile = {
+  studentId: string;
+  trackIds: readonly string[];
+  cohortYear: number | null;
+  goal: string | null;
+};
+type Eligibility = "all" | "unknown" | { trackIds: readonly string[] };
+
+export type Program = {
+  id: string; title: string; organizer: string; eligibility: Eligibility;
+  tags: readonly Skill[]; source: Source;
+  application: { opensAt: string; closesAt: string } | null;
+};
+export type CourseCandidate = {
+  id: string; courseId: string; title: string; kind: "major" | "general"; term: string;
+  offering: "confirmed" | "past" | "unverified";
+  tags: readonly Skill[]; reason: string; source: Source;
+};
+export type GraduationRequirement = {
+  ruleId: string; area: string; status: string; remainingCredits: number | null; explanation: string; source?: Source;
+};
+export type HistorySignal = {
+  type: "course" | "activity" | "portfolio"; label: string; tag: Skill; level: "demonstrated" | "needs-practice";
+};
+export type RecommendationData = {
+  kind: "synthetic" | "connected";
+  observed: readonly HistorySignal[];
+  courses: readonly CourseCandidate[];
+  graduation: readonly GraduationRequirement[] | null;
+};
+export type RecommendationLoader = (profile: Profile, signal: AbortSignal) => Promise<RecommendationData>;
+
+export type PlanCandidate = { kind: "major" | "general" | "program"; id: string; title: string; courseId?: string; sourceKind?: Source["kind"]; offeredTerm?: string; offering?: CourseCandidate["offering"] };
+export type PlanPreview = { studentId: string; term: string; goal: string | null; items: readonly PlanCandidate[] };
+
+type ProgramStatus = "upcoming" | "open" | "closed" | "ineligible" | "unknown";
+
+export function programStatus(program: Program, profile: Profile, now: number): ProgramStatus {
+  if (program.eligibility === "unknown" ||
+      (program.eligibility !== "all" && profile.trackIds.length === 0)) return "unknown";
+  if (program.eligibility !== "all" && !program.eligibility.trackIds.some((id) => profile.trackIds.includes(id))) return "ineligible";
+  if (!program.application || !program.source.label.trim() || !program.source.checkedOn.trim() ||
+      (program.source.kind === "official" && !evidenceUrl(program.source))) return "unknown";
+  const opens = Date.parse(program.application.opensAt);
+  const closes = Date.parse(program.application.closesAt);
+  if (!Number.isFinite(opens) || !Number.isFinite(closes) || !Number.isFinite(now) || opens >= closes) return "unknown";
+  if (now >= closes) return "closed";
+  return now < opens ? "upcoming" : "open";
+}
+
+export function evidenceUrl(source: Source) {
+  try {
+    const url = new URL(source.url ?? "");
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function observedGaps(history: readonly HistorySignal[]) {
+  const gaps = new Set(history.filter((item) => item.level === "needs-practice").map((item) => item.tag));
+  for (const item of history) {
+    if (item.level === "demonstrated") gaps.delete(item.tag);
+  }
+  return gaps;
+}
+
+export function recommendPrograms(
+  programs: readonly Program[], profile: Profile, direct: readonly Skill[], history: readonly HistorySignal[],
+  exploration: readonly Skill[], now: number,
+) {
+  const inferred = observedGaps(history);
+  const seen = new Set<string>();
+  return programs.flatMap((program) => {
+    if (seen.has(program.id)) return [];
+    seen.add(program.id);
+    const status = programStatus(program, profile, now);
+    const input = program.tags.filter((tag) => direct.includes(tag));
+    const estimated = program.tags.filter((tag) => inferred.has(tag) && !direct.includes(tag));
+    const related = program.tags.filter((tag) => exploration.includes(tag));
+    const score = input.length * 100 + estimated.length * 10 + related.length;
+    return [{ program, status, input, estimated, related, score }];
+  }).sort((a, b) => {
+    const blocked = (status: ProgramStatus) => Number(status === "closed" || status === "ineligible");
+    return blocked(a.status) - blocked(b.status) || b.score - a.score || a.program.id.localeCompare(b.program.id);
+  });
+}
