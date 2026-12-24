@@ -1,0 +1,19 @@
+.recommendation { min-width: 0; overflow-wrap: anywhere; }
+.recommendation h3, .recommendation h4 { margin: 0; }
+.recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: .75rem;
+}
+.recommendation-tags { display: flex; flex-wrap: wrap; gap: .75rem; }
+.recommendation .recommendation-tags label:has(input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: start;
+  gap: .35rem;
+  min-height: 2.5rem;
+}
+.recommendation .recommendation-tags input[type="checkbox"] { width: auto; min-height: 0; }
+.recommendation summary { cursor: pointer; }
+.recommendation details[open] summary { margin-bottom: .5rem; }
