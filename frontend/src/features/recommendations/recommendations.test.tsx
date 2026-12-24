@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { buildRoutes } from "../../app/router";
 import { createFakeServer, json, sessionRequired, students } from "../../test/fakeServer";
-import { programs } from "./data";
+import { loadDemoRecommendations, programs } from "./data";
 import { programStatus, recommendPrograms, type HistorySignal, type PlanPreview, type RecommendationLoader } from "./model";
 import { Recommendations } from "./Recommendations";
 
@@ -67,8 +67,13 @@ it("필터, 출처, 목표 탐색과 승인 전후 미리보기 인계를 확인
 });
 
 it("연결 응답의 잔여 구분과 수치를 변경하지 않고 오류 뒤 재시도한다", async () => {
+  const { courses } = await loadDemoRecommendations(profile, new AbortController().signal);
+  const [candidate, past] = courses;
   const load = vi.fn<RecommendationLoader>().mockRejectedValueOnce(new Error("조회 실패"))
-    .mockResolvedValue({ kind: "connected", courses: [], observed: [], graduation: [
+    .mockResolvedValue({ kind: "connected", courses: [
+      candidate, { ...past, offering: "confirmed" },
+      { ...candidate, id: "confirmed", title: "공식 확인 계약 표본", offering: "confirmed", source: programs[0].source },
+    ], observed: [], graduation: [
       { ruleId: "R", area: "교양", status: "확인 필요", remainingCredits: null, explanation: "대체인정 증빙 없음" },
       { ruleId: "Q", area: "전공", status: "미충족", remainingCredits: 3, explanation: "필수 과목 미이수" },
     ] });
@@ -78,6 +83,9 @@ it("연결 응답의 잔여 구분과 수치를 변경하지 않고 오류 뒤 �
   fireEvent.click(within(alert).getByRole("button"));
   await screen.findByText("대체인정 증빙 없음");
   expect(screen.getByText(/미충족.*잔여 3학점/)).toBeTruthy();
+  expect(screen.getByText(/2026-2.*과거 개설 참고/)).toBeTruthy();
+  expect(screen.getByText(/2027-1.*개설 미확인/)).toBeTruthy();
+  expect(screen.getByText("2027-1 · 개설 확인")).toBeTruthy();
 });
 
 it("학생 전환 시 기존 추천에서 골랐던 역량을 지운다", async () => {
