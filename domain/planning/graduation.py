@@ -10,11 +10,46 @@ from .engine import identifier, indexed, number, require
 _DATA = Path(__file__).resolve().parents[2] / "data" / "academic" / "graduation-w2.json"
 _METRICS = {"credits", "course", "points", "evidence"}
 _STATES = {"completed", "registered", "planned", "failed", "cancelled"}
+_CSE_TRACKS = {"V021", "V022", "V023", "V024"}
 
 
 def load_rules(key):
     with _DATA.open(encoding="utf-8") as stream:
         return json.load(stream)[key]
+
+
+def evaluate_student_graduation(profile, *, courses, plans=(), points=None, evidence=None,
+                                ledger_complete=(), synthetic=False):
+    """Select supported rule bundles from a server-confirmed academic profile."""
+    primary = profile.get("primaryTrackCode")
+    secondary = profile.get("secondaryTrackCode")
+    path = profile.get("programPath")
+    bundles = []
+    if synthetic:
+        require(path == "demo_dual", "synthetic evaluation requires a demo profile")
+        bundles.append("demo")
+    elif path == "regular_dual" and primary and secondary and primary != secondary:
+        bundles.append("regular-dual")
+        if _CSE_TRACKS.intersection((primary, secondary)):
+            bundles.append("cse-industry")
+        if "Y040" in (primary, secondary):
+            bundles.append("security-certification")
+    elif path == "futureplus" and primary == "W020":
+        bundles.append("hotel-capstone")
+
+    selected = [load_rules(key) for key in bundles]
+    ruleset = {
+        "version": "+".join(bundle["version"] for bundle in selected) or "unresolved-w2",
+        "rules": [rule for bundle in selected for rule in bundle["rules"]],
+    }
+    result = evaluate_graduation(profile, ruleset, courses=courses, plans=plans, points=points,
+                                 evidence=evidence, ledger_complete=ledger_complete)
+    if not selected:
+        result["areas"].append(_unresolved(
+            "academic_scope", "학번·소속·트랙 적용 기준",
+            "확인된 이수 유형과 트랙 코드에 해당하는 판정 규칙을 확보하지 못했습니다.",
+        ))
+    return result
 
 
 def _scope_match(scope, profile):
@@ -29,6 +64,8 @@ def _scope_match(scope, profile):
     for field, (start, end) in scope.get("ranges", {}).items():
         current = profile.get(field)
         if current is None:
+            unknown = True
+        elif type(current) is not int or (field == "graduationMonth" and not 1 <= current % 100 <= 12):
             unknown = True
         elif not start <= current <= end:
             return False
@@ -83,12 +120,15 @@ def _amounts(rule, completed, future, points, evidence):
 
 
 def _unresolved(area, label, reason, rules=()):
+    rule = rules[0] if len(rules) == 1 else {}
     return {
         "areaId": area, "label": label, "status": "needs_review", "reason": reason,
-        "ruleId": rules[0]["ruleId"] if len(rules) == 1 else None,
-        "sources": [r["sourceUrl"] for r in rules if r.get("sourceUrl")],
-        "sourceStatus": rules[0]["sourceStatus"] if len(rules) == 1 else "needs_review",
+        "ruleId": rule.get("ruleId"), "metric": rule.get("metric"),
+        "sources": list(dict.fromkeys(r["sourceUrl"] for r in rules if r.get("sourceUrl"))),
+        "sourceStatus": rule.get("sourceStatus", "needs_review"),
+        "minimum": None, "courseCode": rule.get("courseCode"), "courseTitle": rule.get("courseTitle"),
         "confirmed": None, "projected": None, "remaining": None, "projectedRemaining": None,
+        "remainingCourseCount": None,
     }
 
 
@@ -127,13 +167,18 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
         result["reason"] = "같은 과목의 승인 학점 또는 이수구분이 충돌합니다."
     elif minimum == 0 or ledger in ledger_complete:
         remaining = max(0, minimum - confirmed)
+        if minimum == 0:
+            reason = "이 학번 또는 졸업 시점에는 해당 추가 요건이 적용되지 않습니다."
+        elif remaining == 0:
+            reason = "확정 이수·증빙으로 기준을 충족했습니다."
+        else:
+            reason = f'{rule.get("courseTitle") or rule["label"]} 요건을 아직 충족하지 못했습니다.'
         result.update(
             remaining=float(remaining),
             projectedRemaining=None if projected is None else float(max(0, minimum - projected)),
             remainingCourseCount=int(remaining) if metric == "course" else None,
             status="met" if remaining == 0 else "missing",
-            reason="확정 이수·증빙으로 기준을 충족했습니다." if remaining == 0 else
-                   f'{rule.get("courseTitle") or rule["label"]} 요건을 아직 충족하지 못했습니다.',
+            reason=reason,
         )
     return result
 
