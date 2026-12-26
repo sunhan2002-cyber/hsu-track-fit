@@ -1,0 +1,56 @@
+{
+  "regular-dual": {
+    "version": "hsu-2026-regular-dual-v2",
+    "rules": [
+      {"ruleId": "HSU-REG-TOTAL-130", "areaId": "total", "label": "총 졸업학점", "metric": "credits", "minimum": 130, "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6234/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-LIBERAL-31", "areaId": "liberal", "label": "교양 전체 학점", "metric": "credits", "minimum": 31, "categories": ["liberal_required", "liberal_elective"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/bbs/hansung/2127/63121/download.do#page=17", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T1-39", "areaId": "major1", "label": "제1트랙 전공 전체 학점", "metric": "credits", "minimum": 39, "trackSlot": 1, "categories": ["major_basic", "major_required", "major_elective"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T2-39", "areaId": "major2", "label": "제2트랙 전공 전체 학점", "metric": "credits", "minimum": 39, "trackSlot": 2, "categories": ["major_basic", "major_required", "major_elective"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T1-BASIC-3", "areaId": "basic1", "label": "제1트랙 전공기초 학점", "metric": "credits", "minimum": 3, "trackSlot": 1, "categories": ["major_basic"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T2-BASIC-3", "areaId": "basic2", "label": "제2트랙 전공기초 학점", "metric": "credits", "minimum": 3, "trackSlot": 2, "categories": ["major_basic"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-POINTS-800", "areaId": "points", "label": "비교과 졸업 인정 포인트", "metric": "points", "minimum": 800, "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6234/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T1-REQUIRED-15", "areaId": "majorRequired1", "label": "제1트랙 전공필수 학점", "metric": "credits", "minimum": 15, "trackSlot": 1, "categories": ["major_required"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T2-REQUIRED-15", "areaId": "majorRequired2", "label": "제2트랙 전공필수 학점", "metric": "credits", "minimum": 15, "trackSlot": 2, "categories": ["major_required"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T1-ELECTIVE-21", "areaId": "majorElective1", "label": "제1트랙 전공선택 학점", "metric": "credits", "minimum": 21, "trackSlot": 1, "categories": ["major_elective"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-T2-ELECTIVE-21", "areaId": "majorElective2", "label": "제2트랙 전공선택 학점", "metric": "credits", "minimum": 21, "trackSlot": 2, "categories": ["major_elective"], "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/hansung/6218/subview.do", "scope": {"equals": {"programPath": ["regular_dual"], "admissionType": ["freshman"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-REG-DEPARTMENT-REVIEW", "areaId": "certification", "label": "전공별 졸업인증 및 나머지 세부 조건", "metric": "evidence", "sourceStatus": "needs_review", "sourceUrl": "https://www.hansung.ac.kr/hansung/6234/subview.do", "reason": "교양 세부영역·지정 필수과목·평점·나머지 학과 인증 및 예외를 공식 이수표와 대조해야 합니다."}
+    ]
+  },
+  "cse-industry": {
+    "version": "hsu-cse-industry-v1",
+    "rules": [
+      {"ruleId": "HSU-CSE-INDUSTRY-FROM-202802", "areaId": "cseIndustry", "label": "컴퓨터공학부 산학협력 프로젝트 인정", "metric": "evidence", "minimum": 1, "evidenceCode": "CSE-INDUSTRY-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/bbs/CSE/1974/223717/artclView.do", "scope": {"equals": {"exceptionStatus": ["standard"]}, "ranges": {"graduationMonth": [202802, 999912]}}},
+      {"ruleId": "HSU-CSE-INDUSTRY-BEFORE-202802", "areaId": "cseIndustry", "label": "컴퓨터공학부 산학협력 프로젝트 인정", "metric": "evidence", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/bbs/CSE/1974/223717/artclView.do", "minimum": 0, "evidenceCode": "CSE-INDUSTRY-APPROVED", "scope": {"equals": {"exceptionStatus": ["standard"]}, "ranges": {"graduationMonth": [190001, 202801]}}}
+    ]
+  },
+  "security-certification": {
+    "version": "hsu-y040-certification-v1",
+    "rules": [
+      {"ruleId": "HSU-Y040-TWO-COMPETENCIES", "areaId": "securityCompetencies", "label": "융합보안학과 두 역량 졸업인증", "metric": "evidence", "minimum": 1, "evidenceCode": "Y040-DISTINCT-COMPETENCIES-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2791/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-Y040-INDUSTRY-25", "areaId": "securityIndustry", "label": "융합보안학과 산학협력 프로젝트 인정", "metric": "evidence", "minimum": 1, "evidenceCode": "Y040-INDUSTRY-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2791/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2025, 2026]}}},
+      {"ruleId": "HSU-Y040-INDUSTRY-BEFORE-25", "areaId": "securityIndustry", "label": "융합보안학과 산학협력 프로젝트 인정", "metric": "evidence", "minimum": 0, "evidenceCode": "Y040-INDUSTRY-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2791/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2024]}}}
+    ]
+  },
+  "hotel-capstone": {
+    "version": "hsu-2026-hotel-capstone-v1",
+    "rules": [
+      {"ruleId": "HSU-W020-CAPSTONE-24", "areaId": "hotel_project_path", "label": "호텔외식경영학과 캡스톤 결과물 경로", "metric": "evidence", "minimum": 1, "evidenceCode": "W020-TWO-CAPSTONES-PROJECT-80-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/futureplus/721/subview.do", "scope": {"equals": {"collegeId": ["FUTUREPLUS"], "primaryTrackCode": ["W020"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "HSU-W020-PROJECT-PREVIOUS", "areaId": "hotel_project_path", "label": "호텔외식경영학과 기존 졸업작품 경로", "metric": "evidence", "sourceStatus": "needs_review", "sourceUrl": "https://www.hansung.ac.kr/futureplus/721/subview.do", "reason": "24학번 이전의 캡스톤 대체 적용 여부와 작품 제출·평가 기준을 졸업학기 공지에서 확인해야 합니다.", "scope": {"equals": {"collegeId": ["FUTUREPLUS"], "primaryTrackCode": ["W020"], "exceptionStatus": ["standard"]}, "ranges": {"cohortYear": [1900, 2023]}}}
+    ]
+  },
+  "demo": {
+    "version": "synthetic-w2-v1",
+    "rules": [
+      {"ruleId": "SYN-TOTAL-24", "areaId": "total", "label": "시연 총학점", "metric": "credits", "minimum": 24, "sourceStatus": "synthetic", "scope": {"equals": {"programPath": ["demo_dual"], "exceptionStatus": ["standard", "approved_substitution"]}}},
+      {"ruleId": "SYN-T1-15", "areaId": "major1", "label": "시연 제1트랙 학점", "metric": "credits", "minimum": 15, "trackSlot": 1, "categories": ["major_basic", "major_elective"], "sourceStatus": "synthetic", "scope": {"equals": {"primaryTrackCode": ["SYN-T1"]}}},
+      {"ruleId": "SYN-T2-6", "areaId": "major2", "label": "시연 제2트랙 학점", "metric": "credits", "minimum": 6, "trackSlot": 2, "categories": ["major_basic", "major_elective"], "sourceStatus": "synthetic", "scope": {"equals": {"secondaryTrackCode": ["SYN-T2"]}}},
+      {"ruleId": "SYN-LIB-OLD", "areaId": "liberal", "label": "시연 교양 학점", "metric": "credits", "minimum": 3, "categories": ["liberal_elective"], "sourceStatus": "synthetic", "scope": {"ranges": {"cohortYear": [2022, 2023]}}},
+      {"ruleId": "SYN-LIB-NEW", "areaId": "liberal", "label": "시연 교양 학점", "metric": "credits", "minimum": 6, "categories": ["liberal_elective"], "sourceStatus": "synthetic", "scope": {"ranges": {"cohortYear": [2024, 2026]}}},
+      {"ruleId": "SYN-BASIC-REGULAR", "areaId": "basic1", "label": "시연 전공기초 입문", "metric": "course", "minimum": 1, "courseCode": "SYN-BASIC-01", "courseTitle": "시연 전공기초 입문", "trackSlot": 1, "categories": ["major_basic"], "sourceStatus": "synthetic", "scope": {"equals": {"primaryTrackCode": ["SYN-T1"], "exceptionStatus": ["standard"]}}},
+      {"ruleId": "SYN-BASIC-EXCEPTION", "areaId": "basic1", "label": "시연 승인된 전공기초 대체과목", "metric": "course", "minimum": 1, "courseCode": "SYN-BASIC-ALT", "courseTitle": "시연 승인된 전공기초 대체과목", "trackSlot": 1, "categories": ["major_basic"], "sourceStatus": "synthetic", "scope": {"equals": {"primaryTrackCode": ["SYN-T1"], "exceptionStatus": ["approved_substitution"]}}},
+      {"ruleId": "SYN-POINT-200", "areaId": "points", "label": "시연 비교과 포인트", "metric": "points", "minimum": 200, "sourceStatus": "synthetic"},
+      {"ruleId": "SYN-CERT-2028", "areaId": "cert", "label": "시연 프로젝트 증빙", "metric": "evidence", "minimum": 1, "evidenceCode": "SYN-CAPSTONE", "sourceStatus": "synthetic", "scope": {"ranges": {"graduationMonth": [202802, 209912]}}},
+      {"ruleId": "SYN-CERT-BEFORE", "areaId": "cert", "label": "시연 프로젝트 증빙", "metric": "evidence", "minimum": 0, "evidenceCode": "SYN-CAPSTONE", "sourceStatus": "synthetic", "scope": {"ranges": {"graduationMonth": [200001, 202801]}}}
+    ]
+  }
+}

@@ -1,6 +1,213 @@
 {
   "components": {
     "schemas": {
+      "Activity": {
+        "properties": {
+          "activityId": {
+            "title": "Activityid",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activityId",
+          "kind",
+          "title",
+          "term"
+        ],
+        "title": "Activity",
+        "type": "object"
+      },
+      "ActivityInput": {
+        "additionalProperties": false,
+        "properties": {
+          "activityId": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activityid"
+          },
+          "kind": {
+            "enum": [
+              "program",
+              "external"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "term": {
+            "pattern": "^\\d{4}-[12]$",
+            "title": "Term",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "term"
+        ],
+        "title": "ActivityInput",
+        "type": "object"
+      },
+      "ActivityRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "demonstrated",
+                  "needs-practice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "enum": [
+                  "presentation",
+                  "writing",
+                  "research",
+                  "collaboration",
+                  "portfolio"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "term": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-[12]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "club",
+              "program",
+              "contest",
+              "certificate",
+              "portfolio"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "recordId"
+        ],
+        "title": "ActivityRecord",
+        "type": "object"
+      },
+      "Allocation": {
+        "properties": {
+          "category": {
+            "enum": [
+              "major_basic",
+              "major_required",
+              "major_elective",
+              "liberal_required",
+              "liberal_elective"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "trackCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trackcode"
+          }
+        },
+        "required": [
+          "trackCode",
+          "category"
+        ],
+        "title": "Allocation",
+        "type": "object"
+      },
       "ApproveRequest": {
         "additionalProperties": false,
         "properties": {
@@ -143,6 +350,57 @@
         "title": "AttemptRequest",
         "type": "object"
       },
+      "Basis": {
+        "description": "이 결과를 계산한 입력의 version. 하나라도 달라지면 다시 조회해야 한다.",
+        "properties": {
+          "catalogs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Catalogs",
+            "type": "object"
+          },
+          "historyVersion": {
+            "title": "Historyversion",
+            "type": "integer"
+          },
+          "roadmapId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roadmapid"
+          },
+          "roadmapVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roadmapversion"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "historyVersion",
+          "roadmapId",
+          "roadmapVersion",
+          "catalogs"
+        ],
+        "title": "Basis",
+        "type": "object"
+      },
       "Catalog": {
         "properties": {
           "calendar": {
@@ -253,6 +511,25 @@
             "title": "Applicabilitystatus",
             "type": "string"
           },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이 학생에게 하나로 정해지는 이수구분. 자료가 없거나 갈리면 null",
+            "title": "Category"
+          },
           "courseId": {
             "title": "Courseid",
             "type": "string"
@@ -261,8 +538,112 @@
             "title": "Credits",
             "type": "number"
           },
+          "offerings": {
+            "items": {
+              "$ref": "#/components/schemas/Offering"
+            },
+            "title": "Offerings",
+            "type": "array"
+          },
           "sourceStatus": {
             "title": "Sourcestatus",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trackSlot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trackslot"
+          }
+        },
+        "required": [
+          "courseId",
+          "title",
+          "credits",
+          "sourceStatus",
+          "applicabilityStatus",
+          "category",
+          "trackSlot",
+          "offerings"
+        ],
+        "title": "Course",
+        "type": "object"
+      },
+      "CourseCandidate": {
+        "description": "우영 화면의 CourseCandidate에 졸업 규칙 연결(ruleId)을 더한 것. 과목 추천 엔진도 이 모양으로 돌려준다.",
+        "properties": {
+          "courseId": {
+            "title": "Courseid",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "major",
+              "general"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "offering": {
+            "enum": [
+              "confirmed",
+              "past",
+              "unverified"
+            ],
+            "title": "Offering",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "ruleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ruleid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "tags": {
+            "items": {
+              "enum": [
+                "presentation",
+                "writing",
+                "research",
+                "collaboration",
+                "portfolio"
+              ],
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "term": {
+            "title": "Term",
             "type": "string"
           },
           "title": {
@@ -271,13 +652,111 @@
           }
         },
         "required": [
+          "id",
           "courseId",
           "title",
-          "credits",
-          "sourceStatus",
-          "applicabilityStatus"
+          "kind",
+          "term",
+          "offering",
+          "tags",
+          "reason",
+          "source"
         ],
-        "title": "Course",
+        "title": "CourseCandidate",
+        "type": "object"
+      },
+      "CourseRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "courseCode": {
+            "pattern": "^\\S{1,40}$",
+            "title": "Coursecode",
+            "type": "string"
+          },
+          "credits": {
+            "maximum": 99.5,
+            "minimum": 0.0,
+            "multipleOf": 0.5,
+            "title": "Credits",
+            "type": "number"
+          },
+          "recognitionStatus": {
+            "enum": [
+              "approved",
+              "needs_review"
+            ],
+            "title": "Recognitionstatus",
+            "type": "string"
+          },
+          "recordId": {
+            "title": "Recordid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "registered",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "pattern": "^\\d{4}-[12]$",
+            "title": "Term",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "trackSlot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trackslot"
+          }
+        },
+        "required": [
+          "term",
+          "courseCode",
+          "title",
+          "credits",
+          "status",
+          "recordId",
+          "recognitionStatus"
+        ],
+        "title": "CourseRecord",
         "type": "object"
       },
       "Document": {
@@ -446,6 +925,44 @@
         "title": "Error",
         "type": "object"
       },
+      "Evidence": {
+        "properties": {
+          "checkedOn": {
+            "title": "Checkedon",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "official",
+              "synthetic"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "label",
+          "checkedOn",
+          "kind"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
       "GenerateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -465,11 +982,68 @@
         "title": "GenerateRequest",
         "type": "object"
       },
+      "Graduation": {
+        "description": "basis 밖은 domain/planning/graduation.py의 evaluate_student_graduation 결과 그대로다.",
+        "properties": {
+          "areas": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
+          "missingRequirements": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Missingrequirements",
+            "type": "array"
+          },
+          "pendingRecognitionCourseCodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pendingrecognitioncoursecodes",
+            "type": "array"
+          },
+          "rulesVersion": {
+            "title": "Rulesversion",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "basis",
+          "rulesVersion",
+          "status",
+          "pendingRecognitionCourseCodes",
+          "areas",
+          "missingRequirements"
+        ],
+        "title": "Graduation",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "aiStatus": {
             "title": "Aistatus",
             "type": "string"
+          },
+          "catalogs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "적재된 과목 목록 {catalogId: version}",
+            "title": "Catalogs",
+            "type": "object"
           },
           "commitSha": {
             "title": "Commitsha",
@@ -497,9 +1071,383 @@
           "commitSha",
           "policyVersion",
           "migrations",
+          "catalogs",
           "aiStatus"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "History": {
+        "description": "저장한 적이 없으면 version 0인 빈 이력이다.",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityRecord"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseRecord"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentId",
+          "version",
+          "goal",
+          "interests",
+          "courses",
+          "activities"
+        ],
+        "title": "History",
+        "type": "object"
+      },
+      "HistoryActivityInput": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "demonstrated",
+                  "needs-practice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "recordId": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordid"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "enum": [
+                  "presentation",
+                  "writing",
+                  "research",
+                  "collaboration",
+                  "portfolio"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "term": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-[12]$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "club",
+              "program",
+              "contest",
+              "certificate",
+              "portfolio"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "type",
+          "title"
+        ],
+        "title": "HistoryActivityInput",
+        "type": "object"
+      },
+      "HistoryCourseInput": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "courseCode": {
+            "pattern": "^\\S{1,40}$",
+            "title": "Coursecode",
+            "type": "string"
+          },
+          "credits": {
+            "maximum": 99.5,
+            "minimum": 0.0,
+            "multipleOf": 0.5,
+            "title": "Credits",
+            "type": "number"
+          },
+          "recordId": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordid"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "registered",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "pattern": "^\\d{4}-[12]$",
+            "title": "Term",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "trackSlot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trackslot"
+          }
+        },
+        "required": [
+          "term",
+          "courseCode",
+          "title",
+          "credits",
+          "status"
+        ],
+        "title": "HistoryCourseInput",
+        "type": "object"
+      },
+      "HistorySignal": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "demonstrated",
+              "needs-practice"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "tag": {
+            "enum": [
+              "presentation",
+              "writing",
+              "research",
+              "collaboration",
+              "portfolio"
+            ],
+            "title": "Tag",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "activity",
+              "portfolio"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "tag",
+          "level"
+        ],
+        "title": "HistorySignal",
+        "type": "object"
+      },
+      "HistoryUpdate": {
+        "additionalProperties": false,
+        "description": "이력 전체. 빠진 칸을 빈 값으로 읽어 지우는 일이 없도록 네 묶음을 모두 요구한다.",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryActivityInput"
+            },
+            "maxItems": 500,
+            "title": "Activities",
+            "type": "array"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryCourseInput"
+            },
+            "maxItems": 1000,
+            "title": "Courses",
+            "type": "array"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "interests": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Interests",
+            "type": "array"
+          },
+          "studentId": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이력을 확인한 학생. 보내면 그사이 학생이 바뀌었을 때 409로 거부한다.",
+            "title": "Studentid"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "goal",
+          "interests",
+          "courses",
+          "activities"
+        ],
+        "title": "HistoryUpdate",
         "type": "object"
       },
       "Item": {
@@ -663,6 +1611,51 @@
           "finishedAt"
         ],
         "title": "Job",
+        "type": "object"
+      },
+      "Offering": {
+        "description": "status=confirmed는 그 term의 목록에 실려 있다는 뜻이다. 다른 학기의 개설 근거가 아니다.",
+        "properties": {
+          "checkedOn": {
+            "title": "Checkedon",
+            "type": "string"
+          },
+          "sourceStatus": {
+            "title": "Sourcestatus",
+            "type": "string"
+          },
+          "sourceUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceurl"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "needs_review"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "status",
+          "sourceStatus",
+          "sourceUrl",
+          "checkedOn"
+        ],
+        "title": "Offering",
         "type": "object"
       },
       "Option": {
@@ -924,8 +1917,121 @@
         "title": "Queued",
         "type": "object"
       },
+      "Recommendations": {
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseCandidate"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "engineStatus": {
+            "description": "ready가 아니면 courses는 졸업 규칙이 정한 필수 과목뿐이다.",
+            "enum": [
+              "not_connected",
+              "ready",
+              "failed"
+            ],
+            "title": "Enginestatus",
+            "type": "string"
+          },
+          "graduation": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementView"
+            },
+            "title": "Graduation",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "synthetic",
+              "connected"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySignal"
+            },
+            "title": "Observed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "basis",
+          "engineStatus",
+          "kind",
+          "observed",
+          "courses",
+          "graduation"
+        ],
+        "title": "Recommendations",
+        "type": "object"
+      },
+      "RequirementView": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "remainingCredits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainingcredits"
+          },
+          "ruleId": {
+            "title": "Ruleid",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ruleId",
+          "area",
+          "status",
+          "remainingCredits",
+          "explanation"
+        ],
+        "title": "RequirementView",
+        "type": "object"
+      },
       "Roadmap": {
         "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Item"
@@ -967,7 +2073,8 @@
           "version",
           "sourceRoadmapId",
           "updatedAt",
-          "items"
+          "items",
+          "activities"
         ],
         "title": "Roadmap",
         "type": "object"
@@ -991,6 +2098,34 @@
       "RoadmapUpdate": {
         "additionalProperties": false,
         "properties": {
+          "activities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ActivityInput"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "빠지면 지금 활동을 그대로 둔다. 빈 배열이면 모두 지운다.",
+            "title": "Activities"
+          },
+          "expectedHistoryVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "추천을 만들 때의 이력 version(basis.historyVersion). 보내면 그 뒤 이력이 바뀌었을 때 409로 거부한다.",
+            "title": "Expectedhistoryversion"
+          },
           "expectedVersion": {
             "title": "Expectedversion",
             "type": "integer"
@@ -1009,6 +2144,102 @@
           "items"
         ],
         "title": "RoadmapUpdate",
+        "type": "object"
+      },
+      "Section": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "checkedOn": {
+            "title": "Checkedon",
+            "type": "string"
+          },
+          "courseId": {
+            "title": "Courseid",
+            "type": "string"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "sourceStatus": {
+            "title": "Sourcestatus",
+            "type": "string"
+          },
+          "sourceUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceurl"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "needs_review"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "syllabusUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Syllabusurl"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "status",
+          "sourceStatus",
+          "sourceUrl",
+          "checkedOn",
+          "courseId",
+          "section",
+          "title",
+          "credits",
+          "allocations",
+          "objective",
+          "syllabusUrl"
+        ],
+        "title": "Section",
         "type": "object"
       },
       "Session": {
@@ -1364,7 +2595,7 @@
     },
     "/api/catalog": {
       "get": {
-        "operationId": "catalog_api_catalog_get",
+        "operationId": "student_catalog_api_catalog_get",
         "responses": {
           "200": {
             "content": {
@@ -1397,7 +2628,7 @@
             "description": "Server Error"
           }
         },
-        "summary": "Catalog"
+        "summary": "Student Catalog"
       }
     },
     "/api/courses": {
@@ -2037,6 +3268,62 @@
         "summary": "Retry Document"
       }
     },
+    "/api/graduation": {
+      "get": {
+        "operationId": "graduation_check_api_graduation_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "roadmapId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Roadmapid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graduation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Graduation Check"
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -2073,6 +3360,91 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/history": {
+      "get": {
+        "operationId": "get_history_api_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Get History"
+      },
+      "patch": {
+        "description": "이력 전체를 한 번에 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다.",
+        "operationId": "replace_history_api_history_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Replace History"
       }
     },
     "/api/jobs/{job_id}": {
@@ -2122,6 +3494,77 @@
           }
         },
         "summary": "Get Job"
+      }
+    },
+    "/api/offerings": {
+      "get": {
+        "description": "그 학기 목록의 분반과 수업목표. 적재하지 않은 학기는 빈 배열이며 '개설 안 함'이 아니라 '미확인'이다.",
+        "operationId": "offerings_api_offerings_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-[12]$",
+              "title": "Term",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "courseId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Courseid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Section"
+                  },
+                  "title": "Response Offerings Api Offerings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Offerings"
       }
     },
     "/api/quests/{quest_id}": {
@@ -2287,6 +3730,44 @@
           }
         },
         "summary": "Approve Quest"
+      }
+    },
+    "/api/recommendations": {
+      "get": {
+        "operationId": "recommend_api_recommendations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Recommend"
       }
     },
     "/api/roadmaps": {

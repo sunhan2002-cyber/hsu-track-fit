@@ -14,6 +14,9 @@ KST = timezone(timedelta(hours=9), "Asia/Seoul")
 # 정책 파일에는 기간이 없어 과제 문서(README·THREE_WEEK_PLAN)의 1주차 날짜를 쓴다.
 WEEK1 = (date(2026, 12, 15), date(2026, 12, 21))
 
+# 새 계획을 시작할 수 있는 첫 학기(2주차 과제). 그 앞 학기는 이력에 적는다. 화면의 terms.ts와 같은 값이다.
+FIRST_PLAN_TERM = "2027-1"
+
 
 def _env_list(name):
     return [v.strip() for v in os.environ.get(name, "").split(",") if v.strip()]

@@ -1,0 +1,229 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from domain.planning.engine import PlanningError
+from domain.planning.graduation import evaluate_graduation, evaluate_student_graduation, load_rules
+
+
+@pytest.fixture
+def example():
+    path = Path(__file__).resolve().parents[2] / "fixtures" / "week-02" / "sunhan-graduation.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def evaluate(example, rules=None):
+    return evaluate_graduation(
+        example["profile"], rules if rules is not None else load_rules("demo"),
+        **{key: value for key, value in example.items() if key != "profile"},
+    )
+
+
+def area(result, key):
+    return next(row for row in result["areas"] if row["areaId"] == key)
+
+
+def test_confirmed_and_projected_are_distinct(example):
+    result = evaluate(example)
+    major = area(result, "major1")
+    assert (major["minimum"], major["confirmed"], major["remaining"]) == (15, 9, 6)
+    assert (major["projected"], major["projectedRemaining"], major["remainingCourseCount"]) == (15, 0, None)
+    assert (area(result, "major2")["confirmed"], area(result, "major2")["remaining"]) == (0, 6)
+    assert area(result, "total")["confirmed"] == 12
+
+
+def test_planning_a_required_course_changes_projection_only(example):
+    planned = evaluate(example)
+    example["plans"] = []
+    empty = evaluate(example)
+    requirement = empty["missingRequirements"][0]
+    assert (requirement["courseCode"], requirement["ruleId"]) == ("SYN-BASIC-01", "SYN-BASIC-REGULAR")
+    assert requirement["courseTitle"] == "시연 전공기초 입문"
+    assert (area(planned, "basic1")["remaining"], area(planned, "basic1")["projectedRemaining"]) == (1, 0)
+    assert area(empty, "basic1")["remaining"] == area(planned, "basic1")["remaining"]
+    assert planned["missingRequirements"] == []
+
+
+@pytest.mark.parametrize(("cohort", "threshold"), [(2023, 3), (2024, 6)])
+def test_cohort_boundary(example, cohort, threshold):
+    example["profile"]["cohortYear"] = cohort
+    assert area(evaluate(example), "liberal")["minimum"] == threshold
+
+
+@pytest.mark.parametrize(("month", "threshold"), [(202801, 0), (202802, 1)])
+def test_graduation_date_boundary(example, month, threshold):
+    example["profile"]["graduationMonth"] = month
+    cert = area(evaluate(example), "cert")
+    assert cert["minimum"] == threshold
+    assert cert["confirmed"] == 0
+
+
+def test_exception_selects_approved_substitute(example):
+    example["profile"]["exceptionStatus"] = "approved_substitution"
+    result = evaluate(example)
+    assert result["missingRequirements"][0]["courseCode"] == "SYN-BASIC-ALT"
+    example["profile"]["exceptionStatus"] = None
+    result = evaluate(example)
+    assert area(result, "basic1")["status"] == "needs_review"
+    assert not result["missingRequirements"]
+
+
+def test_unknown_track_and_duplicate_rule_do_not_confirm(example):
+    example["profile"]["secondaryTrackCode"] = "UNVERIFIED"
+    rules = load_rules("demo")
+    rules["rules"].append({**rules["rules"][1], "ruleId": "SYN-CONFLICT", "minimum": 18})
+    result = evaluate(example, rules)
+    assert area(result, "major1")["status"] == "needs_review"
+    assert area(result, "major2")["remaining"] is None
+
+
+def test_failed_duplicate_and_unapproved_credits_do_not_count(example):
+    sample = example["courses"][0]
+    example["courses"] += [sample, {**sample, "status": "failed"},
+                           {**sample, "courseCode": "SYN-TRANSFER", "recognitionStatus": "needs_review"}]
+    example["plans"] += [{**sample, "courseCode": "SYN-UNTRUSTED-PLAN"}]
+    result = evaluate(example)
+    assert area(result, "major1")["confirmed"] == 9
+    assert area(result, "major1")["projected"] == 15
+    assert result["pendingRecognitionCourseCodes"] == ["SYN-TRANSFER"]
+
+
+def test_conflicting_track_allocations_count_once_in_total_and_never_twice(example):
+    example["courses"].append({**example["courses"][0], "trackSlot": 2})
+    result = evaluate(example)
+    assert area(result, "total")["confirmed"] == 12
+    assert all(area(result, key)["status"] == "needs_review" for key in ("major1", "major2"))
+
+
+def test_pending_points_and_partial_ledgers_are_not_a_verdict(example):
+    assert area(evaluate(example), "points")["remaining"] == 100
+    example["ledger_complete"] = []
+    result = evaluate(example)
+    assert area(result, "points")["confirmed"] == 100
+    assert area(result, "points")["remaining"] is None
+    assert result["status"] == "needs_review" and not result["missingRequirements"]
+
+
+def test_explicit_zero_requirement_does_not_need_an_evidence_ledger(example):
+    example["ledger_complete"] = ["courses", "points"]
+    example["profile"]["graduationMonth"] = 202801
+    assert area(evaluate(example), "cert")["status"] == "met"
+
+
+def test_official_common_rules_limit_scope_and_keep_special_requirements_open(example):
+    example["profile"] = {
+        "cohortYear": 2024, "programPath": "regular_dual",
+        "admissionType": "freshman", "exceptionStatus": "standard",
+    }
+    rules = load_rules("regular-dual")
+    result = evaluate(example, rules)
+    assert area(result, "liberal")["minimum"] == 31
+    assert area(result, "major2")["minimum"] == 39
+    assert area(result, "certification")["status"] == "needs_review"
+    example["profile"]["admissionType"] = "transfer"
+    assert area(evaluate(example, rules), "total")["status"] == "needs_review"
+
+
+def test_official_hotel_rule_applies_to_correct_cohort_and_approved_evidence(example):
+    rules = load_rules("hotel-capstone")
+    example["profile"] = {"cohortYear": 2024, "primaryTrackCode": "W020",
+                          "collegeId": "FUTUREPLUS", "exceptionStatus": "standard"}
+    example["evidence"] = [{"recordId": "SYN-HOTEL", "status": "approved",
+                            "evidenceCode": "W020-TWO-CAPSTONES-PROJECT-80-APPROVED"}]
+    result = evaluate(example, rules)
+    status = area(result, "hotel_project_path")
+    assert status["status"] == "met" and status["sources"][0].endswith("/721/subview.do")
+    example["profile"]["cohortYear"] = 2023
+    assert area(evaluate(example, rules), "hotel_project_path")["status"] == "needs_review"
+
+
+def test_duplicate_point_ids_are_rejected(example):
+    example["points"].append(example["points"][0])
+    with pytest.raises(PlanningError, match="duplicate"):
+        evaluate(example)
+
+
+def official_profile(**changes):
+    return {
+        "cohortYear": 2024, "programPath": "regular_dual", "admissionType": "freshman",
+        "primaryTrackCode": "V021", "secondaryTrackCode": "Y040", "exceptionStatus": "standard",
+        "graduationMonth": 202802, **changes,
+    }
+
+
+def student_check(profile, **values):
+    return evaluate_student_graduation(profile, **{"courses": [], "ledger_complete": ("courses", "evidence"),
+                                                   **values})
+
+
+def test_combines_official_components_and_keeps_general_verdict_unresolved():
+    result = student_check(official_profile())
+    assert area(result, "majorRequired1")["remaining"] == 15
+    assert area(result, "majorElective2")["remaining"] == 21
+    assert area(result, "basic2")["remaining"] == 3
+    assert area(result, "cseIndustry")["status"] == "missing"
+    assert len(area(result, "cseIndustry")["sources"]) == 1
+    assert area(result, "securityCompetencies")["status"] == "missing"
+    assert area(result, "securityIndustry")["minimum"] == 0
+    assert result["status"] == "needs_review"
+
+
+@pytest.mark.parametrize(("month", "status", "minimum"), [
+    (202801, "met", 0), (202802, "missing", 1), (202808, "missing", 1),
+    (None, "needs_review", None), (202800, "needs_review", None),
+])
+def test_cse_notice_uses_valid_graduation_month_instead_of_cohort(month, status, minimum):
+    result = student_check(official_profile(graduationMonth=month))
+    selected = area(result, "cseIndustry")
+    assert (selected["status"], selected["minimum"]) == (status, minimum)
+    assert selected["sources"] == ["https://www.hansung.ac.kr/bbs/CSE/1974/223717/artclView.do"]
+
+
+@pytest.mark.parametrize(("cohort", "minimum"), [(2024, 0), (2025, 1)])
+def test_security_industry_uses_admission_year_even_with_earlier_graduation_month(cohort, minimum):
+    result = student_check(official_profile(cohortYear=cohort, graduationMonth=202801))
+    assert area(result, "securityIndustry")["minimum"] == minimum
+    assert area(result, "cseIndustry")["minimum"] == 0
+
+
+def test_department_evidence_is_not_shared_and_pending_does_not_count():
+    result = student_check(official_profile(cohortYear=2025), evidence=[
+        {"recordId": "SYN-CSE-APPROVED", "evidenceCode": "CSE-INDUSTRY-APPROVED", "status": "approved"},
+        {"recordId": "SYN-SEC-PENDING", "evidenceCode": "Y040-INDUSTRY-APPROVED", "status": "pending"},
+    ])
+    assert area(result, "cseIndustry")["status"] == "met"
+    assert area(result, "securityIndustry")["status"] == "missing"
+    assert area(result, "securityCompetencies")["status"] == "missing"
+
+
+@pytest.mark.parametrize("changes", [
+    {"secondaryTrackCode": None}, {"secondaryTrackCode": "V021"}, {"programPath": "unverified"},
+])
+def test_unsupported_scope_has_actionable_review_and_no_rankable_course(changes):
+    result = student_check(official_profile(**changes))
+    assert result["status"] == "needs_review"
+    assert area(result, "academic_scope")["remaining"] is None
+    assert result["missingRequirements"] == []
+
+
+def test_demo_is_never_automatically_selected(example):
+    profile = example.pop("profile")
+    result = evaluate_student_graduation(profile, **example)
+    assert area(result, "academic_scope")["status"] == "needs_review"
+    assert evaluate_student_graduation(profile, synthetic=True, **example)["rulesVersion"] == "synthetic-w2-v1"
+
+
+def test_regular_credit_categories_do_not_double_count_across_track_slots():
+    rows = [
+        {"courseCode": "SYN-T1-ELECTIVE", "credits": 3, "trackSlot": 1, "category": "major_elective",
+         "status": "completed", "recognitionStatus": "approved"},
+        {"courseCode": "SYN-T2-REQUIRED", "credits": 3, "trackSlot": 2, "category": "major_required",
+         "status": "completed", "recognitionStatus": "approved"},
+    ]
+    result = student_check(official_profile(), courses=rows)
+    assert area(result, "total")["confirmed"] == 6
+    assert area(result, "majorElective1")["remaining"] == 18
+    assert area(result, "majorElective2")["remaining"] == 21
+    assert area(result, "majorRequired1")["remaining"] == 15
+    assert area(result, "majorRequired2")["remaining"] == 12

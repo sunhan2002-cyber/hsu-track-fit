@@ -101,7 +101,9 @@ class ApprovedIntegrationTests(unittest.TestCase):
         legacy = Path(tempfile.mkdtemp(dir=self.path.parent))
         (legacy / '0001_init.sql').write_bytes((db.MIGRATIONS / '0001_init.sql').read_bytes())
         with patch.object(db, 'MIGRATIONS', legacy):
-            seed.seed(self.path)
+            db.migrate(self.path)
+        with db.opened(self.path) as conn, db.transaction(conn):
+            seed.apply_seed(seed.load_bundle(), seed.make_upsert(conn))  # 1주차 표에 들어가던 자료만
         token = 'legacy-session-test-token'
         digest = hashlib.sha256(token.encode()).hexdigest()
         with db.opened(self.path) as conn:
