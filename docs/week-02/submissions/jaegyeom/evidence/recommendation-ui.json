@@ -1,0 +1,109 @@
+[
+ {
+  "id": "REC-API-SHOWN",
+  "status": "passed",
+  "detail": {
+   "hasRequired": true
+  }
+ },
+ {
+  "id": "REC-GRADUATION-SHOWN",
+  "status": "passed",
+  "detail": [
+   "이력 기반 추정 · 보완을 추정할 근거가 부족합니다.",
+   "개인화 근거가 부족해 탐색 후보로 표시합니다.",
+   "대상 · 전체",
+   "졸업 잔여 요약",
+   "시연 총학점 · 부족 · 잔여 18학점",
+   "시연 총학점 요건을 아직 충족하지 못했습니다. 기준 24, 확정 6, 계획 포함 예상 11.",
+   "시연 제1트랙 학점 · 부족 · 잔여 12학점",
+   "시연 제2트랙 학점 · 부족 · 잔여 6학점"
+  ]
+ },
+ {
+  "id": "REC-READ-NO-WRITE",
+  "status": "passed",
+  "detail": {
+   "writes": [
+    "PATCH /api/roadmaps/bba050d9-224b-4b35-a18d-f4725575c69f"
+   ]
+  }
+ },
+ {
+  "id": "REC-PREVIEW-NO-WRITE",
+  "status": "passed",
+  "detail": {
+   "writes": [
+    "PATCH /api/roadmaps/bba050d9-224b-4b35-a18d-f4725575c69f"
+   ]
+  }
+ },
+ {
+  "id": "APPROVAL-SHOWS-UNCONFIRMED",
+  "status": "passed",
+  "detail": {
+   "line": [
+    "시연 전공기초 입문 · 과거 개설 참고 · 합성 표본",
+    "2027-1 개설 미확인 (2026-2 개설 참고): 그 학기 공식 시간표가 나오면 다시 확인하세요."
+   ]
+  }
+ },
+ {
+  "id": "APPROVE-SAVES-ONCE",
+  "status": "passed",
+  "detail": {
+   "writes": [
+    "PATCH /api/roadmaps/bba050d9-224b-4b35-a18d-f4725575c69f"
+   ],
+   "version": 2,
+   "added": [
+    {
+     "itemId": "f4aac668-1717-47a8-9cfc-faee324ec96a",
+     "courseId": "SYN-BASIC-01",
+     "term": "2027-1",
+     "kind": "course",
+     "status": "planned",
+     "recognitionStatus": "needs_review"
+    }
+   ]
+  }
+ },
+ {
+  "id": "REC-AFTER-APPROVAL",
+  "status": "passed",
+  "detail": {
+   "courses": 0,
+   "basis": {
+    "studentId": "SYN-STU-02",
+    "historyVersion": 1,
+    "roadmapId": "bba050d9-224b-4b35-a18d-f4725575c69f",
+    "roadmapVersion": 2,
+    "catalogs": {
+     "SYN-2026-2": "synthetic-1"
+    }
+   }
+  }
+ },
+ {
+  "id": "NO-PAGE-ERROR",
+  "status": "passed",
+  "detail": []
+ },
+ {
+  "id": "ENGINE-FAIL-KEEPS-RULES",
+  "status": "passed",
+  "detail": {
+   "writes": []
+  }
+ },
+ {
+  "id": "EXCEPTION-NEEDS-REVIEW",
+  "status": "passed",
+  "detail": [
+   "신청 일정 또는 대상 확인 필요",
+   "신청 일정 또는 대상 확인 필요",
+   "신청 일정 또는 대상 확인 필요",
+   "시연 총학점 · 확인 필요 · 잔여 학점 확인 필요"
+  ]
+ }
+]
