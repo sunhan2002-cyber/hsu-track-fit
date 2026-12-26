@@ -29,6 +29,13 @@ def fixed_clock():
 # fake_ok는 생성 작업을 도는 spawn 자식 프로세스가 이름으로 다시 불러오므로 그대로 넘긴다.
 app = create_app(model_call_factory=fake_ok, clock=fixed_clock)
 
+# W2-GH-01·03 제안 계약(이력 저장, 비교과 계획) **시제품**. 기본 꺼짐. 재겸 서버 구현이 아니다.
+if os.environ.get("TRACKFIT_E2E_PROTOTYPE_WEEK2") == "1":
+    import prototype_week2
+    from server.config import Settings as _Settings
+
+    prototype_week2.install(app, _Settings().db_path, fixed_clock)
+
 
 # ---------------------------------------------------------------------------------------------------------------
 # GH-R3-01 범위 표식 **시제품**(기본 꺼짐, run.mjs --prototype-scope-marker 때만). 재겸 서버 구현이 아니다.
