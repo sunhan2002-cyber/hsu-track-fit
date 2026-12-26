@@ -1,9 +1,11 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { api as defaultApi, type ApiClient } from "../api/client";
 import { DocumentsPage } from "../pages/DocumentsPage";
+import { HistoryPage } from "../pages/HistoryPage";
 import { HomePage } from "../pages/HomePage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { QuestsPage } from "../pages/QuestsPage";
+import { RecommendationsPage } from "../pages/RecommendationsPage";
 import { ResultsPage } from "../pages/ResultsPage";
 import { RoadmapPage } from "../pages/RoadmapPage";
 import { TodayPage } from "../pages/TodayPage";
@@ -27,6 +29,8 @@ type BuildOptions = {
 export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi }: BuildOptions): RouteObject[] {
   const children: RouteObject[] = [
     { index: true, Component: HomePage },
+    { path: "history", Component: HistoryPage },
+    { path: "recommendations", Component: RecommendationsPage },
     { path: "roadmap", Component: RoadmapPage },
     { path: "today", Component: TodayPage },
     { path: "documents", Component: DocumentsPage },

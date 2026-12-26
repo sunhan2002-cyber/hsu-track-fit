@@ -2,9 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
-import { apiError, createFakeServer, deferred, json, students, type Handler } from "../test/fakeServer";
+import { apiError, createFakeServer, deferred, doubleClick, json, students, type Handler } from "../test/fakeServer";
 import type { Student } from "../session/sessionApi";
-import type { ItemInput, Roadmap, Today } from "./roadmapApi";
+import type { Roadmap, RoadmapChange, Today } from "./roadmapApi";
 
 /*
  * 테스트 전용 가짜 서버. 응답 모양은 재겸 PR #3(0d74bcb) 실제 서버를 호출해 확인한 값에 맞췄다.
@@ -151,8 +151,10 @@ function roadmapServer(initial: Student = A, overrides: Record<string, Handler> 
     "GET /roadmaps": () => json(200, [store().roadmap]),
     [`GET /roadmaps/RM-${A.studentId}`]: () => json(200, stores[A.studentId].roadmap),
     [`PATCH /roadmaps/RM-${A.studentId}`]: ({ body }) => {
-      const { expectedVersion, items } = body as { expectedVersion: number; items: ItemInput[] };
+      const { expectedVersion, items, activities } = body as RoadmapChange;
       const current = store().roadmap;
+      // 지금 서버는 모르는 필드를 거부한다. activities를 지원하는 서버(제안)만 받는다.
+      if (activities && !current.activities) return apiError(400, "INVALID_INPUT", "extra_forbidden");
       if (current.version !== expectedVersion) {
         return json(
           409,
@@ -168,6 +170,7 @@ function roadmapServer(initial: Student = A, overrides: Record<string, Handler> 
         ...current,
         version: current.version + 1,
         items: items.map((i) => ({ ...i, itemId: i.itemId ?? `I-${nextId++}`, recognitionStatus: "needs_review" })),
+        activities: current.activities && (activities ?? current.activities).map((a) => ({ ...a, activityId: a.activityId ?? `A-${nextId++}` })),
       };
       return json(200, store().roadmap);
     },
@@ -203,7 +206,7 @@ async function confirmAndSave() {
 }
 
 const patchBodies = (server: ReturnType<typeof createFakeServer>) =>
-  server.calls.filter((c) => c.method === "PATCH").map((c) => c.body as { expectedVersion: number; items: ItemInput[] });
+  server.calls.filter((c) => c.method === "PATCH").map((c) => c.body as RoadmapChange);
 
 describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
   it("6학점 → 필수과목 삭제·저장 3학점+경고 → 다시 추가·저장 6학점+경고 해소", async () => {
@@ -269,19 +272,20 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     expect(last.items.map((i) => i.courseId)).toEqual(["SYN-COURSE-02", "SYN-COURSE-03"]);
   });
 
-  it("잘못된 학기는 서버 오류(코드·요청 ID)를 보여 주고 편집본을 그대로 둔다", async () => {
-    const server = roadmapServer();
+  it("서버가 저장을 거부하면 오류(코드·요청 ID)를 보여 주고 편집본을 그대로 둔다", async () => {
+    const server = roadmapServer(A, {
+      [`PATCH /roadmaps/RM-${A.studentId}`]: () => apiError(400, "UNKNOWN_COURSE", "과목 목록에 없는 과목입니다.", "req-course"),
+    });
     renderAt(server, "/roadmap");
     await waitFor(() => expect(plannedCredits()).toBe("6학점"));
-    await addCourse("SYN-COURSE-03", "2027-3");
+    await addCourse("SYN-COURSE-03", "2027-2");
     await confirmAndSave();
     const alert = await screen.findByText(/저장하지 못했습니다/);
-    expect(alert.closest("[role=alert]")!.textContent).toMatch(/INVALID_INPUT.*req-term/);
-    expect(screen.getByText("2027-3")).toBeTruthy();
+    expect(alert.closest("[role=alert]")!.textContent).toMatch(/UNKNOWN_COURSE.*req-course/);
     expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy();
     expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("1");
     // 학생이 고치면(잘못 넣은 항목을 빼면) 이전 저장 오류는 사라진다.
-    click("진로 프로젝트 실습 (SYN-COURSE-03) 2027-3 삭제");
+    click("진로 프로젝트 실습 (SYN-COURSE-03) 2027-2 삭제");
     expect(screen.queryByText(/저장하지 못했습니다/)).toBeNull();
     expect(screen.getByText("저장할 변경이 없습니다.")).toBeTruthy();
   });
@@ -307,9 +311,7 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     await waitFor(() => expect(plannedCredits()).toBe("6학점"));
     click(`${course01} 2027-1 삭제`);
     click("변경 확인");
-    const save = screen.getByRole("button", { name: "확인하고 저장" });
-    fireEvent.click(save);
-    fireEvent.click(save);
+    doubleClick(screen.getByRole("button", { name: "확인하고 저장" }));
     expect(screen.getByRole("button", { name: "저장하는 중…" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "저장하는 중…" }));
     expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(1);
@@ -384,6 +386,240 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     expect(within(table).getByText(/진로 프로젝트 실습 \(SYN-COURSE-03\)/)).toBeTruthy();
     expect(within(table).queryByText(course01)).toBeNull();
     expect(screen.getByTestId("roadmap-meta").textContent).toContain(`RM-${B.studentId}`);
+  });
+});
+
+describe("2027-1 이후 계획 (W2-GH-02)", () => {
+  const course03 = "진로 프로젝트 실습 (SYN-COURSE-03)";
+  const ready = () => waitFor(() => expect(screen.getByTestId("roadmap-meta")).toBeTruthy());
+  const items = () => screen.getByTestId("roadmap-items");
+  const formError = () => within(screen.getByRole("form", { name: "과목 추가" })).queryByRole("alert")?.textContent ?? null;
+  const savedVersion = (version: string) => waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe(version));
+  const viewTerm = (term: string) => fireEvent.change(screen.getByRole("combobox", { name: "학기별 보기" }), { target: { value: term } });
+
+  it("2027-1·2027-2 계획을 저장하고 학기를 바꿔 보거나 다시 접속해도 저장 상태가 그대로다", async () => {
+    const server = roadmapServer();
+    const first = renderAt(server, "/roadmap");
+    await ready();
+    await addCourse("SYN-COURSE-03", "2027-1");
+    await addCourse("SYN-COURSE-04", "2027-2");
+    await confirmAndSave();
+    await savedVersion("2");
+
+    viewTerm("2027-2");
+    expect(first.state.location.search).toBe("?term=2027-2");
+    expect(items().textContent).toContain("SYN-COURSE-04");
+    expect(items().textContent).not.toContain("SYN-COURSE-03");
+    viewTerm("");
+    expect(items().textContent).toContain("SYN-COURSE-03");
+
+    cleanup(); // 다시 접속: 화면 상태 없이 서버 자료만으로 복원한다
+    renderAt(server, "/roadmap?term=2027-2");
+    await ready();
+    expect(items().textContent).toContain("SYN-COURSE-04");
+    expect(items().textContent).not.toContain("SYN-COURSE-01");
+    expect(screen.getByText("저장할 변경이 없습니다.")).toBeTruthy();
+  });
+
+  it("학기 보기를 바꿔도 저장 전 편집본은 그대로이고, 다른 학기에 넣은 항목은 바로 보인다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap?term=2027-1");
+    await ready();
+    await addCourse("SYN-COURSE-03", "2027-2");
+    expect((screen.getByRole("combobox", { name: "학기별 보기" }) as HTMLSelectElement).value).toBe("2027-2");
+    expect(within(items()).getByText("새 항목 · 저장 전")).toBeTruthy();
+    viewTerm("2027-1");
+    expect(items().textContent).not.toContain("SYN-COURSE-03");
+    expect(screen.getByText(/저장하지 않은 변경: 추가 1개, 삭제 0개/)).toBeTruthy();
+  });
+
+  it.each([
+    ["2027-3", /'2027-3'은\(는\) 쓸 수 없는 학기입니다/],
+    ["2026-2", /2027-1부터 계획할 수 있습니다/],
+    ["", /학기를 입력하세요/],
+  ])("잘못된 학기 %j는 편집본에 넣기 전에 거부하고 서버에 보내지 않는다", async (term, message) => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await ready();
+    await addCourse("SYN-COURSE-03", term);
+    expect(formError()).toMatch(message);
+    expect(screen.getByText("저장할 변경이 없습니다.")).toBeTruthy();
+    expect(patchBodies(server)).toHaveLength(0);
+    // 고쳐서 다시 넣으면 오류가 사라지고, 고른 과목은 그대로 남아 있다.
+    fireEvent.change(within(screen.getByRole("form", { name: "과목 추가" })).getByRole("combobox", { name: "학기" }), { target: { value: "2027-2" } });
+    click("편집본에 추가");
+    expect(formError()).toBeNull();
+    expect(within(items()).getByText("새 항목 · 저장 전")).toBeTruthy();
+  });
+
+  it("같은 학기에 있는 과목은 다시 넣지 못하지만, 삭제 표시한 뒤 재추가는 할 수 있다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await ready();
+    await addCourse("SYN-COURSE-01", "2027-1");
+    expect(formError()).toContain("2027-1 계획에 이미 있습니다");
+    click(`${course01} 2027-1 삭제`);
+    await addCourse("SYN-COURSE-01", "2027-1");
+    expect(formError()).toBeNull();
+    await confirmAndSave();
+    await savedVersion("2");
+    const { items: sent } = patchBodies(server)[0];
+    expect(sent.filter((i) => i.courseId === "SYN-COURSE-01")).toEqual([
+      { courseId: "SYN-COURSE-01", term: "2027-1", kind: "course", status: "planned" },
+    ]);
+  });
+
+  it("학기를 고치면 같은 itemId로 저장하고, 확인 화면에 바꾸기 전후를 보여 준다", async () => {
+    const server = roadmapServer();
+    const itemId = server.stores[A.studentId].roadmap.items[0].itemId;
+    renderAt(server, "/roadmap");
+    await ready();
+    click(`${course01} 2027-1 수정`);
+    const form = screen.getByRole("form", { name: `${course01} 2027-1 수정` });
+    const input = within(form).getByRole("combobox", { name: "새 학기" });
+    fireEvent.change(input, { target: { value: "2026-2" } });
+    fireEvent.click(within(form).getByRole("button", { name: "편집본에 반영" }));
+    expect(within(form).getByRole("alert").textContent).toContain("2027-1부터 계획할 수 있습니다");
+    fireEvent.change(input, { target: { value: "2027-2" } });
+    fireEvent.click(within(form).getByRole("button", { name: "편집본에 반영" }));
+    expect(within(items()).getByText("수정 · 저장 전 (2027-1에서 바꿈)")).toBeTruthy();
+    expect(patchBodies(server)).toHaveLength(0);
+
+    click("변경 확인");
+    expect(screen.getByTestId("confirm-changes").textContent).toContain(`수정: 2027-1 · ${course01} → 2027-2 · ${course01} — 2027-2 개설 미확인`);
+    click("확인하고 저장");
+    await savedVersion("2");
+    expect(patchBodies(server)[0].items[0]).toEqual({ itemId, courseId: "SYN-COURSE-01", term: "2027-2", kind: "course", status: "planned" });
+  });
+
+  it("수정 취소는 저장된 학기로 되돌리고 저장할 변경을 남기지 않는다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await ready();
+    click(`${course01} 2027-1 수정`);
+    fireEvent.change(screen.getByRole("combobox", { name: "새 학기" }), { target: { value: "2028-1" } });
+    click("편집본에 반영");
+    click(`${course01} 2028-1 수정 취소`);
+    expect(screen.getByText("저장할 변경이 없습니다.")).toBeTruthy();
+    expect(within(items()).queryByText(/수정 · 저장 전/)).toBeNull();
+  });
+
+  it("409 뒤 학기 수정도 최신본 위에 다시 올려 확인을 받는다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await ready();
+    const other = server.stores[A.studentId].roadmap;
+    server.stores[A.studentId].roadmap = { ...other, version: 2, items: other.items.slice(0, 1) }; // 다른 탭이 두 번째 과목을 지웠다
+    click(`${course01} 2027-1 수정`);
+    fireEvent.change(screen.getByRole("combobox", { name: "새 학기" }), { target: { value: "2027-2" } });
+    click("편집본에 반영");
+    await confirmAndSave();
+    await screen.findByTestId("latest-items");
+    click("서버 최신본에 내 변경 다시 적용");
+    expect(screen.getByText(/서버 version 2 위에 내 변경\(추가 0개, 수정 1개, 삭제 0개\)/)).toBeTruthy();
+    expect(patchBodies(server)).toHaveLength(1);
+    await confirmAndSave();
+    await savedVersion("3");
+    expect(patchBodies(server)[1]).toMatchObject({ expectedVersion: 2, items: [{ courseId: "SYN-COURSE-01", term: "2027-2" }] });
+  });
+
+  it("개설 자료가 없으면 저장하고 다시 접속해도 '2027-1 개설 미확인'이 남는다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await ready();
+    await addCourse("SYN-COURSE-03", "2027-1");
+    click("변경 확인");
+    expect(screen.getByTestId("confirm-changes").textContent).toContain(`추가: 2027-1 · ${course03} — 2027-1 개설 미확인`);
+    click("확인하고 저장");
+    await savedVersion("2");
+    cleanup();
+    renderAt(server, "/roadmap");
+    await ready();
+    expect(within(items()).getAllByText("2027-1 개설 미확인")).toHaveLength(3);
+    expect(items().querySelector('[data-offering="confirmed"]')).toBeNull();
+  });
+
+  it("지난 학기 개설만 있으면 참고로만 적고, 그 학기의 공식 근거가 있을 때만 개설 확인으로 표시한다", async () => {
+    const official = (term: string) => ({ term, status: "confirmed", sourceUrl: "https://www.hansung.ac.kr/timetable" });
+    const catalog = [
+      { ...courses[0], sourceStatus: "verified", offerings: [official("2026-2")] },
+      { ...courses[1], sourceStatus: "verified", offerings: [official("2026-2"), official("2027-1")] },
+    ];
+    const server = roadmapServer(A, { "GET /catalog": () => json(200, { courses: catalog, rules: [], calendar: [] }) });
+    renderAt(server, "/roadmap");
+    await ready();
+    expect(within(items()).getByText("2027-1 개설 미확인 (2026-2 개설 참고)")).toBeTruthy();
+    expect(within(items()).getByText("2027-1 개설 확인").querySelector("a")!.getAttribute("href")).toBe("https://www.hansung.ac.kr/timetable");
+  });
+
+  it("서버가 활동 저장을 지원하지 않으면 이유를 알리고, 활동을 요청에 넣지 않는다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await ready();
+    expect(screen.getByTestId("activities-unsupported").textContent).toContain("아직 비교과·교외 활동 계획을 저장하지 못합니다");
+    expect(screen.queryByRole("form", { name: "활동 추가" })).toBeNull();
+    await addCourse("SYN-COURSE-03", "2027-2");
+    await confirmAndSave();
+    await savedVersion("2");
+    expect("activities" in patchBodies(server)[0]).toBe(false);
+  });
+
+  it("지원하는 서버에서는 비교과·교외 활동을 학기별로 추가·수정·삭제하고 과목과 같은 version으로 저장한다", async () => {
+    const server = roadmapServer();
+    const store = server.stores[A.studentId];
+    store.roadmap = { ...store.roadmap, activities: [{ activityId: "A1", kind: "program", title: "발표 실습 워크숍", term: "2027-1" }] };
+    renderAt(server, "/roadmap");
+    await ready();
+    const form = screen.getByRole("form", { name: "활동 추가" });
+    const fill = (kind: string, title: string, term: string) => {
+      fireEvent.change(within(form).getByRole("combobox", { name: "종류" }), { target: { value: kind } });
+      fireEvent.change(within(form).getByRole("textbox", { name: "활동 이름" }), { target: { value: title } });
+      fireEvent.change(within(form).getByRole("combobox", { name: "학기" }), { target: { value: term } });
+      fireEvent.click(within(form).getByRole("button", { name: "편집본에 활동 추가" }));
+    };
+    fill("external", "  ", "2027-2");
+    expect(within(form).getByRole("alert").textContent).toBe("활동 이름을 입력하세요.");
+    fill("program", "발표 실습 워크숍", "2027-1");
+    expect(within(form).getByRole("alert").textContent).toContain("이미 있습니다");
+    fill("external", "공모전 준비", "2027-2");
+    expect(within(form).queryByRole("alert")).toBeNull();
+
+    click("발표 실습 워크숍 2027-1 수정");
+    fireEvent.change(screen.getByRole("combobox", { name: "새 학기" }), { target: { value: "2027-2" } });
+    click("편집본에 반영");
+    await confirmAndSave();
+    await savedVersion("2");
+    expect(patchBodies(server)[0].activities).toEqual([
+      { activityId: "A1", kind: "program", title: "발표 실습 워크숍", term: "2027-2" },
+      { kind: "external", title: "공모전 준비", term: "2027-2" },
+    ]);
+    expect(patchBodies(server)[0].items).toHaveLength(2);
+
+    click("발표 실습 워크숍 2027-2 삭제");
+    await confirmAndSave();
+    await savedVersion("3");
+    expect(screen.getByTestId("roadmap-activities").textContent).not.toContain("발표 실습 워크숍");
+    expect(patchBodies(server)[1].activities).toHaveLength(1);
+  });
+
+  it("저장 전 편집이 있으면 다른 메뉴로 옮기기 전에 묻고, 남으면 편집본을 지킨다", async () => {
+    const server = roadmapServer();
+    const router = renderAt(server, "/roadmap");
+    await ready();
+    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" })); // 편집이 없으면 바로 옮긴다
+    await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
+    fireEvent.click(screen.getByRole("link", { name: "로드맵" }));
+    await ready();
+    await addCourse("SYN-COURSE-03", "2027-2");
+    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" }));
+    expect(await screen.findByRole("alertdialog", { name: "저장하지 않은 변경" })).toBeTruthy();
+    click("여기 남기");
+    expect(router.state.location.pathname).toBe("/roadmap");
+    expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" }));
+    fireEvent.click(await screen.findByRole("button", { name: "변경을 버리고 이동" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
+    expect(patchBodies(server)).toHaveLength(0);
   });
 });
 

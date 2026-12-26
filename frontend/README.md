@@ -1,8 +1,8 @@
 # 트랙 fit 프런트엔드
 
-담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02), [W1-FIX-GH-03 PDF 업로드·작업 상태](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-03)
+담당: 신기훈 · 보고서 [W1R2-GH-01 실행골격](../docs/week-01/submissions/gihoon/v2/W1R2-GH-01.md), [W1-FIX-GH-01 공통 client·세션](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-01), [W1-FIX-GH-02 로드맵·today](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-02), [W1-FIX-GH-03 PDF 업로드·작업 상태](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-03), [W2-GH 이력·계획·추천 승인·E2E](../docs/week-02/submissions/gihoon/verification.md)
 
-> **상태:** 화면 경로·공통 틀, 공통 API client, 가상 학생 세션(시작·복원·전환·만료), 로드맵 편집·점검, 이번 주 할 일, 학습 자료(PDF 업로드·추출 작업 상태)가 실제 API 서버(PR #3)와 연결되어 있습니다. 문항 화면(김우영 PR #4) 연결은 아직 없습니다.
+> **상태:** 1주차 통합본에서 세션, 로드맵, 이번 주 할 일, 학습 자료, 문항 검수·풀이·결과가 실제 API 서버와 연결되어 있습니다. 2주차에 내 이력과 추천 승인 화면을 더했습니다. **이력 저장과 비교과·교외 활동 계획 저장은 서버에 아직 없어서** 화면이 그 사실을 알리고 저장하지 않습니다.
 > **도구는 제안 단계입니다.** 프런트 도구는 [DECISIONS](../docs/week-01/DECISIONS.md)에서 아직 미정이고, 아래 구성은 기획 후보(React·TypeScript)로 만든 제안입니다. 폴더 이름 `frontend/`와 `package.json`·`package-lock.json` 소유도 D1 합의 전입니다.
 
 ## 실행 방법
@@ -19,7 +19,7 @@ npm run dev       # 개발 서버 http://localhost:5173
 |---|---|
 | `npm run dev` | 개발 서버 (포트 5173 고정, 사용 중이면 실패) |
 | `npm run typecheck` | TypeScript 타입 검사 |
-| `npm test` | 경로 테스트 (Vitest + jsdom) |
+| `npm test` | 화면·로직 테스트 (Vitest + jsdom, 가짜 서버 응답) |
 | `npm run build` | 타입 검사 후 `dist/`에 배포용 빌드 |
 | `npm run preview` | `dist/`를 http://localhost:4173 으로 띄움 |
 | `npm run check:routes` | `dist/`를 띄워 모든 경로의 직접 접속(200)과 실험 번들 분리를 검사 |
@@ -29,7 +29,7 @@ npm run dev       # 개발 서버 http://localhost:5173
 
 화면은 `/api`로 요청하고, 개발 서버(`npm run dev`, 5173)와 `npm run preview`(4173)는 이를 API 서버로 넘깁니다(Vite 프록시). 화면과 API가 같은 주소로 보여서 세션 쿠키(HttpOnly, `path=/api`)가 그대로 붙고 CORS 설정이 필요 없습니다.
 
-1. API 서버(김재겸, PR #3)를 [server/README](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/w1/jaegyeom/server/server/README.md) 순서대로 띄웁니다. 기본 주소 `http://localhost:8000`.
+1. API 서버(김재겸)를 [server/README](../server/README.md) 순서대로 띄웁니다. 기본 주소 `http://localhost:8000`.
 2. `npm run dev` 후 http://localhost:5173 을 엽니다.
 3. API 서버 주소가 다르면 `TRACKFIT_API_TARGET=http://localhost:9000 npm run dev`처럼 지정합니다.
 
@@ -41,7 +41,7 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 - 학생별 자료는 [`useSessionResource`](src/session/SessionProvider.tsx)로 불러옵니다. 학생이 바뀌거나 전환 중이면 이전 요청을 취소하고, 늦게 온 응답은 버립니다.
 - 김우영 `createQuestApi(request)`에는 `createQuestApi(toPathRequest(api))`로 같은 client를 넣을 수 있습니다.
 - 세션 규칙: 시작 시 `GET /api/demo/sessions/current`로 복원하고, **401일 때만** 학생을 골라 `POST`로 새 세션을 만듭니다(POST는 항상 새 소유자라 기존 자료를 잃기 때문). 전환은 `PUT`. 세션 종료 API는 서버에 아직 없습니다.
-- 세션 범위 표식(GH-R3-01, **제안·재겸 합의 전**): 세션 응답에 비밀이 아닌 `scopeId`가 오면 화면은 그것으로 "같은 범위로 돌아왔는지"를 판단합니다. 없으면 `null`이고 같은 범위인지 모르는 것으로 봅니다. 형식이 틀리면(문자열이 아니거나 빈 값) 계약 위반 오류로 처리합니다. 쿠키·ownerId·토큰 해시는 화면에 오지 않고 읽지도 않습니다.
+- 세션 범위 표식(GH-R3-01): 화면은 세션 응답의 비밀이 아닌 `scopeId`로 "같은 범위로 돌아왔는지"를 판단합니다([서버 계약](../docs/contracts/week1-v1/README.md)). 없으면 `null`이고 같은 범위인지 모르는 것으로 봅니다. 형식이 틀리면(문자열이 아니거나 빈 값) 계약 위반 오류로 처리합니다. 쿠키·ownerId·토큰 해시는 화면에 오지 않고 읽지도 않습니다.
 
 ## 로드맵·이번 주 할 일 (W1R2-GH-03·04)
 
@@ -49,6 +49,23 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 - 편집은 편집본([`draft.ts`](src/roadmap/draft.ts))에만 반영하고, 학생이 "변경 확인 → 확인하고 저장"을 눌러야 `PATCH`(전체 items + `expectedVersion`)를 보냅니다. 새 항목은 `itemId` 없이, 기존 항목은 서버 `itemId` 그대로 보내며 `recognitionStatus`는 보내지 않습니다.
 - 409 `VERSION_CONFLICT`면 서버 최신본을 보여 주고, 학생이 "서버 최신본에 내 변경 다시 적용"을 고른 뒤 다시 저장합니다. 자동으로 덮어쓰지 않습니다.
 - 저장·불러오기에 실패해도 편집본은 남습니다. 점검은 저장된 version 기준이며, 남은 학기·최대 학점은 학생이 입력한 값만 보냅니다.
+- 새로 넣거나 고친 학기는 **2027-1부터**, `YYYY-1`·`YYYY-2`만 받습니다([`terms.ts`](src/roadmap/terms.ts), W2-GH-02). 학기별 보기는 주소(`?term=2027-2`)에 남아 새로고침해도 같습니다.
+- 개설 여부는 저장하지 않고 볼 때마다 과목 자료에서 읽습니다([`offering.ts`](src/roadmap/offering.ts)). 계획한 학기의 공식 근거가 있을 때만 "개설 확인"이고, 2026-2 같은 지난 개설은 참고로만 적습니다.
+- 비교과·교외 활동 계획은 서버의 로드맵 응답에 `activities`가 있을 때만 나옵니다. 지금 서버에는 없어 안내 문구가 나옵니다.
+- 저장 1회 보장, 늦은 응답 버리기, 409 처리는 [`useGuardedSave`](src/session/useGuardedSave.ts) 하나를 로드맵·이력·추천 승인이 함께 씁니다. 저장하지 않은 편집이 있으면 [`UnsavedGuard`](src/components/UnsavedGuard.tsx)가 다른 메뉴로 가기 전에 묻습니다.
+
+## 내 이력 (W2-GH-01)
+
+- 코드는 [`src/history/`](src/history/)에 있습니다. 과목, 활동·자격증·포트폴리오, 관심·목표를 직접 적거나 CSV로 가져와 한 편집본에 모으고, 확인한 뒤 한 번에 저장합니다. 모두 비워 두어도 추천과 로드맵을 시작할 수 있습니다.
+- CSV는 **브라우저에서만** 읽습니다. 필요한 열은 학기, 과목코드, 과목명, 학점, 이수구분, 트랙, 상태이고(예: [합성 표본](../fixtures/week-02/gihoon-history.csv)), 다른 열은 읽지 않고 이름만 알려 줍니다. 틀린 행은 미리보기에서 고칠 수 있고, 취소하면 아무것도 바뀌지 않습니다.
+- 인정 여부·학점 합계·졸업 판정은 하지 않습니다. 역량도 학생이 직접 고른 것만 추천 근거로 넘깁니다.
+- 서버에 `/api/history`가 없으면(404) 저장 단추 대신 안내가 나옵니다. 제안한 API 모양은 [인계 문서](../docs/week-02/submissions/gihoon/handover/server-contract.md)에 있습니다(재겸 합의 전).
+
+## 추천 승인 (W2-GH-03)
+
+- 코드는 [`src/approval/`](src/approval/)에 있습니다. 후보를 고르는 화면은 **김우영** `Recommendations`(`src/features/recommendations/`)를 그대로 쓰고, 확인한 미리보기(`onConfirmPreview`)를 받아 승인 절차를 붙입니다.
+- 승인 화면을 열 때와 승인할 때 서버의 현재 학생을 다시 확인하고, 방금 받은 최신 로드맵과 비교합니다. 승인 전에는 저장 요청이 없고, 승인하면 고른 것만 `PATCH` 한 번으로 보냅니다. 409면 다시 비교하고 다시 승인받습니다.
+- 저장할 수 없는 항목(과목 목록에 없는 과목, 이미 있는 계획, 마감된 비교과 등)은 이유를 적고 빼 둡니다.
 
 ## 학습 자료 (W1R2-GH-05)
 
@@ -73,7 +90,7 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 | 401 | 어느 화면이든 401이면 공통 세션이 "세션 만료"로 바꾸고 학생 선택으로 돌려보냅니다. 우영 화면이 따로 처리하지 않습니다. |
 | 취소 | 호출한 쪽이 취소하면 `ApiError`가 아니라 AbortError가 옵니다(`isAbortError`). 오류로 표시하지 않고 버립니다. |
 | epoch | 공통 세션은 **범위가 바뀔 때만** `epoch`를 올립니다: 학생이 바뀔 때, 같은 학생이어도 서버 범위 표식 `scopeId`가 바뀔 때(새 소유자), 다른 탭이 새 세션을 시작했다는 신호를 받을 때, 401로 만료될 때. `isCurrentEpoch(epoch)`가 거짓이면 그 응답은 버립니다. `VerifiedScope`는 `[epoch, studentId]`를 key로 써서 범위가 바뀌면 문항·선택·편집·결과·생성 추적을 모두 비우고 새로 그립니다. |
-| 서버 재확인 | `revalidateScope(epoch, signal)`은 서버의 현재 세션을 다시 묻고 결과 `ScopeCheck`를 돌려줍니다(GH-R3-01). `same`: 같은 학생·같은 `scopeId` → 편집·선택을 그대로 둬도 됩니다. `changed`: 학생이나 `scopeId`가 바뀜 → 공통 세션이 이미 `epoch`를 올렸습니다. `unverified`: 서버가 `scopeId`를 주지 않아(지금 서버 `0d74bcb`) 같은 범위인지 모름 → 민감한 화면은 지금처럼 다시 불러옵니다. studentId만 같다고 `same`이라 하지 않습니다. 우영 화면이 이 결과를 쓰는 방법은 [인계 패치](../docs/week-01/submissions/gihoon/v2/handover/GH-R3-01-quest-scope.patch)로 제안했습니다(우영 확인 전, 적용하지 않음). |
+| 서버 재확인 | `revalidateScope(epoch, signal)`은 서버의 현재 세션을 다시 묻고 결과 `ScopeCheck`를 돌려줍니다(GH-R3-01). `same`: 같은 학생·같은 `scopeId` → 편집·선택을 그대로 둬도 됩니다. `changed`: 학생이나 `scopeId`가 바뀜 → 공통 세션이 이미 `epoch`를 올렸습니다. `unverified`: 서버가 `scopeId`를 주지 않아 같은 범위인지 모름 → 민감한 화면은 다시 불러옵니다. studentId만 같다고 `same`이라 하지 않습니다. 우영 문항 화면과 추천 승인 화면이 이 결과를 씁니다. |
 | 탭 사이 신호 | 시작·전환에 성공하면 `announceSessionChange(kind)`(kind는 `start` 또는 `switch`)가 같은 브라우저의 다른 탭에 신호만 보냅니다(학생·소유자 정보 없음). 공통 세션은 `onSessionChange(listener, { ignoreOwn: true })`로 받아 서버에 다시 묻고, `start`면 학생이 같아도 새 소유자이므로 범위 변경으로 봅니다. listener는 `{ kind }`를 받으며 인자를 쓰지 않는 기존 listener도 그대로 동작합니다. 창을 나란히 띄워 `visibilitychange`가 오지 않을 때도 맞추기 위해서입니다. |
 | 화면 주소 | `/quests`: `mode=play`(없으면 검수), `courseId`, `documentId`, `questId`, `jobId`(생성 작업 추적). `/results`: `courseId`, `attemptId`. `/documents`: `documentId`. |
 | 들어가는 길 | 이번 주 할 일의 학습 행동 → `/quests?mode=play&courseId=…`(과목 없으면 `mode=play`만). 자료 패널 → `/quests?courseId&documentId`(검수). 생성 요청 접수 → `…&jobId=…`. 풀이 제출 → 우영 화면의 "채점 결과 보기" → `/results?courseId&attemptId`. |
@@ -88,7 +105,9 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 | 경로 | 화면 | 기능 구현 담당 |
 |---|---|---|
 | `/` | 시작하기 (가상 학생 선택 자리) | 신기훈 GH-02, 김재겸 JG-03 |
-| `/roadmap` | 로드맵 | 신기훈 GH-03, 김선한 SH-03·04, 김재겸 JG-04 |
+| `/history` | 내 이력 (직접 입력·CSV 가져오기) | 신기훈 W2-GH-01, 김재겸 W2-JG-02(저장, 아직 없음) |
+| `/recommendations` | 추천과 승인 | 김우영 W2-WY-03 (후보 화면), 신기훈 W2-GH-03 (승인·저장), 김원광 W2-WG-04 (실제 추천, 아직 없음) |
+| `/roadmap` | 로드맵 | 신기훈 GH-03·W2-GH-02, 김선한 SH-03·04, 김재겸 JG-04 |
 | `/today` | 이번 주 할 일 | 신기훈 GH-04, 김선한 SH-05·06 |
 | `/documents` | 학습 자료(PDF 업로드) | 신기훈 GH-05, 김재겸 JG-05, 김원광 WG-02·03 |
 | `/quests` | 문항 검수·풀이 | 김우영 WY-03·04·05 (화면·컨트롤러), 신기훈 GH-06 (공통 세션·client 주입, 진입 링크) |
@@ -98,21 +117,30 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 
 경로 문자열은 [`src/app/paths.ts`](src/app/paths.ts)에만 둡니다. 다른 파일에서는 `paths.roadmap`처럼 가져다 씁니다.
 
-## 실제 서버 E2E (GH-R3-03)
+## 실제 서버 E2E (GH-R3-03, W2-GH-04)
 
 [`e2e/run.mjs`](e2e/run.mjs)는 새 임시 DB로 재겸 서버를 띄우고(가짜 모델·고정 시계, [`e2e/fixture_app.py`](e2e/fixture_app.py)), 같은 서버가 이 저장소의 `dist`를 제공하게 한 뒤 시스템 Chrome으로 실제 화면을 조작합니다. 응답을 꾸며 내지 않습니다(저장 1회 네트워크 실패 주입과 실제 응답 지연만 씀). 실제 OpenAI는 부르지 않습니다.
 
+| `--flow` | 내용 |
+|---|---|
+| `week1` | 세션 → 로드맵 → PDF 업로드 → 문항 검수 → 풀이 → 결과, 서버 재시작, 학생·소유자 격리 |
+| `week2` | 세 페르소나([`week2.mjs`](e2e/week2.mjs)): 목표 없는 학생의 직접 입력, 합성 CSV 가져오기, 학번·트랙을 모르는 예외 학생. 추천 승인과 360px 에뮬레이션 포함 |
+| (생략) | 둘 다 차례로 |
+
 ```bash
-# 서버 저장소(server/app.py가 있는 폴더)와 그 의존성을 설치한 python이 필요합니다. Chrome은 설치된 것을 씁니다.
-npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/python
-# 같은 저장소에 server/가 함께 있으면 --server-root를 생략할 수 있습니다.
+# requirements-server-dev.txt를 설치한 python이 필요합니다. Chrome은 설치된 것을 씁니다.
+npm run e2e -- --python <venv의 python>
+# 다른 폴더의 서버로 돌리려면 --server-root <server/app.py가 있는 폴더>를 더합니다.
 ```
 
 - 옵션: `--chrome <경로>`(없으면 설치된 Chrome), `--out <폴더>`(기본 `e2e/out/<시각>`, Git 제외), `--skip-build`, `--headed`, `--keep-data`, `--only ID,ID`, `--clock <ISO>`. 환경 변수 `TRACKFIT_E2E_SERVER_ROOT`·`_PYTHON`·`_CHROME`·`_OUT`도 받습니다.
-- 결과: `results.json`(검사별 pass/fail·근거·SHA·버전), `server.log`, 실패 화면 PNG. 로컬 절대 경로는 `<repo>`·`<tmp>` 같은 표시어로 바꿔 기록합니다. 쿠키·토큰은 기록하지 않습니다.
+- **skipped는 통과가 아닙니다.** 서버에 없는 기능(이력 저장, 비교과 저장, 졸업 잔여, AI 추천 등)의 검사이며 이유를 함께 적습니다.
+- `--prototype-week2`: 제안한 서버 계약([인계 문서](../docs/week-02/submissions/gihoon/handover/server-contract.md))을 [`prototype_week2.py`](e2e/prototype_week2.py)가 흉내 내 화면을 저장·복원까지 돌려 봅니다. **재겸 서버 구현이 아니며** 기본 실행·완료 판정에 쓰지 않습니다.
+- 예외 학생 `SYN-STU-E2E-EX`는 [`seed_exception.py`](e2e/seed_exception.py)가 임시 DB에만 넣습니다.
+- 결과: `results.json`(검사별 pass/fail/skipped·근거·SHA·버전), `server.log`, 실패 화면 PNG. 로컬 절대 경로는 `<repo>`·`<tmp>` 같은 표시어로 바꿔 기록합니다. 쿠키·토큰은 기록하지 않습니다.
 - 종료 코드: 검사 하나라도 실패하면 1, 빌드·서버 시작 같은 준비 실패는 2. 끝나면 서버 프로세스 트리·브라우저를 닫고 임시 DB를 지웁니다.
-- `--prototype-scope-marker`: GH-R3-01 제안 계약(세션 응답의 `scopeId`) 시연용입니다. 서버 코드는 그대로 두고 fixture가 세션 응답에만 표식을 덧붙입니다. **재겸 서버 구현이 아니며** 기본 실행·완료 판정에 쓰지 않습니다.
-- 검사 목록과 최근 결과: [GH-R3 보고](../docs/week-01/submissions/gihoon/v2/revision-20261218.md#gh-r3-03).
+- `--prototype-scope-marker`: `scopeId`가 없던 1주차 서버(`0d74bcb`)용 시제품입니다. 지금 서버는 `scopeId`를 직접 주므로 쓰지 않습니다.
+- 검사 목록과 최근 결과: [1주차 GH-R3 보고](../docs/week-01/submissions/gihoon/v2/revision-20261218.md#gh-r3-03), [2주차 보고](../docs/week-02/submissions/gihoon/verification.md).
 
 ## 실험 경로 분리
 
@@ -121,13 +149,13 @@ npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/
 - 빌드할 때 `VITE_ENABLE_LAB=false`로 두면 실험 메뉴가 사라지고 `/lab`은 404가 됩니다. 기본은 표시입니다.
 - 실험 기능(카메라·3D·손·음성)을 넣을 때도 `src/lab/` 밖의 본 흐름 파일에서 직접 import하지 않습니다.
 
-## 배포할 때 알아야 할 것 (미검증)
+## 배포할 때 알아야 할 것
 
-이 앱은 주소창 경로를 브라우저에서 처리하는 SPA입니다. 배포 호스트가 **없는 파일 경로 요청에 `index.html`을 돌려주도록(SPA fallback)** 설정되어야 `/roadmap` 같은 경로에서 새로고침해도 404가 나지 않습니다. `vite preview`는 이 동작을 하므로 로컬 검사는 통과하지만, 실제 배포 호스트(ADR-DEPLOY 미정)에서는 아직 확인하지 않았습니다.
+이 앱은 주소창 경로를 브라우저에서 처리하는 SPA입니다. 배포 호스트가 **없는 파일 경로 요청에 `index.html`을 돌려주도록(SPA fallback)** 설정되어야 `/roadmap` 같은 경로에서 새로고침해도 404가 나지 않습니다. 1주차 HTTPS 배포본에서는 팀장이 직접 경로 5개를 확인했습니다([기록](../docs/week-01/https-verification-20261219/README.md)). 2주차에 더한 `/history`·`/recommendations`는 배포본에서 아직 확인하지 않았습니다.
 
 ## 아직 없는 것
 
-- 실제 문항 생성(OpenAI 호출)은 키·비용 승인이 없어 확인하지 않았습니다. 문항 흐름은 서버의 가짜 모델로만 끝까지 돌려 봤습니다(W1-FIX-GH-04 보고 참고). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
-- 공통 선택·키보드 계약과 장비 실험: GH-R3-02(손·음성 최소 실험, 아직 없음). 통합 배포·HTTPS·실모델: GH-R3-04. E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
-- 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
+- 이 폴더의 테스트와 E2E는 실제 OpenAI를 부르지 않습니다(서버의 가짜 모델). 실제 생성은 위 1주차 HTTPS 배포본 기록에만 있습니다.
+- 이력 저장, 비교과·교외 활동 계획 저장, 학기별 공식 개설 자료, 졸업 잔여, 실제 과목 추천·AI 설명은 서버 연결 전입니다. 추천 후보는 우영 합성 표본입니다.
+- 공통 선택·키보드 계약과 장비 실험: GH-R3-02(손·음성 최소 실험, 아직 없음). E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.

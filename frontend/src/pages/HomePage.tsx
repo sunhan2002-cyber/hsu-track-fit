@@ -6,9 +6,11 @@ import { CurrentStudent } from "../session/CurrentStudent";
 import { useSession } from "../session/SessionProvider";
 import { StudentPicker } from "../session/StudentPicker";
 
-const firstWeekFlow = [
+const serviceFlow = [
   { to: paths.home, label: "가상 학생으로 시작 (목표 직무 없이도 시작)" },
-  { to: paths.roadmap, label: "과목·학기 로드맵 편집과 서버 저장" },
+  { to: paths.history, label: "수강·이수 과목과 활동 이력 적기 (비워 두어도 됩니다)" },
+  { to: paths.recommendations, label: "전공·교양·비교과·진로 추천에서 고르고 승인" },
+  { to: paths.roadmap, label: "2027-1부터 학기별 로드맵 편집과 서버 저장" },
   { to: paths.today, label: "계획 문제와 이번 주 할 일 확인" },
   { to: paths.documents, label: "같은 과목의 PDF 업로드" },
   { to: paths.quests, label: "AI 문항 검수·승인 후 클릭 풀이" },
@@ -69,7 +71,7 @@ export function HomePage() {
 
       <h2>서비스 이용 순서</h2>
       <ol className="flow">
-        {firstWeekFlow.map((step) => (
+        {serviceFlow.map((step) => (
           <li key={step.label}>
             <Link to={step.to}>{step.label}</Link>
           </li>

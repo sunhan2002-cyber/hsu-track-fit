@@ -1,16 +1,25 @@
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { RecommendationEntry } from "../recommendations/Recommendations";
 import { type Attempt, type QuestApi } from "./contracts";
 import { Failure, Feedback, History, Notice } from "./QuizUi";
 import { CoursePicker } from "./QuestScreen";
 import { useResource } from "./useResource";
 
 export function ResultsScreen({ api }: { api: QuestApi }) {
+  const [params] = useSearchParams();
+  return params.get("view") === "recommendations"
+    ? <div className="quiz-stack"><Link to="?">풀이 기록으로 돌아가기</Link><RecommendationEntry /></div>
+    : <ResultHistory api={api} />;
+}
+
+function ResultHistory({ api }: { api: QuestApi }) {
   const [params, setParams] = useSearchParams();
   const courses = useResource(api.courses);
   const courseId = params.get("courseId") ?? "";
   const attemptId = params.get("attemptId") ?? "";
   return <div className="quiz-stack">
+    <Link to="?view=recommendations">학습·진로 추천 열기</Link>
     {!courses.state ? <Notice>과목을 불러오고 있습니다…</Notice> : courses.state.value
       ? <CoursePicker courses={courses.state.value} value={courseId} all
         change={(id) => setParams(id ? { courseId: id } : {})} />

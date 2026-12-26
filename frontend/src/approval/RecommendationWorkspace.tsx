@@ -1,0 +1,151 @@
+import { useCallback, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
+import { paths } from "../app/paths";
+import { ErrorNotice } from "../components/ErrorNotice";
+import { loadDemoRecommendations } from "../features/recommendations/data";
+import { skillLabels, type HistorySignal, type PlanPreview, type Profile, type RecommendationData, type RecommendationLoader } from "../features/recommendations/model";
+import { Recommendations } from "../features/recommendations/Recommendations";
+import { createHistoryApi, type History } from "../history/historyApi";
+import { skillLevels } from "../history/records";
+import type { Roadmap } from "../roadmap/roadmapApi";
+import { termSuggestions } from "../roadmap/terms";
+import { useRoadmapApi } from "../roadmap/useRoadmapApi";
+import { useSession, useSessionResource } from "../session/SessionProvider";
+import type { Student } from "../session/sessionApi";
+import { ApprovalPanel } from "./ApprovalPanel";
+
+/**
+ * 추천 → 승인 → 로드맵 저장 (W2-GH-03).
+ * 후보 선택 화면은 김우영 `Recommendations`를 그대로 쓰고, 확인한 미리보기(PlanPreview)만 받아 승인 절차를 붙인다.
+ * 저장 이력의 역량(학생이 직접 고른 것)은 추천 근거로 넘긴다.
+ */
+export function RecommendationWorkspace({ student, load = loadDemoRecommendations }: { student: Student; load?: RecommendationLoader }) {
+  const { api } = useSession();
+  const roadmapApi = useRoadmapApi();
+  const historyApi = useMemo(() => createHistoryApi(api), [api]);
+  const history = useSessionResource((signal) => historyApi.get(signal));
+  const plan = useSessionResource(async (signal) => {
+    const [catalog, roadmaps] = await Promise.all([roadmapApi.catalog(signal), roadmapApi.list(signal)]);
+    return { catalog, roadmap: roadmaps[0] ?? null };
+  });
+  const settled = (status: string) => status === "ready" || status === "error";
+  if (!settled(history.status) || !settled(plan.status)) return <p role="status">이력과 로드맵을 불러오는 중…</p>;
+
+  const saved = history.status === "ready" ? history.value : null;
+  return (
+    <>
+      {history.status === "error" && (
+        <ErrorNotice title="이력을 불러오지 못해 이력 근거 없이 추천합니다" error={history.error} onRetry={history.reload} />
+      )}
+      {plan.status === "error" && (
+        <ErrorNotice title="로드맵을 불러오지 못해 지금은 후보만 볼 수 있습니다" error={plan.error} onRetry={plan.reload} />
+      )}
+      <RecommendationFlow student={student} history={saved} plan={plan.status === "ready" ? plan.value : null} load={load} />
+    </>
+  );
+}
+
+type Plan = { catalog: Awaited<ReturnType<ReturnType<typeof useRoadmapApi>["catalog"]>>; roadmap: Roadmap | null };
+
+function RecommendationFlow({ student, history, plan, load }: { student: Student; history: History | null; plan: Plan | null; load: RecommendationLoader }) {
+  // 우영 화면은 profile·load가 바뀔 때마다 추천을 새로 받으므로 값이 바뀔 때만 새로 만든다.
+  const goal = history?.goal ?? student.goal;
+  const profile = useMemo<Profile>(
+    () => ({ studentId: student.studentId, trackIds: student.trackIds ?? [], cohortYear: student.cohortYear, goal }),
+    [student, goal],
+  );
+  const tagged = useMemo(() => (history?.activities ?? []).filter((activity) => activity.skill !== null), [history]);
+  const [excluded, setExcluded] = useState<readonly string[]>([]);
+  const signals = useMemo<HistorySignal[]>(
+    () =>
+      tagged
+        .filter((activity) => !excluded.includes(activity.recordId))
+        .map(({ type, title, skill, level }) => ({ type: type === "portfolio" ? "portfolio" : "activity", label: title, tag: skill!, level: level ?? "demonstrated" })),
+    [tagged, excluded],
+  );
+  /** 추천 화면이 지금 보여 주는 자료. 승인 화면에서 이유·출처를 찾을 때 쓴다. */
+  const shown = useRef<RecommendationData | null>(null);
+  const loadWithHistory = useCallback<RecommendationLoader>(
+    async (current, signal) => {
+      const result = await load(current, signal);
+      const data = { ...result, observed: [...signals, ...result.observed] };
+      if (!signal.aborted) shown.current = data; // 취소된 이전 요청의 늦은 답은 쓰지 않는다
+      return data;
+    },
+    [load, signals],
+  );
+
+  const [roadmap, setRoadmap] = useState(plan?.roadmap ?? null);
+  const [approval, setApproval] = useState<{ id: number; preview: PlanPreview; data: RecommendationData | null } | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const openApproval = (preview: PlanPreview) => {
+    setCancelled(false);
+    setApproval((current) => ({ id: (current?.id ?? 0) + 1, preview, data: shown.current }));
+  };
+
+  return (
+    <>
+      <HistoryBasis history={history} />
+      {tagged.length > 0 && (
+        <fieldset className="history-signals">
+          <legend>추천에 반영할 저장 이력</legend>
+          {tagged.map((activity) => (
+            <label key={activity.recordId}>
+              <input
+                type="checkbox"
+                checked={!excluded.includes(activity.recordId)}
+                onChange={(e) => {
+                  setApproval(null);
+                  setExcluded((ids) => (e.target.checked ? ids.filter((id) => id !== activity.recordId) : [...ids, activity.recordId]));
+                }}
+              />
+              {activity.title} · {skillLabels[activity.skill!]} · {skillLevels[activity.level ?? "demonstrated"]}
+            </label>
+          ))}
+          <p className="hint">바꾸면 추천을 새로 받으며, 고른 후보는 처음부터 다시 고릅니다.</p>
+        </fieldset>
+      )}
+      {plan && !roadmap && (
+        <p className="notice">
+          이 학생의 로드맵이 아직 없어 후보를 저장할 수 없습니다. <Link to={paths.roadmap}>로드맵 만들기</Link>
+        </p>
+      )}
+      <div className="quiz">
+        <Recommendations profile={profile} load={loadWithHistory} onConfirmPreview={plan && roadmap ? openApproval : undefined} />
+      </div>
+      {cancelled && (
+        <p className="notice" role="status">
+          승인을 취소했습니다. 저장한 것은 없습니다. 다시 하려면 '선택 항목 미리보기'부터 누르세요.
+        </p>
+      )}
+      {approval && plan && roadmap && (
+        <ApprovalPanel
+          key={approval.id}
+          profile={profile}
+          preview={approval.preview}
+          data={approval.data}
+          catalog={plan.catalog}
+          history={history}
+          basis={roadmap}
+          terms={termSuggestions(student.term)}
+          onSaved={setRoadmap}
+          onClose={() => {
+            setApproval(null);
+            setCancelled(true);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function HistoryBasis({ history }: { history: History | null }) {
+  const link = <Link to={paths.history}>내 이력</Link>;
+  if (!history || history.version === 0) return <p>저장한 이력이 없어 이력 근거 없이 추천합니다. {link}에서 적을 수 있고, 비워 두어도 됩니다.</p>;
+  return (
+    <p data-testid="history-basis">
+      저장한 이력: 과목 {history.courses.length}개, 활동 {history.activities.length}개(version {history.version}). 과목은 이미 들은 과목인지 확인하는 데 쓰고, 활동은 역량을
+      고른 것만 추천 근거로 씁니다. {link}에서 고칠 수 있습니다.
+    </p>
+  );
+}
