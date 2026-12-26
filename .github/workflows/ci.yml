@@ -22,7 +22,8 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-*.txt
       - run: pip install -r requirements-server-dev.txt
-      - run: python -m unittest discover -s tests/planning
+      # 졸업 점검 검사는 pytest 형식이라 unittest로 돌리면 하나도 실행되지 않는다.
+      - run: python -m pytest -q tests/planning
       - run: python -m unittest discover -s tests/week1
       - run: python -m unittest discover -s tests/server -t . -v
 
