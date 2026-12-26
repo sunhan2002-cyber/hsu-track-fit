@@ -1,0 +1,312 @@
+{
+  "runner": "frontend/e2e/run.mjs (GH-R3-03, W2-GH-04)",
+  "flows": [
+    "week2"
+  ],
+  "startedAt": "2026-12-26 19:18:32 KST",
+  "frontend": {
+    "path": "<server-root>",
+    "sha": "feaabfd34f8881159f43cdbbfc431fd9744ba265",
+    "dirtyFiles": 0
+  },
+  "server": {
+    "path": "<server-root>",
+    "sha": "feaabfd34f8881159f43cdbbfc431fd9744ba265",
+    "dirtyFiles": 0
+  },
+  "clock": "2026-12-17T09:00:00+09:00",
+  "realOpenAiCalled": false,
+  "prototypeScopeMarker": false,
+  "prototypeWeek2": "켜짐: 이력 저장과 비교과 계획은 e2e/prototype_week2.py 시제품이 처리했다(재겸 서버 구현 아님, 완료 근거 아님)",
+  "model": "tests.server.fakes.fake_ok (서버 저장소의 테스트용 가짜)",
+  "node": "v24.15.0",
+  "playwrightCore": "1.66.1",
+  "python": "Python 3.12.10",
+  "health": {
+    "status": "ok",
+    "commitSha": "feaabfd34f8881159f43cdbbfc431fd9744ba265",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql"
+    ],
+    "aiStatus": "READY"
+  },
+  "chrome": "159.0.8154.113",
+  "finishedAt": "2026-12-26 19:18:42 KST",
+  "exitCode": 0,
+  "summary": {
+    "pass": 20,
+    "fail": 0,
+    "skipped": 3,
+    "aborted": 0,
+    "error": 0
+  },
+  "results": [
+    {
+      "id": "W2-P1-START-EMPTY",
+      "title": "목표·비교과·이력이 모두 비어 있어도 추천까지 바로 간다",
+      "status": "pass",
+      "ms": 1259,
+      "detail": {
+        "studentId": "SYN-STU-01",
+        "goal": null,
+        "writes": 0
+      }
+    },
+    {
+      "id": "W2-P2-CSV-PREVIEW-CANCEL",
+      "title": "합성 CSV 미리보기(오류 행 안내) → 취소하면 DB 그대로",
+      "status": "pass",
+      "ms": 1623,
+      "detail": {
+        "file": "fixtures/week-02/gihoon-history.csv",
+        "summary": "전체 4행 · 가져올 수 있음 3행 · 고쳐야 함 1행 · 가져올 것 없음 0행. 아직 저장된 이력은 바뀌지 않았습니다.",
+        "writes": 0
+      }
+    },
+    {
+      "id": "W2-P3-NEEDS-REVIEW",
+      "title": "학번·대학·트랙을 모르는 학생: 규칙을 추측하지 않고 이유·출처와 함께 확인 필요로 표시",
+      "status": "pass",
+      "ms": 1746,
+      "detail": {
+        "studentId": "SYN-STU-E2E-EX",
+        "issues": 3,
+        "reason": "내 학번·대학·트랙이나 규칙 자료가 확인되지 않아 적용 여부를 판단하지 않았습니다.",
+        "assessmentStatus": "needs_review",
+        "graduationDecision": "not_evaluated"
+      }
+    },
+    {
+      "id": "W2-P3-EXCEPTION-DETAIL",
+      "title": "편입·대체인정의 이유와 출처 표시",
+      "status": "skipped",
+      "reason": "서버 학생 자료에 편입·대체인정 칸이 없음(W2-SH-02·W2-JG-01 연결 전)"
+    },
+    {
+      "id": "W2-P3-AI-FAILURE",
+      "title": "AI가 실패해도 규칙 추천 표시",
+      "status": "skipped",
+      "reason": "AI 추천 API가 없음(W2-WG-04). 추천 불러오기 실패 화면은 단위 테스트로만 확인"
+    },
+    {
+      "id": "W2-P2-CSV-BAD-FILES",
+      "title": "손상 파일과 다른 학생의 파일은 파일째 거부하고 그 학생의 ID를 보여 주지 않는다",
+      "status": "pass",
+      "ms": 151,
+      "detail": {
+        "damaged": "CSV로 읽을 수 없는 파일입니다. 엑셀에서 'CSV UTF-8' 형식으로 다시 저장해 주세요.",
+        "other": "학생ID가 지금 학생과 다르거나 비어 있어 가져오지 않았습니다(2, 3, 4, 5번째 줄)."
+      }
+    },
+    {
+      "id": "W2-P2-CSV-FIX-APPLY",
+      "title": "오류 행을 고쳐 4행을 편집본에 넣음 → 승인 전 저장 0회",
+      "status": "pass",
+      "ms": 245,
+      "detail": {
+        "draftRows": 4,
+        "writes": 0
+      }
+    },
+    {
+      "id": "W2-P1-DIRECT-INPUT",
+      "title": "과목·동아리·자격증·포트폴리오·관심 분야 입력, 잘못된 칸 안내, 확인 전 저장 0회",
+      "status": "pass",
+      "ms": 851,
+      "detail": {
+        "courses": 1,
+        "activities": 3,
+        "writes": 0
+      }
+    },
+    {
+      "id": "W2-P3-CANCEL-NO-WRITE",
+      "title": "승인 화면을 취소하면 저장 0회",
+      "status": "pass",
+      "ms": 431,
+      "detail": {
+        "version": 1,
+        "writes": 0
+      }
+    },
+    {
+      "id": "W2-P2-CSV-SAVE-RESTORE",
+      "title": "[시제품] 승인하면 한 번에 저장·복원되고, 같은 파일은 중복으로 알아본다",
+      "status": "pass",
+      "ms": 364,
+      "detail": {
+        "historyVersion": 1,
+        "patches": 1,
+        "sameFileAgain": "전체 4행 · 가져올 수 있음 0행 · 고쳐야 함 1행 · 가져올 것 없음 3행. 아직 저장된 이력은 바뀌지 않았습니다."
+      }
+    },
+    {
+      "id": "W2-P2-GRADUATION-REMAINING",
+      "title": "이력 반영 뒤 필수 미이수와 남은 학점 표시",
+      "status": "skipped",
+      "reason": "졸업 요건 API가 없음(W2-SH-02·W2-JG-01 연결 전)"
+    },
+    {
+      "id": "W2-P1-INPUT-SAVE-RESTORE",
+      "title": "[시제품] 확인하고 저장(이중 클릭) 1회 → 새로고침 뒤 복원 → 고른 역량이 추천 근거로 쓰임",
+      "status": "pass",
+      "ms": 728,
+      "detail": {
+        "historyVersion": 1,
+        "patches": 1
+      }
+    },
+    {
+      "id": "W2-LAYOUT-360",
+      "title": "360px·터치 에뮬레이션(실제 모바일 기기 아님): CSV 미리보기·승인·학기 수정 화면에 가로 넘침 없음",
+      "status": "pass",
+      "ms": 2933,
+      "detail": {
+        "history": {
+          "scroll": 360,
+          "width": 360
+        },
+        "approval": {
+          "scroll": 360,
+          "width": 360
+        },
+        "roadmap": {
+          "scroll": 360,
+          "width": 360
+        }
+      }
+    },
+    {
+      "id": "W2-P3-SWITCH-CLEARS",
+      "title": "승인 화면을 연 채 다른 탭에서 학생 전환 → 이전 학생의 추천·선택·승인 화면이 사라진다",
+      "status": "pass",
+      "ms": 910,
+      "detail": {
+        "shown": "SYN-STU-02",
+        "writes": 0
+      }
+    },
+    {
+      "id": "W2-P2-PAST-OFFERING",
+      "title": "2026-2 개설 과목을 골라 2027-1에 저장해도 개설 확정으로 표시하지 않는다",
+      "status": "pass",
+      "ms": 820,
+      "detail": {
+        "courseId": "SYN-COURSE-02",
+        "term": "2027-1",
+        "offering": "2027-1 개설 미확인",
+        "version": 2
+      }
+    },
+    {
+      "id": "W2-P3-STALE-SCOPE-BLOCKED",
+      "title": "화면이 모르는 사이 서버의 학생이 바뀐 뒤 승인 → 저장하지 않고 새 학생으로 바꾼다",
+      "status": "pass",
+      "ms": 584,
+      "detail": {
+        "patches": 0,
+        "otherStudentVersion": 1
+      }
+    },
+    {
+      "id": "W2-P1-APPROVE-CANCEL",
+      "title": "전공·교양·비교과를 골라 변경 전후·이유·조건을 보고 취소 → 저장 0회",
+      "status": "pass",
+      "ms": 1005,
+      "detail": {
+        "roadmapId": "b703dbdc-2b5b-48f0-b10e-23e4efdee9f2",
+        "version": 2,
+        "writesDuringPreview": 0
+      }
+    },
+    {
+      "id": "W2-P1-APPROVE-ONCE",
+      "title": "승인을 빠르게 두 번 눌러도 고른 항목만 2027-1에 한 번 저장",
+      "status": "pass",
+      "ms": 200,
+      "detail": {
+        "button": "승인하고 3개 저장",
+        "version": 3,
+        "items": [
+          "SYN-COURSE-01@2027-1",
+          "SYN-COURSE-02@2027-1"
+        ],
+        "patches": 1
+      }
+    },
+    {
+      "id": "W2-P1-PROGRAM-SAVED",
+      "title": "[시제품] 승인한 비교과도 같은 저장에 들어가 로드맵 화면에 보인다",
+      "status": "pass",
+      "ms": 74,
+      "detail": {
+        "activities": [
+          "program:발표 실습 워크숍@2027-1"
+        ]
+      }
+    },
+    {
+      "id": "W2-P1-RELOAD-RESTORE",
+      "title": "2027-1 보기로 새로고침해도 저장한 계획이 그대로이고 개설은 미확인",
+      "status": "pass",
+      "ms": 249,
+      "detail": {
+        "version": 3,
+        "offering": "2027-1 개설 미확인"
+      }
+    },
+    {
+      "id": "W2-P1-PLAN-EDIT-READD",
+      "title": "학기 수정(2027-1→2027-2), 삭제, 재추가를 각각 저장하고 새로고침해도 유지 (W2-GH-02)",
+      "status": "pass",
+      "ms": 731,
+      "detail": {
+        "versions": [
+          4,
+          5,
+          6
+        ],
+        "items": [
+          "SYN-COURSE-01@2027-1",
+          "SYN-COURSE-02@2027-1"
+        ]
+      }
+    },
+    {
+      "id": "W2-P3-LATE-APPROVAL",
+      "title": "승인 저장 응답이 늦는 사이 학생 전환 → 늦은 결과를 새 학생 화면에 반영하지 않는다",
+      "status": "pass",
+      "ms": 1865,
+      "detail": {
+        "otherStudentVersion": 1,
+        "approvedStudentVersion": 2
+      }
+    },
+    {
+      "id": "W2-P3-409-REAPPROVE",
+      "title": "승인 직전 다른 탭이 저장 → 409로 저장하지 않고, 최신본과 다시 비교해 다시 승인",
+      "status": "pass",
+      "ms": 877,
+      "detail": {
+        "conflictVersion": 3,
+        "savedVersion": 4,
+        "items": [
+          "SYN-COURSE-01@2027-1",
+          "SYN-COURSE-01@2027-2",
+          "SYN-COURSE-02@2027-1",
+          "SYN-COURSE-03@2027-1"
+        ]
+      }
+    }
+  ],
+  "consoleErrors": [
+    "P1: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "P2: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "P3: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "P-360: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "P3: Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "keptDataDir": null
+}
