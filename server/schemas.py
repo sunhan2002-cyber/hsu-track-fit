@@ -1,10 +1,21 @@
 """HTTP 요청·응답 모양. OpenAPI(docs/contracts/week1-v1/openapi.json)는 여기서 만들어진다."""
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from .config import FIRST_PLAN_TERM
 
 Text = Annotated[str, Field(min_length=1, max_length=2000)]
 Id = Annotated[str, Field(min_length=1, max_length=100)]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Term = Annotated[str, Field(pattern=r"^\d{4}-[12]$")]
+CourseCode = Annotated[str, Field(pattern=r"^\S{1,40}$")]
+Credits = Annotated[float, Field(ge=0, le=99.5, multiple_of=0.5)]
+HttpsUrl = Annotated[str, Field(pattern=r"^https://\S+$", max_length=2000)]
+# 값은 선한 졸업 도메인(domain/planning/graduation.py), 역량은 우영 추천 화면과 같다.
+Category = Literal["major_basic", "major_required", "major_elective", "liberal_required", "liberal_elective"]
+Skill = Literal["presentation", "writing", "research", "collaboration", "portfolio"]
+SkillLevel = Literal["demonstrated", "needs-practice"]
 
 
 class Request(BaseModel):
@@ -30,9 +41,72 @@ class RoadmapCreate(Request):
     items: Items = []
 
 
+class ActivityInput(Request):
+    activityId: Id | None = None
+    kind: Literal["program", "external"]
+    title: Title
+    term: Term
+
+
 class RoadmapUpdate(Request):
     expectedVersion: int
     items: Items
+    activities: Annotated[list[ActivityInput], Field(max_length=200)] | None = Field(
+        None, description="빠지면 지금 활동을 그대로 둔다. 빈 배열이면 모두 지운다.")
+    expectedHistoryVersion: int | None = Field(
+        None, description="추천을 만들 때의 이력 version(basis.historyVersion). 보내면 그 뒤 이력이 바뀌었을 때 409로 거부한다.")
+
+
+class HistoryCourse(Request):
+    term: Term
+    courseCode: CourseCode
+    title: Title
+    credits: Credits
+    category: Category | None = None
+    trackSlot: Literal[1, 2] | None = None
+    status: Literal["completed", "registered", "failed", "cancelled"]
+
+    @model_validator(mode="after")
+    def past_and_consistent(self):
+        if self.term >= FIRST_PLAN_TERM:
+            raise ValueError("history is before the first plan term")
+        if self.trackSlot and (self.category or "").startswith("liberal"):
+            raise ValueError("liberal course has no track")
+        return self
+
+
+class HistoryActivity(Request):
+    type: Literal["club", "program", "contest", "certificate", "portfolio"]
+    title: Title
+    term: Term | None = None
+    url: HttpsUrl | None = None
+    summary: Annotated[str, Field(max_length=500)] | None = None
+    skill: Skill | None = None
+    level: SkillLevel | None = None
+
+    @model_validator(mode="after")
+    def skill_with_level(self):
+        if (self.skill is None) != (self.level is None):
+            raise ValueError("skill and level go together")
+        return self
+
+
+class HistoryCourseInput(HistoryCourse):
+    recordId: Id | None = None
+
+
+class HistoryActivityInput(HistoryActivity):
+    recordId: Id | None = None
+
+
+class HistoryUpdate(Request):
+    """이력 전체. 빠진 칸을 빈 값으로 읽어 지우는 일이 없도록 네 묶음을 모두 요구한다."""
+    expectedVersion: int
+    studentId: Id | None = Field(None, description="이력을 확인한 학생. 보내면 그사이 학생이 바뀌었을 때 409로 거부한다.")
+    goal: Annotated[str, Field(max_length=200)] | None
+    interests: Annotated[list[Annotated[str, Field(min_length=1, max_length=100)]], Field(max_length=50)]
+    courses: Annotated[list[HistoryCourseInput], Field(max_length=1000)]
+    activities: Annotated[list[HistoryActivityInput], Field(max_length=500)]
 
 
 class CheckRequest(Request):
@@ -89,6 +163,7 @@ class Health(BaseModel):
     commitSha: str
     policyVersion: str
     migrations: list[str]
+    catalogs: dict[str, str] = Field(description="적재된 과목 목록 {catalogId: version}")
     aiStatus: str
 
 
@@ -108,6 +183,15 @@ class Session(BaseModel):
     scopeId: str = Field(description="비밀이 아닌 세션 범위 표식. 새 세션이면 바뀌고 학생 전환·재시작에는 그대로다. 인증에 쓰지 않는다.")
 
 
+class Offering(BaseModel):
+    """status=confirmed는 그 term의 목록에 실려 있다는 뜻이다. 다른 학기의 개설 근거가 아니다."""
+    term: str
+    status: Literal["confirmed", "needs_review"]
+    sourceStatus: str
+    sourceUrl: str | None
+    checkedOn: str
+
+
 class Course(BaseModel):
     model_config = ConfigDict(extra="allow")
     courseId: str
@@ -115,6 +199,24 @@ class Course(BaseModel):
     credits: float
     sourceStatus: str
     applicabilityStatus: str
+    category: Category | None = Field(description="이 학생에게 하나로 정해지는 이수구분. 자료가 없거나 갈리면 null")
+    trackSlot: Literal[1, 2] | None
+    offerings: list[Offering]
+
+
+class Allocation(BaseModel):
+    trackCode: str | None
+    category: Category
+
+
+class Section(Offering):
+    courseId: str
+    section: str
+    title: str
+    credits: float
+    allocations: list[Allocation]
+    objective: str | None
+    syllabusUrl: str | None
 
 
 class Catalog(BaseModel):
@@ -132,6 +234,13 @@ class Item(BaseModel):
     recognitionStatus: str
 
 
+class Activity(BaseModel):
+    activityId: str
+    kind: str
+    title: str
+    term: str
+
+
 class Roadmap(BaseModel):
     roadmapId: str
     studentId: str
@@ -139,6 +248,92 @@ class Roadmap(BaseModel):
     sourceRoadmapId: str | None
     updatedAt: str
     items: list[Item]
+    activities: list[Activity]
+
+
+class CourseRecord(HistoryCourse):
+    recordId: str
+    recognitionStatus: Literal["approved", "needs_review"]
+
+
+class ActivityRecord(HistoryActivity):
+    recordId: str
+
+
+class History(BaseModel):
+    """저장한 적이 없으면 version 0인 빈 이력이다."""
+    studentId: str
+    version: int
+    goal: str | None
+    interests: list[str]
+    courses: list[CourseRecord]
+    activities: list[ActivityRecord]
+
+
+class Basis(BaseModel):
+    """이 결과를 계산한 입력의 version. 하나라도 달라지면 다시 조회해야 한다."""
+    studentId: str
+    historyVersion: int
+    roadmapId: str | None
+    roadmapVersion: int | None
+    catalogs: dict[str, str]
+
+
+class Graduation(BaseModel):
+    """basis 밖은 domain/planning/graduation.py의 evaluate_student_graduation 결과 그대로다."""
+    basis: Basis
+    rulesVersion: str
+    status: str
+    pendingRecognitionCourseCodes: list[str]
+    areas: list[dict[str, Any]]
+    missingRequirements: list[dict[str, Any]]
+
+
+class Evidence(BaseModel):
+    label: str
+    url: str | None = None
+    checkedOn: str
+    kind: Literal["official", "synthetic"]
+
+
+class CourseCandidate(BaseModel):
+    """우영 화면의 CourseCandidate에 졸업 규칙 연결(ruleId)을 더한 것. 과목 추천 엔진도 이 모양으로 돌려준다."""
+    id: str
+    courseId: str
+    title: str
+    kind: Literal["major", "general"]
+    term: str
+    offering: Literal["confirmed", "past", "unverified"]
+    tags: list[Skill]
+    reason: str
+    source: Evidence
+    ruleId: str | None = None
+
+
+class HistorySignal(BaseModel):
+    type: Literal["activity", "portfolio"]
+    label: str
+    tag: Skill
+    level: SkillLevel
+
+
+class RequirementView(BaseModel):
+    ruleId: str
+    area: str
+    status: str
+    remainingCredits: float | None
+    explanation: str
+    source: Evidence | None = None
+
+
+class Recommendations(BaseModel):
+    basis: Basis
+    engineStatus: Literal["not_connected", "ready", "failed"] = Field(
+        description="ready가 아니면 courses는 졸업 규칙이 정한 필수 과목뿐이다.")
+    kind: Literal["synthetic", "connected"]
+    observed: list[HistorySignal]
+    courses: list[CourseCandidate]
+    graduation: list[RequirementView]
 
 
 class Checks(BaseModel):

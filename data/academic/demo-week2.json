@@ -1,0 +1,21 @@
+{
+  "description": "시연 전용 합성 학적(W2-JG-01·03). 실제 학생·성적이 아니다. students는 1주차 가상 학생에 졸업 점검용 칸을 더하고 예외 학생을 추가한다. ledgers는 '학교가 확인한 원장'을 흉내 낸 자료이며, 학생이 적은 이력과 모든 값이 같을 때만 인정한다.",
+  "students": [
+    {"studentId": "SYN-STU-01", "programPath": "demo_dual", "admissionType": "freshman", "exceptionStatus": "standard", "graduationMonth": null, "primaryTrackCode": null, "secondaryTrackCode": null},
+    {"studentId": "SYN-STU-02", "programPath": "demo_dual", "admissionType": "freshman", "exceptionStatus": "standard", "graduationMonth": 202802, "primaryTrackCode": "SYN-T1", "secondaryTrackCode": "SYN-T2"},
+    {"studentId": "SYN-STU-03", "cohortYear": null, "term": "2026-2", "collegeId": "SYN-COLLEGE-02", "trackIds": ["SYN-TRACK-01", "SYN-TRACK-02"], "goal": null, "year": 3, "majorFoundationSelected": true, "isSynthetic": true,
+     "programPath": "demo_dual", "admissionType": "transfer", "exceptionStatus": null, "graduationMonth": null, "primaryTrackCode": "SYN-T1", "secondaryTrackCode": "SYN-T2"}
+  ],
+  "ledgers": {
+    "SYN-STU-02": {
+      "courses": [
+        {"term": "2026-1", "courseCode": "SYN-HIST-101", "credits": 3, "category": "liberal_required", "trackSlot": null, "status": "completed"},
+        {"term": "2026-1", "courseCode": "SYN-COURSE-02", "credits": 3, "category": "major_elective", "trackSlot": 1, "status": "completed"},
+        {"term": "2026-2", "courseCode": "SYN-HIST-201", "credits": 3, "category": "major_basic", "trackSlot": 1, "status": "registered"},
+        {"term": "2026-2", "courseCode": "SYN-HIST-202", "credits": 2, "category": null, "trackSlot": null, "status": "registered"}
+      ],
+      "evidence": [],
+      "complete": ["courses", "points", "evidence"]
+    }
+  }
+}

@@ -3,7 +3,8 @@ import json
 
 from domain.planning import calculate_credits, evaluate_roadmap, list_applicable_catalog
 
-from . import db, sessions
+from . import catalog as course_catalog, db, history, sessions
+from .config import FIRST_PLAN_TERM
 from .errors import ApiError, not_found
 from .seed import write_items
 
@@ -16,15 +17,22 @@ def dataset(conn):
 
 
 def catalog(conn, scope, on):
-    return list_applicable_catalog(sessions.student(conn, scope.student_id), dataset(conn), on=on)
+    student = sessions.student(conn, scope.student_id)
+    result = list_applicable_catalog(student, dataset(conn), on=on)
+    described = course_catalog.describe(conn, student)
+    result["courses"] = [{**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
+    return result
 
 
 def _load(conn, row):
     items = conn.execute("SELECT * FROM roadmap_items WHERE roadmap_id = ? ORDER BY position", (row["roadmap_id"],))
+    activities = conn.execute("SELECT * FROM roadmap_activities WHERE roadmap_id = ? ORDER BY position", (row["roadmap_id"],))
     return {"roadmapId": row["roadmap_id"], "studentId": row["student_id"], "version": row["version"],
             "sourceRoadmapId": row["source_roadmap_id"], "updatedAt": row["updated_at"],
             "items": [{"itemId": i["item_id"], "courseId": i["course_id"], "term": i["term"], "kind": i["kind"],
-                       "status": i["status"], "recognitionStatus": i["recognition_status"]} for i in items]}
+                       "status": i["status"], "recognitionStatus": i["recognition_status"]} for i in items],
+            "activities": [{"activityId": a["activity_id"], "kind": a["kind"], "title": a["title"], "term": a["term"]}
+                           for a in activities]}
 
 
 def list_all(conn, scope):
@@ -41,6 +49,12 @@ def get(conn, scope, roadmap_id):
     return _load(conn, row)
 
 
+def _plannable(term):
+    if term < FIRST_PLAN_TERM:
+        raise ApiError(400, "PLAN_TERM_PAST", f"{FIRST_PLAN_TERM}부터 계획할 수 있습니다. 지난 학기는 이력에 적으세요.",
+                       {"firstPlanTerm": FIRST_PLAN_TERM})
+
+
 def _merge(current, incoming):
     """클라이언트 항목에 서버 값을 채운다. 인정 상태는 서버만 정하며, 내용이 바뀐 항목은 다시 확인 대상이 된다."""
     known = {i["itemId"]: i for i in current}
@@ -50,9 +64,25 @@ def _merge(current, incoming):
         if item.get("itemId") and old is None:
             raise ApiError(400, "UNKNOWN_ITEM", "이 로드맵에 없는 itemId입니다. 새 항목은 itemId 없이 보내세요.")
         unchanged = old and all(old[k] == item[k] for k in ("courseId", "term", "kind", "status"))
+        if item["status"] == "planned" and not unchanged:  # 예전에 저장한 지난 학기 계획은 다른 수정을 막지 않는다.
+            _plannable(item["term"])
         result.append({**item, "itemId": old["itemId"] if old else db.new_id(),
                        "recognitionStatus": old["recognitionStatus"] if unchanged else "needs_review"})
     return result
+
+
+def _save_activities(conn, roadmap_id, current, incoming):
+    known = {a["activityId"]: a for a in current}
+    rows = []
+    for n, activity in enumerate(incoming):
+        old = known.pop(activity["activityId"], None) if activity["activityId"] else None
+        if activity["activityId"] and old is None:
+            raise ApiError(400, "UNKNOWN_ACTIVITY", "이 로드맵에 없거나 두 번 보낸 activityId입니다. 새 활동은 activityId 없이 보내세요.")
+        if activity != old:
+            _plannable(activity["term"])
+        rows.append((activity["activityId"] or db.new_id(), roadmap_id, n, activity["kind"], activity["title"], activity["term"]))
+    conn.execute("DELETE FROM roadmap_activities WHERE roadmap_id = ?", (roadmap_id,))
+    conn.executemany("INSERT INTO roadmap_activities VALUES (?, ?, ?, ?, ?, ?)", rows)
 
 
 def _save(conn, scope, roadmap_id, version, items):
@@ -77,11 +107,20 @@ def _expect(current, expected):
                        {"currentVersion": current["version"]})
 
 
-def update(conn, scope, roadmap_id, expected, items, now):
+def update(conn, scope, roadmap_id, change, now):
+    """과목과 활동을 한 transaction, 한 version으로 저장한다. 추천을 승인할 때도 이 경로만 쓴다."""
+    expected = change["expectedVersion"]
     with db.transaction(conn):
         current = get(conn, scope, roadmap_id)
         _expect(current, expected)
-        _save(conn, scope, roadmap_id, expected + 1, _merge(current["items"], items))
+        if change["expectedHistoryVersion"] is not None:
+            version = history.get(conn, scope)["version"]
+            if version != change["expectedHistoryVersion"]:
+                raise ApiError(409, "HISTORY_CHANGED", "추천을 받은 뒤 이력이 바뀌었습니다. 추천을 다시 불러오세요.",
+                               {"currentHistoryVersion": version})
+        _save(conn, scope, roadmap_id, expected + 1, _merge(current["items"], change["items"]))
+        if change["activities"] is not None:
+            _save_activities(conn, roadmap_id, current["activities"], change["activities"])
         conn.execute("UPDATE roadmaps SET version = ?, updated_at = ? WHERE roadmap_id = ?",
                      (expected + 1, db.iso(now), roadmap_id))
     return get(conn, scope, roadmap_id)
@@ -105,11 +144,14 @@ def _learning_actions(conn, scope):
              "reason": f"승인한 문항 {r['n']}개를 아직 풀지 않았습니다.", "sourceStatus": "verified"} for r in rows]
 
 
+def point_records(conn, scope):
+    return [{"recordId": r["record_id"], "points": r["points"], "status": r["status"]} for r in conn.execute(
+        "SELECT * FROM point_records WHERE owner_id = ? AND student_id = ?", (scope.owner_id, scope.student_id))]
+
+
 def evaluate(conn, scope, roadmap_id, now, max_credits=None, remaining_terms=None):
     plan = get(conn, scope, roadmap_id)
-    points = [{"recordId": r["record_id"], "points": r["points"], "status": r["status"]} for r in conn.execute(
-        "SELECT * FROM point_records WHERE owner_id = ? AND student_id = ?", (scope.owner_id, scope.student_id))]
     return evaluate_roadmap(sessions.student(conn, scope.student_id), plan, dataset(conn), now=now,
-                            max_credits=max_credits, point_records=points, remaining_terms=remaining_terms,
+                            max_credits=max_credits, point_records=point_records(conn, scope), remaining_terms=remaining_terms,
                             learning_actions=_learning_actions(conn, scope))
 
