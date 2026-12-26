@@ -1,0 +1,63 @@
+# HTTP 계약 week2-v1 — 구현 제출, 기훈·우영·원광·선한 확인 대기
+
+[week1-v1](../week1-v1/README.md)에 **더한 것만** 적는다. 기존 경로와 필드는 그대로다. 필드의 기준은 서버 코드에서 만든 [openapi.json](../week1-v1/openapi.json)이고, 실제 서버가 준 응답은 [examples.json](examples.json)에 있다(모두 합성 자료).
+
+이력·활동의 모양은 신기훈의 [서버 계약 제안](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/w2/gihoon/history-plan/docs/week-02/submissions/gihoon/handover/server-contract.md)을 따랐고, 제안서의 세 가지 선택은 모두 A안이다: CSV는 브라우저가 읽는다, 활동은 `activities`에 따로 둔다, 2027-1 이전 계획은 서버도 거부한다.
+
+## API
+
+| 요청 | 내용 |
+|---|---|
+| `GET /api/offerings?term=2026-2&courseId=` | 그 학기의 분반별 수업목표·이수구분·출처. `courseId`는 생략 가능. 자료가 없는 학기는 빈 배열이며 "개설 안 함"이라는 뜻이 아니다 |
+| `GET /api/catalog` | 과목에 `category`, `trackSlot`, `offerings[{term,status,sourceStatus,sourceUrl,checkedOn}]` 추가. 이수구분이 이 학생에게 하나로 정해지지 않으면 `null` |
+| `GET /api/history` | 저장한 적이 없으면 `version: 0`인 빈 이력 |
+| `PATCH /api/history` | 이력 **전체**를 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다. `goal`·`interests`·`courses`·`activities`는 빠지면 400이다(빈 값으로 읽어 지우지 않는다) |
+| `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`. `roadmapId`를 생략하면 가장 최근에 고친 로드맵 |
+| `GET /api/recommendations` | 우영 `RecommendationData` 모양과 `basis`, `engineStatus`. **아무것도 저장하지 않는다** |
+| `PATCH /api/roadmaps/{id}` | `activities`(빠지면 지금 활동 유지), `expectedHistoryVersion`(선택) 추가. 과목과 활동은 한 번에 저장되고 version도 하나다 |
+
+- **개설 확정:** `offerings[].status`가 `confirmed`여도 **그 `term`에 한한 말**이다. 2026-2 목록만 있으면 2027-1 항목은 없다.
+- **인정 여부:** `recognitionStatus`는 서버가 정하고 보낼 수 없다. 서버의 학교 원장과 학기·과목코드·학점·이수구분·트랙·상태가 모두 같은 행만 `approved`, 나머지는 `needs_review`다. 원장은 지금 합성 학생 `SYN-STU-02`에만 있다.
+- **잔여 학점:** 원장의 모든 행이 이력에 인정된 채로 있을 때만 숫자가 나온다. 아니면 `remaining: null`, `needs_review`다. CSV를 저장했다는 사실만으로 켜지지 않는다.
+- **오래된 결과 막기:** 추천을 받을 때의 `basis.historyVersion`을 `expectedHistoryVersion`으로 보내면, 그 사이 이력이 바뀐 경우 409 `HISTORY_CHANGED`로 거부한다. 이력을 저장할 때 `studentId`를 함께 보내면 다른 탭에서 학생이 바뀐 경우를 막는다.
+
+## 추가된 오류
+
+| HTTP | code | details |
+|---|---|---|
+| 400 | `DUPLICATE_RECORD` 같은 학기에 같은 과목(대소문자 무시), `UNKNOWN_RECORD` 내 이력에 없는 `recordId` | `{field, rows}` 0부터 |
+| 400 | `PLAN_TERM_PAST` 새로 넣거나 바꾼 `planned`가 2027-1 이전. 이미 저장된 계획은 그대로 둘 수 있다 | `{firstPlanTerm}` |
+| 400 | `UNKNOWN_ACTIVITY` | |
+| 409 | `VERSION_CONFLICT`(이력에도 같음) | `{currentVersion}` |
+| 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |
+
+## 과목 목록 파일
+
+`python -m server.catalog <파일.json>`으로 넣는다. 예시는 [demo-catalog-2026-2.json](../../../data/academic/demo-catalog-2026-2.json)이다. 모르는 칸이 있으면 거부하므로 교수명·원본 경로 같은 비공개 칸이 섞여 들어가지 않는다.
+
+| 칸 | 규칙 |
+|---|---|
+| `catalogId` `version` `term` | 한 목록은 한 학기다. 같은 `catalogId`를 다시 넣으면 갱신한다 |
+| `sourceStatus` | `verified`(https `sourceUrl` 필수), `needs_review`, `synthetic` |
+| `checkedOn` | 확인일. 이미 넣은 것보다 이르면 거부한다 |
+| `offerings[]` | `courseCode`, `section`, `title`, `credits`, `allocations[{trackCode, category}]`(교양은 `trackCode: null`), `objective`, `syllabusUrl` |
+
+| 상황 | 처리 |
+|---|---|
+| 같은 파일을 다시 넣음 | 아무 행도 바뀌지 않음(`unchanged`) |
+| 수정판 | 바뀐 분반만 갱신(`updated`) |
+| 수정판에서 분반이 빠짐 | 지우지 않고 `needs_review`(`unlisted`) |
+| 수업목표가 없음 | `null`로 넣고 개수를 알림(`missingObjective`) |
+| 분반 중복, 같은 코드에 다른 이름·학점, 다른 목록의 분반, 합성 코드와 충돌, 형식 오류 | 모든 문제를 줄 번호와 함께 알리고 **파일 전체를 넣지 않음** |
+
+## 원광 과목 추천 엔진을 붙이는 법
+
+`create_app(course_engine=함수)`에 넘긴다. 지금은 `None`이라 `engineStatus: "not_connected"`이고, 졸업 규칙이 정한 필수 과목만 나온다.
+
+```python
+def course_engine(*, student, history, graduation, courses, required) -> list[dict]: ...
+```
+
+- 인자는 위 API의 응답과 같은 모양이다(`courses`는 `GET /api/catalog`의 과목, `required`는 규칙이 정한 필수 과목 후보). 분반별 수업목표는 `GET /api/offerings`에 있다. 엔진이 목표 문장을 인자로 받아야 하면 알려 달라.
+- 결과는 `courses[]`와 같은 모양의 **전체 순위 목록**이다. `required`를 포함할지는 엔진이 정한다.
+- 예외, 모양이 틀린 결과, 목록에 없는 과목이면 `engineStatus: "failed"`가 되고 규칙 결과는 그대로 나간다. AI 호출의 시간 제한과 비용 한도는 엔진 안에서 지켜야 한다. **서버는 엔진을 강제로 끊지 않는다.**
