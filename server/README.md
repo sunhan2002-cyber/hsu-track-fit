@@ -1,6 +1,6 @@
 # 트랙 fit API 서버
 
-담당: 김재겸(`W1R2-JG-01~10`) · Python 3.12 / FastAPI(ADR-001 확정) · SQLite(**제안, 팀장 승인 전**)
+담당: 김재겸(`W1R2-JG-01~10`, `W2-JG-01~04`) · Python 3.12 / FastAPI(ADR-001 확정) · SQLite(**제안, 팀장 승인 전**)
 
 PDF 추출·문항 생성·근거 검증은 `trackfit_pdf`(원광), 학사 점검·today 계산은 `domain.planning`(선한)을 호출한다. 여기서 다시 구현하지 않는다.
 
@@ -41,7 +41,17 @@ python -m unittest discover -s tests/server -t .
 
 - **개발:** Vite(5173)에서 API(8000)를 직접 부르려면 `TRACKFIT_CORS_ORIGINS=http://localhost:5173`을 설정하고 `fetch(..., { credentials: "include" })`를 쓴다. 주소는 둘 다 `localhost`로 맞춘다(`127.0.0.1`과 섞으면 쿠키가 안 간다).
 - **배포(제안):** `TRACKFIT_FRONTEND_DIST`에 빌드 결과 폴더를 지정하면 이 서버가 화면도 내보낸다. 주소가 하나라 CORS가 필요 없고 `/roadmap` 같은 경로를 새로고침해도 열린다.
-- 요청·응답·오류 코드: [docs/contracts/week1-v1](../docs/contracts/week1-v1/README.md)
+- 요청·응답·오류 코드: [docs/contracts/week1-v1](../docs/contracts/week1-v1/README.md), 2주차 추가분은 [week2-v1](../docs/contracts/week2-v1/README.md)
+
+## 과목 목록 넣기
+
+합성 목록은 `server.seed`가 넣는다. 실제 목록은 저장소에 올리지 않고 배포 환경의 `/data`에 파일을 둔 뒤 그 안에서 한 번 실행한다. 형식과 충돌 처리는 [week2-v1](../docs/contracts/week2-v1/README.md#과목-목록-파일)에 있다.
+
+```bash
+python -m server.catalog /data/import/<파일>.json
+```
+
+문제가 있으면 exit 1과 줄 번호가 나오고 아무것도 바뀌지 않는다. 넣은 뒤 `/api/health`의 `catalogs`에서 버전을 확인하고 파일은 지운다. 넣은 내용은 `GET /api/offerings`로 이용자에게 보이므로, **수업목표 문장을 공개해도 되는지 먼저 확인한다.**
 
 ## 배포할 때 지킬 것
 

@@ -1,5 +1,7 @@
 # HTTP 계약 week1-v1 — 구현 제출, 기훈·우영·원광 확인 대기
 
+2주차에 더한 이력·졸업·추천·과목 목록은 [week2-v1](../week2-v1/README.md)에 있다.
+
 서버 코드에서 만든 [openapi.json](openapi.json)이 필드의 기준이다. 코드와 다르면 자동 검사가 실패한다(`python -m server.contract`로 갱신). 실행 중인 서버의 `/api/docs`에서 직접 호출해 볼 수 있다.
 
 ## 초안(CONTRACT v0.1)에서 정하거나 달라진 것
