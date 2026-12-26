@@ -698,7 +698,7 @@ async function main() {
     if (flows.includes("week1")) await week1Scenarios(browser);
     if (flows.includes("week2")) {
       await week2Scenarios({
-        browser, base, prototype: args["prototype-week2"], repoRoot, outDir,
+        browser, base, prototype: args["prototype-week2"] || meta.health.migrations.includes("0003_academic_week2.sql") /* 서버가 이력·활동을 저장하면 끝까지 확인한다 */, repoRoot, outDir,
         step, skip, group, expect, api, startAs, switchTo, save, addCourse, versionIs, watch,
       });
     }
