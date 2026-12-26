@@ -1,29 +1,42 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { isAbortError, isApiError } from "../api/client";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { isAbortError } from "../api/client";
+import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { UnsavedGuard } from "../components/UnsavedGuard";
 import { useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
+import { useGuardedSave } from "../session/useGuardedSave";
 import { CheckSection } from "./CheckSection";
 import {
+  addActivity,
   addItem,
   changes,
+  editItem,
+  findSame,
   fromRoadmap,
   isDirty,
   rebase,
   removeItem,
   restoreItem,
-  termSuggestions,
+  toActivities,
   toPayload,
+  undoEdit,
   type Draft,
   type DraftItem,
+  type ItemSlot,
 } from "./draft";
-import { credits, itemStatusLabel, recognitionLabel, SourceBadge } from "./labels";
+import { activityKindLabel } from "./labels";
+import { AddActivityForm, AddItemForm } from "./PlanForms";
+import { ActivityRow, CourseRow, OfferingText } from "./PlanRows";
 import type { Catalog, Roadmap } from "./roadmapApi";
+import { isTerm, termSuggestions } from "./terms";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 /**
- * 로드맵 편집 컨테이너 (W1R2-GH-03 / W1-FIX-GH-02).
- * - 과목·학기 추가와 삭제는 편집본에만 반영하고, 학생이 변경 내용을 확인한 뒤 저장한다.
+ * 로드맵 편집 컨테이너 (W1R2-GH-03 / W1-FIX-GH-02 / W2-GH-02).
+ * - 추가·수정·삭제는 편집본에만 반영하고, 학생이 변경 내용을 확인한 뒤 저장한다.
+ * - 새로 넣거나 고친 학기는 2027-1부터만 받는다. 개설 여부는 과목 자료로 볼 때마다 다시 판단한다.
  * - 저장은 전체 items + expectedVersion. 409면 서버 최신본을 보여 주고 학생이 다시 적용하게 한다(자동 덮어쓰기 없음).
  * - 저장·불러오기에 실패해도 편집본은 그대로 둔다.
  */
@@ -92,87 +105,61 @@ function NoRoadmap({ onCreated }: { onCreated(): void }) {
   );
 }
 
-type Conflict = { currentVersion: number | null; latest: Roadmap | null; error: unknown };
-
-function conflictVersion(error: unknown): number | null {
-  if (!isApiError(error, "VERSION_CONFLICT")) return null;
-  const details = error.details as { currentVersion?: unknown } | null;
-  return typeof details?.currentVersion === "number" ? details.currentVersion : null;
-}
-
 function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalog: Catalog; student: Student }) {
   const roadmapApi = useRoadmapApi();
-  const { epoch, isCurrentEpoch, verifyWithServer } = useSession();
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState<Draft>(() => fromRoadmap(initial));
   const [confirming, setConfirming] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const savingRef = useRef(false);
-  const [saveError, setSaveError] = useState<unknown>(null);
-  const [conflict, setConflict] = useState<Conflict | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const controllerRef = useRef<AbortController | null>(null);
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  const guard = useGuardedSave<Roadmap>(student.studentId, (signal) => roadmapApi.get(initial.roadmapId, signal));
+  const { saving, conflict, error: saveError } = guard;
 
   const dirty = isDirty(draft);
-  const { added, removed } = changes(draft);
+  const changed = changes(draft);
   const locked = saving || conflict !== null;
   const courseById = useMemo(() => new Map(catalog.courses.map((c) => [c.courseId, c])), [catalog]);
   const courseName = (courseId: string) => {
     const course = courseById.get(courseId);
     return course ? `${course.title} (${courseId})` : `${courseId} (목록에 없는 과목)`;
   };
+  const itemName = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : courseName(item.courseId));
 
-  // 저장하지 않은 편집이 있으면 창을 닫기 전에 브라우저가 묻게 한다.
-  useEffect(() => {
+  // 학기별 보기는 주소(?term=)에 두어 새로고침해도 같은 학기를 본다. 보기만 바꾸며 편집본은 그대로 둔다.
+  const [params, setParams] = useSearchParams();
+  const requestedTerm = params.get("term") ?? "";
+  const viewTerm = isTerm(requestedTerm) ? requestedTerm : "";
+  const setViewTerm = (term: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (term) next.set("term", term);
+        else next.delete("term");
+        return next;
+      },
+      { replace: true },
+    );
+  const viewTerms = [...new Set([...draft.items.map((item) => item.term), ...(viewTerm ? [viewTerm] : [])])].sort();
+  // 학기를 고친 항목은 원래 학기에서도 보이게 해서 갑자기 사라진 것처럼 보이지 않게 한다.
+  const inView = (item: DraftItem) => !viewTerm || item.term === viewTerm || item.saved?.term === viewTerm;
+
+  const save = () => {
     if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
-  const loadLatest = async (currentVersion: number | null) => {
-    const started = epoch;
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    setConflict({ currentVersion, latest: null, error: null });
-    try {
-      const latest = await roadmapApi.get(draft.roadmapId, controller.signal);
-      if (isCurrentEpoch(started)) setConflict({ currentVersion: latest.version, latest, error: null });
-    } catch (error) {
-      if (!isAbortError(error) && isCurrentEpoch(started)) setConflict({ currentVersion, latest: null, error });
-    }
-  };
-
-  const save = async () => {
-    if (savingRef.current || !dirty || conflict) return;
-    savingRef.current = true;
-    setSaving(true);
-    setSaveError(null);
     setNotice(null);
-    const started = epoch;
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    try {
-      const next = await roadmapApi.update(draft.roadmapId, draft.baseVersion, toPayload(draft), controller.signal);
-      if (!isCurrentEpoch(started)) return;
-      if (next.studentId !== student.studentId) {
-        verifyWithServer();
-        return;
-      }
-      setSaved(next);
-      setDraft(fromRoadmap(next));
-      setConfirming(false);
-      setNotice(`저장했습니다(version ${next.version}). 점검 결과를 새 version 기준으로 다시 불러옵니다.`);
-    } catch (error) {
-      if (isAbortError(error) || !isCurrentEpoch(started)) return;
-      setConfirming(false);
-      if (isApiError(error, "VERSION_CONFLICT")) void loadLatest(conflictVersion(error));
-      else setSaveError(error);
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+    void guard.save(
+      (signal) =>
+        roadmapApi.update(
+          draft.roadmapId,
+          { expectedVersion: draft.baseVersion, items: toPayload(draft), activities: toActivities(draft) },
+          signal,
+        ),
+      (next) => {
+        setSaved(next);
+        setDraft(fromRoadmap(next));
+        setConfirming(false);
+        setNotice(`저장했습니다(version ${next.version}). 점검 결과를 새 version 기준으로 다시 불러옵니다.`);
+      },
+      () => setConfirming(false),
+    );
   };
 
   const applyOnLatest = (latest: Roadmap) => {
@@ -180,11 +167,11 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
     const next = changes(result.draft);
     setSaved(latest);
     setDraft(result.draft);
-    setConflict(null);
-    setSaveError(null);
+    guard.clearConflict();
     setNotice(
-      `서버 version ${latest.version} 위에 내 변경(추가 ${next.added.length}개, 삭제 ${next.removed.length}개)을 다시 올렸습니다. 확인한 뒤 저장하세요.` +
+      `서버 version ${latest.version} 위에 내 변경(${countText(next)})을 다시 올렸습니다. 확인한 뒤 저장하세요.` +
         (result.droppedRemovals > 0 ? ` 서버에서 이미 지워진 항목 ${result.droppedRemovals}개는 삭제 목록에서 뺐습니다.` : "") +
+        (result.droppedEdits > 0 ? ` 서버에서 지워진 항목 ${result.droppedEdits}개는 수정할 수 없어 뺐습니다.` : "") +
         (result.skippedAdds > 0 ? ` 서버에 이미 있는 과목·학기 ${result.skippedAdds}개는 다시 추가하지 않았습니다.` : ""),
     );
   };
@@ -192,18 +179,39 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
   const discardForLatest = (latest: Roadmap) => {
     setSaved(latest);
     setDraft(fromRoadmap(latest));
-    setConflict(null);
-    setSaveError(null);
+    guard.clearConflict();
     setNotice(`내 변경을 버리고 서버 최신본(version ${latest.version})을 불러왔습니다.`);
   };
 
   /** 학생이 편집하면 이전 저장 오류는 지운다. 편집본은 그대로 둔다. */
   const edit = (change: (d: Draft) => Draft) => {
-    setSaveError(null);
+    guard.clearError();
     setDraft(change);
   };
 
-  const displayItems = [...draft.items].sort((a, b) => a.term.localeCompare(b.term));
+  const terms = termSuggestions(student.term);
+  const sameTermProblem = (item: ItemSlot, exceptKey?: string) =>
+    findSame(draft, item, exceptKey) ? `${item.term} 계획에 이미 있습니다: ${itemName(item)}` : null;
+  /** 다른 학기를 보고 있었다면, 방금 넣은 항목이 보이도록 그 학기로 옮긴다. */
+  const showTerm = (term: string) => {
+    if (viewTerm && viewTerm !== term) setViewTerm(term);
+  };
+  const rowProps = (item: DraftItem) => ({
+    item,
+    name: itemName(item),
+    terms,
+    locked,
+    problem: (change: { term: string; title?: string }) => sameTermProblem({ ...item, term: change.term, title: change.title ?? item.title }, item.key),
+    repeated: !item.removed && findSame(draft, item, item.key) !== undefined,
+    onEdit: (change: { term: string; title?: string }) => edit((d) => editItem(d, item.key, change)),
+    onUndo: () => edit((d) => undoEdit(d, item.key)),
+    onRemove: () => edit((d) => removeItem(d, item.key)),
+    onRestore: () => edit((d) => restoreItem(d, item.key)),
+  });
+  const visible = draft.items.filter(inView).sort((a, b) => a.term.localeCompare(b.term));
+  const visibleCourses = visible.filter((item) => item.courseId !== null);
+  const visibleActivities = visible.filter((item) => item.courseId === null);
+  const nothing = viewTerm ? `${viewTerm}에 ` : "";
 
   return (
     <div className="roadmap-editor">
@@ -217,10 +225,23 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         </p>
       )}
 
+      <UnsavedGuard dirty={dirty} />
+      <label className="roadmap-select">
+        학기별 보기{" "}
+        <select value={viewTerm} onChange={(e) => setViewTerm(e.target.value)}>
+          <option value="">전체 학기</option>
+          {viewTerms.map((term) => (
+            <option key={term} value={term}>
+              {term}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <section aria-labelledby="items-heading">
         <h2 id="items-heading">학기별 과목 계획</h2>
-        {displayItems.length === 0 ? (
-          <p>계획한 과목이 없습니다.</p>
+        {visibleCourses.length === 0 ? (
+          <p>{nothing}계획한 과목이 없습니다.</p>
         ) : (
           <table className="data-table roadmap-items" data-testid="roadmap-items">
             <thead>
@@ -231,21 +252,13 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
                 <th scope="col">상태</th>
                 <th scope="col">인정 (서버)</th>
                 <th scope="col">자료</th>
+                <th scope="col">개설</th>
                 <th scope="col">편집</th>
               </tr>
             </thead>
             <tbody>
-              {displayItems.map((item) => (
-                <ItemRow
-                  key={item.key}
-                  item={item}
-                  name={courseName(item.courseId)}
-                  credit={courseById.get(item.courseId)?.credits}
-                  source={courseById.get(item.courseId)?.sourceStatus}
-                  locked={locked}
-                  onRemove={() => edit((d) => removeItem(d, item.key))}
-                  onRestore={() => edit((d) => restoreItem(d, item.key))}
-                />
+              {visibleCourses.map((item) => (
+                <CourseRow key={item.key} {...rowProps(item)} course={courseById.get(item.courseId!)} />
               ))}
             </tbody>
           </table>
@@ -253,10 +266,57 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         <p className="hint">학점 합계와 필수과목 확인은 저장한 뒤 서버 점검 결과로 보여 줍니다.</p>
         <AddItemForm
           catalog={catalog}
-          terms={termSuggestions(student.term as string | null | undefined)}
+          terms={terms}
           disabled={locked}
-          onAdd={(courseId, term) => edit((d) => addItem(d, courseId, term))}
+          problem={(courseId, term) => sameTermProblem({ kind: "course", courseId, title: null, term })}
+          onAdd={(courseId, term) => {
+            edit((d) => addItem(d, courseId, term));
+            showTerm(term);
+          }}
         />
+        <p className="hint">
+          어떤 과목을 넣을지 모르겠으면 <Link to={paths.recommendations}>추천</Link>에서 골라 넣을 수 있습니다.
+        </p>
+      </section>
+
+      <section aria-labelledby="activities-heading">
+        <h2 id="activities-heading">비교과·교외 활동 계획</h2>
+        {!draft.supportsActivities ? (
+          <p className="notice" data-testid="activities-unsupported">
+            이 서버는 아직 비교과·교외 활동 계획을 저장하지 못합니다. 저장 기능이 연결되면 이 자리에서 학기별로 추가·수정·삭제할 수 있습니다.
+          </p>
+        ) : (
+          <>
+            {visibleActivities.length === 0 ? (
+              <p>{nothing}계획한 활동이 없습니다. 비워 두어도 됩니다.</p>
+            ) : (
+              <table className="data-table roadmap-items" data-testid="roadmap-activities">
+                <thead>
+                  <tr>
+                    <th scope="col">학기</th>
+                    <th scope="col">종류</th>
+                    <th scope="col">활동</th>
+                    <th scope="col">편집</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleActivities.map((item) => (
+                    <ActivityRow key={item.key} {...rowProps(item)} />
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <AddActivityForm
+              terms={terms}
+              disabled={locked}
+              problem={(kind, title, term) => sameTermProblem({ kind, courseId: null, title, term })}
+              onAdd={(kind, title, term) => {
+                edit((d) => addActivity(d, kind, title, term));
+                showTerm(term);
+              }}
+            />
+          </>
+        )}
       </section>
 
       {conflict && (
@@ -276,6 +336,11 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
                     {item.term} · {courseName(item.courseId)}
                   </li>
                 ))}
+                {conflict.latest.activities?.map((activity) => (
+                  <li key={activity.activityId}>
+                    {activity.term} · {activityKindLabel(activity.kind)} · {activity.title}
+                  </li>
+                ))}
               </ul>
               <button type="button" onClick={() => applyOnLatest(conflict.latest!)}>
                 서버 최신본에 내 변경 다시 적용
@@ -290,7 +355,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
             <ErrorNotice
               title="서버 최신본을 불러오지 못했습니다"
               error={conflict.error}
-              onRetry={() => void loadLatest(conflict.currentVersion)}
+              onRetry={guard.retryLatest}
             />
           )}
         </div>
@@ -300,7 +365,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         {!dirty && !conflict && <p>저장할 변경이 없습니다.</p>}
         {dirty && !confirming && !conflict && (
           <p>
-            저장하지 않은 변경: 추가 {added.length}개, 삭제 {removed.length}개{" "}
+            저장하지 않은 변경: {countText(changed)}{" "}
             <button type="button" onClick={() => setConfirming(true)} disabled={locked}>
               변경 확인
             </button>{" "}
@@ -313,14 +378,31 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
           <div className="confirm-box" data-testid="confirm-changes">
             <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
             <ul>
-              {added.map((item) => (
+              {changed.added.map((item) => (
                 <li key={item.key}>
-                  추가: {item.term} · {courseName(item.courseId)}
+                  추가: {item.term} · {itemName(item)}
+                  {item.courseId !== null && (
+                    <>
+                      {" "}
+                      — <OfferingText course={courseById.get(item.courseId)} term={item.term} />
+                    </>
+                  )}
                 </li>
               ))}
-              {removed.map((item) => (
+              {changed.edited.map((item) => (
                 <li key={item.key}>
-                  삭제: {item.term} · {courseName(item.courseId)}
+                  수정: {item.saved!.term} · {itemName({ ...item, title: item.saved!.title })} → {item.term} · {itemName(item)}
+                  {item.courseId !== null && (
+                    <>
+                      {" "}
+                      — <OfferingText course={courseById.get(item.courseId)} term={item.term} />
+                    </>
+                  )}
+                </li>
+              ))}
+              {changed.removed.map((item) => (
+                <li key={item.key}>
+                  삭제: {item.term} · {itemName(item)}
                 </li>
               ))}
             </ul>
@@ -335,7 +417,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         {saveError !== null && (
           <ErrorNotice title="저장하지 못했습니다. 편집한 내용은 그대로 있습니다" error={saveError} />
         )}
-        {saveError !== null && isApiError(saveError) && (saveError.kind === "network" || saveError.kind === "timeout") && (
+        {guard.unsure && (
           <p className="hint">
             저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다(이미 저장됐다면 version 충돌로 알려 줍니다).
           </p>
@@ -347,111 +429,5 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
   );
 }
 
-type RowProps = {
-  item: DraftItem;
-  name: string;
-  credit: number | undefined;
-  source: string | undefined;
-  locked: boolean;
-  onRemove(): void;
-  onRestore(): void;
-};
-
-function ItemRow({ item, name, credit, source, locked, onRemove, onRestore }: RowProps) {
-  const state = item.removed ? "removed" : item.itemId ? "saved" : "new";
-  return (
-    <tr data-state={state} data-course-id={item.courseId}>
-      <td data-label="학기">{item.term}</td>
-      <td data-label="과목">
-        {item.removed ? <del>{name}</del> : name}
-        {state === "new" && <span className="tag">새 항목 · 저장 전</span>}
-        {state === "removed" && <span className="tag">삭제 예정</span>}
-      </td>
-      <td data-label="학점">{credit === undefined ? "미확인" : credits(credit)}</td>
-      <td data-label="상태">{itemStatusLabel(item.status)}</td>
-      <td data-label="인정 (서버)">{recognitionLabel(item.recognitionStatus)}</td>
-      <td data-label="자료">
-        <SourceBadge status={source} />
-      </td>
-      <td>
-        {item.removed ? (
-          <button type="button" onClick={onRestore} disabled={locked} aria-label={`${name} ${item.term} 삭제 취소`}>
-            삭제 취소
-          </button>
-        ) : (
-          <button type="button" onClick={onRemove} disabled={locked} aria-label={`${name} ${item.term} 삭제`}>
-            삭제
-          </button>
-        )}
-      </td>
-    </tr>
-  );
-}
-
-function AddItemForm({
-  catalog,
-  terms,
-  disabled,
-  onAdd,
-}: {
-  catalog: Catalog;
-  terms: string[];
-  disabled: boolean;
-  onAdd(courseId: string, term: string): void;
-}) {
-  const [courseId, setCourseId] = useState("");
-  const [term, setTerm] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!courseId) return setError("과목을 고르세요.");
-    if (!term.trim()) return setError("학기를 입력하세요.");
-    setError(null);
-    onAdd(courseId, term);
-    setCourseId("");
-  };
-  return (
-    <form className="add-item" onSubmit={submit} aria-label="과목 추가">
-      <label>
-        과목
-        <select value={courseId} onChange={(e) => setCourseId(e.target.value)} disabled={disabled}>
-          <option value="">과목 선택</option>
-          {catalog.courses.map((course) => (
-            <option key={course.courseId} value={course.courseId}>
-              {course.title} ({course.courseId}) · {credits(course.credits)}
-              {course.sourceStatus === "synthetic" ? " · 합성" : course.sourceStatus === "needs_review" ? " · 미확인" : ""}
-              {course.applicabilityStatus === "needs_review" ? " · 적용 미확인" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        학기
-        <input
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-          list="term-suggestions"
-          placeholder="예: 2027-1"
-          disabled={disabled}
-          aria-describedby="term-hint"
-        />
-        <datalist id="term-suggestions">
-          {terms.map((t) => (
-            <option key={t} value={t} />
-          ))}
-        </datalist>
-      </label>
-      <button type="submit" disabled={disabled}>
-        편집본에 추가
-      </button>
-      <p id="term-hint" className="hint">
-        학기는 2027-1, 2027-2 형식입니다. 저장할 때 서버가 확인합니다.
-      </p>
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
+const countText = ({ added, edited, removed }: ReturnType<typeof changes>) =>
+  `추가 ${added.length}개, ${edited.length > 0 ? `수정 ${edited.length}개, ` : ""}삭제 ${removed.length}개`;

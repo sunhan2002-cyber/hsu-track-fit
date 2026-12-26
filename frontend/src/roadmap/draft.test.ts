@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { addItem, changes, fromRoadmap, isDirty, rebase, removeItem, restoreItem, termSuggestions, toPayload } from "./draft";
-import type { Roadmap } from "./roadmapApi";
+import {
+  addActivity,
+  addItem,
+  changes,
+  editItem,
+  findSame,
+  fromRoadmap,
+  isDirty,
+  rebase,
+  removeItem,
+  restoreItem,
+  toActivities,
+  toPayload,
+  undoEdit,
+} from "./draft";
+import { issueMessage } from "./labels";
+import { offeringFor, offeringText } from "./offering";
+import type { Course, Roadmap } from "./roadmapApi";
+import { planTermError, termSuggestions } from "./terms";
 
 const roadmap = (version: number, items: [string, string, string][]): Roadmap => ({
   roadmapId: "R1",
@@ -65,8 +82,129 @@ describe("로드맵 편집본 (저장 전)", () => {
     ]);
   });
 
-  it("학기 후보는 학생 현재 학기 다음부터 만든다(입력 편의일 뿐 검증은 서버)", () => {
+});
+
+describe("학기 수정 (W2-GH-02)", () => {
+  it("서버 항목은 같은 itemId로 학기만 바꾸고, 원래 학기로 되돌리면 변경이 없다", () => {
+    const draft = editItem(fromRoadmap(base), "I1", { term: " 2027-2 " });
+    expect(changes(draft).edited.map((i) => [i.itemId, i.saved!.term, i.term])).toEqual([["I1", "2027-1", "2027-2"]]);
+    expect(toPayload(draft)[0]).toEqual({ itemId: "I1", courseId: "SYN-COURSE-01", term: "2027-2", kind: "course", status: "planned" });
+    expect(isDirty(undoEdit(draft, "I1"))).toBe(false);
+    expect(isDirty(editItem(draft, "I1", { term: "2027-1" }))).toBe(false);
+  });
+
+  it("고친 항목을 지우면 저장된 값 기준의 삭제 하나로 센다. 삭제를 취소하면 저장된 학기로 돌아온다", () => {
+    const draft = removeItem(editItem(fromRoadmap(base), "I1", { term: "2027-2" }), "I1");
+    expect(changes(draft)).toMatchObject({ added: [], edited: [], removed: [{ itemId: "I1", term: "2027-1" }] });
+    expect(isDirty(restoreItem(draft, "I1"))).toBe(false);
+  });
+
+  it("같은 학기의 같은 과목을 찾는다. 삭제 예정 항목은 세지 않아 삭제 후 재추가를 막지 않는다", () => {
+    const draft = fromRoadmap(base);
+    const same = { kind: "course", courseId: "SYN-COURSE-01", title: null, term: "2027-1" };
+    expect(findSame(draft, same)?.itemId).toBe("I1");
+    expect(findSame(draft, same, "I1")).toBeUndefined();
+    expect(findSame(draft, { ...same, term: "2027-2" })).toBeUndefined();
+    expect(findSame(removeItem(draft, "I1"), same)).toBeUndefined();
+  });
+
+  it("409 뒤 다시 적용: 내 학기 수정은 최신본 위에 올리고, 서버에서 사라진 항목의 수정은 버린다", () => {
+    const draft = editItem(editItem(fromRoadmap(base), "I1", { term: "2027-2" }), "I2", { term: "2028-1" });
+    const latest = roadmap(2, [["I1", "SYN-COURSE-01", "2028-2"]]); // 다른 탭이 I1 학기를 바꾸고 I2를 지웠다
+    const result = rebase(draft, latest);
+    expect(result.droppedEdits).toBe(1);
+    expect(changes(result.draft).edited.map((i) => [i.itemId, i.saved!.term, i.term])).toEqual([["I1", "2028-2", "2027-2"]]);
+    expect(result.draft.baseVersion).toBe(2);
+  });
+});
+
+describe("비교과·교외 활동 (W2-GH-02 제안 계약)", () => {
+  const withActivities: Roadmap = { ...base, activities: [{ activityId: "A1", kind: "program", title: "발표 실습 워크숍", term: "2027-1" }] };
+
+  it("서버가 지원하지 않으면 활동을 보내지 않는다", () => {
+    const draft = addActivity(fromRoadmap(base), "program", "발표 실습 워크숍", "2027-1");
+    expect(draft.supportsActivities).toBe(false);
+    expect(toActivities(draft)).toBeUndefined();
+    expect(toPayload(draft)).toHaveLength(2); // 활동이 과목 items에 섞이지 않는다
+  });
+
+  it("지원하면 기존 활동은 activityId를 유지하고 새 활동은 ID 없이 보낸다. 과목 items와 섞지 않는다", () => {
+    let draft = editItem(fromRoadmap(withActivities), "A1", { term: "2027-2", title: "발표 워크숍 심화" });
+    draft = addActivity(draft, "external", " 공모전 준비 ", "2027-1");
+    expect(toActivities(draft)).toEqual([
+      { activityId: "A1", kind: "program", title: "발표 워크숍 심화", term: "2027-2" },
+      { kind: "external", title: "공모전 준비", term: "2027-1" },
+    ]);
+    expect(toPayload(draft)).toHaveLength(2);
+    expect(toActivities(removeItem(fromRoadmap(withActivities), "A1"))).toEqual([]);
+  });
+
+  it("같은 이름의 활동은 대소문자를 가리지 않고 같은 학기 중복으로 본다. 종류가 다르면 다른 활동이다", () => {
+    const draft = addActivity(fromRoadmap(withActivities), "external", "UX Camp", "2027-1");
+    expect(findSame(draft, { kind: "external", courseId: null, title: "ux camp", term: "2027-1" })).toBeTruthy();
+    expect(findSame(draft, { kind: "program", courseId: null, title: "UX Camp", term: "2027-1" })).toBeUndefined();
+  });
+});
+
+describe("학기 규칙과 개설 상태 (W2-GH-02)", () => {
+  it("학기 후보는 학생 현재 학기 다음부터, 첫 계획 학기 2027-1보다 앞서지 않게 만든다", () => {
     expect(termSuggestions("2026-2", 3)).toEqual(["2027-1", "2027-2", "2028-1"]);
     expect(termSuggestions("2027-1", 2)).toEqual(["2027-2", "2028-1"]);
+    expect(termSuggestions("2025-1", 1)).toEqual(["2027-1"]);
+    expect(termSuggestions(null, 1)).toEqual(["2027-1"]);
+  });
+
+  it.each([
+    ["2027-1", null],
+    [" 2030-2 ", null],
+    ["", "학기를 입력하세요."],
+    ["2027-3", "'2027-3'은(는) 쓸 수 없는 학기입니다"],
+    ["2027-S", "쓸 수 없는 학기입니다"],
+    ["27-1", "쓸 수 없는 학기입니다"],
+    ["2026-2", "2027-1부터 계획할 수 있습니다"],
+  ])("학기 %j → %j", (value, expected) => {
+    const error = planTermError(value);
+    if (expected === null) expect(error).toBeNull();
+    else expect(error).toContain(expected);
+  });
+
+  const course = (extra: Partial<Course>): Course => ({
+    courseId: "C1",
+    title: "과목",
+    credits: 3,
+    sourceStatus: "verified",
+    applicabilityStatus: "applies",
+    ...extra,
+  });
+  const official = (term: string, status = "confirmed") => ({ term, status, sourceUrl: "https://www.hansung.ac.kr/timetable" });
+
+  it("계획 학기의 공식 개설 근거가 있을 때만 확정이고, 자료가 없거나 다른 학기뿐이면 미확인이다", () => {
+    expect(offeringText(offeringFor(course({}), "2027-1"), "2027-1")).toBe("2027-1 개설 미확인");
+    expect(offeringText(offeringFor(undefined, "2027-1"), "2027-1")).toBe("2027-1 개설 미확인");
+    expect(offeringText(offeringFor(course({}), "2027-1", "2026-2"), "2027-1")).toBe("2027-1 개설 미확인 (2026-2 개설 참고)");
+    expect(offeringText(offeringFor(course({ offerings: [official("2026-2")] }), "2027-1"), "2027-1")).toBe("2027-1 개설 미확인 (2026-2 개설 참고)");
+    expect(offeringFor(course({ offerings: [official("2026-2"), official("2027-1")] }), "2027-1").confirmed).toBe(true);
+    // 2027-1이 확정이어도 2027-2는 따로 확인해야 한다.
+    expect(offeringFor(course({ offerings: [official("2027-1")] }), "2027-2")).toMatchObject({ confirmed: false, pastTerm: "2027-1" });
+    // 확인되지 않은 학기는 다른 학기의 참고로도 쓰지 않는다.
+    expect(offeringFor(course({ offerings: [official("2027-1", "unverified")] }), "2027-2").pastTerm).toBeNull();
+  });
+
+  it("합성 자료, 근거 링크 없음, 미확정 상태는 확정으로 보지 않는다", () => {
+    expect(offeringFor(course({ sourceStatus: "synthetic", offerings: [official("2027-1")] }), "2027-1").confirmed).toBe(false);
+    expect(offeringFor(course({ offerings: [{ term: "2027-1", status: "confirmed" }] }), "2027-1").confirmed).toBe(false);
+    expect(offeringFor(course({ offerings: [{ ...official("2027-1"), sourceUrl: "javascript:alert(1)" }] }), "2027-1").confirmed).toBe(false);
+    expect(offeringFor(course({ offerings: [official("2027-1", "unverified")] }), "2027-1").confirmed).toBe(false);
+    expect(offeringFor(course({ offerings: "깨진 값" }), "2027-1").confirmed).toBe(false);
+  });
+});
+
+describe("점검 문구", () => {
+  it("서버가 코드만 보내면 읽을 수 있는 이유로 바꾸고, 서버가 쓴 문장과 모르는 코드는 그대로 둔다", () => {
+    const codeOnly = (code: string) => issueMessage({ code, message: code });
+    expect(codeOnly("RULE_NEEDS_REVIEW")).toBe("내 학번·대학·트랙이나 규칙 자료가 확인되지 않아 적용 여부를 판단하지 않았습니다.");
+    expect(codeOnly("RECOGNITION_NEEDS_REVIEW")).toContain("취득 학점에 넣지 않았습니다");
+    expect(issueMessage({ code: "RULE_NEEDS_REVIEW", message: "서버가 쓴 이유" })).toBe("서버가 쓴 이유");
+    expect(codeOnly("NEW_SERVER_CODE")).toBe("NEW_SERVER_CODE");
   });
 });

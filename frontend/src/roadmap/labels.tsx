@@ -29,8 +29,34 @@ export const recognitionLabel = (status: string | undefined) =>
     ? "저장 후 서버가 정함"
     : ({ approved: "인정됨", needs_review: "확인 전", rejected: "인정 안 됨" })[status] ?? status;
 
+/** 이수구분. 값은 선한 졸업 도메인(domain/planning/graduation.py)의 category와 같다. */
+export const courseCategories: Record<string, string> = {
+  major_basic: "전공기초",
+  major_required: "전공필수",
+  major_elective: "전공선택",
+  liberal_required: "교양필수",
+  liberal_elective: "교양선택",
+};
+
+/** 과목 자료에 이수구분이 없으면 null. 이름으로 추측하지 않는다. */
+export const categoryLabel = (category: unknown) =>
+  typeof category === "string" && category ? (courseCategories[category] ?? category) : null;
+
+/** 과목이 아닌 계획의 종류 (W2-GH-02 제안 계약). */
+export const activityKinds: Record<string, string> = { program: "비교과", external: "교외 활동" };
+export const activityKindLabel = (kind: string) => activityKinds[kind] ?? kind;
+
 export const issueStatusLabel = (status: string) =>
   ({ action_required: "조치 필요", needs_review: "확인 필요" })[status] ?? status;
+
+/** 서버가 문구 없이 코드만 준 점검 결과의 설명. 판정은 서버 그대로이고, 모르는 코드는 코드로 보여 준다. */
+const issueMessages: Record<string, string> = {
+  RULE_NEEDS_REVIEW: "내 학번·대학·트랙이나 규칙 자료가 확인되지 않아 적용 여부를 판단하지 않았습니다.",
+  RECOGNITION_NEEDS_REVIEW: "인정 여부가 확인되지 않아 취득 학점에 넣지 않았습니다.",
+  DUPLICATE_COURSE: "같은 학기에 같은 과목이 또 있어 학점은 한 번만 셌습니다.",
+  OFFERING_MISMATCH: "규칙에 적힌 개설 학기와 계획한 학기가 다릅니다.",
+};
+export const issueMessage = ({ code, message }: { code: string; message: string }) => (message === code ? (issueMessages[code] ?? code) : message);
 
 export const actionKindLabel = (kind: string) =>
   ({ deadline: "신청·마감", plan_check: "계획 점검", learning: "학습", prerequisite: "선행 학습" })[kind] ?? kind;

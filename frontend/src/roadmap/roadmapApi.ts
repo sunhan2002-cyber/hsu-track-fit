@@ -39,6 +39,9 @@ export type RoadmapItem = {
   recognitionStatus: string;
 };
 
+/** 비교과(program)·교외 활동(external) 계획. W2-GH-02 제안 계약이며 재겸 합의 전이다. */
+export type RoadmapActivity = { activityId: string; kind: string; title: string; term: string };
+
 export type Roadmap = {
   roadmapId: string;
   studentId: string;
@@ -46,10 +49,18 @@ export type Roadmap = {
   sourceRoadmapId: string | null;
   updatedAt: string;
   items: RoadmapItem[];
+  /** 서버가 활동 저장을 지원할 때만 온다(없으면 빈 배열). 지금 서버는 이 필드를 보내지 않는다. */
+  activities?: RoadmapActivity[];
 };
 
 /** PATCH에 보내는 항목. 새 항목은 itemId 없이, 기존 항목은 서버 itemId 그대로 보낸다. */
 export type ItemInput = { itemId?: string; courseId: string; term: string; kind: string; status: string };
+
+/** PATCH에 보내는 활동. 새 활동은 activityId 없이 보낸다. */
+export type ActivityInput = { activityId?: string; kind: string; title: string; term: string };
+
+/** PATCH 본문. activities는 서버가 지원할 때만 넣는다. 빠지면 서버가 지금 활동을 그대로 둔다. */
+export type RoadmapChange = { expectedVersion: number; items: ItemInput[]; activities?: ActivityInput[] };
 
 export type Issue = {
   code: string;
@@ -125,9 +136,13 @@ function isRoadmap(value: unknown): value is Roadmap {
     typeof value.studentId === "string" &&
     typeof value.version === "number" &&
     Array.isArray(value.items) &&
-    value.items.every((item) => isObject(item) && typeof item.itemId === "string" && typeof item.courseId === "string")
+    value.items.every((item) => isObject(item) && typeof item.itemId === "string" && typeof item.courseId === "string") &&
+    (value.activities === undefined || (Array.isArray(value.activities) && value.activities.every(isActivity)))
   );
 }
+
+const isActivity = (value: unknown) =>
+  isObject(value) && (["activityId", "kind", "title", "term"] as const).every((field) => typeof value[field] === "string");
 
 function roadmap(value: unknown): Roadmap {
   if (!isRoadmap(value)) throw invalid("로드맵");
@@ -155,13 +170,9 @@ export function createRoadmapApi(client: ApiClient) {
       return roadmap(await client.request<unknown>("/roadmaps", { method: "POST", body: { items }, signal }));
     },
     /** 전체 items와 expectedVersion을 보낸다. 서버 version이 다르면 409 VERSION_CONFLICT(details.currentVersion). */
-    async update(roadmapId: string, expectedVersion: number, items: ItemInput[], signal?: AbortSignal): Promise<Roadmap> {
+    async update(roadmapId: string, change: RoadmapChange, signal?: AbortSignal): Promise<Roadmap> {
       return roadmap(
-        await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}`, {
-          method: "PATCH",
-          body: { expectedVersion, items },
-          signal,
-        }),
+        await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}`, { method: "PATCH", body: change, signal }),
       );
     },
     /** 저장된 version 기준 점검·준비량. maxCredits·remainingTerms는 학생이 입력한 값만 보낸다. */
