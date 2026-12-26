@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useSessionResource } from "../session/SessionProvider";
-import { credits, issueStatusLabel, points, SourceBadge } from "./labels";
+import { credits, issueMessage, issueStatusLabel, points, SourceBadge } from "./labels";
 import type { Catalog, CheckOptions, CheckResult, Progress, Roadmap } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
 
@@ -84,6 +84,7 @@ function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap:
     const courseId = rule?.parameters?.courseId;
     if (rule?.kind === "required_course" && typeof courseId === "string") return `필수과목 ${courseTitle(courseId)}`;
     if (rule?.kind === "offering" && typeof courseId === "string") return `개설 학기 규칙 · ${courseTitle(courseId)}`;
+    if (rule?.kind === "points_target") return `비교과 목표 규칙 · ${ruleId}`;
     return ruleId;
   };
   const byTerm = Object.entries(checks.credits.plannedCreditsByTerm);
@@ -116,7 +117,7 @@ function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap:
           {checks.issues.map((issue, index) => (
             <li key={`${issue.ruleId}:${issue.code}:${index}`} data-code={issue.code}>
               <p>
-                <strong>{issueStatusLabel(issue.status)}</strong> {issue.message} <SourceBadge status={issue.sourceStatus} />
+                <strong>{issueStatusLabel(issue.status)}</strong> {issueMessage(issue)} <SourceBadge status={issue.sourceStatus} />
               </p>
               <p className="subtle">
                 {ruleText(issue.ruleId)} · <code>{issue.code}</code>
