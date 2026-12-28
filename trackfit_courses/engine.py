@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
 # Existing UI skill IDs. Further skills require a consumer agreement.
 SKILLS = {
@@ -18,9 +19,13 @@ def digest(value):
 
 
 class ObjectiveIndex:
-    def __init__(self):
+    def __init__(self, path=None):
         self.entries = {}
         self.updates = 0
+        self.path = Path(path) if path else None
+        if self.path and self.path.exists():
+            for entry in json.loads(self.path.read_text(encoding="utf-8")):
+                self.entries[tuple(entry["key"])] = entry["value"]
 
     def index(self, course):
         text = course.get("objectives") or ""
@@ -38,6 +43,12 @@ class ObjectiveIndex:
                                  "status": "indexed" if evidence else "insufficient_evidence",
                                  "evidence": evidence}
             self.updates += 1
+            if self.path:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                temporary = self.path.with_suffix(".tmp")
+                temporary.write_text(json.dumps([{"key": k, "value": v} for k, v in self.entries.items()],
+                                               ensure_ascii=False), encoding="utf-8")
+                temporary.replace(self.path)
         return json.loads(json.dumps(self.entries[key]))
 
 

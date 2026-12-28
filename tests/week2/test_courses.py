@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from trackfit_courses import ObjectiveIndex, recommend, explain
 
 
@@ -11,6 +13,14 @@ def course(code="A", **changes):
 
 
 class CourseTests(unittest.TestCase):
+    def test_index_survives_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "index.json"
+            first = ObjectiveIndex(path)
+            result = first.index(course())
+            second = ObjectiveIndex(path)
+            self.assertEqual(result, second.index(course()))
+            self.assertEqual(0, second.updates)
     def rank(self, courses, **kwargs):
         values = dict(student={"goal": None}, history={"courses": [], "activities": []},
                       graduation={"areas": []}, required=[], courses=courses)
