@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from domain.planning import PlanningError
+from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
 from . import attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
@@ -359,4 +360,10 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     return app
 
 
-app = create_app()
+def connected_app():
+    """실행용 앱. 원광 과목 추천 엔진을 연결한다. 검사는 create_app에 가짜 엔진이나 None을 넣는다."""
+    settings = Settings()
+    return create_app(settings, course_engine=create_course_engine(settings.db_path))
+
+
+app = connected_app()

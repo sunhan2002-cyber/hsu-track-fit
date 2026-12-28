@@ -25,6 +25,7 @@ jobs:
       # 졸업 점검 검사는 pytest 형식이라 unittest로 돌리면 하나도 실행되지 않는다.
       - run: python -m pytest -q tests/planning
       - run: python -m unittest discover -s tests/week1
+      - run: python -m unittest discover -s tests/week2
       - run: python -m unittest discover -s tests/server -t . -v
 
   frontend:
