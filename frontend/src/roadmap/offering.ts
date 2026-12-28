@@ -17,7 +17,7 @@ export type Offering = {
 };
 
 /**
- * 과목 자료의 `offerings: [{ term, status, sourceUrl }]`(W2-JG-01에 제안, 지금 서버 응답에는 없음)를 읽는다.
+ * 과목 자료의 `offerings: [{ term, status, sourceStatus, sourceUrl }]`(재겸 계약 week2-v1)를 읽는다.
  * 계획 학기와 정확히 같은 학기가 공식 근거와 함께 확정됐을 때만 확정이다. 자료가 없으면 미확인이다.
  * referenceTerm은 추천 후보처럼 과목 자료 밖에서 알게 된 실제 개설 학기다. 미확인 학기는 참고로도 넘기지 않는다.
  */

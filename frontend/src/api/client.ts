@@ -57,6 +57,11 @@ export type ApiClientOptions = {
 
 export const SESSION_REQUIRED = "SESSION_REQUIRED";
 
+/** 화면이 보고 있는 학생과 서버의 현재 학생이 다르다. 저장은 서버가 409로 막고, 받은 자료는 화면이 `studentChanged()`로 거른다. */
+export const STUDENT_CHANGED = "STUDENT_CHANGED";
+export const studentChanged = () =>
+  new ApiError("invalid_response", null, STUDENT_CHANGED, "화면의 학생과 서버의 현재 학생이 달라 자료를 보여 주지 않습니다.", null);
+
 export function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }

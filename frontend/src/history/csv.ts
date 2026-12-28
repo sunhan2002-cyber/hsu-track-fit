@@ -1,5 +1,5 @@
 import { courseCategories } from "../roadmap/labels";
-import { courseDiff, courseKey, historyStatuses, parseCourse, type CourseForm, type CourseValue, type Problems } from "./records";
+import { courseDiff, courseKey, historyStatuses, isCode, parseCourse, type CourseForm, type CourseValue, type Problems } from "./records";
 
 /**
  * 이력 CSV 1종 해석 (W2-GH-01, 양식은 재겸 W2-JG-02와 합의 전 제안).
@@ -85,7 +85,7 @@ function splitRows(text: string): { line: number; cells: string[] }[] {
 const codeOf = (labels: Record<string, string>, aliases: Record<string, string>, value: string) => {
   const text = value.replace(/\s/g, "");
   const found = Object.entries(labels).find(([, label]) => label.replace(/\s/g, "") === text)?.[0];
-  return found ?? aliases[text] ?? value.trim();
+  return found ?? (isCode(aliases, text) ? aliases[text] : value.trim());
 };
 const categoryAliases = { 전기: "major_basic", 전필: "major_required", 전선: "major_elective", 교필: "liberal_required", 교선: "liberal_elective" };
 const statusAliases = { 신청: "registered", 수강: "registered" };
@@ -124,7 +124,7 @@ export function parseHistoryCsv(text: string, studentId: string, encoding: CsvFi
       },
     };
   });
-  return { rows, encoding, ignoredColumns: names.filter((name) => name && name !== STUDENT_COLUMN && !(name in csvColumns)) };
+  return { rows, encoding, ignoredColumns: names.filter((name) => name && name !== STUDENT_COLUMN && !isCode(csvColumns, name)) };
 }
 
 export type RowCheck = {

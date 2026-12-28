@@ -50,6 +50,13 @@ export const skillLevels: Record<HistorySignal["level"], string> = {
   "needs-practice": "추가 연습 필요",
 };
 
+/**
+ * 표에 적힌 값인지, 적혀 있으면 그 문구(없으면 받은 값 그대로).
+ * 파일에는 `constructor`처럼 모든 객체가 이미 가진 이름도 올 수 있어 `in`이나 `labels[value]`로 찾지 않는다.
+ */
+export const isCode = (labels: Record<string, string>, value: string) => Object.hasOwn(labels, value);
+export const labelOf = (labels: Record<string, string>, value: string) => (isCode(labels, value) ? labels[value] : value);
+
 /** 입력 양식의 값. 직접 입력과 파일 행이 같은 양식·같은 검사를 쓴다. */
 export type CourseForm = Record<keyof CourseValue, string>;
 export type ActivityForm = Record<keyof ActivityValue, string>;
@@ -96,12 +103,12 @@ export function parseCourse(form: CourseForm): Parsed<CourseValue, CourseForm> {
   if (!text.title) problems.title = "과목명을 입력하세요.";
   else if (text.title.length > 200) problems.title = "과목명은 200자까지 적을 수 있습니다.";
   if (!/^\d{1,2}(\.[05])?$/.test(text.credits)) problems.credits = "학점은 3, 1.5처럼 0.5 단위 숫자로 적으세요.";
-  if (text.category && !(text.category in courseCategories)) {
+  if (text.category && !isCode(courseCategories, text.category)) {
     problems.category = `이수구분은 ${Object.values(courseCategories).join("·")} 중 하나로 적거나 비워 두세요.`;
   }
   if (text.trackSlot && text.trackSlot !== "1" && text.trackSlot !== "2") problems.trackSlot = "트랙은 1 또는 2로 적거나 비워 두세요.";
   else if (text.trackSlot && text.category.startsWith("liberal")) problems.trackSlot = "교양 과목은 트랙을 비워 두세요.";
-  if (!(text.status in historyStatuses)) problems.status = `상태는 ${Object.values(historyStatuses).join("·")} 중 하나로 적으세요.`;
+  if (!isCode(historyStatuses, text.status)) problems.status = `상태는 ${Object.values(historyStatuses).join("·")} 중 하나로 적으세요.`;
   return result(
     {
       term: text.term,
@@ -119,21 +126,24 @@ export function parseCourse(form: CourseForm): Parsed<CourseValue, CourseForm> {
 export function parseActivity(form: ActivityForm): Parsed<ActivityValue, ActivityForm> {
   const problems: Problems<ActivityForm> = {};
   const [title, term, url, summary] = [form.title.trim(), form.term.trim(), form.url.trim(), form.summary.trim()];
-  if (!(form.type in activityTypes)) problems.type = "종류를 고르세요.";
+  if (!isCode(activityTypes, form.type)) problems.type = "종류를 고르세요.";
   if (!title) problems.title = "이름을 입력하세요.";
   else if (title.length > 200) problems.title = "이름은 200자까지 적을 수 있습니다.";
   const termProblem = term && historyTermProblem(term);
   if (termProblem) problems.term = termProblem;
-  if (url && !safeSourceUrl(url)) problems.url = "링크는 https:// 로 시작하는 주소로 적으세요.";
+  // 서버와 같은 규칙: https만, 2000자까지. 띄어쓰기나 대문자 주소는 브라우저가 쓰는 모양으로 바꿔 저장한다.
+  const link = safeSourceUrl(url);
+  if (url && !link?.startsWith("https://")) problems.url = "링크는 https:// 로 시작하는 주소로 적으세요.";
+  else if (link && link.length > 2000) problems.url = "링크는 2000자까지 적을 수 있습니다.";
   if (summary.length > 500) problems.summary = "요약은 500자까지 적을 수 있습니다.";
   if (form.type === "portfolio" && !url && !summary) problems.url = "포트폴리오는 링크나 요약 중 하나를 적으세요.";
-  if (form.skill && !(form.skill in skillLabels)) problems.skill = "목록에 있는 역량을 고르세요.";
+  if (form.skill && !isCode(skillLabels, form.skill)) problems.skill = "목록에 있는 역량을 고르세요.";
   return result(
     {
       type: form.type,
       title,
       term: term || null,
-      url: url || null,
+      url: link,
       summary: summary || null,
       skill: (form.skill || null) as Skill | null,
       level: form.skill ? (form.level as HistorySignal["level"]) : null,
@@ -162,3 +172,5 @@ export function courseDiff(before: CourseValue, after: CourseValue): string[] {
 
 /** 관심 분야: 쉼표로 나눠 적는다. 빈 값과 중복은 뺀다. */
 export const parseInterests = (text: string) => [...new Set(text.split(",").map((part) => part.trim()).filter(Boolean))];
+export const interestsProblem = (interests: string[]) =>
+  interests.length > 50 || interests.some((interest) => interest.length > 100) ? "관심 분야는 하나에 100자, 모두 50개까지 적을 수 있습니다." : null;

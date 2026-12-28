@@ -1,10 +1,11 @@
-import { programStatus, skillLabels, type PlanCandidate, type PlanPreview, type Profile, type Program, type RecommendationData, type Source } from "../features/recommendations/model";
+import { programStatus, skillLabels, type PlanCandidate, type PlanPreview, type Profile, type Program, type Source } from "../features/recommendations/model";
 import type { History } from "../history/historyApi";
 import { historyStatuses } from "../history/records";
 import { addActivity, addItem, findSame, fromRoadmap, toActivities, toPayload, type Draft, type ItemSlot } from "../roadmap/draft";
 import { offeringFor, offeringText } from "../roadmap/offering";
 import type { Catalog, Course, Roadmap, RoadmapChange } from "../roadmap/roadmapApi";
 import { planTermError } from "../roadmap/terms";
+import type { Recommendation } from "./recommendationsApi";
 
 /**
  * 추천 후보를 로드맵 계획으로 바꾸기 전의 확인 (W2-GH-03).
@@ -22,6 +23,8 @@ export type ApprovalItem = {
   checks: string[];
   reason: string | null;
   source: Source | null;
+  /** 이 과목이 채우는 졸업 요건과 지금 판정(서버 값 그대로). 추천이 요건을 알려 주지 않았으면 null. */
+  requirement: { ruleId: string; area: string; status: string } | null;
 };
 
 export type Choice = { term?: string; excluded?: boolean };
@@ -33,8 +36,8 @@ export type ApprovalInput = {
   catalog: Catalog;
   history: History | null;
   profile: Profile;
-  /** 추천 화면이 보여 준 자료. 후보에 없는 이유·출처를 여기서 찾는다. */
-  data: RecommendationData | null;
+  /** 추천 화면이 보여 준 자료. 후보에 없는 이유·출처·졸업 요건을 여기서 찾는다. */
+  data: Recommendation | null;
   programs: readonly Program[];
   /** 후보별로 학생이 바꾼 학기와 제외 여부. */
   choices: Readonly<Record<string, Choice>>;
@@ -67,11 +70,12 @@ export function reviewPreview(input: ApprovalInput): { items: ApprovalItem[]; dr
   return { items, draft };
 }
 
-type Found = Pick<ApprovalItem, "name" | "blocked" | "checks" | "reason" | "source">;
+type Found = Pick<ApprovalItem, "name" | "blocked" | "checks" | "reason" | "source" | "requirement">;
 
 function reviewCourse({ roadmap, history, data }: ApprovalInput, candidate: PlanCandidate, course: Course | undefined, term: string): Found {
   const shown = data?.courses.find((c) => c.id === candidate.id);
-  const common = { reason: shown?.reason ?? null, source: shown?.source ?? null };
+  const requirement = (shown?.ruleId && data?.graduation?.find((rule) => rule.ruleId === shown.ruleId)) || null;
+  const common = { reason: shown?.reason ?? null, source: shown?.source ?? null, requirement };
   if (!candidate.courseId || !course) {
     return { ...common, name: candidate.title, checks: [], blocked: `과목 목록에 없는 과목이라 저장할 수 없습니다(${candidate.courseId ?? "과목코드 없음"}).` };
   }
@@ -102,11 +106,13 @@ function reviewProgram({ roadmap, profile, programs, now }: ApprovalInput, candi
   else if (status === "closed") blocked = "모집이 끝난 프로그램입니다.";
   else if (status === "ineligible") blocked = "신청 대상이 아닌 프로그램입니다.";
   const reason = program ? `관련 역량: ${program.tags.map((tag) => skillLabels[tag]).join(" · ")}` : null;
-  return { name: candidate.title, blocked, checks, reason, source: program?.source ?? null };
+  return { name: candidate.title, blocked, checks, reason, source: program?.source ?? null, requirement: null };
 }
 
-export const toRoadmapChange = (draft: Draft): RoadmapChange => ({
+/** expectedHistoryVersion은 추천 API가 알려 준 이력 version이 있을 때만 넣는다(모르는 서버는 이 칸을 거부한다). */
+export const toRoadmapChange = (draft: Draft, expectedHistoryVersion?: number): RoadmapChange => ({
   expectedVersion: draft.baseVersion,
   items: toPayload(draft),
   activities: toActivities(draft),
+  expectedHistoryVersion,
 });

@@ -1,13 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { isAbortError } from "../api/client";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { UnsavedGuard } from "../components/UnsavedGuard";
-import { useSession, useSessionResource } from "../session/SessionProvider";
+import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
 import { useGuardedSave } from "../session/useGuardedSave";
 import { CheckSection } from "./CheckSection";
+import { GraduationSection } from "./GraduationSection";
 import {
   addActivity,
   addItem,
@@ -53,7 +54,14 @@ export function RoadmapWorkspace({ student }: { student: Student }) {
     return <ErrorNotice title="로드맵을 불러오지 못했습니다" error={data.error} onRetry={data.reload} />;
   }
   const { catalog, roadmaps } = data.value;
-  if (roadmaps.length === 0) return <NoRoadmap onCreated={data.reload} />;
+  if (roadmaps.length === 0) {
+    return (
+      <>
+        <NoRoadmap onCreated={data.reload} />
+        <GraduationSection student={student} roadmap={null} />
+      </>
+    );
+  }
   const selected = roadmaps.find((r) => r.roadmapId === selectedId) ?? roadmaps[0];
 
   return (
@@ -78,19 +86,24 @@ export function RoadmapWorkspace({ student }: { student: Student }) {
 function NoRoadmap({ onCreated }: { onCreated(): void }) {
   const roadmapApi = useRoadmapApi();
   const { epoch, isCurrentEpoch } = useSession();
+  const confirmScope = useConfirmScope();
   const [creating, setCreating] = useState(false);
+  const busy = useRef(false); // 빠르게 두 번 누르면 버튼이 비활성으로 바뀌기 전에 두 번째 클릭이 온다
   const [error, setError] = useState<unknown>(null);
   const create = async () => {
-    if (creating) return;
+    if (busy.current) return;
+    busy.current = true;
     setCreating(true);
     setError(null);
     const started = epoch;
     try {
+      await confirmScope(new AbortController().signal); // 만들기에는 학생을 함께 보낼 수 없어, 보내기 전에 확인한다
       await roadmapApi.create([]);
       if (isCurrentEpoch(started)) onCreated();
     } catch (e) {
       if (!isAbortError(e) && isCurrentEpoch(started)) setError(e);
     } finally {
+      busy.current = false;
       setCreating(false);
     }
   };
@@ -424,6 +437,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         )}
       </section>
 
+      <GraduationSection student={student} roadmap={saved} />
       <CheckSection roadmap={saved} catalog={catalog} dirty={dirty} />
     </div>
   );

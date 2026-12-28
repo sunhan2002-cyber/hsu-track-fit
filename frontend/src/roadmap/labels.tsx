@@ -42,7 +42,7 @@ export const courseCategories: Record<string, string> = {
 export const categoryLabel = (category: unknown) =>
   typeof category === "string" && category ? (courseCategories[category] ?? category) : null;
 
-/** 과목이 아닌 계획의 종류 (W2-GH-02 제안 계약). */
+/** 과목이 아닌 계획의 종류 (재겸 계약 week2-v1). */
 export const activityKinds: Record<string, string> = { program: "비교과", external: "교외 활동" };
 export const activityKindLabel = (kind: string) => activityKinds[kind] ?? kind;
 

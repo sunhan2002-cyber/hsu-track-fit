@@ -6,7 +6,7 @@ import { apiError, createFakeServer, deferred, doubleClick, json, students, type
 import { checkRows, csvSample, decodeCsv, parseHistoryCsv, type CsvRow } from "./csv";
 import type { History, HistoryChange } from "./historyApi";
 import { fromHistory, historyChanges, putEntry, rebaseHistory, removeEntry, toChange } from "./historyDraft";
-import { activityForm, courseForm, emptyActivity, emptyCourse, parseActivity, parseCourse, type CourseValue } from "./records";
+import { activityForm, courseForm, emptyActivity, emptyCourse, interestsProblem, parseActivity, parseCourse, parseInterests, type CourseValue } from "./records";
 
 /*
  * 이력 API는 지금 서버에 없다(재겸 W2-JG-02 전). 아래 가짜 서버는 제안 계약(historyApi.ts)을 흉내 낸 합성 fixture이며,
@@ -73,6 +73,10 @@ describe("이력 값 검사 (W2-GH-01)", () => {
     const portfolio = { ...emptyActivity, type: "portfolio", title: "합성 포트폴리오" };
     expect(parseActivity(portfolio).problems?.url).toContain("링크나 요약 중 하나");
     expect(parseActivity({ ...portfolio, url: "javascript:alert(1)" }).problems?.url).toContain("https://");
+    // 서버는 https만 받는다. http 링크 하나 때문에 이력 전체가 거부되지 않게 입력할 때 알린다.
+    expect(parseActivity({ ...portfolio, url: "http://example.com/p" }).problems?.url).toContain("https://");
+    expect(parseActivity({ ...portfolio, url: `https://example.com/${"a".repeat(2000)}` }).problems?.url).toContain("2000자");
+    expect(parseActivity({ ...portfolio, url: " HTTPS://Example.com/내 자료 " }).value!.url).toBe("https://example.com/%EB%82%B4%20%EC%9E%90%EB%A3%8C");
     const parsed = parseActivity({ ...portfolio, url: "https://example.com/p", skill: "portfolio", level: "needs-practice" }).value!;
     expect(parsed).toMatchObject({ skill: "portfolio", level: "needs-practice" });
     expect(parseActivity(activityForm(parsed)).value).toEqual(parsed);
@@ -225,14 +229,15 @@ describe("이력 편집본 (W2-GH-01)", () => {
 
 let nextId = 1;
 
-/** 제안 계약을 흉내 낸 가짜 서버. 학생별로 따로 저장하고 version을 확인한다. */
+/** 재겸 계약(week2-v1)을 흉내 낸 가짜 서버. 학생별로 따로 저장하고, 보낸 학생과 version을 확인한다. */
 function historyServer(initial: Partial<History> = {}, overrides: Record<string, Handler> = {}) {
   const box = { current: A };
   const empty = (studentId: string): History => ({ studentId, version: 0, goal: null, interests: [], courses: [], activities: [] });
   const stores: Record<string, History> = { [A.studentId]: { ...empty(A.studentId), ...initial }, [B.studentId]: empty(B.studentId) };
   const save: Handler = ({ body }) => {
-    const change = body as HistoryChange;
+    const change = body as HistoryChange & { studentId?: string };
     const current = stores[box.current.studentId];
+    if (change.studentId !== current.studentId) return apiError(409, "STUDENT_CHANGED", "다른 창에서 학생이 바뀌었습니다.");
     if (change.expectedVersion !== current.version) {
       return json(409, { code: "VERSION_CONFLICT", message: "다른 곳에서 먼저 수정됐습니다.", requestId: "req-409", details: { currentVersion: current.version } });
     }
@@ -287,6 +292,21 @@ async function confirmAndSave() {
 }
 
 describe("내 이력 화면: 직접 입력 (W2-GH-01)", () => {
+  it("관심 분야가 서버 한도(하나에 100자, 모두 50개)를 넘으면 그 칸에서 알리고, 고칠 때까지 확인으로 넘기지 않는다", async () => {
+    expect(interestsProblem(parseInterests(Array.from({ length: 50 }, (_, i) => `관심${i}`).join(",")))).toBeNull();
+    expect(interestsProblem(parseInterests(Array.from({ length: 51 }, (_, i) => `관심${i}`).join(",")))).toContain("50개");
+    open(historyServer());
+    await ready();
+    const field = screen.getByLabelText("관심 분야 (쉼표로 구분)");
+    fireEvent.change(field, { target: { value: "가".repeat(101) } });
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(field.getAttribute("aria-describedby")!)!.textContent).toContain("100자");
+    expect(screen.getByRole("button", { name: "변경 확인" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.change(field, { target: { value: "가".repeat(100) } });
+    expect(field.getAttribute("aria-invalid")).toBe("false");
+    expect(screen.getByRole("button", { name: "변경 확인" }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("아무것도 적지 않아도 추천을 시작할 수 있고, 목표가 없는 학생은 미정으로 안내한다", async () => {
     const server = historyServer();
     const router = open(server);
@@ -325,6 +345,7 @@ describe("내 이력 화면: 직접 입력 (W2-GH-01)", () => {
     expect(server.patches()).toHaveLength(1);
     expect(server.patches()[0]).toEqual({
       expectedVersion: 0,
+      studentId: A.studentId, // 그사이 서버의 학생이 바뀌었으면 서버가 409로 거부하게 한다
       goal: "서비스 기획자",
       interests: ["사용자 조사", "서비스 기획"],
       courses: [course()],
@@ -439,6 +460,26 @@ describe("내 이력 화면: CSV 가져오기 (W2-GH-01)", () => {
     expect(server.patches()[0].courses).toEqual([course(), course({ courseCode: "SYN-HIST-201", title: "합성 전공 기초", category: "major_basic", trackSlot: 1 })]);
   });
 
+  it.each(["constructor", "toString", "__proto__"])("이수구분·상태에 %s처럼 엉뚱한 값이 있어도 화면이 멈추지 않고 그 행만 고치게 한다", async (word) => {
+    open(historyServer());
+    await ready();
+    addCourse({ 학기: "2026-1", 과목코드: "SYN-HIST-300", 과목명: "합성 적던 과목", 학점: "3" });
+    chooseCsv([`2026-1,SYN-HIST-101,합성 교양 글쓰기,3,${word},,이수`, `2026-1,SYN-HIST-201,합성 전공 기초,3,,,${word}`].join("\r\n"));
+    await screen.findByTestId("csv-preview");
+    expect([csvRow(2).dataset.kind, csvRow(3).dataset.kind]).toEqual(["invalid", "invalid"]);
+    expect(csvRow(2).textContent).toContain(word);
+    expect(csvRow(2).textContent).toContain("이수구분은 전공기초·");
+    expect(csvRow(3).textContent).toContain(word);
+    expect(csvRow(3).textContent).toContain("상태는 이수·");
+    click("3번째 줄 고치기");
+    const form = screen.getByRole("form", { name: "3번째 줄 고치기" });
+    expect(within(form).getByRole("option", { name: `${word} (알 수 없는 값)` })).toBeTruthy();
+    type(form, "상태", "completed");
+    click("고친 값으로 확인");
+    expect(csvRow(3).dataset.kind).toBe("new");
+    expect(screen.getByText("합성 적던 과목 (SYN-HIST-300)", { exact: false })).toBeTruthy(); // 적던 편집본도 그대로다
+  });
+
   it("이미 저장된 이력과 같은 행은 건너뛰고, 값이 다르면 학생이 골라야 그 기록을 바꾼다", async () => {
     const server = historyServer({
       version: 1,
@@ -495,7 +536,7 @@ describe("내 이력 화면: CSV 가져오기 (W2-GH-01)", () => {
 });
 
 describe("내 이력 화면: 저장 실패·충돌·학생 전환 (W2-GH-01)", () => {
-  it("이력 기능이 없는 서버(지금 서버)에서는 저장하는 척하지 않고, 입력·미리보기와 추천 시작은 된다", async () => {
+  it("이력 기능이 없는 서버(week2-v1 전)에서는 저장하는 척하지 않고, 입력·미리보기와 추천 시작은 된다", async () => {
     const server = historyServer({}, { "GET /history": () => apiError(404, "NOT_FOUND", "없는 API 경로입니다.") });
     const router = open(server);
     expect((await screen.findByTestId("history-unsupported")).textContent).toContain("이력을 저장하는 기능이 아직 없습니다");
@@ -563,5 +604,70 @@ describe("내 이력 화면: 저장 실패·충돌·학생 전환 (W2-GH-01)", (
     await act(async () => late.resolve(json(200, savedHistory({ version: 9 }))));
     expect(screen.getByTestId("history").dataset.version).toBe("0");
     expect(screen.queryByText(/합성 교양 글쓰기/)).toBeNull();
+  });
+
+  const syncedToB = () => screen.findByText(`비워 두면 가상 학생의 기본 목표(${B.goal})로 시작합니다.`);
+
+  it("다른 탭에서 학생이 바뀐 것을 화면이 아직 몰라도, 저장을 보내지 않고 새 학생의 이력으로 바꾼다", async () => {
+    const server = historyServer();
+    open(server);
+    await ready();
+    addCourse({});
+    server.box.current = B; // 신호 없이 서버 학생만 바뀐 상태
+    await confirmAndSave();
+    await syncedToB();
+    expect(server.patches()).toHaveLength(0);
+    expect(screen.queryByText(/합성 교양 글쓰기/)).toBeNull();
+  });
+
+  it("확인한 직후에 학생이 바뀌어도 서버가 거부하고(409 STUDENT_CHANGED), 화면은 새 학생으로 바뀐다", async () => {
+    const server = historyServer();
+    server.routes["PATCH /history"] = (request) => {
+      server.box.current = B; // 확인과 저장 사이에 바뀐 경우
+      return server.save(request);
+    };
+    open(server);
+    await ready();
+    addCourse({});
+    await confirmAndSave();
+    await syncedToB();
+    expect(server.patches()).toHaveLength(1);
+    expect(server.stores[A.studentId].version).toBe(0);
+    expect(server.stores[B.studentId].version).toBe(0);
+    expect(screen.queryByText(/합성 교양 글쓰기/)).toBeNull();
+  });
+
+  it("같은 학생이어도 다른 탭에서 세션을 새로 시작했으면, 이전 화면의 입력을 새 세션에 저장하지 않는다", async () => {
+    let scopeId = "scope-1";
+    const server = historyServer({}, { "GET /demo/sessions/current": () => json(200, { student: A, scopeId }) });
+    open(server);
+    await ready();
+    addCourse({});
+    scopeId = "scope-2";
+    await confirmAndSave();
+    await screen.findByText(/같은 학생이지만 세션이 새로 시작되어/);
+    await ready();
+    expect(server.patches()).toHaveLength(0);
+    expect(screen.queryByText(/합성 교양 글쓰기/)).toBeNull();
+  });
+
+  it("받은 이력이 화면의 학생 것이 아니면 보여 주지 않고 서버의 학생으로 다시 맞춘다", async () => {
+    const server = historyServer();
+    server.routes["GET /history"] = () => {
+      server.box.current = B; // 학생을 확인한 뒤, 이력을 받기 전에 바뀐 경우
+      return json(200, server.stores[B.studentId]);
+    };
+    server.stores[B.studentId] = { ...server.stores[B.studentId], version: 4, goal: "다른 학생의 목표" };
+    const shown: string[] = [];
+    const watch = new MutationObserver(() => {
+      const student = document.body.textContent!.includes(`비워 두면 가상 학생의 기본 목표(${B.goal})`) ? B.studentId : A.studentId;
+      const goal = (document.querySelector('[data-testid="history"] input') as HTMLInputElement | null)?.value;
+      if (goal !== undefined) shown.push(`${student}:${goal}`);
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    open(server);
+    await syncedToB();
+    watch.disconnect();
+    expect(new Set(shown)).toEqual(new Set([`${B.studentId}:다른 학생의 목표`])); // 이전 학생 화면에는 한 번도 나오지 않았다
   });
 });
