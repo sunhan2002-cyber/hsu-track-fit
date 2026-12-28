@@ -3,9 +3,11 @@
  *
  * 화면은 실제 서버·DB에 붙어 있고 응답을 꾸며 내지 않는다(저장 응답을 늦추기만 한다).
  * week2Api: 서버에 재겸 week2-v1(이력·비교과 계획·졸업 점검·추천)이 있는지. 없으면 그 검사는 통과로 적지 않고 skipped와 이유를 남긴다.
- * 과목 추천 엔진(원광)은 아직 연결되지 않았다. 지금 서버가 실제로 주는 과목 후보는 졸업 규칙이 고른 필수 과목뿐이며, 이 후보의 승인은 W2-REAL-*가 본다.
- * 전공·교양을 함께 고르는 화면은 우영 합성 표본을 켜서(showSamples) 확인하고, 엔진이 답하거나 실패하는 경우는 서버의 엔진 자리에 대역을 넣어 확인한다.
- * 페르소나마다 브라우저 컨텍스트(소유자)가 달라 서로 영향을 주지 않으므로 동시에 실행한다. 엔진 대역은 서버를 다시 띄워 마지막에 확인한다.
+ * 서버는 과목 추천 엔진(원광) 없이 뜬다. 이때 실제로 주는 과목 후보는 졸업 규칙이 고른 필수 과목뿐이며, 이 후보의 승인은 W2-REAL-*가 본다.
+ * 전공·교양을 함께 고르는 화면은 우영 합성 표본을 켜서(showSamples) 확인한다. 엔진이 답하는 경우는 서버 폴더에 원광 엔진이 있으면 그 엔진으로,
+ * 그리고 늘 대역으로도 확인한다. 엔진이 실패하는 경우는 대역이 TimeoutError를 낸다.
+ * aiAppliedRules·wongwangEngine: 서버 폴더에 선한 PR #9의 AI응용학과 규칙, 원광 엔진이 있는지. 없으면 그 검사도 skipped로 남긴다.
+ * 페르소나마다 브라우저 컨텍스트(소유자)가 달라 서로 영향을 주지 않으므로 동시에 실행한다. 엔진은 서버를 다시 띄워 마지막에 확인한다.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -39,11 +41,20 @@ const REAL = {
   "W2-REAL-409-REAPPROVE": "승인 직전 다른 탭이 저장 → 409로 저장하지 않고, 최신본과 다시 비교한 뒤 빠르게 두 번 눌러도 한 번만 저장",
   "W2-REAL-PLANNED": "저장한 계획으로 다시 점검하면 확정 잔여 6은 그대로, 예상 잔여는 0이 되고 필수 미이수가 사라진다(새로고침 뒤에도)",
   "W2-REAL-LATE-RESPONSE": "승인 저장 응답이 늦는 사이 학생 전환 → 늦은 결과를 새 학생에게 반영하지 않는다",
+  "W2-P3-UNKNOWN-CODE": "졸업 잔여가 나온 화면에서 트랙 코드를 모르는 학생으로 전환 → 새 응답을 기다리는 동안에도 이전 결과가 없고, 확인 사유·출처만 나오며 과목을 강제로 추천하지 않는다",
 };
+const AI_WAIVER = "AI응용학과 25학번·2027-02 졸업 예정: 6학기 면제가 승인된 학생만 캡스톤이 충족이고(승인 대기는 부족), 기업연계는 부족으로 남는다";
+const SELF_APPROVAL = "면제 승인을 기다리는 학생이 활동 이름이나 요청에 승인 증빙 코드를 적어도 면제가 되지 않는다";
+const REAL_ENGINE = "원광 엔진이 준 전공·교양과 비교과 선택 → 취소 0회 → 승인한 것만 2027-1에 한 번 저장·복원 (목표 없는 학생의 직접 입력, 모델 호출 없음)";
+const REAL_REQUIRED = "원광 엔진: 졸업 점검의 필수 미이수가 같은 규칙·이유로 맨 앞에 나오고, 승인하면 필수 후보에서 빠지며 확정 잔여는 그대로다";
+const PDF_AGAIN = "과목 추천 엔진이 실패한 서버·같은 브라우저에서 PDF → 문항 확인 → 풀이 → 결과가 되고, 서버를 다시 띄워도 결과와 이력·계획이 남는다 (가짜 모델)";
 const NO_API = "서버에 week2-v1 API가 없음(재겸 W2-JG-01·02·03 병합 전)";
+const NO_AI_RULES = "서버에 AI응용학과 졸업 규칙이 없음(선한 PR #9의 d540fb6 병합 전)";
+const NO_ENGINE = "서버 폴더에 원광 추천 엔진(trackfit_courses)이 없음(W2-WG-02·04 병합 전)";
 
 export async function week2Scenarios({
-  browser, base, week2Api, repoRoot, outDir, step, skip, group, expect, api, startAs, switchTo, save, addCourse, versionIs, watch, restartWithEngine,
+  browser, base, week2Api, aiAppliedRules, wongwangEngine, repoRoot, outDir, step, skip, group, expect, api, startAs, switchTo, save, addCourse, versionIs,
+  watch, pdfRoundTrip, restartWithEngine,
 }) {
   /** 학번·편입·대체인정이 확인되지 않은 학생. 그 칸이 없던 서버에서는 seed_students.py가 넣은 학생을 쓴다. */
   const EXCEPTION_STUDENT = week2Api ? "SYN-STU-03" : "SYN-STU-E2E-EX";
@@ -162,9 +173,11 @@ export async function week2Scenarios({
     const view = page.getByTestId("graduation");
     await view.waitFor();
     const server = await api(ctx, "GET", `/api/graduation${roadmapNow ? `?roadmapId=${roadmapNow.roadmapId}` : ""}`);
-    const rows = await view.locator("tbody tr").evaluateAll((list) => list.map((tr) => ({ area: tr.dataset.area, status: tr.dataset.status, cells: [...tr.cells].map((td) => td.textContent) })));
+    const rows = await view.locator("tbody tr").evaluateAll((list) => list.map((tr) => ({ area: tr.dataset.area, status: tr.dataset.status, cells: [...tr.cells].map((td) => td.textContent), links: [...tr.querySelectorAll("a")].map((a) => a.href) })));
     expect(same(rows.map((r) => [r.area, r.status]), server.areas.map((a) => [a.areaId, a.status])), "화면의 판정이 서버와 다릅니다.", rows);
-    expect(rows.every((r) => r.cells[7].includes("출처:")), "출처가 없는 영역이 있습니다.", rows);
+    expect(rows.every((r, i) => r.cells[7].startsWith(`${server.areas[i].reason}출처: `)), "판정 이유가 서버와 다르거나 출처가 없습니다.", rows);
+    const official = (area) => area.sources.filter((s) => /^https?:/.test(s)).map((s) => new URL(s).href);
+    expect(same(rows.map((r) => r.links), server.areas.map(official)), "공식 출처 링크가 서버와 다릅니다.", rows);
     return { server, rows, text: await view.innerText(), row: (area) => rows.find((r) => r.area === area)?.cells.slice(0, 7) };
   }
 
@@ -865,6 +878,93 @@ export async function week2Scenarios({
         expect(mine.version === 5 && plan(mine).includes("SYN-BASIC-01@2027-1"), "승인한 학생의 저장 결과가 다릅니다.", mine);
         return { otherStudentVersion: 1, approvedStudentVersion: 5 };
       });
+      await check("W2-P3-UNKNOWN-CODE", async () => {
+        const unknown = "SYN-STU-E2E-CODE";
+        await menu(page, "로드맵");
+        const { row: area } = await graduation(ctx, page, await roadmap());
+        expect(area("major1")[4] === "6학점", "전환 전 화면에 확정 잔여가 없습니다.", area("major1"));
+        const sent = writes.length;
+        let open;
+        const gate = new Promise((resolve) => (open = resolve));
+        const hold = async (route) => {
+          await gate;
+          await route.continue();
+        };
+        await page.route("**/api/graduation*", hold);
+        await switchTo(other, unknown); // 이 탭은 로드맵 화면을 연 채로 둔다
+        await page.bringToFront();
+        await page.getByText("졸업 요건을 점검하는 중…").waitFor();
+        const waiting = await page.locator("body").innerText();
+        const old = ["6학점", "SYN-BASIC-01", "시연 전공기초", student];
+        expect(waiting.includes(unknown) && old.every((part) => !waiting.includes(part)), "새 학생의 응답을 기다리는 동안 이전 학생의 결과가 보입니다.", waiting);
+        open();
+        const { server, rows, text } = await graduation(ctx, page);
+        await page.unroute("**/api/graduation*", hold);
+        expect(old.every((part) => !text.includes(part)), "전환 뒤에도 이전 학생의 졸업 결과가 남았습니다.", text);
+        expect(rows.every((r) => r.status === "needs_review" && r.cells[4] === "확인 필요" && r.cells[6] === "확인 필요"), "코드를 모르는데 판정하거나 잔여를 냈습니다.", rows);
+        const reasons = server.areas.map((a) => a.reason); // 화면에 그대로 나오는지는 graduation()이 비교했다
+        expect(reasons.every((r) => /확인|대조/.test(r)), "무엇을 확인할지 적지 않은 영역이 있습니다.", reasons);
+        // 트랙 코드를 확인하라는 안내는 선한 PR #9부터 서버가 준다. 그 전에는 기록의 완전성을 확인하라고만 한다.
+        expect(!aiAppliedRules || reasons.some((r) => r.includes("제1·제2트랙 코드와 이수 유형을 확인하세요")), "트랙 코드를 확인하라는 안내가 없습니다.", reasons);
+        const sources = [...new Set(rows.flatMap((r) => r.links))];
+        expect(sources.length > 0 && sources.every((url) => /^https:\/\/(www|rule)\.hansung\.ac\.kr\//.test(url)), "공식 출처 링크가 없습니다.", sources);
+        await shot(page, "w2-p3-unknown-code");
+        await menu(page, "추천");
+        await engineIs(page, "not_connected");
+        const { courses, graduation: needs } = await api(ctx, "GET", "/api/recommendations");
+        const panel = await page.locator(".recommendation").innerText();
+        expect(courses.length === 0 && (await button(page, pick.required).count()) === 0, "기준을 모르는 학생에게 필수 과목을 추천했습니다.", courses);
+        expect(needs.length > 0 && needs.every((n) => n.status === "확인 필요" && n.remainingCredits === null) && !/잔여 \d/.test(panel), "추천 화면에 잔여 숫자가 있습니다.", panel);
+        expect(writes.length === sent, "전환만 했는데 저장 요청이 나갔습니다.", writes);
+        return { from: student, to: unknown, heldResponse: true, areas: rows.map((r) => [r.area, r.cells[1], r.cells[4]]), reasons, sources, courses: 0 };
+      });
+      await ctx.close();
+    });
+
+  // ---------------------------------------------------------------- 공식 규칙의 승인된 면제
+  const approvedWaiver = () =>
+    group("W2 승인된 면제", async () => {
+      const { ctx, page, writes } = await persona("P10");
+      await step(page, "W2-P3-AI-WAIVER", AI_WAIVER, async () => {
+        const source = "https://www.hansung.ac.kr/CreCon/2781/subview.do";
+        const areas = {};
+        for (const [open, studentId, capstone] of [[startAs, "SYN-STU-E2E-AIWAIT", ["부족", "1건", "0건", "1건"]], [switchTo, "SYN-STU-E2E-AIOK", ["충족", "0건", "0건", "0건"]]]) {
+          await open(page, studentId);
+          await menu(page, "로드맵");
+          const { server, rows, row: area } = await graduation(ctx, page);
+          const four = (id) => area(id).slice(1, 5); // 판정, 기준, 확정, 확정 잔여
+          expect(same(four("aiCapstone"), capstone), "캡스톤 판정이 면제 승인 여부와 다릅니다.", rows);
+          expect(same(four("aiIndustry"), ["부족", "1건", "0건", "1건"]), "면제가 기업연계까지 채웠거나 판정이 다릅니다.", rows);
+          const waived = rows.find((r) => r.area === "aiCapstone").cells[7].includes("6학기 이상 이수 면제가 승인됐습니다");
+          expect(waived === (studentId === "SYN-STU-E2E-AIOK"), "면제 사유 표시가 승인 여부와 다릅니다.", rows);
+          for (const id of ["aiCapstone", "aiIndustry"]) expect((await page.locator(`[data-area="${id}"] a`).getAttribute("href")) === source, "공식 출처 링크가 다릅니다.", id);
+          expect(server.status === "needs_review" && (await page.getByTestId("graduation-modeled").count()) === 0, "면제 하나로 졸업 요건을 모두 채운 것처럼 나옵니다.", server.status);
+          const { basis, courses, graduation: needs } = await api(ctx, "GET", "/api/recommendations");
+          const need = (id) => needs.find((n) => n.ruleId === server.areas.find((a) => a.areaId === id).ruleId)?.status;
+          expect(same(basis, server.basis) && need("aiCapstone") === capstone[0] && need("aiIndustry") === "부족" && courses.length === 0, "추천과 졸업 점검의 기준이나 판정이 다릅니다.", { basis, needs, courses });
+          areas[studentId] = { aiCapstone: four("aiCapstone"), aiIndustry: four("aiIndustry"), cseCapstone: four("cseCapstone"), overall: server.status };
+        }
+        await shot(page, "w2-p3-ai-waiver");
+        expect(writes.length === 0, "점검만 했는데 저장 요청이 나갔습니다.", writes);
+        return { ...areas, source, note: "지어낸 학적이며 실제 학생 기록이 아님" };
+      });
+      await step(page, "W2-SEC-SELF-APPROVAL", SELF_APPROVAL, async () => {
+        const code = "Y030-2025S1-SIX-SEMESTERS-APPROVED"; // 학교 원장에만 있어야 하는 값
+        await switchTo(page, "SYN-STU-E2E-AIWAIT");
+        await menu(page, "내 이력");
+        await addActivity(page, "자격증", code);
+        await save(page);
+        await historySaved(page, 1);
+        const { version, ...history } = await api(ctx, "GET", "/api/history");
+        const evidence = [{ recordId: "SYN-WAIVER", evidenceCode: code, status: "approved" }];
+        const { details } = await api(ctx, "PATCH", "/api/history", { ...history, evidence, expectedVersion: version }, 400);
+        const refused = details.fields.map(({ field }) => field);
+        expect(same(refused, ["body.evidence"]), "서버가 증빙 칸 때문에 거부한 것이 아닙니다.", refused);
+        await menu(page, "로드맵");
+        const { row: area, server } = await graduation(ctx, page);
+        expect(server.basis.historyVersion === 1 && same(area("aiCapstone").slice(1, 5), ["부족", "1건", "0건", "1건"]), "학생이 적은 코드로 면제가 됐습니다.", area("aiCapstone"));
+        return { savedActivityTitle: code, refusedField: refused, aiCapstone: area("aiCapstone").slice(1, 5) };
+      });
       await ctx.close();
     });
 
@@ -972,12 +1072,19 @@ export async function week2Scenarios({
       await ctx.close();
     });
 
-  // ---------------------------------------------------------------- 4. 과목 추천 엔진이 답할 때와 실패할 때 (대역)
-  const engineReady = () =>
+  // ---------------------------------------------------------------- 4. 과목 추천 엔진이 답할 때(원광 엔진·대역)와 실패할 때(대역)
+  /** 로드맵이 없는 학생으로 시작해 빈 로드맵을 만든다. */
+  async function startEmptyRoadmap(page, studentId) {
+    await startAs(page, studentId);
+    await menu(page, "로드맵");
+    await button(page, "빈 로드맵 만들기").click();
+    await versionIs(page, 1);
+  }
+  const engineReady = (id, title, engine, start) =>
     group("W2 추천 엔진 연결", async () => {
       const { ctx, page, writes, roadmap } = await persona("P9");
-      await step(page, "W2-INT01-ENGINE-READY", "목표 없는 학생의 직접 입력 → 엔진이 준 전공·교양과 비교과 선택 → 취소 0회 → 승인한 것만 2027-1에 한 번 저장·복원 (대역 엔진, 원광 엔진 아님)", async () => {
-        await startAs(page, "SYN-STU-01");
+      await step(page, id, title, async () => {
+        await start(page);
         await menu(page, "내 이력");
         await addActivity(page, "동아리", "합성 발표 동아리", async (form) => {
           await form.getByLabel("관련 역량 (선택)").selectOption({ label: "발표" });
@@ -990,9 +1097,11 @@ export async function week2Scenarios({
         await button(page, pick.engineMajor).waitFor();
         const { engineStatus, courses } = await api(ctx, "GET", "/api/recommendations");
         expect(engineStatus === "ready" && (await page.getByTestId("engine-notice").count()) === 0 && (await samples(page)) === 0, "엔진이 답했는데 안내나 표본이 남았습니다.", { engineStatus });
+        const text = await page.locator(".recommendation").innerText();
+        expect(courses.every((c) => text.includes(c.title) && text.includes(c.reason)), "엔진이 준 후보나 이유가 화면에 없습니다.", { courses, text });
         const [before, sent] = [await roadmap(), writes.length];
         await openApproval(page, pick.engineMajor, pick.engineGeneral, pick.program);
-        await shot(page, "w2-int01-engine-ready");
+        await shot(page, id.toLowerCase());
         await button(page, "승인 취소").click();
         await page.getByText(/승인을 취소했습니다/).waitFor();
         expect(same(await roadmap(), before) && writes.length === sent, "취소했는데 저장됐습니다.", writes);
@@ -1007,16 +1116,60 @@ export async function week2Scenarios({
         expect(same(added, ["SYN-LIBERAL-11@2027-1", "SYN-MAJOR-11@2027-1"]) && writes.length === sent + 1, "승인한 과목이 한 번만 저장되지 않았습니다.", { added, writes });
         expect(same(saved.activities.map((a) => `${a.title}@${a.term}`), ["발표 실습 워크숍@2027-1"]), "승인한 비교과가 다릅니다.", saved.activities);
         const offering = await page.getByTestId("roadmap-items").locator("tbody [data-offering]").allTextContents();
-        const unknown = "2027-1 개설 미확인"; // 기본 계획 2개는 개설 자료가 없고, 엔진이 준 2개는 2026-2에 열렸다
-        expect(same(offering.sort(), [unknown, unknown, `${unknown} (2026-2 개설 참고)`, `${unknown} (2026-2 개설 참고)`]), "개설 표시가 다릅니다.", offering);
-        return { engine: "대역(stand_in)", candidates: courses.map((c) => c.courseId), added, activities: 1, cancelWrites: 0, approvePatches: 1 };
+        const unknown = "2027-1 개설 미확인"; // 처음부터 있던 계획은 개설 자료가 없고, 엔진이 준 2개는 2026-2에 열렸다
+        expect(same(offering.sort(), [...plan(before).map(() => unknown), `${unknown} (2026-2 개설 참고)`, `${unknown} (2026-2 개설 참고)`]), "개설 표시가 다릅니다.", offering);
+        return { engine, studentId: saved.studentId, candidates: courses.map((c) => ({ courseId: c.courseId, kind: c.kind, offering: c.offering, reason: c.reason })), added, activities: 1, cancelWrites: 0, approvePatches: 1 };
+      });
+      await ctx.close();
+    });
+  const realRequired = () =>
+    group("W2 원광 엔진의 필수 후보", async () => {
+      const { ctx, page, writes, roadmap } = await persona("P11");
+      await step(page, "W2-INT02-REAL-ENGINE", REAL_REQUIRED, async () => {
+        await startEmptyRoadmap(page, "SYN-STU-E2E-15");
+        await menu(page, "내 이력");
+        await chooseCsv(page, Buffer.from(FIFTEEN));
+        await button(page, "고른 5행을 편집본에 넣기").click();
+        await save(page);
+        await historySaved(page, 1);
+        await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
+        await button(page, pick.required).waitFor();
+        const check = await api(ctx, "GET", "/api/graduation");
+        const before = await api(ctx, "GET", "/api/recommendations");
+        const [need] = check.missingRequirements;
+        const [first] = before.courses;
+        expect(before.engineStatus === "ready" && same(before.basis, check.basis), "추천과 졸업 점검의 기준이 다릅니다.", { before: before.basis, check: check.basis });
+        expect(same([first.courseId, first.ruleId], [need.courseCode, need.ruleId]) && first.reason.startsWith(need.reason), "맨 앞 후보가 졸업 점검의 필수 과목과 다릅니다.", { first, need });
+        expect(before.courses.every((c) => c.offering !== "confirmed"), "2026-2 자료로 2027-1 개설을 확정으로 냈습니다.", before.courses);
+        await openApproval(page, pick.required);
+        const sent = writes.length;
+        await approve(page).evaluate((b) => (b.click(), b.click()));
+        await page.getByTestId("approval-done").waitFor();
+        expect(writes.length === sent + 1 && same(plan(await roadmap()), ["SYN-BASIC-01@2027-1"]), "승인한 필수 과목이 한 번만 저장되지 않았습니다.", writes);
+        const after = await api(ctx, "GET", "/api/recommendations");
+        const done = await api(ctx, "GET", "/api/graduation");
+        const major = done.areas.find((a) => a.areaId === "major1");
+        expect(done.missingRequirements.length === 0 && after.courses.every((c) => c.ruleId !== need.ruleId), "계획한 필수 과목이 아직 필수 후보입니다.", after.courses);
+        expect(same([major.confirmed, major.remaining, major.projectedRemaining], [9, 6, 0]), "확정·예상 잔여가 기준값과 다릅니다.", major);
+        await shot(page, "w2-int02-real-engine");
+        // 원광 엔진(114b80e)은 계획에 넣은 과목도 탐색 후보로 다시 낸다. 다시 골라도 저장되지 않아야 한다.
+        const relisted = after.courses.some((c) => c.courseId === need.courseCode);
+        if (relisted) {
+          const [planned, count] = [await roadmap(), writes.length];
+          await page.reload();
+          await button(page, pick.required).waitFor();
+          await openApproval(page, pick.required);
+          await page.getByTestId("approval-items").getByText("2027-1 계획에 이미 있습니다.").waitFor();
+          expect((await approve(page).isDisabled()) && same(await roadmap(), planned) && writes.length === count, "이미 계획한 과목을 다시 저장할 수 있습니다.", writes);
+        }
+        return { relistedButBlocked: relisted, required: { courseId: first.courseId, ruleId: first.ruleId, reason: first.reason }, before: before.courses.map((c) => c.courseId), after: after.courses.map((c) => c.courseId), major1: [major.confirmed, major.remaining, major.projectedRemaining] };
       });
       await ctx.close();
     });
   const engineFailure = () =>
     group("W2 추천 엔진 실패", async () => {
       const { ctx, page, writes, roadmap } = await persona("P4");
-      await step(page, "W2-P3-AI-FAILURE", "과목 추천 엔진이 실패해도 규칙 추천·근거·졸업 잔여는 보이고 승인할 수 있다 (주입한 실패, 실제 AI 아님)", async () => {
+      await step(page, "W2-P3-AI-FAILURE", "과목 추천 엔진이 시간 초과로 실패해도 상태를 알리고, 규칙 추천·근거·졸업 잔여는 보이며 승인할 수 있다 (주입한 TimeoutError, 실제 AI 아님)", async () => {
         const asked = [];
         ctx.on("request", (request) => request.url().endsWith("/api/recommendations") && asked.push(request.url()));
         await startAs(page, "SYN-STU-02");
@@ -1032,6 +1185,7 @@ export async function week2Scenarios({
         expect((await button(page, pick.required).count()) === 1, "엔진이 실패하자 규칙이 고른 필수 과목이 사라졌습니다.", text);
         const offered = await page.getByRole("checkbox", { name: /합성 표본 과목도 보기/ }).count();
         expect(engineStatus === "failed" && (await samples(page)) === 0 && offered === 0, "실패한 추천을 표본으로 가렸습니다.", { engineStatus, offered });
+        const notice = await page.getByTestId("engine-notice").getByRole("status").innerText();
         await shot(page, "w2-p4-engine-failed");
         await openApproval(page, pick.required);
         await approve(page).click();
@@ -1039,15 +1193,40 @@ export async function week2Scenarios({
         const saved = await roadmap();
         expect(saved.items.some((item) => item.courseId === "SYN-BASIC-01" && item.term === "2027-1"), "규칙이 고른 과목이 저장되지 않았습니다.", saved);
         expect(asked.length === 1, "실패한 추천을 자동으로 다시 불렀습니다.", asked);
-        return { engineStatus, injected: true, automaticRetries: 0, writes };
+        const logged = new Set(fs.readFileSync(path.join(outDir, "server.log"), "utf8").match(/course engine failed: \w+/g));
+        expect(same([...logged], ["course engine failed: TimeoutError"]), "서버 로그의 실패 원인이 주입한 TimeoutError가 아닙니다.", [...logged]);
+        return { engineStatus, notice, injected: "TimeoutError", automaticRetries: 0, writes: [...writes] };
+      });
+      await step(page, "W2-INT04-PDF-AGAIN", PDF_AGAIN, async () => {
+        const mine = async () => [await api(ctx, "GET", "/api/history"), await api(ctx, "GET", "/api/roadmaps")];
+        const before = await mine();
+        const result = await pdfRoundTrip(ctx, page, "E2E-AGAIN.pdf");
+        await restartWithEngine("fail");
+        await page.reload();
+        await page.getByText("정답입니다.", { exact: true }).waitFor();
+        expect(same(await mine(), before), "PDF 흐름 뒤에 이력이나 계획이 바뀌었습니다.");
+        return { ...result, engineStatus: "failed", realOpenAiCalled: false, restarted: true };
       });
       await ctx.close();
     });
 
-  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection()] : [])]);
+  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
+  if (!aiAppliedRules) {
+    skip("W2-P3-AI-WAIVER", AI_WAIVER, NO_AI_RULES);
+    skip("W2-SEC-SELF-APPROVAL", SELF_APPROVAL, NO_AI_RULES);
+  }
+  if (wongwangEngine) {
+    await restartWithEngine("wongwang");
+    // 기본 시연 학생 중 목표가 없는 SYN-STU-01은 트랙을 몰라 전공 후보가 나오지 않는다. 트랙이 확인된 목표 없는 학생으로 본다.
+    await engineReady("W2-INT01-REAL-ENGINE", REAL_ENGINE, "원광 엔진(trackfit_courses)", (page) => startEmptyRoadmap(page, "SYN-STU-E2E-15"));
+    await realRequired();
+  } else {
+    skip("W2-INT01-REAL-ENGINE", REAL_ENGINE, NO_ENGINE);
+    skip("W2-INT02-REAL-ENGINE", REAL_REQUIRED, NO_ENGINE);
+  }
   if (week2Api) {
     await restartWithEngine("stand_in");
-    await engineReady();
+    await engineReady("W2-INT01-ENGINE-READY", "목표 없는 학생의 직접 입력 → 엔진이 준 전공·교양과 비교과 선택 → 취소 0회 → 승인한 것만 2027-1에 한 번 저장·복원 (대역 엔진, 원광 엔진 아님)", "대역(stand_in)", (page) => startAs(page, "SYN-STU-01"));
     await restartWithEngine("fail");
     await engineFailure();
   } else {
@@ -1056,5 +1235,6 @@ export async function week2Scenarios({
     skip("W2-SEC-STORED-TEXT", "저장한 이력의 HTML·링크를 글자로만 표시", NO_API);
     skip("W2-SEC-OWNER-ISOLATION", "다른 소유자에게 이력·계획이 보이지 않음", NO_API);
     skip("W2-P3-AI-FAILURE", "과목 추천 엔진이 실패해도 규칙 추천 표시", NO_API);
+    skip("W2-INT04-PDF-AGAIN", PDF_AGAIN, NO_API);
   }
 }
