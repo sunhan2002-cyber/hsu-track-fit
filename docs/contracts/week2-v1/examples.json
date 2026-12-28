@@ -13,7 +13,7 @@
         "category": "liberal_required",
         "trackSlot": null,
         "status": "completed",
-        "recordId": "31e033c2-e64a-459a-8960-12c10f1af540",
+        "recordId": "3f81f91b-7d27-4a9f-affa-ad28a0f20fd5",
         "recognitionStatus": "approved"
       },
       {
@@ -24,7 +24,7 @@
         "category": "major_elective",
         "trackSlot": 1,
         "status": "completed",
-        "recordId": "dc8d6aa9-569c-4875-9722-dd96d1e7a1f0",
+        "recordId": "5ab5a603-e629-4504-8c90-c7501f590384",
         "recognitionStatus": "approved"
       },
       {
@@ -35,7 +35,7 @@
         "category": "major_basic",
         "trackSlot": 1,
         "status": "registered",
-        "recordId": "95be6c09-f50a-445a-8a13-a8d431139a34",
+        "recordId": "992419db-6e06-42cf-b58b-a89ef49d4383",
         "recognitionStatus": "approved"
       },
       {
@@ -46,7 +46,7 @@
         "category": null,
         "trackSlot": null,
         "status": "registered",
-        "recordId": "a7311bc6-2d70-4db6-9ac1-0340b2a81825",
+        "recordId": "a84f3b18-55bf-4de5-b057-442bd3d0ac61",
         "recognitionStatus": "approved"
       }
     ],
@@ -59,14 +59,14 @@
         "summary": null,
         "skill": "presentation",
         "level": "needs-practice",
-        "recordId": "3c6458b6-9999-4078-9432-8c720cd82903"
+        "recordId": "8450fcbd-3628-42b1-ad56-543660cf3bd9"
       }
     ]
   },
   "409 /api/history": {
     "code": "VERSION_CONFLICT",
     "message": "다른 곳에서 먼저 수정됐습니다. 다시 불러온 뒤 수정하세요.",
-    "requestId": "922f492c-d5b8-45f8-8633-42fe3a6f2169",
+    "requestId": "5c0e2374-4d5a-4bed-a619-7b45569e7685",
     "details": {
       "currentVersion": 1
     }
@@ -133,7 +133,7 @@
     "basis": {
       "studentId": "SYN-STU-02",
       "historyVersion": 1,
-      "roadmapId": "7f7dbde1-1ede-4a8d-923b-8717f6de42f4",
+      "roadmapId": "2812507a-b0a7-45f1-8a5c-7c24b5e4682d",
       "roadmapVersion": 1,
       "catalogs": {
         "SYN-2026-2": "synthetic-1"
@@ -286,7 +286,7 @@
     "basis": {
       "studentId": "SYN-STU-02",
       "historyVersion": 1,
-      "roadmapId": "7f7dbde1-1ede-4a8d-923b-8717f6de42f4",
+      "roadmapId": "2812507a-b0a7-45f1-8a5c-7c24b5e4682d",
       "roadmapVersion": 1,
       "catalogs": {
         "SYN-2026-2": "synthetic-1"
@@ -327,68 +327,131 @@
         "area": "시연 총학점",
         "status": "부족",
         "remainingCredits": 18.0,
+        "metric": "credits",
+        "remaining": 18.0,
+        "projectedRemaining": 13.0,
         "explanation": "시연 총학점 요건을 아직 충족하지 못했습니다. 기준 24, 확정 6, 계획 포함 예상 11.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       },
       {
         "ruleId": "SYN-T1-15",
         "area": "시연 제1트랙 학점",
         "status": "부족",
         "remainingCredits": 12.0,
+        "metric": "credits",
+        "remaining": 12.0,
+        "projectedRemaining": 9.0,
         "explanation": "시연 제1트랙 학점 요건을 아직 충족하지 못했습니다. 기준 15, 확정 3, 계획 포함 예상 6.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       },
       {
         "ruleId": "SYN-T2-6",
         "area": "시연 제2트랙 학점",
         "status": "부족",
         "remainingCredits": 6.0,
+        "metric": "credits",
+        "remaining": 6.0,
+        "projectedRemaining": 6.0,
         "explanation": "시연 제2트랙 학점 요건을 아직 충족하지 못했습니다. 기준 6, 확정 0, 계획 포함 예상 0.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       },
       {
         "ruleId": "SYN-LIB-NEW",
         "area": "시연 교양 학점",
         "status": "부족",
         "remainingCredits": 6.0,
+        "metric": "credits",
+        "remaining": 6.0,
+        "projectedRemaining": 6.0,
         "explanation": "시연 교양 학점 요건을 아직 충족하지 못했습니다. 기준 6, 확정 0, 계획 포함 예상 0.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       },
       {
         "ruleId": "SYN-BASIC-REGULAR",
         "area": "시연 전공기초 입문",
         "status": "부족",
         "remainingCredits": null,
+        "metric": "course",
+        "remaining": 1.0,
+        "projectedRemaining": 1.0,
         "explanation": "시연 전공기초 입문 요건을 아직 충족하지 못했습니다. 기준 1, 확정 0, 계획 포함 예상 0.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       },
       {
         "ruleId": "SYN-POINT-200",
         "area": "시연 비교과 포인트",
         "status": "부족",
         "remainingCredits": null,
+        "metric": "points",
+        "remaining": 200.0,
+        "projectedRemaining": 200.0,
         "explanation": "시연 비교과 포인트 요건을 아직 충족하지 못했습니다. 기준 200, 확정 0, 계획 포함 예상 0.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       },
       {
         "ruleId": "SYN-CERT-2028",
         "area": "시연 프로젝트 증빙",
         "status": "부족",
         "remainingCredits": null,
+        "metric": "evidence",
+        "remaining": 1.0,
+        "projectedRemaining": 1.0,
         "explanation": "시연 프로젝트 증빙 요건을 아직 충족하지 못했습니다. 기준 1, 확정 0, 계획 포함 예상 0.",
-        "source": null
+        "sourceStatus": "synthetic",
+        "source": {
+          "label": "합성 졸업 규칙(시연용)",
+          "url": null,
+          "checkedOn": "미기재",
+          "kind": "synthetic"
+        }
       }
     ]
   },
   "PATCH /api/roadmaps/{roadmapId}": {
-    "roadmapId": "7f7dbde1-1ede-4a8d-923b-8717f6de42f4",
+    "roadmapId": "2812507a-b0a7-45f1-8a5c-7c24b5e4682d",
     "studentId": "SYN-STU-02",
     "version": 2,
     "sourceRoadmapId": "SYN-ROADMAP-02",
-    "updatedAt": "2026-12-26T11:18:14.570242+00:00",
+    "updatedAt": "2026-12-28T06:56:13.464591+00:00",
     "items": [
       {
-        "itemId": "0797eb92-7c86-452c-9421-ef8a802e2e2b",
+        "itemId": "47ca4c10-3094-44f2-97a2-5a6f1e2c0827",
         "courseId": "SYN-COURSE-03",
         "term": "2027-1",
         "kind": "course",
@@ -396,7 +459,7 @@
         "recognitionStatus": "needs_review"
       },
       {
-        "itemId": "85adf523-f743-48a5-bf7f-f9e942cd05c8",
+        "itemId": "43bf6b24-20cb-42c5-962a-65ea3924391b",
         "courseId": "SYN-COURSE-04",
         "term": "2027-1",
         "kind": "course",
@@ -404,7 +467,7 @@
         "recognitionStatus": "needs_review"
       },
       {
-        "itemId": "66aaf09a-5c8c-4b12-996c-e262820a79b2",
+        "itemId": "f53a6374-4bdd-4201-91b4-e29311065d92",
         "courseId": "SYN-BASIC-01",
         "term": "2027-1",
         "kind": "course",
@@ -414,7 +477,7 @@
     ],
     "activities": [
       {
-        "activityId": "01c6f910-860a-4ba4-b720-cf5e5876af5c",
+        "activityId": "592237cb-c1ea-45b9-9b3c-29b0f66229cd",
         "kind": "program",
         "title": "발표 실습 워크숍",
         "term": "2027-1"
