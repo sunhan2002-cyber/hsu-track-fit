@@ -42,8 +42,8 @@ def _program_review(code, program):
         note = program["review"] or "해당 학생의 학번과 예외 적용을 학과에 확인하세요."
     return _unresolved(
         f"program_{code}", program["name"] + " 세부 이수 기준",
-        f'{program["scope"]} {note}',
-        [{"ruleId": f"HSU-2026-{code}-REVIEW", "sourceUrl": program["source"]}],
+        f'{program["scope"]} {program["exceptions"]} {note}',
+        [{"ruleId": program["ruleId"], "sourceUrl": program["source"]}],
     )
 
 
@@ -61,7 +61,9 @@ def evaluate_student_graduation(profile, *, courses, plans=(), points=None, evid
     elif path == "regular_dual" and _dual_scope(primary, secondary, programs, profile.get("cohortYear")):
         bundles.append("regular-dual")
         if _CSE_TRACKS.intersection((primary, secondary)):
-            bundles.append("cse-industry")
+            bundles.extend(("cse-industry", "cse-capstone"))
+        if "Y030" in (primary, secondary):
+            bundles.append("ai-applied")
         if "Y040" in (primary, secondary):
             bundles.append("security-certification")
     elif path == "futureplus" and primary == "W020" and not secondary:
@@ -186,6 +188,11 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
         return _unresolved(area, rule["label"], rule["reason"], matches)
 
     minimum = number(rule["minimum"], "minimum")
+    exemption = rule.get("exemptionCode")
+    waived = exemption and any(row.get("evidenceCode") == exemption and row["status"] == "approved"
+                               for row in evidence.values())
+    if waived:
+        minimum = 0
     confirmed, projected = _amounts(rule, completed, future, points, evidence)
     metric = rule["metric"]
     ledger = {"course": "courses", "credits": "courses", "points": "points", "evidence": "evidence"}[metric]
@@ -202,7 +209,9 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
         result["reason"] = "같은 과목의 승인 학점 또는 이수구분이 충돌합니다."
     elif minimum == 0 or ledger in ledger_complete:
         remaining = max(0, minimum - confirmed)
-        if minimum == 0:
+        if waived:
+            reason = rule["exemptionReason"]
+        elif minimum == 0:
             reason = "이 학번 또는 졸업 시점에는 해당 추가 요건이 적용되지 않습니다."
         elif remaining == 0:
             reason = "확정 이수·증빙으로 기준을 충족했습니다."
@@ -232,8 +241,9 @@ def evaluate_graduation(profile, ruleset, *, courses, plans=(), points=None, evi
         require(rule["metric"] in _METRICS, "unknown graduation metric")
         require(rule["sourceStatus"] in {"verified", "synthetic", "needs_review"},
                 "unknown graduation source status")
-        if rule["sourceStatus"] == "verified":
-            require(str(rule.get("sourceUrl", "")).startswith("https://"), "verified rule needs source")
+        if rule["sourceStatus"] == "verified" and not str(rule.get("sourceUrl", "")).startswith("https://"):
+            rule = {**rule, "sourceUrl": None, "sourceStatus": "needs_review",
+                    "reason": "공식 근거 링크를 확인해야 합니다."}
         by_area[identifier(rule.get("areaId"), "areaId")].append(rule)
     for row in (*courses, *plans):
         identifier(row.get("courseCode"), "courseCode")

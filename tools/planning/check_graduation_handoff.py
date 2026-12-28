@@ -51,5 +51,28 @@ class GraduationHandoff(PlanCase):
             self.assertTrue(row["explanation"])
 
 
+    def test_approved_waiver_keeps_other_requirements_in_http_view(self):
+        proof = [{"recordId": "SYN-WAIVER", "evidenceCode": "Y030-2025S1-SIX-SEMESTERS-APPROVED",
+                  "status": "approved"}]
+        client = self.add_student("SYN-AI-WAIVER", {"courses": [], "evidence": proof, "complete": ["evidence"]},
+                                  isSynthetic=False, cohortYear=2025, graduationMonth=202702,
+                                  programPath="regular_dual", admissionType="freshman",
+                                  exceptionStatus="standard", primaryTrackCode="V021", secondaryTrackCode="Y030")
+        check, areas = self.graduation(client)
+        waiver = areas["aiCapstone"]
+        industry = areas["aiIndustry"]
+        self.assertEqual(("met", 0, 0), (waiver["status"], waiver["confirmed"], waiver["remaining"]))
+        self.assertEqual(("missing", 1), (industry["status"], industry["remaining"]))
+        self.assertEqual("missing", areas["cseCapstone"]["status"])
+        self.assertEqual("needs_review", check["status"])
+        self.assertEqual([], check["missingRequirements"])
+        result = self.ok(client.get("/api/recommendations"))
+        by_rule = {r["ruleId"]: r for r in result["graduation"]}
+        self.assertEqual("충족", by_rule[waiver["ruleId"]]["status"])
+        self.assertIn("6학기", by_rule[waiver["ruleId"]]["explanation"])
+        self.assertEqual("부족", by_rule[industry["ruleId"]]["status"])
+        self.assertEqual(waiver["sources"][0], by_rule[waiver["ruleId"]]["source"]["url"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
