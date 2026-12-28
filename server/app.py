@@ -23,6 +23,10 @@ from .worker import Worker
 
 log = logging.getLogger("trackfit.api")
 MAX_JSON_BYTES = 1024 * 1024
+# 화면은 같은 주소의 파일만 쓴다. 외부 스크립트와 다른 사이트의 iframe 안에서 여는 것을 막는다.
+PAGE_HEADERS = {"content-security-policy": "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; "
+                                           "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+                "x-frame-options": "DENY"}
 
 
 class Boundary:
@@ -51,7 +55,10 @@ class Boundary:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                message = {**message, "headers": [*message["headers"], (b"x-request-id", request_id.encode())]}
+                extra = [(b"x-request-id", request_id.encode()), (b"x-content-type-options", b"nosniff")]
+                if scope["path"].startswith("/api/"):
+                    extra.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": [*message["headers"], *extra]}
             await send(message)
 
         try:
@@ -210,6 +217,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.post("/api/roadmaps", response_model=s.Roadmap, status_code=201)
     def create_roadmap(body: s.RoadmapCreate, scope: Scope, conn: Write):
+        sessions.expect_student(scope, body.studentId)
         return roadmaps.create(conn, scope, [i.model_dump() for i in body.items], clock())
 
     @app.get("/api/roadmaps/{roadmap_id}", response_model=s.Roadmap)
@@ -346,7 +354,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         @app.get("/{path:path}", include_in_schema=False)
         def frontend(path: str):
             file = (dist / path).resolve()
-            return FileResponse(file if file.is_relative_to(dist) and file.is_file() else dist / "index.html")
+            return FileResponse(file if file.is_relative_to(dist) and file.is_file() else dist / "index.html", headers=PAGE_HEADERS)
 
     return app
 

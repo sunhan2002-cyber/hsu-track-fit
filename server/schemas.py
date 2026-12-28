@@ -39,6 +39,7 @@ Items = Annotated[list[ItemInput], Field(max_length=200)]
 
 class RoadmapCreate(Request):
     items: Items = []
+    studentId: Id | None = Field(None, description="화면이 확인한 학생. 보내면 그사이 학생이 바뀌었을 때 409로 거부한다.")
 
 
 class ActivityInput(Request):
@@ -321,8 +322,12 @@ class RequirementView(BaseModel):
     ruleId: str
     area: str
     status: str
-    remainingCredits: float | None
+    remainingCredits: float | None = Field(description="확정 잔여 학점. 학점이 아닌 요건이면 null이다.")
+    metric: Literal["credits", "course", "points", "evidence"] | None = Field(description="아래 두 값의 단위")
+    remaining: float | None = Field(description="확정 잔여. GET /api/graduation의 remaining과 같다.")
+    projectedRemaining: float | None = Field(description="수강 중·계획까지 이수한다고 볼 때의 잔여")
     explanation: str
+    sourceStatus: str
     source: Evidence | None = None
 
 
