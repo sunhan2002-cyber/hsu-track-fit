@@ -227,3 +227,110 @@ def test_regular_credit_categories_do_not_double_count_across_track_slots():
     assert area(result, "majorElective2")["remaining"] == 21
     assert area(result, "majorRequired1")["remaining"] == 15
     assert area(result, "majorRequired2")["remaining"] == 12
+
+
+@pytest.mark.parametrize(("primary", "secondary"), [
+    ("UNKNOWN", "Y040"), ("V021", "UNKNOWN"), ("Y070", "V022"), ("V021", "Y011"),
+    ("W020", "V021"), ("V021", "O020"), ("V021", "G060"),
+])
+def test_track_scope_cannot_promote_unknown_or_special_codes(primary, secondary):
+    result = student_check(official_profile(primaryTrackCode=primary, secondaryTrackCode=secondary))
+    assert area(result, "academic_scope")["status"] == "needs_review"
+    assert result["missingRequirements"] == []
+    assert all(item["remaining"] is None for item in result["areas"])
+
+
+def test_self_designed_and_startup_require_separate_approval():
+    result = student_check(official_profile(primaryTrackCode="Y011", secondaryTrackCode="Y070",
+                                            cohortYear=2025))
+    assert area(result, "major1")["minimum"] == 39
+    for code, reason in [("Y011", "운영위원회"), ("Y070", "컨소시엄")]:
+        item = area(result, "program_" + code)
+        assert reason in item["reason"] and item["sources"]
+        assert item["remaining"] is None and item["status"] == "needs_review"
+
+
+def test_roster_keeps_unmapped_contract_program_out_of_automatic_checks():
+    path = Path(__file__).resolve().parents[2] / "data/academic/programs-2026.json"
+    programs = json.loads(path.read_text(encoding="utf-8"))
+    assert len(programs) == 66
+    assert len({r["code"] for r in programs if r["code"]}) == 65
+    assert [r["name"] for r in programs if not r["code"]] == ["인테리어디자인학과(계약학과)"]
+    for row in programs:
+        assert row["scope"] and row["checkedOn"] and row["source"].startswith("https://")
+        if row["code"] and not row["code"].startswith(("W", "O")):
+            result = student_check(official_profile(primaryTrackCode=row["code"]))
+            assert area(result, "program_" + row["code"])["sources"] == [row["source"]]
+
+
+@pytest.mark.parametrize("year", [2024, None])
+def test_self_designed_does_not_assume_new_cohort_eligibility(year):
+    result = student_check(official_profile(primaryTrackCode="Y011", cohortYear=year))
+    assert area(result, "academic_scope")["remaining"] is None
+    assert area(result, "program_Y011")["sources"]
+    assert result["missingRequirements"] == []
+
+
+@pytest.mark.parametrize(("year", "month", "capstone", "industry"), [
+    (2024, 202701, 0, 0), (2024, 202702, 1, 0), (2025, 202701, 0, 1),
+    (2025, 202702, 1, 1), (2025, None, None, 1), (None, 202702, 1, None),
+])
+def test_ai_independent_graduation_and_entry_boundaries(year, month, capstone, industry):
+    profile = official_profile(primaryTrackCode="Y030", cohortYear=year, graduationMonth=month)
+    result = student_check(profile)
+    for key, expected in [("aiCapstone", capstone), ("aiIndustry", industry)]:
+        item = area(result, key)
+        assert item["minimum"] == expected
+        assert item["sources"] == ["https://www.hansung.ac.kr/CreCon/2781/subview.do"]
+        if expected is None:
+            assert item["status"] == "needs_review"
+
+
+@pytest.mark.parametrize(("status", "threshold"), [("approved", 0), ("pending", 1)])
+def test_ai_waiver_only_affects_capstone_with_authoritative_recognition(status, threshold):
+    profile = official_profile(secondaryTrackCode="Y030", cohortYear=2025, graduationMonth=202702)
+    proof = {"recordId": "SYN-WAIVER", "status": status,
+             "evidenceCode": "Y030-2025S1-SIX-SEMESTERS-APPROVED"}
+    result = student_check(profile, evidence=[proof])
+    assert area(result, "aiCapstone")["minimum"] == threshold
+    assert area(result, "aiIndustry")["remaining"] == 1
+    assert area(result, "cseCapstone")["remaining"] == 1
+    if status == "approved":
+        assert "6학기" in area(result, "aiCapstone")["reason"]
+        assert area(result, "aiCapstone")["confirmed"] == 0
+    for exception in (None, "unverified"):
+        result = student_check({**profile, "exceptionStatus": exception}, evidence=[proof])
+        assert area(result, "aiCapstone")["remaining"] is None
+        assert result["missingRequirements"] == []
+
+
+@pytest.mark.parametrize(("year", "minimum"), [(2016, None), (2017, 1), (2026, 1)])
+def test_cse_capstone_has_a_separate_rule_from_industry(year, minimum):
+    result = student_check(official_profile(cohortYear=year), evidence=[
+        {"recordId": "SYN-IND", "evidenceCode": "CSE-INDUSTRY-APPROVED", "status": "approved"}])
+    assert area(result, "cseIndustry")["remaining"] == 0
+    assert area(result, "cseCapstone")["remaining"] == minimum
+    assert area(result, "cseCapstone")["sources"] != area(result, "cseIndustry")["sources"]
+
+
+def test_missing_source_only_blocks_affected_requirement(example):
+    ruleset = load_rules("demo")
+    rule = next(r for r in ruleset["rules"] if r.get("courseCode") == "SYN-BASIC-01")
+    rule.update(sourceStatus="verified", sourceUrl=None)
+    example["plans"] = []
+    result = evaluate(example, ruleset)
+    assert area(result, "basic1")["remaining"] is None
+    assert area(result, "basic1")["sources"] == []
+    assert result["missingRequirements"] == []
+    assert area(result, "major1")["remaining"] == 6
+
+
+def test_unique_review_ids_and_track_exceptions():
+    path = Path(__file__).resolve().parents[2] / "data/academic/programs-2026.json"
+    registry = json.loads(path.read_text(encoding="utf-8"))
+    assert len({row["ruleId"] for row in registry}) == 66
+    for row in registry:
+        assert row["exceptions"].strip()
+    item = area(student_check(official_profile()), "program_V021")
+    assert "CTE" in item["reason"] and "캡스톤" in item["reason"]
+    assert item["ruleId"] == "HSU-2026-V021-REVIEW"

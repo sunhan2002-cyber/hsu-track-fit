@@ -18,23 +18,55 @@ def load_rules(key):
         return json.load(stream)[key]
 
 
+def _programs():
+    with _DATA.with_name("programs-2026.json").open(encoding="utf-8") as stream:
+        return {row["code"]: row for row in json.load(stream) if row["code"]}
+
+
+def _dual_scope(primary, secondary, programs, cohort):
+    if primary == "Y011" and (type(cohort) is not int or cohort < 2025):
+        return False
+    # The timetable identifies programs. It cannot approve an individual pairing.
+    return (isinstance(primary, str) and isinstance(secondary, str)
+            and primary != secondary and primary in programs and secondary in programs
+            and not primary.startswith(("W", "O")) and not secondary.startswith(("W", "O"))
+            and primary != "Y070" and secondary != "Y011")
+
+
+def _program_review(code, program):
+    if code == "Y011":
+        note = "승인 교육과정의 인정 범위와 운영위원회 이수 심의 결과를 확인하세요."
+    elif code == "Y070":
+        note = "컨소시엄 일반선택과 MD 이수분의 전공 인정 여부를 확인하세요."
+    else:
+        note = program["review"] or "해당 학생의 학번과 예외 적용을 학과에 확인하세요."
+    return _unresolved(
+        f"program_{code}", program["name"] + " 세부 이수 기준",
+        f'{program["scope"]} {program["exceptions"]} {note}',
+        [{"ruleId": program["ruleId"], "sourceUrl": program["source"]}],
+    )
+
+
 def evaluate_student_graduation(profile, *, courses, plans=(), points=None, evidence=None,
                                 ledger_complete=(), synthetic=False):
     """Select supported rule bundles from a server-confirmed academic profile."""
     primary = profile.get("primaryTrackCode")
     secondary = profile.get("secondaryTrackCode")
     path = profile.get("programPath")
+    programs = {} if synthetic else _programs()
     bundles = []
     if synthetic:
         require(path == "demo_dual", "synthetic evaluation requires a demo profile")
         bundles.append("demo")
-    elif path == "regular_dual" and primary and secondary and primary != secondary:
+    elif path == "regular_dual" and _dual_scope(primary, secondary, programs, profile.get("cohortYear")):
         bundles.append("regular-dual")
         if _CSE_TRACKS.intersection((primary, secondary)):
-            bundles.append("cse-industry")
+            bundles.extend(("cse-industry", "cse-capstone"))
+        if "Y030" in (primary, secondary):
+            bundles.append("ai-applied")
         if "Y040" in (primary, secondary):
             bundles.append("security-certification")
-    elif path == "futureplus" and primary == "W020":
+    elif path == "futureplus" and primary == "W020" and not secondary:
         bundles.append("hotel-capstone")
 
     selected = [load_rules(key) for key in bundles]
@@ -44,10 +76,15 @@ def evaluate_student_graduation(profile, *, courses, plans=(), points=None, evid
     }
     result = evaluate_graduation(profile, ruleset, courses=courses, plans=plans, points=points,
                                  evidence=evidence, ledger_complete=ledger_complete)
+    if programs:
+        for code in dict.fromkeys(c for c in (primary, secondary) if isinstance(c, str)):
+            if code in programs:
+                result["areas"].append(_program_review(code, programs[code]))
+                result["status"] = "needs_review"
     if not selected:
         result["areas"].append(_unresolved(
             "academic_scope", "학번·소속·트랙 적용 기준",
-            "확인된 이수 유형과 트랙 코드에 해당하는 판정 규칙을 확보하지 못했습니다.",
+            "제1·제2트랙 코드와 이수 유형을 확인하세요. 자기설계전공은 제1트랙, 창업트랙은 제2트랙에만 적용합니다.",
         ))
     return result
 
@@ -151,6 +188,11 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
         return _unresolved(area, rule["label"], rule["reason"], matches)
 
     minimum = number(rule["minimum"], "minimum")
+    exemption = rule.get("exemptionCode")
+    waived = exemption and any(row.get("evidenceCode") == exemption and row["status"] == "approved"
+                               for row in evidence.values())
+    if waived:
+        minimum = 0
     confirmed, projected = _amounts(rule, completed, future, points, evidence)
     metric = rule["metric"]
     ledger = {"course": "courses", "credits": "courses", "points": "points", "evidence": "evidence"}[metric]
@@ -167,7 +209,9 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
         result["reason"] = "같은 과목의 승인 학점 또는 이수구분이 충돌합니다."
     elif minimum == 0 or ledger in ledger_complete:
         remaining = max(0, minimum - confirmed)
-        if minimum == 0:
+        if waived:
+            reason = rule["exemptionReason"]
+        elif minimum == 0:
             reason = "이 학번 또는 졸업 시점에는 해당 추가 요건이 적용되지 않습니다."
         elif remaining == 0:
             reason = "확정 이수·증빙으로 기준을 충족했습니다."
@@ -197,8 +241,9 @@ def evaluate_graduation(profile, ruleset, *, courses, plans=(), points=None, evi
         require(rule["metric"] in _METRICS, "unknown graduation metric")
         require(rule["sourceStatus"] in {"verified", "synthetic", "needs_review"},
                 "unknown graduation source status")
-        if rule["sourceStatus"] == "verified":
-            require(str(rule.get("sourceUrl", "")).startswith("https://"), "verified rule needs source")
+        if rule["sourceStatus"] == "verified" and not str(rule.get("sourceUrl", "")).startswith("https://"):
+            rule = {**rule, "sourceUrl": None, "sourceStatus": "needs_review",
+                    "reason": "공식 근거 링크를 확인해야 합니다."}
         by_area[identifier(rule.get("areaId"), "areaId")].append(rule)
     for row in (*courses, *plans):
         identifier(row.get("courseCode"), "courseCode")

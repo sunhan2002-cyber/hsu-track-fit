@@ -16,6 +16,21 @@
       {"ruleId": "HSU-REG-DEPARTMENT-REVIEW", "areaId": "certification", "label": "전공별 졸업인증 및 나머지 세부 조건", "metric": "evidence", "sourceStatus": "needs_review", "sourceUrl": "https://www.hansung.ac.kr/hansung/6234/subview.do", "reason": "교양 세부영역·지정 필수과목·평점·나머지 학과 인증 및 예외를 공식 이수표와 대조해야 합니다."}
     ]
   },
+  "cse-capstone": {
+    "version": "hsu-2026-cse-capstone-v1",
+    "rules": [
+      {"ruleId": "HSU-CSE-CAPSTONE-17", "areaId": "cseCapstone", "label": "컴퓨터공학부 캡스톤디자인 수강 및 심사 서류 인정", "metric": "evidence", "minimum": 1, "evidenceCode": "CSE-CAPSTONE-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CSE/1564/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"], "admissionType": ["freshman"]}, "ranges": {"cohortYear": [2017, 2026]}}}
+    ]
+  },
+  "ai-applied": {
+    "version": "hsu-2026-ai-applied-v1",
+    "rules": [
+      {"ruleId": "HSU-Y030-CAPSTONE-FROM-202702", "exemptionCode": "Y030-2025S1-SIX-SEMESTERS-APPROVED", "exemptionReason": "2025학년도 1학기 말 기준 6학기 이상 이수 면제가 승인됐습니다.", "areaId": "aiCapstone", "label": "AI응용학과 인공지능 캡스톤디자인 이수 또는 학과 면제 승인", "metric": "evidence", "minimum": 1, "evidenceCode": "Y030-CAPSTONE-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2781/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"], "admissionType": ["freshman"]}, "ranges": {"graduationMonth": [202702, 999912]}}},
+      {"ruleId": "HSU-Y030-CAPSTONE-BEFORE-202702", "areaId": "aiCapstone", "label": "AI응용학과 인공지능 캡스톤디자인 이수 또는 학과 면제 승인", "metric": "evidence", "minimum": 0, "evidenceCode": "Y030-CAPSTONE-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2781/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"], "admissionType": ["freshman"]}, "ranges": {"graduationMonth": [190001, 202701]}}},
+      {"ruleId": "HSU-Y030-INDUSTRY-FROM-2025", "areaId": "aiIndustry", "label": "AI응용학과 기업연계형 프로젝트 인정", "metric": "evidence", "minimum": 1, "evidenceCode": "Y030-INDUSTRY-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2781/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"], "admissionType": ["freshman"]}, "ranges": {"cohortYear": [2025, 2026]}}},
+      {"ruleId": "HSU-Y030-INDUSTRY-BEFORE-2025", "areaId": "aiIndustry", "label": "AI응용학과 기업연계형 프로젝트 인정", "metric": "evidence", "minimum": 0, "evidenceCode": "Y030-INDUSTRY-APPROVED", "sourceStatus": "verified", "sourceUrl": "https://www.hansung.ac.kr/CreCon/2781/subview.do", "scope": {"equals": {"exceptionStatus": ["standard"], "admissionType": ["freshman"]}, "ranges": {"cohortYear": [1900, 2024]}}}
+    ]
+  },
   "cse-industry": {
     "version": "hsu-cse-industry-v1",
     "rules": [
