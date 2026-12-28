@@ -1,7 +1,7 @@
 """W2-JG-03: 비교과 계획 저장, 졸업 점검, 추천 조회, version 보호. 과목 추천 엔진만 명시적 가짜다."""
 import json
 
-from server import db
+from server import catalog, db
 from server.config import ROOT
 from tests.server.support import COURSE_1, STUDENT_1, STUDENT_2, ServerCase
 from tests.server.test_history import CLUB, COURSE, MAJOR, change
@@ -224,6 +224,47 @@ class RecommendationTests(PlanCase):
         result = self.recommend()
         self.assertEqual(("ready", ["SYN-LIBERAL-11", "SYN-BASIC-01"]), (result["engineStatus"], [c["courseId"] for c in result["courses"]]))
         self.assertEqual({"student", "history", "graduation", "courses", "required"}, set(seen))
+
+    def test_engine_ranks_but_the_server_states_the_facts(self):
+        """엔진이 과목명·학기·개설·출처를 틀리게 내도 응답은 서버 과목 목록과 같아야 한다."""
+        seen = {}
+
+        def careless(*, courses, required, **_):
+            seen["ids"] = {c["courseId"] for c in courses}
+            return [{"id": "x", "courseId": c["courseId"], "title": "지어낸 이름", "kind": "general", "term": "2027-1", "offering": "confirmed",
+                     "tags": ["writing"], "reason": "이유", "ruleId": None,
+                     "source": {"label": "?", "url": "https://example.com", "checkedOn": "?", "kind": "official"}} for c in courses]
+        self.use(careless)
+        for course in self.recommend()["courses"]:
+            self.assertEqual(("2026-2", "past", "synthetic", None), (course["term"], course["offering"], course["source"]["kind"], course["source"]["url"]))
+            self.assertNotEqual("지어낸 이름", course["title"])
+            self.assertEqual((["writing"], "이유"), (course["tags"], course["reason"]))
+        self.assertIn("SYN-BASIC-01", seen["ids"])
+        self.assertNotIn(COURSE_1, seen["ids"])  # 과목 목록에 나온 적이 없는 과목
+        taken = {"term": "2026-2", "courseCode": "syn-liberal-11", "title": "시연 발표와 토론", "credits": 3, "category": None, "trackSlot": None}
+        for status, offered in (("registered", False), ("completed", False), ("failed", True)):
+            version = self.recommend()["basis"]["historyVersion"]
+            self.ok(self.client.patch("/api/history", json=change(version, [{**taken, "status": status}])))
+            self.recommend()
+            self.assertEqual(offered, "SYN-LIBERAL-11" in seen["ids"], status)
+        self.ok(self.save(self.client, self.plan(self.client), [BASIC]))
+        self.recommend()
+        self.assertNotIn("SYN-BASIC-01", seen["ids"])
+
+    def test_unconfirmed_school_list_is_neither_demo_nor_confirmed(self):
+        """팀장이 인계한 목록처럼 needs_review인 실제 과목. 합성으로도, 확정으로도 보이면 안 된다."""
+        for term in ("2026-2", "2027-1"):
+            listed = catalog.parse({"catalogId": f"TEST-{term}", "term": term, "version": "1", "sourceStatus": "needs_review", "checkedOn": "2026-12-20",
+                                    "offerings": [{"courseCode": f"TEST-{term}", "section": "A", "title": "검사용 과목", "credits": 3,
+                                                   "allocations": [{"trackCode": None, "category": "liberal_elective"}]}]})
+            with db.opened(self.settings.db_path) as conn, db.transaction(conn):
+                catalog.load(conn, listed, self.clock())
+        self.use(lambda *, courses, **_: [{"id": c["courseId"], "courseId": c["courseId"], "title": "", "kind": "general", "term": "", "offering": "confirmed",
+                                          "tags": [], "reason": "", "source": {"label": "", "checkedOn": "", "kind": "synthetic"}} for c in courses])
+        self.client = self.add_student("TEST-REAL", isSynthetic=False, programPath="regular_dual", primaryTrackCode="V021", secondaryTrackCode="Y040")
+        result = self.recommend()
+        self.assertEqual({"TEST-2026-2": ("past", "official", "2026-2 과목 목록(확인 필요)"), "TEST-2027-1": ("unverified", "official", "2027-1 과목 목록(확인 필요)")},
+                         {c["courseId"]: (c["offering"], c["source"]["kind"], c["source"]["label"]) for c in result["courses"]})
 
     def test_stale_recommendation_is_not_applied(self):
         basis, plan = self.recommend()["basis"], self.plan(self.client)
