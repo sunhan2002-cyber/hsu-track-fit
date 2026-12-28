@@ -183,7 +183,7 @@ const serverEnv = () => ({
 });
 
 async function startServer() {
-  server = spawn(python, ["-m", "uvicorn", "fixture_app:app", "--app-dir", here, "--host", "127.0.0.1", "--port", String(port)], {
+  server = spawn(python, ["-m", "uvicorn", "fixture_app:app", "--app-dir", here, "--host", "127.0.0.1", "--port", String(port), "--log-level", "info"], {
     cwd: serverRoot,
     env: serverEnv(),
     stdio: ["ignore", "pipe", "pipe"],
@@ -191,18 +191,22 @@ async function startServer() {
   });
   server.stdout.pipe(serverLog, { end: false });
   server.stderr.pipe(serverLog, { end: false });
-  const exited = new Promise((resolve) => server.once("exit", (code) => resolve(code)));
-  for (let n = 0; n < 150; n += 1) {
-    const done = await Promise.race([exited.then((code) => ({ code })), new Promise((r) => setTimeout(r, 200, null))]);
-    if (done) throw new Error(`서버가 시작 중에 끝났습니다(exit ${done.code}). server.log를 보세요.`);
-    try {
-      const reply = await fetch(`${base}/api/health`);
-      if (reply.ok) return reply.json();
-    } catch {
-      // 아직 시작 중
-    }
-  }
-  throw new Error("서버 시작 대기 시간(30초)을 넘었습니다.");
+  // 될 때까지 접속해 보지 않고, uvicorn이 준비됐다고 적기를 기다린다. Windows의 Node 24.15.0은 접속할 때마다 드물게 종료하기 때문이다(libuv#5107).
+  const problem = await new Promise((resolve) => {
+    let said = "";
+    server.stderr.on("data", function listen(chunk) {
+      said += chunk;
+      if (!said.includes("Uvicorn running on")) return;
+      this.off("data", listen);
+      resolve(null);
+    });
+    server.once("exit", (code) => resolve(`서버가 시작 중에 끝났습니다(exit ${code}). server.log를 보세요.`));
+    setTimeout(resolve, 30000, "서버 시작 대기 시간(30초)을 넘었습니다.").unref();
+  });
+  if (problem) throw new Error(problem);
+  const reply = await fetch(`${base}/api/health`);
+  if (!reply.ok) throw new Error(`서버 상태 확인이 실패했습니다(${reply.status}). server.log를 보세요.`);
+  return reply.json();
 }
 
 async function stopServer() {
