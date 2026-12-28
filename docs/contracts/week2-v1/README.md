@@ -14,11 +14,15 @@
 | `PATCH /api/history` | 이력 **전체**를 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다. `goal`·`interests`·`courses`·`activities`는 빠지면 400이다(빈 값으로 읽어 지우지 않는다) |
 | `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`. `roadmapId`를 생략하면 가장 최근에 고친 로드맵 |
 | `GET /api/recommendations` | 우영 `RecommendationData` 모양과 `basis`, `engineStatus`. **아무것도 저장하지 않는다** |
+| `POST /api/roadmaps` | `studentId`(선택) 추가. 화면이 확인한 학생을 보내면, 그사이 학생이 바뀐 경우 409 `STUDENT_CHANGED` |
 | `PATCH /api/roadmaps/{id}` | `activities`(빠지면 지금 활동 유지), `expectedHistoryVersion`(선택) 추가. 과목과 활동은 한 번에 저장되고 version도 하나다 |
 
 - **개설 확정:** `offerings[].status`가 `confirmed`여도 **그 `term`에 한한 말**이다. 2026-2 목록만 있으면 2027-1 항목은 없다.
 - **인정 여부:** `recognitionStatus`는 서버가 정하고 보낼 수 없다. 서버의 학교 원장과 학기·과목코드·학점·이수구분·트랙·상태가 모두 같은 행만 `approved`, 나머지는 `needs_review`다. 원장은 지금 합성 학생 `SYN-STU-02`에만 있다.
 - **잔여 학점:** 원장의 모든 행이 이력에 인정된 채로 있을 때만 숫자가 나온다. 아니면 `remaining: null`, `needs_review`다. CSV를 저장했다는 사실만으로 켜지지 않는다.
+- **추천 응답의 졸업 요건:** `graduation[]`에 `metric`, `remaining`(확정 잔여), `projectedRemaining`(계획까지 이수한다고 볼 때의 잔여), `sourceStatus`를 더했다. `ruleId`로 맞추면 같은 시점의 `GET /api/graduation`과 값이 같다. `metric`이 `credits`가 아니면(과목·포인트·증빙) `remainingCredits`는 `null`이므로 단위에 맞게 `remaining`을 쓴다. 합성 규칙은 `source.kind: "synthetic"`, `url: null`로 나온다.
+- **과목 후보의 사실:** `courses[]`의 과목명·학기·`offering`·`source`는 엔진이 아니라 서버 과목 목록에서 채운다. 2026-2 목록은 `past`이고, 확인 전(`needs_review`) 목록은 출처 이름에 "(확인 필요)"가 붙는다. 실제 학생에게는 합성 과목을 주지 않는다.
+- **응답 헤더:** `/api/*`는 `Cache-Control: no-store`, 모든 응답은 `X-Content-Type-Options: nosniff`, 화면 파일은 `Content-Security-Policy`와 `X-Frame-Options: DENY`가 붙는다. 화면이 다른 주소의 스크립트·글꼴·이미지·API를 쓰면 막히므로, 필요하면 `server/app.py`의 `PAGE_HEADERS`에 그 주소를 더해야 한다.
 - **오래된 결과 막기:** 추천을 받을 때의 `basis.historyVersion`을 `expectedHistoryVersion`으로 보내면, 그 사이 이력이 바뀐 경우 409 `HISTORY_CHANGED`로 거부한다. 이력을 저장할 때 `studentId`를 함께 보내면 다른 탭에서 학생이 바뀐 경우를 막는다.
 
 ## 추가된 오류
@@ -52,12 +56,12 @@
 
 ## 원광 과목 추천 엔진을 붙이는 법
 
-`create_app(course_engine=함수)`에 넘긴다. 지금은 `None`이라 `engineStatus: "not_connected"`이고, 졸업 규칙이 정한 필수 과목만 나온다.
+`create_app(course_engine=함수)`에 넘긴다. 넘기지 않으면 `engineStatus: "not_connected"`이고, 졸업 규칙이 정한 필수 과목만 나온다.
 
 ```python
 def course_engine(*, student, history, graduation, courses, required) -> list[dict]: ...
 ```
 
-- 인자는 위 API의 응답과 같은 모양이다(`courses`는 `GET /api/catalog`의 과목, `required`는 규칙이 정한 필수 과목 후보). 분반별 수업목표는 `GET /api/offerings`에 있다. 엔진이 목표 문장을 인자로 받아야 하면 알려 달라.
-- 결과는 `courses[]`와 같은 모양의 **전체 순위 목록**이다. `required`를 포함할지는 엔진이 정한다.
+- 인자는 위 API의 응답과 같은 모양이다(`courses`는 `GET /api/catalog`의 과목 중 이미 들었거나 듣고 있거나 계획한 것을 뺀 나머지, `required`는 규칙이 정한 필수 과목 후보). 분반별 수업목표는 `GET /api/offerings`에 있다. 엔진이 목표 문장을 인자로 받아야 하면 알려 달라.
+- 결과는 `courses[]`와 같은 모양의 **전체 순위 목록**이다. `required`를 포함할지는 엔진이 정한다. 서버는 순서·`tags`·`reason`·`ruleId`만 쓰고 과목명·학기·개설·출처는 과목 목록의 값으로 덮어쓴다.
 - 예외, 모양이 틀린 결과, 목록에 없는 과목이면 `engineStatus: "failed"`가 되고 규칙 결과는 그대로 나간다. AI 호출의 시간 제한과 비용 한도는 엔진 안에서 지켜야 한다. **서버는 엔진을 강제로 끊지 않는다.**
