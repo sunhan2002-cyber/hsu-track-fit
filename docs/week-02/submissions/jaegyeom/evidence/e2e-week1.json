@@ -3,28 +3,27 @@
   "flows": [
     "week1"
   ],
-  "startedAt": "2026-12-26 20:19:47 KST",
+  "startedAt": "2026-12-28 15:58:20 KST",
   "frontend": {
     "path": "<server-root>",
-    "sha": "b1c57bc5d0b9b96ca2c9c603ba94dbd05ece0fa3",
+    "sha": "6277e2902c8783207648a12d93ef7242e998bdaa",
     "dirtyFiles": 0
   },
   "server": {
     "path": "<server-root>",
-    "sha": "b1c57bc5d0b9b96ca2c9c603ba94dbd05ece0fa3",
+    "sha": "6277e2902c8783207648a12d93ef7242e998bdaa",
     "dirtyFiles": 0
   },
   "clock": "2026-12-17T09:00:00+09:00",
   "realOpenAiCalled": false,
   "prototypeScopeMarker": false,
-  "prototypeWeek2": false,
   "model": "tests.server.fakes.fake_ok (서버 저장소의 테스트용 가짜)",
   "node": "v26.8.1",
   "playwrightCore": "1.66.1",
   "python": "Python 3.12.16",
   "health": {
     "status": "ok",
-    "commitSha": "b1c57bc5d0b9b96ca2c9c603ba94dbd05ece0fa3",
+    "commitSha": "6277e2902c8783207648a12d93ef7242e998bdaa",
     "policyVersion": "2026-12-15.1",
     "migrations": [
       "0001_init.sql",
@@ -36,8 +35,11 @@
     },
     "aiStatus": "READY"
   },
+  "week2Api": true,
+  "aiAppliedRules": true,
+  "wongwangEngine": true,
   "chrome": "159.0.8154.113",
-  "finishedAt": "2026-12-26 20:20:11 KST",
+  "finishedAt": "2026-12-28 15:58:38 KST",
   "exitCode": 0,
   "summary": {
     "pass": 23,
@@ -51,7 +53,7 @@
       "id": "SESSION-START-GOAL-NULL",
       "title": "목표 직무 없는 가상 학생으로 실제 세션 시작",
       "status": "pass",
-      "ms": 668,
+      "ms": 219,
       "detail": {
         "studentId": "SYN-STU-01",
         "goal": null
@@ -61,7 +63,7 @@
       "id": "SESSION-RESTORE-RELOAD",
       "title": "새로고침하면 새 세션 없이 같은 학생 복원",
       "status": "pass",
-      "ms": 199,
+      "ms": 54,
       "detail": {
         "sessionPosts": 1
       }
@@ -70,9 +72,9 @@
       "id": "ROADMAP-DELETE-SAVE",
       "title": "필수과목 삭제 저장 → 서버 version 2, 6→3학점, 경고",
       "status": "pass",
-      "ms": 569,
+      "ms": 256,
       "detail": {
-        "roadmapId": "34c02595-0d11-445c-a2df-c4e1bef2f5b3",
+        "roadmapId": "6da9ed05-7843-400e-bb9d-6ec57c5f8066",
         "version": 2
       }
     },
@@ -80,7 +82,7 @@
       "id": "TODAY-AFTER-SAVE",
       "title": "저장한 계획으로 이번 주 할 일(서버 고정 시계)",
       "status": "pass",
-      "ms": 105,
+      "ms": 144,
       "detail": {
         "top": "SYN-ACTION-01",
         "planChecks": 1,
@@ -91,7 +93,7 @@
       "id": "ROADMAP-409-REBASE",
       "title": "다른 탭 저장 뒤 오래된 저장 409 → 덮어쓰지 않고 다시 적용해 저장",
       "status": "pass",
-      "ms": 904,
+      "ms": 765,
       "detail": {
         "conflictAt": 2,
         "serverVersionAfterConflict": 3,
@@ -102,7 +104,7 @@
       "id": "ROADMAP-INVALID-TERM-KEPT",
       "title": "잘못된 학기는 화면이 먼저 거부하고 서버도 400 → 다른 편집본과 서버 version은 그대로 (W2-GH-02)",
       "status": "pass",
-      "ms": 307,
+      "ms": 202,
       "detail": {
         "messages": [
           "'2027-3'은(는) 쓸 수 없는 학기입니다. 2027-1, 2027-2처럼 입력하세요.",
@@ -116,7 +118,7 @@
       "id": "ROADMAP-NETWORK-RETRY",
       "title": "PATCH 1회 네트워크 실패 → 편집본 유지 → 다시 저장 성공",
       "status": "pass",
-      "ms": 353,
+      "ms": 232,
       "detail": {
         "savedVersion": 5
       }
@@ -125,7 +127,7 @@
       "id": "ROADMAP-SAME-SCOPE-DRAFT",
       "title": "같은 세션 focus·visibility 복귀 → 로드맵 저장 전 편집본 유지",
       "status": "pass",
-      "ms": 480,
+      "ms": 470,
       "detail": {
         "sessionCheck": 200,
         "keptDraftItems": 1
@@ -135,7 +137,7 @@
       "id": "UPLOAD-DAMAGED-NO-GENERATE",
       "title": "손상 PDF 업로드 → 실패 표시, 문항 만들기 없음",
       "status": "pass",
-      "ms": 2401,
+      "ms": 2383,
       "detail": {
         "status": "failed",
         "failureCode": "DAMAGED_PDF"
@@ -145,9 +147,9 @@
       "id": "UPLOAD-GOOD-READY",
       "title": "정상 PDF 업로드 → ready",
       "status": "pass",
-      "ms": 471,
+      "ms": 256,
       "detail": {
-        "documentId": "0d1590ca-4c20-4a23-9d33-978a310fb13a",
+        "documentId": "5bc21315-2bab-435e-b846-83b24af0104f",
         "courseId": "SYN-COURSE-01",
         "pageCount": null
       }
@@ -156,10 +158,10 @@
       "id": "GENERATE-FAKE-REVIEW",
       "title": "고른 쪽으로 생성(가짜 모델) → 검수 화면 이동 → 초안 3개",
       "status": "pass",
-      "ms": 2612,
+      "ms": 2571,
       "detail": {
         "drafts": 3,
-        "questId": "261892fb-32c2-47b7-9b2c-555cb7fbc6fb",
+        "questId": "e2823f07-4b9c-4e20-9398-954eeeed7e83",
         "realOpenAiCalled": false
       }
     },
@@ -167,7 +169,7 @@
       "id": "QUEST-SAME-SCOPE-DRAFT",
       "title": "같은 세션 focus 복귀 → 검수 중 저장 전 문장 유지 (WY-GH04-01)",
       "status": "pass",
-      "ms": 422,
+      "ms": 412,
       "detail": {
         "sessionCheck": 200
       }
@@ -176,14 +178,14 @@
       "id": "QUEST-APPROVE",
       "title": "문항 승인",
       "status": "pass",
-      "ms": 68,
+      "ms": 63,
       "detail": null
     },
     {
       "id": "PLAY-SAME-SCOPE-SELECTION",
       "title": "같은 세션 focus 복귀 → 풀이 선택 유지 (WY-GH04-01)",
       "status": "pass",
-      "ms": 509,
+      "ms": 493,
       "detail": {
         "sessionCheck": 200
       }
@@ -192,9 +194,9 @@
       "id": "PLAY-SUBMIT-RESULT",
       "title": "답안 제출 → 채점 결과 → 서버 기록의 과목·자료 일치",
       "status": "pass",
-      "ms": 144,
+      "ms": 94,
       "detail": {
-        "attemptId": "29a3167f-28a5-4b38-8ce1-a29d96a8ccae",
+        "attemptId": "3d68033a-a0a6-4ea4-9ea3-6a4ad6bb6de8",
         "questVersion": 1
       }
     },
@@ -202,7 +204,7 @@
       "id": "SERVER-RESTART-RESTORE",
       "title": "실제 서버 프로세스 재시작 → 같은 DB에서 세션·계획·기록 복원",
       "status": "pass",
-      "ms": 1144,
+      "ms": 865,
       "detail": {
         "roadmaps": 1,
         "attempts": 1,
@@ -213,16 +215,16 @@
       "id": "SWITCH-OTHER-TAB-CLEARS",
       "title": "다른 탭에서 A→B 전환 → 열린 결과 화면에서 A 기록이 새로고침 없이 사라짐",
       "status": "pass",
-      "ms": 312,
+      "ms": 254,
       "detail": null
     },
     {
       "id": "LATE-SAVE-RESPONSE-BLOCKED",
       "title": "B 저장 응답을 붙잡은 사이 다른 탭이 A로 전환 → 늦게 온 B 응답을 화면에 반영하지 않음",
       "status": "pass",
-      "ms": 1196,
+      "ms": 1116,
       "detail": {
-        "roadmapShown": "34c02595-0d11-445c-a2df-c4e1bef2f5b3",
+        "roadmapShown": "6da9ed05-7843-400e-bb9d-6ec57c5f8066",
         "lateNoticeShown": 0
       }
     },
@@ -230,16 +232,16 @@
       "id": "NEW-OWNER-OTHER-TAB-START",
       "title": "쿠키가 사라진 뒤 다른 탭에서 같은 학생으로 새 세션 시작 → 이 탭의 이전 소유자 편집본·자료 제거",
       "status": "pass",
-      "ms": 321,
+      "ms": 265,
       "detail": {
-        "newRoadmapId": "3b47b451-a201-422f-b6c6-5b8a53012249"
+        "newRoadmapId": "8272438e-3c59-46ca-a8ce-d77cc4207625"
       }
     },
     {
       "id": "NEW-OWNER-COOKIE-FOCUS",
       "title": "앱 밖에서 쿠키가 같은 학생의 새 세션으로 바뀐 뒤 focus 복귀 → 이전 소유자 편집본 제거 (서버 범위 표식 필요)",
       "status": "pass",
-      "ms": 533,
+      "ms": 554,
       "detail": {
         "scopeIdInSessionResponse": true
       }
@@ -248,7 +250,7 @@
       "id": "EXPIRED-401-CLEARS",
       "title": "쿠키 삭제(세션 만료) 뒤 복귀 → 401로 만료 안내, 편집본 제거",
       "status": "pass",
-      "ms": 515,
+      "ms": 513,
       "detail": {
         "sessionCheck": 401
       }
@@ -257,7 +259,7 @@
       "id": "OWNER-ISOLATION",
       "title": "다른 브라우저(새 소유자)가 같은 학생을 골라도 첫 소유자의 계획·자료·기록에 접근 불가",
       "status": "pass",
-      "ms": 285,
+      "ms": 230,
       "detail": {
         "otherRoadmap": 404,
         "otherAttempt": 404,
@@ -269,7 +271,7 @@
       "id": "LAYOUT-360",
       "title": "360px 너비(데스크톱 브라우저 흉내, 실제 모바일 아님)에서 가로 넘침 없음",
       "status": "pass",
-      "ms": 4449,
+      "ms": 4362,
       "detail": {
         "/": {
           "scroll": 360,

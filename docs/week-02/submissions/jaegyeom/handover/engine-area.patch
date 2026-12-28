@@ -1,0 +1,36 @@
+--- a/trackfit_courses/engine.py
++++ b/trackfit_courses/engine.py
+@@ -52,6 +52,13 @@
+         return json.loads(json.dumps(self.entries[key]))
+ 
+ 
++def area_id(course):
++    """서버 과목의 이수구분·트랙을 졸업 점검의 areaId로 바꾼다. 트랙을 모르는 전공은 어느 영역인지 단정하지 않는다."""
++    if (course.get("category") or "").startswith("liberal"):
++        return "liberal"
++    return {1: "major1", 2: "major2"}.get(course.get("trackSlot"))
++
++
+ def recommend(*, student, history, graduation, courses, required, term="2027-1", index=None):
+     """Callable for server.recommendations.evaluate(engine=...). No storage mutation."""
+     index = index or ObjectiveIndex()
+@@ -87,7 +94,7 @@
+             status = "unverified"
+         tags = sorted({e["tag"] for e in index.index(course)["evidence"]})
+         need = needs.get(course["courseId"])
+-        area = gaps.get(course.get("category"))
++        area = gaps.get(area_id(course))
+         matched = sorted(targets.intersection(tags))
+         reason = need["reason"] if need else (
+             area["reason"] if area else "역량 연습: " + ", ".join(matched) if matched else "탐색 후보")
+--- a/tests/week2/test_courses.py
++++ b/tests/week2/test_courses.py
+@@ -51,7 +51,7 @@
+         items = [course(), course("B", category="liberal_required"), course("C")]
+         needed = self.rank(items, required=[{"courseId": "A", "reason": "전공 필수 부족", "ruleId": "r"}])
+         self.assertEqual("전공 필수 부족", needed[0]["reason"])
+-        general = self.rank(items, graduation={"areas": [{"areaId": "liberal_required", "status": "missing", "reason": "교양 부족"}]})
++        general = self.rank(items, graduation={"areas": [{"areaId": "liberal", "status": "missing", "reason": "교양 부족"}]})
+         self.assertEqual("교양 부족", general[0]["reason"])
+         skill = self.rank(items, student={"desiredSkills": ["presentation"]})
+         self.assertIn("presentation", skill[0]["reason"])
