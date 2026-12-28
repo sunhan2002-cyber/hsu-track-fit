@@ -46,3 +46,23 @@
 Windows / Python 3.14에서 최종 기능 커밋을 검증했다. 전체 Python 회귀 `python -m pytest -q --import-mode=importlib`는 **182개 테스트·89개 하위 검사 통과**. 계획·기존 통합 API 중심으로 다시 실행한 회귀는 115개·66개 하위 검사 통과. `python -X utf8 -m tools.planning.verify_graduation`은 합성 페르소나 3개와 공식 규칙 조합 1개를 통과했다.
 
 팀원별 선행 작업 번호, 제공할 증거와 최종 검수 순서는 [연결 지시의 담당자별 결과물](handoff.md#통합을-열기-위한-담당자별-결과물)에 정리했다. 현재 브랜치에서 학교 계정 접근이나 실제 학생 정보 적재, 서버 계약·화면 변경, 배포는 수행하지 않았다.
+
+## 12월 28일 제출본 대조와 팀장 후속 검증
+
+- [제출자별 재검수와 AI 보완 지시서](../../reviews/20261228/README.md) · [24개 판정](../../STATUS.md) · [비공개 학사자료 인계 절차](catalog-handoff.md).
+- 팀장 기능 커밋 `4f361df`. 재겸의 검증용 통합 브랜치 `a6fb234` 위에 이 커밋의 구현·테스트·등록부 6개 파일을 그대로 놓은 로컬 검사 커밋 `9bc4eb4`. #8 서버, #7 및 #6 화면, 팀장 도메인이 포함됐다. 다른 담당자의 제안 패치는 추가 적용하지 않았다.
+- 재현은 별도 임시 체크아웃에서 `git restore --source=4f361df --worktree -- domain/planning/graduation.py data/academic/programs-2026.json tests/planning/test_graduation_w2.py tests/planning/test_export_catalog.py tools/planning/export_catalog.py tools/planning/check_graduation_handoff.py`로 한다. 기준은 `a6fb234`이고 개인 작업 중인 폴더는 피한다.
+
+| ID | 검수 결과 | 남은 완료 조건 |
+|---|---|---|
+| W2-SH-01 부분 완료 | 로컬 2026 공식 목록 66행을 출처·대조일·적용 시점과 연결했다. 65개 시간표 코드를 인식하고 코드 미확인 계약학과 한 곳은 자동 매핑에서 제외한다. 임의 코드, 중복, 별도 이수 경로 혼합, 자기설계전공의 24학번·제2트랙, 창업트랙의 제1트랙은 확정 학점을 내지 않는다. 각 프로그램의 확인 사유와 공식 링크가 나온다. | 66개는 대조 목록 수다. 개별 전공별 모든 졸업 내규·예외·교과 대체와 개인 승인 여부를 자동 판정하려면 추가 근거가 필요하다. 실제 학생 조합은 학교가 확인한 이수 유형을 전제로 한다. |
+| W2-SH-02 완료 | 합성 학생의 HTTP 이력 승인 전 확정 잔여는 미상. 승인 후 최소 15·확정 9·수강 중 3 → 확정 잔여 6·예상 3. 학생이 미이수 전공기초 3학점을 계획에 승인하면 확정 잔여 6·예상 0. 실패·중복·승인 전 증빙을 합산하지 않는 회귀도 통과했다. | 이번 완료 범위는 확인된 규칙과 합성 원장·입력·파일 가져오기다. 학교 계정 자동 연동 검증은 별도다. |
+| W2-SH-03 부분 완료 | 임시 서버에 이력을 저장한 뒤 졸업과 추천 조회의 basis, ruleId, 과목코드, 사유를 대조했다. 조회 전후 DB 불변. 승인 뒤 버전 1→2, 필수 추천 소거. 불명 트랙은 잔여 null·사유 및 알려진 전공의 출처, 강제 후보 0건. 두 시나리오 모두 통과했다. | 원광 엔진, 우영 패널과 기훈의 실제 조회 연결 대기. /api/recommendations의 remainingCredits는 확정 잔여만 담는다. /api/graduation의 areas에서 같은 basis와 ruleId의 projectedRemaining을 가져오고 이력·계획 버전이 다르면 다시 조회한다. |
+| W2-SH-04 부분 완료 | 5인별 검수표·프롬프트 게시. 통합 서버에 신규 판정까지 반영해 기존 화면과 회귀를 다시 실행했다. | W2-INT-01~04 전체 승인 보류. 실제 전공·교양 추천, 잔여·예외·AI 장애 화면, 동일 SHA CI·개발 HTTPS 검증이 남았다. |
+
+### 재실행 명령과 결과
+
+- Windows, Python 3.14. 개인본에서 `python -m pytest -q --import-mode=importlib tests/planning` 108개 및 하위 검사 55개 통과. `python -X utf8 -m tools.planning.verify_graduation`의 합성 사례·공식 규칙 조합 통과.
+- 로컬 통합 검사본에서 `python -m pytest -q --import-mode=importlib` 231개 및 하위 검사 124개 통과. `python -X utf8 -m tools.planning.check_graduation_handoff` 2개 통과. 후자는 #8의 임시 HTTP 서버 테스트 도구가 포함된 통합본에서 실행한다.
+- 기존 프런트 빌드에서 `node frontend/e2e/run.mjs --skip-build --server-root <로컬 통합 검사본 절대경로> --python <Python 실행 경로>` 실행. 로컬 브라우저 43건 통과, 실패 0건, 기존 생략 3건. 서버 경로를 잘못 지정한 첫 준비 시도는 실행 전 종료됐고 절대경로로 수정했다. 1주차 23건 통과, 2주차 20건 통과. 이력 저장·승인·복원은 실제 임시 DB, 추천 화면은 예시 후보, 모델은 대역을 사용했다.
+- 2주차 HTTPS 배포 승인 보류. 개발팀 후속 검수 순서는 [팀장 판정](../../reviews/20261228/README.md)을 따른다.
