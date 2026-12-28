@@ -38,10 +38,14 @@ def _requirement(area):
     if area["confirmed"] is not None and area["minimum"] is not None:
         explanation += f" 기준 {area['minimum']:g}, 확정 {area['confirmed']:g}"
         explanation += f", 계획 포함 예상 {area['projected']:g}." if area["projected"] is not None else "."
-    source = area["sources"][0] if area["sources"] else None
+    if area["sourceStatus"] == "synthetic":
+        source = _evidence("synthetic", "합성 졸업 규칙(시연용)", None, "미기재")
+    else:
+        source = _evidence(area["sourceStatus"], "졸업 규칙 출처", area["sources"][0], "미기재") if area["sources"] else None
     return {"ruleId": area["ruleId"] or area["areaId"], "area": area["label"], "status": STATUS_LABELS[area["status"]],
-            "remainingCredits": area["remaining"] if area["metric"] == "credits" else None, "explanation": explanation,
-            "source": _evidence(area["sourceStatus"], "졸업 규칙 출처", source, "미기재") if source else None}
+            "remainingCredits": area["remaining"] if area["metric"] == "credits" else None, "metric": area["metric"],
+            "remaining": area["remaining"], "projectedRemaining": area["projectedRemaining"],
+            "explanation": explanation, "sourceStatus": area["sourceStatus"], "source": source}
 
 
 def evaluate(conn, scope, engine, on):

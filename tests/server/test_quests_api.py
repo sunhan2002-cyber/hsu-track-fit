@@ -315,6 +315,12 @@ class BoundaryTests(ServerCase):
         for path in ("/", "/roadmap", "/lab/3d-mirror", "/..%2Ftrackfit.sqlite3"):
             self.assertEqual("<div id=root>", client.get(path).text, path)
         self.assertEqual("1", client.get("/app.js").text)
+        page, api = client.get("/roadmap").headers, client.get("/api/health").headers
+        self.assertIn("frame-ancestors 'none'", page["content-security-policy"])
+        self.assertEqual(("DENY", "nosniff"), (page["x-frame-options"], page["x-content-type-options"]))
+        self.assertNotIn("no-store", page.get("cache-control", ""))
+        for headers in (api, client.get("/api/nope").headers, client.get("/api/history").headers):  # 성공·404·401
+            self.assertEqual(("no-store", "nosniff"), (headers["cache-control"], headers["x-content-type-options"]))
         self.fails(client.get("/api/nope"), 404, "NOT_FOUND")
 
     def test_cors_allows_only_configured_origin(self):

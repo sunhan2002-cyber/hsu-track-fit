@@ -4,7 +4,7 @@ CSV는 브라우저가 읽는다. 원본 파일과 쓰지 않는 열은 서버�
 """
 import json
 
-from . import db
+from . import db, sessions
 from .errors import ApiError
 
 RECOGNIZED_FIELDS = ("term", "credits", "category", "trackSlot", "status")
@@ -53,8 +53,7 @@ def _with_ids(field, rows, current):
 
 
 def replace(conn, scope, change, now):
-    if change["studentId"] not in (None, scope.student_id):
-        raise ApiError(409, "STUDENT_CHANGED", "확인하는 사이 학생이 바뀌어 저장하지 않았습니다.")
+    sessions.expect_student(scope, change["studentId"])
     seen = {}
     for n, course in enumerate(change["courses"]):
         if (first := seen.setdefault(_key(course), n)) != n:
