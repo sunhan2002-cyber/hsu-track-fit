@@ -1,0 +1,124 @@
+import hashlib
+import json
+import re
+
+# Existing UI skill IDs. Further skills require a consumer agreement.
+SKILLS = {
+    "presentation": ("발표", "토론", "presentation", "debate"),
+    "writing": ("글쓰기", "논문 작성", "writing"),
+    "research": ("자료 조사", "자료조사", "데이터 분석", "research"),
+    "collaboration": ("협업", "팀 프로젝트", "collaboration"),
+    "portfolio": ("포트폴리오", "portfolio"),
+}
+TAG_VERSION = "proposal-1"
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+class ObjectiveIndex:
+    def __init__(self):
+        self.entries = {}
+        self.updates = 0
+
+    def index(self, course):
+        text = course.get("objectives") or ""
+        key = (course["courseId"], digest(text), TAG_VERSION)
+        if key not in self.entries:
+            evidence = []
+            # Only explicit positive objective statements; titles are never used.
+            for sentence in re.split(r"[.!?\n]", text):
+                if any(word in sentence for word in ("무관", "않", "제외", "not ")):
+                    continue
+                for skill, words in SKILLS.items():
+                    if any(word in sentence.lower() for word in words):
+                        evidence.append({"tag": skill, "quote": sentence.strip()})
+            self.entries[key] = {"objectiveHash": key[1], "tagVersion": TAG_VERSION,
+                                 "status": "indexed" if evidence else "insufficient_evidence",
+                                 "evidence": evidence}
+            self.updates += 1
+        return json.loads(json.dumps(self.entries[key]))
+
+
+def recommend(*, student, history, graduation, courses, required, term="2027-1", index=None):
+    """Callable for server.recommendations.evaluate(engine=...). No storage mutation."""
+    index = index or ObjectiveIndex()
+    completed = {c.get("courseCode") for c in history.get("courses", [])
+                 if c.get("status") == "completed"}
+    needs = {x["courseId"]: x for x in required}
+    targets = set(student.get("desiredSkills", []))
+    targets.update(a.get("skill") for a in history.get("activities", [])
+                   if a.get("level") == "needs-practice")
+    gaps = {a.get("areaId"): a for a in graduation.get("areas", [])
+            if a.get("status") == "missing"}
+    result = []
+    for course in sorted(courses, key=lambda c: c["courseId"]):
+        code = course.get("courseCode", course["courseId"])
+        if code in completed or not course.get("category"):
+            continue
+        if course.get("eligibility") == "ineligible":
+            continue
+        prerequisites = course.get("prerequisites", [])
+        if course.get("prerequisitesStatus") == "verified" and not set(prerequisites) <= completed:
+            continue
+        offerings = [o for o in course.get("offerings", []) if o["term"] <= term]
+        if not offerings:
+            continue
+        offering = sorted(offerings, key=lambda o: (o["term"], o.get("section", "")))[-1]
+        status = "past" if offering["term"] < term else "unverified"
+        if (offering["term"] == term and offering.get("status") == "confirmed"
+                and offering.get("sourceStatus") == "verified" and offering.get("sourceUrl")):
+            status = "confirmed"
+        uncertain = (course.get("eligibility", "unknown") == "unknown"
+                     or course.get("prerequisitesStatus", "unknown") != "verified")
+        if uncertain and status == "confirmed":
+            status = "unverified"
+        tags = sorted({e["tag"] for e in index.index(course)["evidence"]})
+        need = needs.get(course["courseId"])
+        area = gaps.get(course.get("category"))
+        matched = sorted(targets.intersection(tags))
+        reason = need["reason"] if need else (
+            area["reason"] if area else "역량 연습: " + ", ".join(matched) if matched else "탐색 후보")
+        if uncertain:
+            reason += " · 수강 조건 확인 필요"
+        source = {"label": offering["term"] + " 과목 목록",
+                  "url": offering.get("sourceUrl"), "checkedOn": offering.get("checkedOn", "미기재"),
+                  "kind": "official" if offering.get("sourceStatus") == "verified" else "synthetic"}
+        candidate = {"id": "course:" + course["courseId"], "courseId": course["courseId"],
+                     "title": course["title"], "kind": "general" if course["category"].startswith("liberal") else "major",
+                     "term": offering["term"], "offering": status, "tags": tags, "reason": reason,
+                     "source": source, "ruleId": need.get("ruleId") if need else area.get("ruleId") if area else None}
+        priority = (not bool(need), not bool(area), -len(matched), course["courseId"])
+        result.append((priority, candidate))
+    # Unique catalog course IDs; sections are represented by one stable offering.
+    unique = {}
+    for priority, candidate in sorted(result, key=lambda r: r[0]):
+        unique.setdefault(candidate["courseId"], candidate)
+    return list(unique.values())
+
+
+def explain(candidates, *, model_call=None, cache=None):
+    """Optional, bounded evidence selection. Free text is not trusted as new facts.
+
+    Provider returns [{id, reason}] using exactly the supplied reasons. This
+    deliberately restricts the first contract to verified wording reuse.
+    """
+    baseline = {"courses": candidates, "status": "rules", "calls": 0}
+    if model_call is None or not candidates:
+        return baseline
+    payload = [{"id": c["id"], "reason": c["reason"][:500]} for c in candidates[:5]]
+    if len(json.dumps(payload).encode()) > 16000:
+        return {**baseline, "status": "input_limit"}
+    key = digest(payload)
+    if cache is not None and key in cache:
+        return {**baseline, "explanations": cache[key], "status": "cached"}
+    try:
+        response = model_call(payload)
+        if response != payload:
+            raise ValueError("unsupported evidence or candidate")
+    except Exception:
+        return {**baseline, "status": "fallback", "calls": 1}
+    if cache is not None:
+        cache[key] = response
+    return {**baseline, "explanations": response, "status": "validated", "calls": 1}
