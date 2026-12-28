@@ -1,0 +1,466 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildRoutes } from "../app/router";
+import type { PlanCandidate, Program, RecommendationData, RecommendationLoader } from "../features/recommendations/model";
+import type { History } from "../history/historyApi";
+import type { Catalog, Course, Roadmap, RoadmapChange } from "../roadmap/roadmapApi";
+import { RequireSession } from "../session/RequireSession";
+import { SessionProvider } from "../session/SessionProvider";
+import { apiError, createFakeServer, deferred, doubleClick, json, students, type Handler } from "../test/fakeServer";
+import { reviewPreview, toRoadmapChange, type ApprovalInput } from "./approval";
+import { RecommendationWorkspace } from "./RecommendationWorkspace";
+
+/*
+ * 추천 후보는 우영 합성 표본(loadDemoRecommendations), 서버 응답은 가짜다. 실제 서버·DB 저장 근거는 E2E에 따로 남긴다.
+ */
+
+afterEach(cleanup);
+
+const A = students.noGoal;
+const B = students.withGoal;
+
+const course = (courseId: string, title: string, extra: Partial<Course> = {}): Course => ({
+  courseId,
+  title,
+  credits: 3,
+  sourceStatus: "synthetic",
+  applicabilityStatus: "applies",
+  ...extra,
+});
+const catalog: Catalog = {
+  courses: [course("SYN-COURSE-01", "자료구조 학습 실습"), course("SYN-COURSE-02", "소프트웨어 검증 실습"), course("SYN-COURSE-03", "진로 프로젝트 실습")],
+  rules: [],
+  calendar: [],
+};
+const roadmapOf = (studentId: string, version: number, items: [string, string][], activities?: Roadmap["activities"]): Roadmap => ({
+  roadmapId: `RM-${studentId}`,
+  studentId,
+  version,
+  sourceRoadmapId: null,
+  updatedAt: "2026-12-26T00:00:00+00:00",
+  items: items.map(([courseId, term], i) => ({ itemId: `I${i + 1}`, courseId, term, kind: "course", status: "planned", recognitionStatus: "needs_review" })),
+  ...(activities && { activities }),
+});
+
+describe("승인 전 확인 (W2-GH-03)", () => {
+  const major: PlanCandidate = { kind: "major", id: "demo-major", title: "자료구조 기초 (표본)", courseId: "SYN-COURSE-01", sourceKind: "synthetic", offeredTerm: "2027-1", offering: "unverified" };
+  const general: PlanCandidate = { kind: "general", id: "demo-general", title: "소프트웨어 검증 실습", courseId: "SYN-COURSE-02", sourceKind: "official", offeredTerm: "2026-2", offering: "past" };
+  const source = { kind: "synthetic", label: "합성 표본", checkedOn: "2026-12-24" } as const;
+  const workshop: Program = {
+    id: "P1", title: "발표 실습 워크숍", organizer: "합성 기관", eligibility: "all", tags: ["presentation"], source,
+    application: { opensAt: "2026-12-24T09:00:00+09:00", closesAt: "2027-01-04T18:00:00+09:00" },
+  };
+  const program: PlanCandidate = { kind: "program", id: "P1", title: "발표 실습 워크숍", sourceKind: "synthetic" };
+  const data: RecommendationData = {
+    kind: "synthetic",
+    observed: [],
+    graduation: null,
+    courses: [{ id: "demo-major", courseId: "SYN-COURSE-01", title: major.title, kind: "major", term: "2027-1", offering: "unverified", tags: [], reason: "문제 해결 과정을 구조화합니다.", source }],
+  };
+  const review = (items: PlanCandidate[], extra: Partial<ApprovalInput> = {}) =>
+    reviewPreview({
+      preview: { studentId: A.studentId, term: "2027-1", goal: null, items },
+      roadmap: roadmapOf(A.studentId, 3, []),
+      catalog,
+      history: null,
+      profile: { studentId: A.studentId, trackIds: [], cohortYear: 2026, goal: null },
+      data,
+      programs: [workshop],
+      choices: {},
+      now: Date.parse("2026-12-26T12:00:00+09:00"),
+      ...extra,
+    });
+
+  it("추천 이유·출처와 확인할 조건을 보여 주고, 저장 이름은 과목 목록 이름을 쓴다", () => {
+    const [first, second] = review([major, general]).items;
+    expect(first).toMatchObject({ name: "자료구조 학습 실습 (SYN-COURSE-01)", blocked: null, reason: "문제 해결 과정을 구조화합니다.", source });
+    expect(first.checks.join(" ")).toContain("2027-1 개설 미확인: 그 학기 공식 시간표");
+    expect(first.checks.join(" ")).toContain("추천에 나온 이름은 '자료구조 기초 (표본)'입니다");
+    expect(first.checks.join(" ")).toContain("합성 표본입니다");
+    expect(second.checks.join(" ")).toContain("2027-1 개설 미확인 (2026-2 개설 참고)");
+    expect(second.checks.join(" ")).not.toContain("추천에 나온 이름은"); // 이름이 같으면 적지 않는다
+    expect(second.reason).toBeNull(); // 자료에 없는 이유를 지어내지 않는다
+  });
+
+  it("개설이 확인되지 않은 추천 학기는 다른 학기로 바꿔도 '개설 참고'로 쓰지 않는다", () => {
+    const checks = (candidate: PlanCandidate) => review([candidate], { choices: { "major:demo-major": { term: "2027-2" } } }).items[0].checks[0];
+    expect(checks(major)).toContain("2027-2 개설 미확인: ");
+    expect(checks({ ...major, offeredTerm: "2026-2", offering: "past" })).toContain("2027-2 개설 미확인 (2026-2 개설 참고)");
+  });
+
+  it("승인하면 저장할 편집본에는 기존 계획과, 고른 것 중 저장할 수 있는 것만 들어간다", () => {
+    const roadmap = roadmapOf(A.studentId, 3, [["SYN-COURSE-03", "2027-2"]]);
+    const { draft } = review([major, general], { roadmap, choices: { "general:demo-general": { excluded: true }, "major:demo-major": { term: "2027-2" } } });
+    expect(toRoadmapChange(draft)).toEqual({
+      expectedVersion: 3,
+      items: [
+        { itemId: "I1", courseId: "SYN-COURSE-03", term: "2027-2", kind: "course", status: "planned" },
+        { courseId: "SYN-COURSE-01", term: "2027-2", kind: "course", status: "planned" },
+      ],
+      activities: undefined,
+    });
+  });
+
+  it.each([
+    ["과목 목록에 없는 과목", { ...major, courseId: "UNKNOWN" }, {}, "과목 목록에 없는 과목"],
+    ["과목코드가 없는 후보", { ...major, courseId: undefined }, {}, "과목코드 없음"],
+    ["이미 계획한 과목", major, { roadmap: roadmapOf(A.studentId, 3, [["SYN-COURSE-01", "2027-1"]]) }, "2027-1 계획에 이미 있습니다"],
+    ["지난 학기", major, { choices: { "major:demo-major": { term: "2026-2" } } }, "2027-1부터 계획할 수 있습니다"],
+    ["활동을 저장하지 못하는 서버의 비교과", program, {}, "아직 비교과 계획을 저장하지 못합니다"],
+  ] as const)("%s은(는) 이유와 함께 막고 저장할 편집본에서 뺀다", (_, candidate, extra, message) => {
+    const { items, draft } = review([candidate], extra);
+    expect(items[0].blocked).toContain(message);
+    expect(draft.items.filter((item) => !item.itemId)).toHaveLength(0);
+  });
+
+  it("같은 과목을 전공·교양 후보로 두 번 골라도 한 번만 넣는다", () => {
+    const { items, draft } = review([major, { ...general, courseId: "SYN-COURSE-01" }]);
+    expect(items.map((item) => item.blocked)).toEqual([null, "2027-1 계획에 이미 있습니다."]);
+    expect(draft.items).toHaveLength(1);
+  });
+
+  it("이미 들은 과목·다른 학기 계획·적용 미확인은 막지 않고 확인할 조건으로 알린다", () => {
+    const history: History = {
+      studentId: A.studentId, version: 1, goal: null, interests: [], activities: [],
+      courses: [{ recordId: "R1", courseCode: "syn-course-01", term: "2026-1", title: "자료구조", credits: 3, category: null, trackSlot: null, status: "completed", recognitionStatus: "approved" }],
+    };
+    const { items } = review([major], {
+      history,
+      roadmap: roadmapOf(A.studentId, 3, [["SYN-COURSE-01", "2028-1"]]),
+      catalog: { ...catalog, courses: [course("SYN-COURSE-01", "자료구조 학습 실습", { applicabilityStatus: "needs_review", sourceStatus: "needs_review" })] },
+    });
+    const checks = items[0].checks.join(" ");
+    expect(items[0].blocked).toBeNull();
+    expect(checks).toContain("내 이력에 있는 과목입니다(2026-1 이수)");
+    expect(checks).toContain("다른 학기(2028-1) 계획에도 있는 과목");
+    expect(checks).toContain("내 학번·대학·트랙에 적용되는 과목인지 확인이 필요합니다");
+  });
+
+  it("활동을 저장하는 서버에서는 비교과를 활동으로 넣되, 마감·대상 불일치는 승인할 때 다시 막는다", () => {
+    const roadmap = roadmapOf(A.studentId, 3, [], []);
+    const open = review([program], { roadmap });
+    expect(toRoadmapChange(open.draft).activities).toEqual([{ kind: "program", title: "발표 실습 워크숍", term: "2027-1" }]);
+    expect(open.items[0].reason).toBe("관련 역량: 발표");
+    expect(review([program], { roadmap, now: Date.parse("2027-01-05T00:00:00+09:00") }).items[0].blocked).toBe("모집이 끝난 프로그램입니다.");
+    const onlyB = { ...workshop, eligibility: { trackIds: ["SYN-TRACK-02"] } };
+    const profile = { studentId: A.studentId, trackIds: ["SYN-TRACK-01"], cohortYear: 2026, goal: null };
+    expect(review([program], { roadmap, programs: [onlyB], profile }).items[0].blocked).toBe("신청 대상이 아닌 프로그램입니다.");
+    const unknown = review([program], { roadmap, programs: [{ ...workshop, application: null }] }).items[0];
+    expect(unknown.blocked).toBeNull();
+    expect(unknown.checks.join(" ")).toContain("신청 일정과 대상이 확인되지 않았습니다");
+  });
+});
+
+/** 학생별 로드맵을 가진 가짜 서버. 이력 API는 지금 서버처럼 없는 경로(404)가 기본이다. */
+function planServer(options: { history?: History; activities?: Roadmap["activities"]; overrides?: Record<string, Handler> } = {}) {
+  const box = { current: A };
+  const stores: Record<string, Roadmap> = {
+    [A.studentId]: roadmapOf(A.studentId, 1, [["SYN-COURSE-03", "2027-1"]], options.activities),
+    [B.studentId]: roadmapOf(B.studentId, 1, []),
+  };
+  const save: Handler = ({ body }) => {
+    const change = body as RoadmapChange;
+    const current = stores[A.studentId];
+    if (change.expectedVersion !== current.version) {
+      return json(409, { code: "VERSION_CONFLICT", message: "다른 곳에서 먼저 수정됐습니다.", requestId: "req-409", details: { currentVersion: current.version } });
+    }
+    stores[A.studentId] = {
+      ...current,
+      version: current.version + 1,
+      items: change.items.map((item, i) => ({ ...item, itemId: item.itemId ?? `N${i}`, recognitionStatus: "needs_review" })),
+      activities: current.activities && (change.activities ?? []).map((a, i) => ({ ...a, activityId: a.activityId ?? `NA${i}` })),
+    };
+    return json(200, stores[A.studentId]);
+  };
+  const server = createFakeServer({
+    "GET /demo/sessions/current": () => json(200, { student: box.current, scopeId: "scope-1" }),
+    "GET /demo/students": () => json(200, [A, B]),
+    "GET /catalog": () => json(200, catalog),
+    "GET /roadmaps": () => json(200, [stores[box.current.studentId]]),
+    [`GET /roadmaps/RM-${A.studentId}`]: () => json(200, stores[A.studentId]),
+    [`PATCH /roadmaps/RM-${A.studentId}`]: save,
+    ...(options.history && { "GET /history": () => json(200, options.history) }),
+    ...options.overrides,
+  });
+  return { ...server, box, stores, save, patches: () => server.calls.filter((c) => c.method === "PATCH").map((c) => c.body as RoadmapChange) };
+}
+
+function open(server: ReturnType<typeof createFakeServer>, load?: RecommendationLoader) {
+  const router = createMemoryRouter(
+    load
+      ? [{
+          path: "*",
+          element: (
+            <SessionProvider api={server.api}>
+              <RequireSession>{(student, epoch) => <RecommendationWorkspace key={`${student.studentId}:${epoch}`} student={student} load={load} />}</RequireSession>
+            </SessionProvider>
+          ),
+        }]
+      : buildRoutes({ labEnabled: false, api: server.api }),
+    { initialEntries: ["/recommendations"] },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+const click = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
+const pick = {
+  major: "자료구조 기초 (표본) 선택",
+  general: "발표와 글쓰기 (표본) 선택",
+  program: "발표 실습 워크숍 탐색 후보 선택",
+};
+
+/** 우영 화면에서 후보를 고르고 '미리보기 확인'까지 누른다. */
+async function preview(...names: string[]) {
+  for (const name of names) await click(name);
+  await click("선택 항목 미리보기");
+  await click("미리보기 확인");
+  return screen.findByTestId("approval");
+}
+const items = () => screen.findByTestId("approval-items");
+
+describe("추천 승인 화면 (W2-GH-03)", () => {
+  it("미리보기·취소는 저장 0회이고, 변경 전후·이유·학기·조건을 보여 준다", async () => {
+    const server = planServer();
+    open(server);
+    await preview(pick.major, pick.general);
+    expect((await items()).textContent).toContain("문제 해결 과정을 구조화하는 전공 후보입니다.");
+    expect((await items()).textContent).toContain("2027-1 개설 미확인 (2026-2 개설 참고)");
+    const diff = screen.getByTestId("approval-diff").textContent!;
+    expect(diff).toContain("변경 전 (version 1)");
+    expect(diff).toContain("진로 프로젝트 실습"); // 지금 계획
+    expect(diff).toContain("자료구조 학습 실습 (SYN-COURSE-01), 소프트웨어 검증 실습 (SYN-COURSE-02)"); // 추가될 것
+    expect(document.activeElement?.textContent).toBe("로드맵에 넣기 전 확인"); // 키보드·화면낭독기 위치를 옮긴다
+    await click("승인 취소");
+    expect(screen.queryByTestId("approval")).toBeNull();
+    expect(screen.getByText(/승인을 취소했습니다. 저장한 것은 없습니다/)).toBeTruthy();
+    expect(server.patches()).toHaveLength(0);
+    expect(server.stores[A.studentId].version).toBe(1);
+  });
+
+  it("빠르게 두 번 눌러도 고른 항목만 한 번 저장하고, 기존 계획은 그대로 둔다", async () => {
+    const server = planServer();
+    open(server);
+    await preview(pick.major, pick.general);
+    fireEvent.change(within(await items()).getByRole("combobox", { name: "자료구조 학습 실습 (SYN-COURSE-01) 학기" }), { target: { value: "2027-2" } });
+    fireEvent.click(within(await items()).getByRole("checkbox", { name: "소프트웨어 검증 실습 (SYN-COURSE-02) 넣기" }));
+    doubleClick(screen.getByRole("button", { name: "승인하고 1개 저장" }));
+    const done = await screen.findByTestId("approval-done");
+    expect(done.textContent).toContain("2027-2 · 자료구조 학습 실습 (SYN-COURSE-01)");
+    expect(server.patches()).toEqual([
+      {
+        expectedVersion: 1,
+        items: [
+          { itemId: "I1", courseId: "SYN-COURSE-03", term: "2027-1", kind: "course", status: "planned" },
+          { courseId: "SYN-COURSE-01", term: "2027-2", kind: "course", status: "planned" },
+        ],
+      },
+    ]);
+    expect(screen.queryByRole("button", { name: /승인하고/ })).toBeNull(); // 저장한 승인을 다시 보낼 수 없다
+  });
+
+  it("저장한 뒤 같은 후보를 다시 골라도 이미 있는 계획이라 다시 저장하지 않는다", async () => {
+    const server = planServer();
+    open(server);
+    await preview(pick.major);
+    await click("승인하고 1개 저장");
+    await screen.findByTestId("approval-done");
+    await click("선택 항목 미리보기");
+    await click("미리보기 확인");
+    expect((await items()).textContent).toContain("저장 안 함: 2027-1 계획에 이미 있습니다.");
+    expect(screen.queryByTestId("approval-stale")).toBeNull(); // 내가 방금 저장한 것은 낡은 추천이 아니다
+    expect(screen.getByRole("button", { name: "승인하고 0개 저장" }).hasAttribute("disabled")).toBe(true);
+    expect(server.patches()).toHaveLength(1);
+  });
+
+  it("추천을 고르는 동안 로드맵이 바뀌었으면 알리고, 최신본 기준으로 비교·저장한다", async () => {
+    const server = planServer();
+    open(server);
+    await screen.findByRole("button", { name: pick.major });
+    server.stores[A.studentId] = roadmapOf(A.studentId, 4, [["SYN-COURSE-02", "2027-1"]]); // 다른 탭에서 저장
+    await preview(pick.major, pick.general);
+    expect((await screen.findByTestId("approval-stale")).textContent).toContain("version 1에서 4(으)로");
+    expect((await items()).querySelector('[data-key="general:demo-general"]')!.textContent).toContain("이미 있습니다");
+    await click("승인하고 1개 저장");
+    await screen.findByTestId("approval-done");
+    expect(server.patches()).toHaveLength(1);
+    expect(server.patches()[0]).toMatchObject({ expectedVersion: 4, items: [{ courseId: "SYN-COURSE-02" }, { courseId: "SYN-COURSE-01" }] });
+  });
+
+  it("승인 순간 409면 저장하지 않고, 최신본과 다시 비교해 다시 승인받는다", async () => {
+    const server = planServer();
+    open(server);
+    await preview(pick.major);
+    await items();
+    server.stores[A.studentId] = roadmapOf(A.studentId, 2, [["SYN-COURSE-03", "2027-1"], ["SYN-COURSE-02", "2027-1"]]);
+    await click("승인하고 1개 저장");
+    expect((await screen.findByTestId("approval-conflict")).textContent).toContain("저장하지 않았습니다");
+    expect(server.stores[A.studentId].items).toHaveLength(2); // 이전 변경이 적용되지 않았다
+    expect(screen.getByRole("button", { name: "승인하고 1개 저장" }).hasAttribute("disabled")).toBe(true);
+    await click("최신본과 다시 비교");
+    await waitFor(() => expect(screen.getByTestId("approval-diff").textContent).toContain("소프트웨어 검증 실습"));
+    expect(server.patches()).toHaveLength(1); // 다시 비교만으로는 저장하지 않는다
+    await click("승인하고 1개 저장");
+    await screen.findByTestId("approval-done");
+    expect(server.patches()[1]).toMatchObject({ expectedVersion: 2 });
+    expect(server.stores[A.studentId].items).toHaveLength(3);
+  });
+
+  it("저장 응답이 늦는 사이 학생이 바뀌면 이전 학생의 승인 화면과 결과를 남기지 않는다", async () => {
+    const late = deferred<Response>();
+    const server = planServer({ overrides: { [`PATCH /roadmaps/RM-${A.studentId}`]: () => late.promise } });
+    open(server);
+    await preview(pick.major);
+    await click("승인하고 1개 저장");
+    await waitFor(() => expect(server.patches()).toHaveLength(1));
+    server.box.current = B;
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    await screen.findByText(new RegExp(`학생 ${B.studentId} · 현재 목표`));
+    await act(async () => late.resolve(json(200, roadmapOf(A.studentId, 2, [["SYN-COURSE-01", "2027-1"]]))));
+    expect(screen.queryByTestId("approval")).toBeNull();
+    expect(screen.queryByTestId("approval-done")).toBeNull();
+    expect(screen.queryByText(new RegExp(`학생 ${A.studentId}`))).toBeNull();
+  });
+
+  it("다른 탭에서 학생이 바뀐 것을 화면이 아직 몰라도, 승인할 때 확인해 저장하지 않는다", async () => {
+    const server = planServer();
+    open(server);
+    await preview(pick.major);
+    await items();
+    server.box.current = B; // 신호 없이 서버 학생만 바뀐 상태
+    await click("승인하고 1개 저장");
+    await screen.findByText(new RegExp(`학생 ${B.studentId} · 현재 목표`));
+    expect(server.patches()).toHaveLength(0);
+    expect(screen.queryByTestId("approval")).toBeNull();
+  });
+
+  it("저장 응답을 못 받으면 성공으로 보이지 않게 하고, 다시 비교하면 이미 저장된 것을 알아본다", async () => {
+    const server = planServer();
+    server.routes[`PATCH /roadmaps/RM-${A.studentId}`] = async (request) => {
+      await server.save(request); // 서버에는 저장됐지만 응답이 끊겼다
+      throw new TypeError("Failed to fetch");
+    };
+    open(server);
+    await preview(pick.major);
+    await click("승인하고 1개 저장");
+    expect((await screen.findByText("승인한 항목을 저장하지 못했습니다")).closest("[role=alert]")!.textContent).toContain("NETWORK_ERROR");
+    expect(screen.queryByTestId("approval-done")).toBeNull();
+    await click("최신본과 다시 비교");
+    await waitFor(async () => expect((await items()).textContent).toContain("2027-1 계획에 이미 있습니다"));
+    expect(server.patches()).toHaveLength(1);
+  });
+
+  it("추천을 받지 못하면(AI 실패 포함) 오류로 알리고, 다시 받을 수 있으며 로드맵은 바뀌지 않는다", async () => {
+    const server = planServer();
+    let fail = true;
+    const data: RecommendationData = { kind: "synthetic", observed: [], courses: [], graduation: null };
+    open(server, async () => {
+      if (fail) throw new Error("추천 생성에 실패했습니다.");
+      return data;
+    });
+    expect((await screen.findByText("추천 자료를 불러오지 못했습니다")).closest("[role=alert]")!.textContent).toContain("추천 생성에 실패했습니다.");
+    expect(screen.queryByRole("button", { name: "선택 항목 미리보기" })).toBeNull();
+    fail = false;
+    await click("다시 시도");
+    expect((await screen.findAllByText("조건에 맞는 교과 후보가 없습니다.")).length).toBe(2); // 추천할 과목이 없는 경우
+    expect(server.patches()).toHaveLength(0);
+  });
+
+  it("로드맵 자료를 불러오지 못하면 후보만 보여 주고 승인으로 넘어가지 않는다", async () => {
+    const server = planServer({ overrides: { "GET /catalog": () => apiError(500, "INTERNAL_ERROR", "서버 오류") } });
+    open(server);
+    await screen.findByText("로드맵을 불러오지 못해 지금은 후보만 볼 수 있습니다");
+    await click(pick.major);
+    await click("선택 항목 미리보기");
+    await click("미리보기 확인");
+    expect(screen.getByText(/서버 로드맵에는 저장되지 않았습니다/)).toBeTruthy();
+    expect(screen.queryByTestId("approval")).toBeNull();
+    expect(server.patches()).toHaveLength(0);
+  });
+
+  it("지금 서버에서는 비교과가 저장되지 않는다고 밝히고 과목만 저장한다", async () => {
+    const server = planServer();
+    open(server);
+    await preview(pick.major, pick.program);
+    expect((await items()).querySelector('[data-key="program:SYN-SPEECH-LAB"]')!.textContent).toContain("저장 안 함: 이 서버는 아직 비교과 계획을 저장하지 못합니다.");
+    await click("승인하고 1개 저장");
+    expect((await screen.findByTestId("approval-done")).textContent).not.toContain("발표 실습 워크숍");
+    expect(server.patches()[0].items).toHaveLength(2);
+    expect("activities" in server.patches()[0]).toBe(false);
+  });
+
+  it("활동을 저장하는 서버(제안 계약)에서는 전공·교양·비교과를 한 번에 저장한다", async () => {
+    const server = planServer({ activities: [] });
+    open(server);
+    await preview(pick.major, pick.general, pick.program);
+    await click("승인하고 3개 저장");
+    await screen.findByTestId("approval-done");
+    expect(server.patches()).toHaveLength(1);
+    expect(server.patches()[0].activities).toEqual([{ kind: "program", title: "발표 실습 워크숍", term: "2027-1" }]);
+  });
+});
+
+describe("저장 이력에서 추천 시작 (W2-GH-01·03)", () => {
+  const history: History = {
+    studentId: A.studentId,
+    version: 2,
+    goal: "UX 리서처",
+    interests: [],
+    courses: [{ recordId: "R1", courseCode: "SYN-COURSE-01", term: "2026-1", title: "자료구조", credits: 3, category: null, trackSlot: null, status: "completed", recognitionStatus: "approved" }],
+    activities: [
+      { recordId: "R2", type: "contest", title: "합성 발표 대회", term: null, url: null, summary: null, skill: "presentation", level: "needs-practice" },
+      { recordId: "R3", type: "club", title: "합성 산악 동아리", term: null, url: null, summary: null, skill: null, level: null },
+    ],
+  };
+
+  it("저장한 목표와 학생이 고른 역량을 추천에 넘기고, 역량을 고르지 않은 활동은 쓰지 않는다", async () => {
+    open(planServer({ history }));
+    expect((await screen.findByTestId("history-basis")).textContent).toContain("과목 1개, 활동 2개(version 2)");
+    expect(await screen.findByText(`학생 ${A.studentId} · 현재 목표 UX 리서처`)).toBeTruthy();
+    expect(await screen.findByText("이력 기반 추정 · 발표")).toBeTruthy();
+    expect(screen.queryByText(/합성 산악 동아리/)).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /합성 발표 대회/ })); // 저장 이력에서 뺀다
+    expect(await screen.findByText("이력 기반 추정 · 보완을 추정할 근거가 부족합니다.")).toBeTruthy();
+  });
+
+  it("이미 들은 과목을 추천에서 고르면 승인 화면에서 알린다", async () => {
+    open(planServer({ history }));
+    await preview(pick.major);
+    expect((await items()).textContent).toContain("내 이력에 있는 과목입니다(2026-1 이수).");
+  });
+
+  it("이력을 바꿔 추천을 새로 받은 뒤, 이전 요청의 늦은 답이 승인 화면의 이유를 덮어쓰지 않는다", async () => {
+    const answer = (reason: string): RecommendationData => ({
+      kind: "synthetic", observed: [], graduation: null,
+      courses: [{ id: "c1", courseId: "SYN-COURSE-01", title: "자료구조 학습 실습", kind: "major", term: "2027-1", offering: "unverified", tags: [], reason, source: { kind: "synthetic", label: "표본", checkedOn: "2026-12-24" } }],
+    });
+    const late = deferred<RecommendationData>();
+    let calls = 0;
+    open(planServer({ history }), () => (++calls === 1 ? late.promise : Promise.resolve(answer("지금 이력 기준 이유"))));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /합성 발표 대회/ }));
+    await screen.findByRole("button", { name: "자료구조 학습 실습 선택" });
+    await act(async () => late.resolve(answer("이전 이력 기준 이유")));
+    await preview("자료구조 학습 실습 선택");
+    expect((await items()).textContent).toContain("지금 이력 기준 이유");
+    expect((await items()).textContent).not.toContain("이전 이력 기준 이유");
+  });
+
+  it("이력을 불러오지 못해도(500) 이력 근거 없이 추천한다", async () => {
+    open(planServer({ overrides: { "GET /history": () => apiError(500, "INTERNAL_ERROR", "서버 오류") } }));
+    await screen.findByText("이력을 불러오지 못해 이력 근거 없이 추천합니다");
+    expect(await screen.findByRole("button", { name: pick.major })).toBeTruthy();
+  });
+
+  it("진로 후보는 로드맵과 함께 저장하지 않고, 내 이력의 목표 칸에 채워 학생이 확인하게 한다", async () => {
+    const server = planServer({ history: { ...history, goal: null } });
+    open(server);
+    await preview("서비스 기획자 목표 후보 선택");
+    expect((await screen.findByTestId("approval-goal")).textContent).toContain("목표 후보: 미정 → 서비스 기획자");
+    expect(screen.getByRole("button", { name: "승인하고 0개 저장" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: "내 이력에서 목표로 저장하기" }));
+    expect(((await screen.findByLabelText("목표 직무")) as HTMLInputElement).value).toBe("서비스 기획자");
+    expect(screen.getByText(/저장하지 않은 변경이 있습니다/)).toBeTruthy();
+    expect(server.patches()).toHaveLength(0);
+  });
+});

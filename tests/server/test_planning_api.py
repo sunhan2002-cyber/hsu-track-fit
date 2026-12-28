@@ -18,7 +18,7 @@ class DatabaseTests(ServerCase):
 
     def test_seed_twice_keeps_rows_and_user_copies(self):
         first = self.counts()
-        self.assertEqual({"students": 2, "courses": 4, "rules": 4, "calendar": 2, "roadmaps": 2, "roadmap_items": 4}, first)
+        self.assertEqual({"students": 3, "courses": 10, "rules": 4, "calendar": 2, "roadmaps": 2, "roadmap_items": 4}, first)
         client = self.session()
         plan = self.ok(client.get("/api/roadmaps"))[0]
         self.ok(client.patch(f"/api/roadmaps/{plan['roadmapId']}", json={"expectedVersion": 1, "items": []}))
@@ -217,7 +217,7 @@ class RoadmapTests(ServerCase):
         self.assertIn("SYN-ACTION-01", today["excludedActionIds"])
 
     def test_courses_and_catalog(self):
-        self.assertEqual(4, len(self.ok(self.client.get("/api/courses"))))
+        self.assertEqual(10, len(self.ok(self.client.get("/api/courses"))))
         rules = {r["ruleId"] for r in self.ok(self.client.get("/api/catalog"))["rules"]}
         self.assertIn("SYN-RULE-REQUIRED-01", rules)
         self.assertNotIn("SYN-RULE-POINTS-02", rules)

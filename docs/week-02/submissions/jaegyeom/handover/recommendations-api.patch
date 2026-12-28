@@ -1,0 +1,40 @@
+diff --git a/frontend/src/pages/RecommendationsPage.tsx b/frontend/src/pages/RecommendationsPage.tsx
+index 774c9aa..db117a5 100644
+--- a/frontend/src/pages/RecommendationsPage.tsx
++++ b/frontend/src/pages/RecommendationsPage.tsx
+@@ -1,15 +1,34 @@
++import { useCallback } from "react";
++import { isApiError } from "../api/client";
+ import { usePageTitle } from "../app/usePageTitle";
+ import { RecommendationWorkspace } from "../approval/RecommendationWorkspace";
++import { loadDemoRecommendations } from "../features/recommendations/data";
++import type { RecommendationData, RecommendationLoader } from "../features/recommendations/model";
+ import { RequireSession } from "../session/RequireSession";
++import { useSession } from "../session/SessionProvider";
+ 
+ /** 추천 (W2-GH-03). 후보 선택 화면은 김우영, 승인·저장 연결은 신기훈. */
+ export function RecommendationsPage() {
+   usePageTitle("추천");
++  const { api } = useSession();
++  // 저장 이력의 역량은 화면이 직접 더하므로(학생이 뺄 수 있다) 서버가 준 observed는 비운다.
++  // 추천 API가 없는 서버(404 NOT_FOUND)에서는 지금처럼 합성 표본을 쓴다. 다른 실패는 그대로 알린다.
++  const load = useCallback<RecommendationLoader>(
++    async (profile, signal) => {
++      try {
++        return { ...(await api.request<RecommendationData>("/recommendations", { signal })), observed: [] };
++      } catch (error) {
++        if (isApiError(error, "NOT_FOUND")) return loadDemoRecommendations(profile, signal);
++        throw error;
++      }
++    },
++    [api],
++  );
+   return (
+     <section aria-labelledby="page-title">
+       <h1 id="page-title">추천</h1>
+       <p>전공·교양·비교과와 진로 후보를 고르고, 바뀌는 내용을 확인한 뒤 승인한 것만 로드맵에 저장합니다.</p>
+-      <RequireSession>{(student, epoch) => <RecommendationWorkspace key={`${student.studentId}:${epoch}`} student={student} />}</RequireSession>
++      <RequireSession>{(student, epoch) => <RecommendationWorkspace key={`${student.studentId}:${epoch}`} student={student} load={load} />}</RequireSession>
+     </section>
+   );
+ }

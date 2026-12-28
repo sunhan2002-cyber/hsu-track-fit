@@ -34,6 +34,7 @@ class Clock:
 
 class ServerCase(unittest.TestCase):
     factory = staticmethod(fake_ok)
+    engine = None
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -50,7 +51,7 @@ class ServerCase(unittest.TestCase):
         self.addCleanup(self.shutdown)
 
     def boot(self):
-        self.app = create_app(self.settings, self.factory, self.clock)
+        self.app = create_app(self.settings, self.factory, self.clock, self.engine)
         self.server = TestClient(self.app)
         self.server.__enter__()
 
@@ -62,6 +63,11 @@ class ServerCase(unittest.TestCase):
     def sql(self, query, *args):
         with db.opened(self.settings.db_path) as conn:
             return [dict(r) for r in conn.execute(query, args)]
+
+    def dump(self, *skip):
+        """모든 표의 내용. '아무것도 저장하지 않았다'를 확인할 때 앞뒤를 비교한다."""
+        names = [r["name"] for r in self.sql("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
+        return {n: self.sql(f"SELECT * FROM {n} ORDER BY rowid") for n in names if n not in skip}
 
     def guest(self):
         return TestClient(self.app)

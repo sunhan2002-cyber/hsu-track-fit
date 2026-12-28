@@ -1,0 +1,258 @@
+import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { courseCategories } from "../roadmap/labels";
+import { CourseFields } from "./HistoryForms";
+import { checkRows, CsvFileError, csvColumns, csvSample, decodeCsv, parseHistoryCsv, type CsvFile, type CsvRow, type RowCheck } from "./csv";
+import { courseKey, historyStatuses, parseCourse, type CourseForm, type CourseValue } from "./records";
+
+type Preview = Omit<CsvFile, "rows"> & { name: string };
+/** 고른 행. 판정이 바뀌면(예: 그 사이 같은 이력이 생김) 다시 고르게 하려고 고를 때의 판정을 함께 둔다. */
+type Selection = Record<number, RowCheck["kind"]>;
+
+const selectable = (kind: RowCheck["kind"]) => kind === "new" || kind === "update" || kind === "choose";
+
+/**
+ * 이력 CSV 미리보기 (W2-GH-01). 파일은 브라우저에서만 읽는다.
+ * 고른 행만 편집본으로 넘기며, 여기서는 서버에 아무것도 보내지 않는다. 취소하면 편집본도 그대로다.
+ */
+export function CsvImport({
+  studentId,
+  existing,
+  disabled,
+  onApply,
+}: {
+  studentId: string;
+  /** 지금 편집본의 과목 이력(삭제 예정 제외). 중복 확인에 쓴다. */
+  existing: readonly CourseValue[];
+  disabled: boolean;
+  onApply(values: CourseValue[]): void;
+}) {
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [rows, setRows] = useState<CsvRow[]>([]);
+  const [selection, setSelection] = useState<Selection>({});
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const reading = useRef(0);
+  const inputId = useId();
+  const hintId = useId();
+
+  const close = (message: string | null) => {
+    reading.current += 1;
+    setPreview(null);
+    setRows([]);
+    setSelection({});
+    setError(null);
+    setNotice(message);
+  };
+
+  const choose = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    close(null);
+    const turn = reading.current;
+    try {
+      const { text, encoding } = decodeCsv(new Uint8Array(await file.arrayBuffer()));
+      if (turn !== reading.current) return; // 읽는 사이 다른 파일을 골랐다
+      const { rows: parsed, ...rest } = parseHistoryCsv(text, studentId, encoding);
+      setPreview({ ...rest, name: file.name });
+      setRows(parsed);
+      const checks = checkRows(parsed, existing);
+      setSelection(Object.fromEntries(parsed.flatMap((row, i) => (checks[i].kind === "new" ? [[row.line, "new" as const]] : []))));
+    } catch (e) {
+      if (turn !== reading.current) return;
+      setError(e instanceof CsvFileError ? e.message : "파일을 읽지 못했습니다. 다시 골라 주세요.");
+    } finally {
+      input.value = ""; // 같은 파일을 고쳐서 다시 고를 수 있게 한다
+    }
+  };
+
+  const checks = checkRows(rows, existing);
+  const isSelected = (index: number) => selectable(checks[index].kind) && selection[rows[index].line] === checks[index].kind;
+  const chosen = rows.flatMap((_, index) => (isSelected(index) ? [checks[index].value!] : []));
+  const count = (...kinds: RowCheck["kind"][]) => checks.filter((check) => kinds.includes(check.kind)).length;
+
+  const toggle = (index: number) => {
+    const { kind, value } = checks[index];
+    const next = { ...selection };
+    if (isSelected(index)) delete next[rows[index].line];
+    else {
+      // 값이 서로 다른 같은 과목·학기는 하나만 고를 수 있다.
+      rows.forEach((row, at) => {
+        const other = checks[at].value;
+        if (other && value && courseKey(other) === courseKey(value)) delete next[row.line];
+      });
+      next[rows[index].line] = kind;
+    }
+    setSelection(next);
+  };
+
+  const fix = (index: number, form: CourseForm) => {
+    const nextRows = rows.map((row, at) => (at === index ? { ...row, form, shifted: false } : row));
+    setRows(nextRows);
+    const { kind } = checkRows(nextRows, existing)[index];
+    if (kind === "new") setSelection((current) => ({ ...current, [rows[index].line]: kind }));
+  };
+
+  return (
+    <section aria-labelledby="csv-heading">
+      <h2 id="csv-heading">CSV로 과목 이력 가져오기</h2>
+      <div className="upload-form">
+        <div className="field">
+          <label htmlFor={inputId}>이력 CSV 파일</label>
+          <input id={inputId} type="file" accept=".csv,text/csv" onChange={choose} disabled={disabled} aria-describedby={hintId} />
+        </div>
+        <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csvSample}`)}`} download="trackfit-history-sample.csv">
+          양식 예시 받기
+        </a>
+        <p id={hintId} className="hint">
+          첫 줄에 {Object.keys(csvColumns).join(", ")} 열이 있어야 합니다. 파일은 이 브라우저에서만 읽고, 고른 행만 편집본에 넣습니다. 실제 성적표가 아닌 합성
+          자료만 쓰세요.
+        </p>
+      </div>
+      {error && (
+        <p className="error-notice" role="alert" data-testid="csv-error">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
+      {preview && (
+        <div className="confirm-box" data-testid="csv-preview">
+          <h3>미리보기: {preview.name}</h3>
+          <p role="status" data-testid="csv-summary">
+            전체 {rows.length}행 · 가져올 수 있음 {count("new", "update", "choose")}행 · 고쳐야 함 {count("invalid")}행 · 가져올 것 없음{" "}
+            {count("same", "repeat")}행. 아직 저장된 이력은 바뀌지 않았습니다.
+          </p>
+          {preview.encoding === "CP949" && <p className="hint">CP949(엑셀 기본) 인코딩으로 읽었습니다. 글자가 깨져 보이면 취소하세요.</p>}
+          {preview.ignoredColumns.length > 0 && (
+            <p className="hint" data-testid="csv-ignored">
+              쓰지 않는 열은 읽지 않았고 보내지도 않습니다: {preview.ignoredColumns.join(", ")}
+            </p>
+          )}
+          <table className="data-table" data-testid="csv-rows">
+            <thead>
+              <tr>
+                <th scope="col">선택</th>
+                <th scope="col">줄</th>
+                <th scope="col">학기</th>
+                <th scope="col">과목</th>
+                <th scope="col">학점</th>
+                <th scope="col">이수구분·트랙</th>
+                <th scope="col">상태</th>
+                <th scope="col">확인</th>
+                <th scope="col">편집</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <PreviewRow
+                  key={row.line}
+                  row={row}
+                  check={checks[index]}
+                  selected={isSelected(index)}
+                  disabled={disabled}
+                  onToggle={() => toggle(index)}
+                  onFix={(form) => fix(index, form)}
+                />
+              ))}
+            </tbody>
+          </table>
+          <button
+            type="button"
+            disabled={disabled || chosen.length === 0}
+            onClick={() => {
+              onApply(chosen);
+              close(null);
+            }}
+          >
+            고른 {chosen.length}행을 편집본에 넣기
+          </button>{" "}
+          <button type="button" onClick={() => close("가져오기를 취소했습니다. 편집본과 저장된 이력은 그대로입니다.")}>
+            가져오기 취소
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const kindLabels: Record<RowCheck["kind"], string> = {
+  new: "새 이력",
+  update: "기존 이력 변경",
+  choose: "하나만 선택",
+  same: "이미 있음",
+  repeat: "파일 안 중복",
+  invalid: "고쳐야 함",
+};
+
+type RowProps = { row: CsvRow; check: RowCheck; selected: boolean; disabled: boolean; onToggle(): void; onFix(form: CourseForm): void };
+
+function PreviewRow({ row, check, selected, disabled, onToggle, onFix }: RowProps) {
+  const [editing, setEditing] = useState<CourseForm | null>(null);
+  const { form } = row;
+  const category = form.category ? (courseCategories[form.category] ?? form.category) : "미확인";
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!editing) return;
+    onFix(editing);
+    if (!parseCourse(editing).problems) setEditing(null);
+  };
+  return (
+    <>
+      <tr data-kind={check.kind} data-line={row.line}>
+        <td data-label="선택">
+          <input type="checkbox" checked={selected} onChange={onToggle} disabled={disabled || !selectable(check.kind)} aria-label={`${row.line}번째 줄 ${form.title} 선택`} />
+        </td>
+        <td data-label="줄">{row.line}</td>
+        <td data-label="학기">{form.term}</td>
+        <td data-label="과목">
+          {form.title} ({form.courseCode})
+        </td>
+        <td data-label="학점">{form.credits}</td>
+        <td data-label="이수구분·트랙">
+          {category}
+          {form.trackSlot && ` · ${form.trackSlot}트랙`}
+        </td>
+        <td data-label="상태">{historyStatuses[form.status] ?? form.status}</td>
+        <td data-label="확인">
+          <span className="tag">{kindLabels[check.kind]}</span>
+          {check.message && <p className={check.kind === "invalid" ? "field-error" : "subtle"}>{check.message}</p>}
+          {check.problems && (
+            <ul className="problem-list">
+              {Object.values(check.problems).map((problem) => (
+                <li key={problem} className="field-error">
+                  {problem}
+                </li>
+              ))}
+            </ul>
+          )}
+        </td>
+        <td>
+          {!editing && (
+            <button type="button" onClick={() => setEditing(form)} disabled={disabled} aria-label={`${row.line}번째 줄 고치기`}>
+              고치기
+            </button>
+          )}
+        </td>
+      </tr>
+      {editing && (
+        <tr>
+          <td colSpan={9}>
+            <form className="add-item" onSubmit={submit} aria-label={`${row.line}번째 줄 고치기`} noValidate>
+              <CourseFields form={editing} problems={check.problems ?? {}} disabled={disabled} onChange={setEditing} />
+              <button type="submit" disabled={disabled}>
+                고친 값으로 확인
+              </button>
+              <button type="button" onClick={() => setEditing(null)}>
+                닫기
+              </button>
+            </form>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}

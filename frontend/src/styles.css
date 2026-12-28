@@ -268,11 +268,13 @@ button {
   overflow-wrap: anywhere;
 }
 
-.roadmap-items tr[data-state="removed"] td {
+.data-table tr[data-state="removed"] td {
   color: #6b6b6b;
 }
 
-.roadmap-items tr[data-state="new"] td {
+/* main을 붙여 portal.css의 짝수 줄 배경보다 앞서게 한다. */
+main .data-table tbody tr[data-state="new"] td,
+main .data-table tbody tr[data-state="edited"] td {
   background: #f3f8ee;
 }
 
@@ -395,6 +397,7 @@ button {
     content: attr(data-label);
     display: inline-block;
     min-width: 6em;
+    margin-right: 0.5em;
     font-weight: 700;
   }
 }
@@ -458,4 +461,49 @@ button {
 /* 요청 ID·작업 ID 같은 긴 값이 좁은 화면을 넘지 않게 한다. */
 code {
   overflow-wrap: anywhere;
+}
+
+/* 내 이력·추천 승인 (W2-GH-01·03) */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.field .field-error {
+  flex-basis: auto;
+  max-width: 18em;
+}
+
+.data-table td[data-label="학기"],
+.data-table td[data-label="학점"],
+.data-table button {
+  white-space: nowrap;
+}
+
+.history-editor td p,
+.approval td p {
+  margin: 4px 0;
+}
+
+.problem-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.confirm-box .data-table {
+  margin-bottom: 12px;
+}
+
+.history-signals {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #d0d0d0;
+}
+
+.history-signals label {
+  display: block;
+  padding: 4px 0;
 }

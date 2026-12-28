@@ -2,6 +2,7 @@
  * 테스트 전용 가짜 서버 응답. 실제 서버 검증을 대신하지 않는다.
  * 응답 모양은 재겸 서버(PR #3 0d74bcb)를 실제로 호출해 확인한 값에 맞췄다.
  */
+import { act } from "@testing-library/react";
 import { createApiClient } from "../api/client";
 import type { Student } from "../session/sessionApi";
 
@@ -29,6 +30,14 @@ export function deferred<T>() {
     reject = fail;
   });
   return { promise, resolve, reject };
+}
+
+/** 화면이 다시 그려지기 전에 두 번 눌린 경우. fireEvent를 두 번 쓰면 첫 클릭 뒤 버튼이 비활성으로 바뀌어 이중 클릭이 되지 않는다. */
+export function doubleClick(button: HTMLElement) {
+  act(() => {
+    button.click();
+    button.click();
+  });
 }
 
 /** 실제 서버 seed(data/academic)의 합성 학생과 같은 값. */

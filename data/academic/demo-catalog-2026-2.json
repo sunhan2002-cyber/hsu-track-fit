@@ -1,0 +1,17 @@
+{
+  "catalogId": "SYN-2026-2",
+  "term": "2026-2",
+  "version": "synthetic-1",
+  "sourceStatus": "synthetic",
+  "sourceUrl": null,
+  "checkedOn": "2026-12-26",
+  "offerings": [
+    {"courseCode": "SYN-BASIC-01", "section": "01", "title": "시연 전공기초 입문", "credits": 3, "allocations": [{"trackCode": "SYN-T1", "category": "major_basic"}], "objective": "합성 수업목표: 문제를 작은 단계로 나누고 자신의 풀이를 글로 설명한다."},
+    {"courseCode": "SYN-BASIC-01", "section": "02", "title": "시연 전공기초 입문", "credits": 3, "allocations": [{"trackCode": "SYN-T1", "category": "major_basic"}], "objective": "합성 수업목표: 짝과 함께 문제를 풀고 결과를 발표한다."},
+    {"courseCode": "SYN-MAJOR-11", "section": "01", "title": "시연 데이터 분석 실습", "credits": 3, "allocations": [{"trackCode": "SYN-T1", "category": "major_elective"}, {"trackCode": "SYN-T3", "category": "major_required"}], "objective": "합성 수업목표: 표 자료를 정리하고 근거를 들어 해석한다."},
+    {"courseCode": "SYN-MAJOR-21", "section": "01", "title": "시연 서비스 기획", "credits": 3, "allocations": [{"trackCode": "SYN-T2", "category": "major_elective"}], "objective": null},
+    {"courseCode": "SYN-MAJOR-31", "section": "01", "title": "시연 두 트랙 공통 프로젝트", "credits": 3, "allocations": [{"trackCode": "SYN-T1", "category": "major_elective"}, {"trackCode": "SYN-T2", "category": "major_elective"}], "objective": "합성 수업목표: 팀을 이루어 결과물을 만들고 기록한다."},
+    {"courseCode": "SYN-LIBERAL-11", "section": "01", "title": "시연 발표와 토론", "credits": 3, "allocations": [{"trackCode": null, "category": "liberal_elective"}], "objective": "합성 수업목표: 자료를 찾아 주장을 세우고 청중 앞에서 발표하며 토론한다."},
+    {"courseCode": "SYN-LIBERAL-12", "section": "01", "title": "시연 이야기 만들기", "credits": 3, "allocations": [{"trackCode": null, "category": "liberal_elective"}], "objective": "합성 수업목표: 영화와 소설의 구성을 살펴보고 짧은 글을 쓴다."}
+  ]
+}
