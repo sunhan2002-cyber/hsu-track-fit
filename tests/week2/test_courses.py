@@ -1,0 +1,79 @@
+import unittest
+import tempfile
+from pathlib import Path
+from trackfit_courses import ObjectiveIndex, recommend, explain
+
+
+def course(code="A", **changes):
+    return {"courseId": code, "courseCode": code, "title": "합성 과목",
+            "category": "major_basic", "objectives": "발표와 토론을 연습한다.",
+            "eligibility": "all", "prerequisitesStatus": "verified", "prerequisites": [],
+            "offerings": [{"term": "2027-1", "status": "confirmed", "sourceStatus": "verified",
+                           "sourceUrl": "https://example.org/synthetic", "checkedOn": "synthetic"}], **changes}
+
+
+class CourseTests(unittest.TestCase):
+    def test_index_survives_restart(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "index.json"
+            first = ObjectiveIndex(path)
+            result = first.index(course())
+            second = ObjectiveIndex(path)
+            self.assertEqual(result, second.index(course()))
+            self.assertEqual(0, second.updates)
+    def rank(self, courses, **kwargs):
+        values = dict(student={"goal": None}, history={"courses": [], "activities": []},
+                      graduation={"areas": []}, required=[], courses=courses)
+        return recommend(**{**values, **kwargs})
+
+    def test_objective_index_and_reindex(self):
+        index = ObjectiveIndex()
+        self.assertEqual("presentation", index.index(course())["evidence"][0]["tag"])
+        index.index(course())
+        self.assertEqual(1, index.updates)
+        for text in ("발표와 무관한 스토리텔링", "", "발표하지 않는다"):
+            self.assertEqual([], index.index(course(objectives=text))["evidence"])
+        self.assertEqual("research", index.index(course(objectives="데이터 분석을 수행한다"))["evidence"][0]["tag"])
+
+    def test_filters_and_stable_ties(self):
+        self.assertEqual(["A", "B"], [c["courseId"] for c in self.rank([course("B"), course(), course()])])
+        self.assertEqual([], self.rank([course()], history={"courses": [{"courseCode": "A", "status": "completed"}]}))
+        self.assertEqual([], self.rank([course(prerequisites=["P"])]))
+        self.assertEqual([], self.rank([course(eligibility="ineligible")]))
+        self.assertEqual([], self.rank([]))
+
+    def test_past_and_unknown_not_confirmed(self):
+        old = course(offerings=[{"term": "2026-2", "status": "confirmed", "sourceStatus": "verified"}])
+        self.assertEqual("past", self.rank([old])[0]["offering"])
+        self.assertEqual("unverified", self.rank([course(eligibility="unknown")])[0]["offering"])
+
+    def test_three_different_reasons(self):
+        items = [course(), course("B", category="liberal_required"), course("C")]
+        needed = self.rank(items, required=[{"courseId": "A", "reason": "전공 필수 부족", "ruleId": "r"}])
+        self.assertEqual("전공 필수 부족", needed[0]["reason"])
+        general = self.rank(items, graduation={"areas": [{"areaId": "liberal_required", "status": "missing", "reason": "교양 부족"}]})
+        self.assertEqual("교양 부족", general[0]["reason"])
+        skill = self.rank(items, student={"desiredSkills": ["presentation"]})
+        self.assertIn("presentation", skill[0]["reason"])
+
+    def test_ai_bounded_cached_and_failure(self):
+        candidates = self.rank([course(str(i)) for i in range(8)])
+        self.assertEqual(0, explain(candidates)["calls"])
+        calls = []
+        def provider(payload):
+            calls.append(payload)
+            return payload
+        cache = {}
+        self.assertEqual("validated", explain(candidates, model_call=provider, cache=cache)["status"])
+        self.assertEqual("cached", explain(candidates, model_call=provider, cache=cache)["status"])
+        self.assertEqual(1, len(calls))
+        self.assertEqual(5, len(calls[0]))
+        self.assertEqual({"id", "reason"}, set(calls[0][0]))
+        self.assertEqual("fallback", explain(candidates, model_call=lambda _: [{"id": "invented"}])["status"])
+        def timeout(_):
+            raise TimeoutError()
+        self.assertEqual(candidates, explain(candidates, model_call=timeout)["courses"])
+
+
+if __name__ == "__main__":
+    unittest.main()
