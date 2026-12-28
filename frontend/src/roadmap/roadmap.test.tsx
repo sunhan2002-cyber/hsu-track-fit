@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
 import { apiError, createFakeServer, deferred, doubleClick, json, students, type Handler } from "../test/fakeServer";
 import type { Student } from "../session/sessionApi";
-import type { Roadmap, RoadmapChange, Today } from "./roadmapApi";
+import type { Graduation, GraduationArea, Roadmap, RoadmapChange, Today } from "./roadmapApi";
 
 /*
  * 테스트 전용 가짜 서버. 응답 모양은 재겸 PR #3(0d74bcb) 실제 서버를 호출해 확인한 값에 맞췄다.
@@ -620,6 +620,137 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "변경을 버리고 이동" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
     expect(patchBodies(server)).toHaveLength(0);
+  });
+});
+
+describe("빈 로드맵 만들기 (W2-GH-02)", () => {
+  /** 로드맵이 없는 학생. 만들면 현재 학생의 로드맵이 생긴다. */
+  function emptyServer() {
+    const created: string[] = [];
+    const server: ReturnType<typeof roadmapServer> = roadmapServer(A, {
+      "GET /roadmaps": () => json(200, created.includes(server.box.current.studentId) ? [{ ...server.stores[server.box.current.studentId].roadmap, items: [] }] : []),
+      "POST /roadmaps": () => {
+        created.push(server.box.current.studentId);
+        return json(201, { ...server.stores[server.box.current.studentId].roadmap, items: [] });
+      },
+    });
+    return { ...server, created };
+  }
+
+  it("빠르게 두 번 눌러도 하나만 만든다", async () => {
+    const server = emptyServer();
+    renderAt(server, "/roadmap");
+    doubleClick(await screen.findByRole("button", { name: "빈 로드맵 만들기" }));
+    await screen.findByTestId("roadmap-meta");
+    expect(server.created).toEqual([A.studentId]);
+  });
+
+  it("다른 탭에서 학생이 바뀐 것을 화면이 아직 몰라도, 다른 학생 쪽에 로드맵을 만들지 않는다", async () => {
+    const server = emptyServer();
+    renderAt(server, "/roadmap");
+    const button = await screen.findByRole("button", { name: "빈 로드맵 만들기" });
+    server.box.current = B; // 신호 없이 서버 학생만 바뀐 상태
+    fireEvent.click(button);
+    await screen.findByText(/서버의 세션으로 다시 맞췄습니다/);
+    expect(server.count("POST", "/roadmaps")).toBe(0);
+  });
+});
+
+describe("졸업 점검 (W2-GH-02, 재겸 계약 week2-v1)", () => {
+  const area = (areaId: string, extra: Partial<GraduationArea>): GraduationArea => ({
+    areaId, label: areaId, ruleId: null, metric: null, minimum: null, confirmed: null, projected: null, remaining: null, projectedRemaining: null,
+    status: "needs_review", reason: "학번·소속·트랙·졸업시점 또는 예외 적용 여부를 확인해야 합니다.", sourceStatus: "needs_review", sources: [], ...extra,
+  });
+  const graduation = (extra: Partial<Graduation> = {}): Graduation => ({
+    basis: { historyVersion: 1, roadmapVersion: 1 },
+    status: "needs_review",
+    pendingRecognitionCourseCodes: [],
+    missingRequirements: [],
+    areas: [
+      area("total", { label: "시연 총학점", ruleId: "SYN-TOTAL-24", metric: "credits", minimum: 24, confirmed: 6, projected: 11, remaining: 18, projectedRemaining: 13, status: "missing", reason: "시연 총학점 요건을 아직 충족하지 못했습니다.", sourceStatus: "synthetic" }),
+      area("liberal", { label: "공식 규칙 교양", ruleId: "R-LIB", metric: "credits", minimum: 6, confirmed: 6, projected: 6, remaining: 0, projectedRemaining: 0, status: "met", reason: "확정 이수·증빙으로 기준을 충족했습니다.", sourceStatus: "verified", sources: ["https://example.ac.kr/rule", "javascript:alert(1)"] }),
+      area("cert", { label: "시연 프로젝트 증빙" }),
+    ],
+    ...extra,
+  });
+  const route = `GET /graduation?roadmapId=RM-${A.studentId}`;
+  const areaRow = (id: string) => screen.getByTestId("graduation").querySelector(`tr[data-area="${id}"]`) as HTMLElement;
+  const cells = (id: string) => within(areaRow(id)).getAllByRole("cell").map((cell) => cell.textContent);
+
+  it("영역별 판정·숫자·이유·출처를 서버 값 그대로 보여 주고, 확인되지 않은 숫자를 0이나 충족으로 바꾸지 않는다", async () => {
+    const missing = [{ ruleId: "SYN-BASIC-REGULAR", courseCode: "SYN-BASIC-01", courseTitle: "시연 전공기초 입문" }];
+    const server = roadmapServer(A, { [route]: () => json(200, graduation({ missingRequirements: missing, pendingRecognitionCourseCodes: ["SYN-OLD-01"] })) });
+    renderAt(server, "/roadmap");
+    const view = await screen.findByTestId("graduation");
+    const headings = within(view).getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headings).toEqual(["영역", "판정", "기준", "확정", "확정 잔여", "계획 포함 예상", "예상 잔여", "이유·출처"]);
+    expect(cells("total").slice(0, 7)).toEqual(["시연 총학점", "부족", "24학점", "6학점", "18학점", "11학점", "13학점"]);
+    expect(cells("total")[7]).toMatch(/아직 충족하지 못했습니다.*합성.*SYN-TOTAL-24/);
+    expect(cells("cert").slice(0, 7)).toEqual(["시연 프로젝트 증빙", ...Array(6).fill("확인 필요")]);
+    expect(cells("cert")[7]).toContain("적용할 규칙을 아직 정하지 못했습니다");
+    // 공식 안내는 http(s) 링크만, 새 탭으로 연다
+    const links = within(areaRow("liberal")).getAllByRole("link");
+    expect(links.map((link) => [link.getAttribute("href"), link.getAttribute("rel")])).toEqual([["https://example.ac.kr/rule", "noreferrer"]]);
+    expect(screen.getByTestId("missing-required").textContent).toContain("시연 전공기초 입문 (SYN-BASIC-01)");
+    expect(view.textContent).toContain("확정에 넣지 않은 과목: SYN-OLD-01");
+    expect(view.textContent).toContain("이력 version 1과 로드맵 version 1 기준");
+    expect(view.textContent).toContain("실제 졸업 요건이 아닙니다");
+    expect(screen.queryByTestId("graduation-modeled")).toBeNull();
+  });
+
+  it("계산한 항목이 모두 충족이어도 졸업 가능으로 적지 않는다", async () => {
+    renderAt(roadmapServer(A, { [route]: () => json(200, graduation({ status: "modeled_requirements_met" })) }), "/roadmap");
+    expect((await screen.findByTestId("graduation-modeled")).textContent).toMatch(/계산한 항목을 모두 충족했습니다.*졸업 가능 여부는 학과에 확인/);
+  });
+
+  it("계획을 저장하면 저장한 version으로 다시 점검한다", async () => {
+    const server: ReturnType<typeof roadmapServer> = roadmapServer(A, {
+      [route]: () => json(200, graduation({ basis: { historyVersion: 1, roadmapVersion: server.stores[A.studentId].roadmap.version } })),
+    });
+    renderAt(server, "/roadmap");
+    await screen.findByText(/로드맵 version 1 기준/);
+    click(`${course01} 2027-1 삭제`);
+    await confirmAndSave();
+    await screen.findByText(/로드맵 version 2 기준/);
+  });
+
+  it("졸업 점검이 없는 서버(week2-v1 전)에서는 구역을 보여 주지 않고, 기존 점검은 그대로다", async () => {
+    const server = roadmapServer();
+    renderAt(server, "/roadmap");
+    await waitFor(() => expect(plannedCredits()).toBe("6학점"));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "졸업 점검" })).toBeNull());
+    expect(server.count("GET", `/graduation?roadmapId=RM-${A.studentId}`)).toBe(1);
+  });
+
+  it("점검에 실패하면 충족으로 보이지 않게 오류로 알리고 다시 시도할 수 있다", async () => {
+    let fail = true;
+    renderAt(roadmapServer(A, { [route]: () => (fail ? apiError(500, "INTERNAL_ERROR", "서버 오류") : json(200, graduation())) }), "/roadmap");
+    const alert = (await screen.findByText("졸업 요건을 점검하지 못했습니다")).closest("[role=alert]") as HTMLElement;
+    expect(screen.queryByTestId("graduation")).toBeNull();
+    fail = false;
+    fireEvent.click(within(alert).getByRole("button", { name: "다시 시도" }));
+    await screen.findByTestId("graduation");
+  });
+
+  it("로드맵이 없는 예외 학생도 이력만으로 점검하고, 확인이 필요한 학적을 적는다", async () => {
+    const transfer: Student = { ...A, studentId: "SYN-STU-03", cohortYear: null, admissionType: "transfer", exceptionStatus: null, graduationMonth: 202902 };
+    const server = roadmapServer(A, {
+      "GET /demo/sessions/current": () => json(200, { student: transfer }),
+      "GET /roadmaps": () => json(200, []),
+      "GET /graduation": () => json(200, graduation({ basis: { historyVersion: 0, roadmapVersion: null }, areas: [area("total", { label: "시연 총학점" })] })),
+    });
+    renderAt(server, "/roadmap");
+    const view = await screen.findByTestId("graduation");
+    expect(view.textContent).toContain("이력 version 0만으로 점검했습니다(로드맵 없음)");
+    expect(view.textContent).toContain("입학연도 미확인, 편입, 대체인정 등 예외 여부 미확인, 졸업 예정 2029-02");
+    expect(cells("total")[1]).toBe("확인 필요");
+    expect(screen.getByRole("button", { name: "빈 로드맵 만들기" })).toBeTruthy();
+  });
+
+  it("대체인정이 승인된 학생을 '미확인'으로 적지 않는다", async () => {
+    const approved: Student = { ...A, admissionType: "freshman", exceptionStatus: "approved_substitution" };
+    renderAt(roadmapServer(A, { "GET /demo/sessions/current": () => json(200, { student: approved }), [route]: () => json(200, graduation()) }), "/roadmap");
+    expect((await screen.findByTestId("graduation")).textContent).toContain("2026학번, 신입, 대체인정 승인, 졸업 예정 미확인");
   });
 });
 

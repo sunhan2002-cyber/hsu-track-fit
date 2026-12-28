@@ -105,7 +105,7 @@ function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap:
         <dd data-testid="planned-credits">{credits(checks.credits.plannedCredits)}</dd>
         <dt>학기별</dt>
         <dd>{byTerm.length === 0 ? "계획 없음" : byTerm.map(([term, value]) => `${term}: ${credits(value)}`).join(", ")}</dd>
-        <dt>인정된 취득 학점</dt>
+        <dt>로드맵 항목 중 인정된 취득 학점</dt>
         <dd>{credits(checks.credits.earnedCredits)}</dd>
       </dl>
 

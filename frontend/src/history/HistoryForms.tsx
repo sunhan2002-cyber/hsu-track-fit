@@ -6,6 +6,7 @@ import {
   emptyActivity,
   emptyCourse,
   historyStatuses,
+  isCode,
   parseActivity,
   parseCourse,
   skillLevels,
@@ -59,7 +60,7 @@ export function CourseFields({ form, problems, disabled, onChange }: FieldsProps
         <select {...props} value={form[name]} onChange={(e) => onChange({ ...form, [name]: e.target.value })} disabled={disabled}>
           {blank !== undefined && <option value="">{blank}</option>}
           {/* 파일에서 온 알 수 없는 값은 지우지 않고 그대로 보여 주어 무엇을 고쳐야 하는지 알게 한다. */}
-          {form[name] && !(form[name] in labels) && <option value={form[name]}>{form[name]} (알 수 없는 값)</option>}
+          {form[name] && !isCode(labels, form[name]) && <option value={form[name]}>{form[name]} (알 수 없는 값)</option>}
           {options(labels)}
         </select>
       )}

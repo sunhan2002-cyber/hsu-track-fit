@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react
 import { courseCategories } from "../roadmap/labels";
 import { CourseFields } from "./HistoryForms";
 import { checkRows, CsvFileError, csvColumns, csvSample, decodeCsv, parseHistoryCsv, type CsvFile, type CsvRow, type RowCheck } from "./csv";
-import { courseKey, historyStatuses, parseCourse, type CourseForm, type CourseValue } from "./records";
+import { courseKey, historyStatuses, labelOf, parseCourse, type CourseForm, type CourseValue } from "./records";
 
 type Preview = Omit<CsvFile, "rows"> & { name: string };
 /** 고른 행. 판정이 바뀌면(예: 그 사이 같은 이력이 생김) 다시 고르게 하려고 고를 때의 판정을 함께 둔다. */
@@ -193,7 +193,7 @@ type RowProps = { row: CsvRow; check: RowCheck; selected: boolean; disabled: boo
 function PreviewRow({ row, check, selected, disabled, onToggle, onFix }: RowProps) {
   const [editing, setEditing] = useState<CourseForm | null>(null);
   const { form } = row;
-  const category = form.category ? (courseCategories[form.category] ?? form.category) : "미확인";
+  const category = form.category ? labelOf(courseCategories, form.category) : "미확인";
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!editing) return;
@@ -216,7 +216,7 @@ function PreviewRow({ row, check, selected, disabled, onToggle, onFix }: RowProp
           {category}
           {form.trackSlot && ` · ${form.trackSlot}트랙`}
         </td>
-        <td data-label="상태">{historyStatuses[form.status] ?? form.status}</td>
+        <td data-label="상태">{labelOf(historyStatuses, form.status)}</td>
         <td data-label="확인">
           <span className="tag">{kindLabels[check.kind]}</span>
           {check.message && <p className={check.kind === "invalid" ? "field-error" : "subtle"}>{check.message}</p>}

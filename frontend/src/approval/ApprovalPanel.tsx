@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { isApiError } from "../api/client";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { programs } from "../features/recommendations/data";
-import { evidenceUrl, type PlanPreview, type Profile, type RecommendationData, type Source } from "../features/recommendations/model";
+import { evidenceUrl, type PlanPreview, type Profile, type Source } from "../features/recommendations/model";
 import type { History } from "../history/historyApi";
 import type { Catalog, Roadmap } from "../roadmap/roadmapApi";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
-import { useSession, useSessionResource } from "../session/SessionProvider";
+import { useConfirmScope, useSessionResource } from "../session/SessionProvider";
 import { useGuardedSave } from "../session/useGuardedSave";
 import { reviewPreview, toRoadmapChange, type ApprovalItem, type Choice } from "./approval";
+import type { Recommendation } from "./recommendationsApi";
 
 type Props = {
   profile: Profile;
   preview: PlanPreview;
-  data: RecommendationData | null;
+  data: Recommendation | null;
   catalog: Catalog;
   history: History | null;
   /** 추천을 받을 때의 로드맵. 승인 전에 서버 최신본과 견준다. */
@@ -22,6 +24,8 @@ type Props = {
   terms: string[];
   onSaved(roadmap: Roadmap): void;
   onClose(): void;
+  /** 이력이나 계획이 바뀌어 지금 추천이 낡았을 때, 이력·로드맵·추천을 처음부터 다시 받는다. */
+  onReload(message: string): void;
 };
 
 const kindLabels = { major: "전공", general: "교양", program: "비교과" };
@@ -30,9 +34,10 @@ const kindLabels = { major: "전공", general: "교양", program: "비교과" };
  * 추천을 계획에 넣기 전의 승인 (W2-GH-03).
  * - 열 때와 승인할 때 서버의 현재 학생·범위를 다시 확인한다. 바뀌었으면 화면이 새 학생으로 바뀌고 아무것도 저장하지 않는다.
  * - 비교 기준은 항상 방금 받은 최신 로드맵이며, 승인은 그 version으로 한 번만 보낸다. 409면 다시 비교하고 다시 승인받는다.
+ * - 추천의 근거가 된 이력 version도 함께 보낸다. 그 뒤 이력이 바뀌었으면(409 HISTORY_CHANGED) 저장하지 않고 추천부터 다시 받게 한다.
  */
-export function ApprovalPanel({ profile, preview, data, catalog, history, basis, terms, onSaved, onClose }: Props) {
-  const { epoch, revalidateScope } = useSession();
+export function ApprovalPanel({ profile, preview, data, catalog, history, basis, terms, onSaved, onClose, onReload }: Props) {
+  const checkScope = useConfirmScope();
   const roadmapApi = useRoadmapApi();
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [done, setDone] = useState<{ version: number; added: ApprovalItem[] } | null>(null);
@@ -40,18 +45,20 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
   useEffect(() => heading.current?.focus(), []);
 
   const confirmScope = async (signal: AbortSignal) => {
-    if (preview.studentId !== profile.studentId || (await revalidateScope(epoch, signal)) === "changed") {
-      throw new DOMException("학생이 바뀌어 승인을 멈췄습니다.", "AbortError");
-    }
+    if (preview.studentId !== profile.studentId) throw new DOMException("학생이 바뀌어 승인을 멈췄습니다.", "AbortError");
+    await checkScope(signal);
   };
   const latest = useSessionResource(async (signal) => {
     await confirmScope(signal);
     return roadmapApi.get(basis.roadmapId, signal);
   });
   const guard = useGuardedSave<Roadmap>(profile.studentId, (signal) => roadmapApi.get(basis.roadmapId, signal));
+  // '이미 들은 과목' 확인은 화면이 받은 이력으로 하므로, 추천보다 먼저 받은 그 version을 기준으로 삼는다.
+  const historyVersion = data?.basis && (history?.version ?? data.basis.historyVersion);
+  const historyChanged = isApiError(guard.error, "HISTORY_CHANGED");
 
   const body = () => {
-    if (done) return <Done version={done.version} added={done.added} />;
+    if (done) return <Done version={done.version} added={done.added} onReload={() => onReload("저장한 계획으로 추천을 다시 받았습니다.")} />;
     if (latest.status === "error") {
       return <ErrorNotice title="최신 로드맵을 확인하지 못해 승인할 수 없습니다" error={latest.error} onRetry={latest.reload} />;
     }
@@ -61,7 +68,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
     const review = reviewPreview({ preview, roadmap, catalog, history, profile, data, programs, choices, now: Date.now() });
     const { items, draft } = review;
     const adding = items.filter((item) => item.included && !item.blocked);
-    const locked = guard.saving || guard.conflict !== null;
+    const locked = guard.saving || guard.conflict !== null || historyChanged;
     const choose = (key: string, choice: Choice) => {
       guard.clearError();
       setChoices((current) => ({ ...current, [key]: { ...current[key], ...choice } }));
@@ -74,7 +81,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
       void guard.save(
         async (signal) => {
           await confirmScope(signal);
-          return roadmapApi.update(roadmap.roadmapId, toRoadmapChange(draft), signal);
+          return roadmapApi.update(roadmap.roadmapId, toRoadmapChange(draft, historyVersion), signal);
         },
         (next) => {
           setDone({ version: next.version, added: adding });
@@ -126,7 +133,17 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
             </button>
           </div>
         )}
-        {guard.error !== null && <ErrorNotice title="승인한 항목을 저장하지 못했습니다" error={guard.error} />}
+        {historyChanged ? (
+          <div className="error-notice" role="alert" data-testid="approval-history-changed">
+            <p className="error-title">추천을 받은 뒤 이력이 바뀌어 저장하지 않았습니다</p>
+            <p>지금 보이는 추천은 바뀌기 전 이력으로 만든 것입니다. 추천을 다시 받은 뒤 골라 주세요.</p>
+            <button type="button" onClick={() => onReload("바뀐 이력으로 추천을 다시 받았습니다. 넣을 후보를 다시 골라 주세요.")}>
+              바뀐 이력으로 추천 다시 받기
+            </button>
+          </div>
+        ) : (
+          guard.error !== null && <ErrorNotice title="승인한 항목을 저장하지 못했습니다" error={guard.error} />
+        )}
         {guard.unsure && (
           <p className="notice">
             저장됐는지 확인하지 못했습니다. 다시 승인하기 전에 로드맵을 확인하세요.{" "}
@@ -196,6 +213,11 @@ function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]
             </td>
             <td data-label="추천 이유·출처">
               {item.reason ?? "추천 이유 자료가 없습니다."}
+              {item.requirement && (
+                <p className="subtle">
+                  졸업 요건: {item.requirement.area} · {item.requirement.status} (<code>{item.requirement.ruleId}</code>)
+                </p>
+              )}
               {item.source && <SourceText source={item.source} />}
             </td>
             <td data-label="확인할 조건">
@@ -266,7 +288,7 @@ function DiffTable({ roadmap, catalog, adding }: { roadmap: Roadmap; catalog: Ca
   );
 }
 
-function Done({ version, added }: { version: number; added: ApprovalItem[] }) {
+function Done({ version, added, onReload }: { version: number; added: ApprovalItem[]; onReload(): void }) {
   return (
     <div role="status" data-testid="approval-done" data-version={version}>
       <p>승인한 {added.length}개를 로드맵에 저장했습니다(version {version}).</p>
@@ -277,7 +299,10 @@ function Done({ version, added }: { version: number; added: ApprovalItem[] }) {
           </li>
         ))}
       </ul>
-      <Link to={paths.roadmap}>로드맵에서 점검 결과 보기</Link>
+      <Link to={paths.roadmap}>로드맵에서 점검 결과 보기</Link>{" "}
+      <button type="button" onClick={onReload}>
+        저장한 계획으로 추천 다시 받기
+      </button>
     </div>
   );
 }

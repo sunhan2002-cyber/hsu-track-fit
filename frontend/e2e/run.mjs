@@ -5,15 +5,16 @@
  * 하는 일: 새 임시 DB로 재겸 서버(create_app, 가짜 모델·고정 시계)를 띄우고, 이 저장소의 frontend/dist를 같은 서버가 제공하게 한 뒤
  * 시스템 Chrome으로 실제 화면을 조작한다. 응답을 꾸며 내지 않는다(네트워크 실패 1회 주입과 실제 응답 지연만 쓴다).
  * 실제 OpenAI는 부르지 않는다. 실제 모델·HTTPS 확인은 이 러너와 따로 한다(유료 자동 반복 금지).
+ * 추천 엔진이 답할 때와 실패할 때는 서버의 엔진 자리에 대역(fixture_app.py)을 넣고 서버를 다시 띄워 확인한다. 원광 엔진이 아니다.
  *
  *   node e2e/run.mjs --server-root <서버 저장소> [--python <python>] [--chrome <chrome 경로>] [--out <폴더>]
  *                    [--skip-build] [--headed] [--keep-data] [--only ID,ID] [--clock 2026-12-17T09:00:00+09:00]
  *                    [--flow week1|week2]         (기본은 둘 다. week1 = 세션·로드맵·PDF·퀴즈·격리, week2 = 세 페르소나 week2.mjs)
- *                    [--prototype-week2]          (W2-GH-01·03 제안 계약 시연용. 재겸 서버 구현이 아니며 기본 꺼짐)
  *                    [--prototype-scope-marker]   (GH-R3-01 제안 계약 시연용. 재겸 서버 구현이 아니며 기본 꺼짐)
  *
  * 옵션 대신 환경 변수 TRACKFIT_E2E_SERVER_ROOT / _PYTHON / _CHROME / _OUT 도 받는다.
  * 하나라도 실패하면 종료 코드 1, 준비 단계(빌드·서버 시작) 실패는 2. 결과는 <out>/results.json·server.log·*.png.
+ * 서버에 2주차 API(재겸 week2-v1)가 있는지는 /api/health의 migration 목록으로 판단한다.
  * 서버에 없는 기능의 검사는 통과로 세지 않고 skipped와 이유를 남긴다.
  * 쿠키·세션 토큰은 기록하지 않는다. 끝나면 서버 프로세스 트리와 브라우저를 닫고 임시 DB를 지운다(--keep-data 제외).
  */
@@ -45,7 +46,6 @@ const { values: args } = parseArgs({
     headed: { type: "boolean", default: false },
     "keep-data": { type: "boolean", default: false },
     "prototype-scope-marker": { type: "boolean", default: false },
-    "prototype-week2": { type: "boolean", default: false },
   },
 });
 const flows = args.flow ? [args.flow] : ["week1", "week2"];
@@ -166,6 +166,7 @@ let serverLog = null;
 let base = "";
 let port = 0;
 let dataDir = "";
+let engine = ""; // 과목 추천 엔진 자리에 넣을 대역: "fail" 또는 "stand_in"(fixture_app.py). 비면 서버 그대로(연결 없음)
 const serverEnv = () => ({
   ...env,
   PYTHONPATH: [serverRoot, env.PYTHONPATH].filter(Boolean).join(path.delimiter),
@@ -173,12 +174,12 @@ const serverEnv = () => ({
   TRACKFIT_DATA_DIR: dataDir,
   TRACKFIT_FRONTEND_DIST: path.join(frontendDir, "dist"),
   TRACKFIT_COOKIE_SECURE: "false",
-  TRACKFIT_COMMIT_SHA: git(repoRoot, "rev-parse", "HEAD") ?? "unknown",
+  TRACKFIT_COMMIT_SHA: git(serverRoot, "rev-parse", "HEAD") ?? "unknown", // 화면과 다른 폴더의 서버일 수 있다
   TRACKFIT_E2E_CLOCK: clock,
   // 실행한 사람의 진짜 키가 서버로 넘어가지 않게 표시 문자열로 덮는다(fixture_app도 같은 값을 쓴다).
   OPENAI_API_KEY: "e2e-placeholder-not-a-key",
   TRACKFIT_E2E_PROTOTYPE_SCOPE_MARKER: args["prototype-scope-marker"] ? "1" : "",
-  TRACKFIT_E2E_PROTOTYPE_WEEK2: args["prototype-week2"] ? "1" : "",
+  TRACKFIT_E2E_ENGINE: engine,
 });
 
 async function startServer() {
@@ -658,9 +659,6 @@ async function main() {
     prototypeScopeMarker: args["prototype-scope-marker"]
       ? "켜짐: 세션 응답의 scopeId는 e2e/fixture_app.py 시제품이 덧붙인 값이다(재겸 서버 구현 아님)"
       : false,
-    prototypeWeek2: args["prototype-week2"]
-      ? "켜짐: 이력 저장과 비교과 계획은 e2e/prototype_week2.py 시제품이 처리했다(재겸 서버 구현 아님, 완료 근거 아님)"
-      : false,
     model: "tests.server.fakes.fake_ok (서버 저장소의 테스트용 가짜)",
     node: process.version,
     playwrightCore: JSON.parse(fs.readFileSync(path.join(frontendDir, "node_modules/playwright-core/package.json"), "utf8")).version,
@@ -685,9 +683,10 @@ async function main() {
     serverLog = fs.createWriteStream(path.join(outDir, "server.log"));
     log("시드 적재", dataDir);
     execFileSync(python, ["-m", "server.seed"], { cwd: serverRoot, env: serverEnv(), stdio: ["ignore", "pipe", "pipe"] });
-    if (flows.includes("week2")) execFileSync(python, [path.join(here, "seed_exception.py")], { cwd: serverRoot, env: serverEnv(), stdio: ["ignore", "pipe", "pipe"] });
+    if (flows.includes("week2")) execFileSync(python, [path.join(here, "seed_students.py")], { cwd: serverRoot, env: serverEnv(), stdio: ["ignore", "pipe", "pipe"] });
     const health = await startServer();
     meta.health = health;
+    meta.week2Api = health.migrations?.includes("0003_academic_week2.sql") ?? false;
     log("서버", base);
 
     browser = await chromium.launch({
@@ -698,8 +697,14 @@ async function main() {
     if (flows.includes("week1")) await week1Scenarios(browser);
     if (flows.includes("week2")) {
       await week2Scenarios({
-        browser, base, prototype: args["prototype-week2"] || meta.health.migrations.includes("0003_academic_week2.sql") /* 서버가 이력·활동을 저장하면 끝까지 확인한다 */, repoRoot, outDir,
+        browser, base, week2Api: meta.week2Api, repoRoot, outDir,
         step, skip, group, expect, api, startAs, switchTo, save, addCourse, versionIs, watch,
+        /** 같은 DB로 서버만 다시 띄우되, 과목 추천 엔진 자리에 대역을 넣는다. */
+        restartWithEngine: async (name) => {
+          await stopServer();
+          engine = name;
+          await startServer();
+        },
       });
     }
   } catch (error) {

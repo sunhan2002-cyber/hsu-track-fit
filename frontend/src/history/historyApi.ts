@@ -1,12 +1,15 @@
-import { ApiError, isApiError, type ApiClient } from "../api/client";
+import { ApiError, isApiError, studentChanged, type ApiClient } from "../api/client";
 import type { ActivityValue, CourseValue } from "./records";
 
 /**
- * 학생 이력 API (W2-GH-01 제안 계약). 재겸 W2-JG-02와 합의 전이고, 지금 서버에는 이 경로가 없다.
+ * 학생 이력 API (재겸 계약 `docs/contracts/week2-v1`, W2-JG-02). 이 경로가 없는 서버(그 전 main)도 있다.
  * - `GET /history` → History. 저장한 적이 없으면 version 0의 빈 이력.
- * - `PATCH /history` { expectedVersion, goal, interests, courses, activities } → History.
+ * - `PATCH /history` { expectedVersion, studentId, goal, interests, courses, activities } → History.
  *   전체를 한 번에 바꾼다(일부만 저장되는 경우 없음). version이 다르면 409 VERSION_CONFLICT.
  * 기존 기록은 서버 recordId를 유지하고, 새 기록은 recordId 없이 보낸다.
+ *
+ * 다른 학생에게 저장되지 않게, 화면이 보고 있는 학생의 ID를 늘 함께 보낸다. 그사이 서버의 학생이 바뀌었으면 409 STUDENT_CHANGED다.
+ * 받은 이력도 그 학생 것이 아니면 돌려주지 않는다.
  */
 export type CourseRecord = CourseValue & {
   recordId: string;
@@ -57,19 +60,24 @@ function history(value: unknown): History {
   return value as unknown as History;
 }
 
-export function createHistoryApi(client: ApiClient) {
+export function createHistoryApi(client: ApiClient, studentId: string) {
+  const own = (value: unknown) => {
+    const mine = history(value);
+    if (mine.studentId !== studentId) throw studentChanged();
+    return mine;
+  };
   return {
     /** 저장된 이력. 서버에 이력 기능이 없으면 null(없는 경로 404 NOT_FOUND). 다른 실패는 그대로 던진다. */
     async get(signal?: AbortSignal): Promise<History | null> {
       try {
-        return history(await client.request<unknown>("/history", { signal }));
+        return own(await client.request<unknown>("/history", { signal }));
       } catch (error) {
         if (isApiError(error, "NOT_FOUND")) return null;
         throw error;
       }
     },
     async save(change: HistoryChange, signal?: AbortSignal): Promise<History> {
-      return history(await client.request<unknown>("/history", { method: "PATCH", body: change, signal }));
+      return own(await client.request<unknown>("/history", { method: "PATCH", body: { ...change, studentId }, signal }));
     },
   };
 }

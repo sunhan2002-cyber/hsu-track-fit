@@ -1,101 +1,34 @@
-# W2-GH 서버 계약 제안 — 재겸 확인 요청
+# W2-GH 서버 계약: 제안과 week2-v1 대조
 
-- 작성: 신기훈 담당 AI(Claude), 2026-12-26 KST
-- 상태: **제안**. 재겸 확인 전이고 팀장 승인이 아니다. 서버·OpenAPI·migration 파일은 바꾸지 않았다.
-- 화면 쪽 구현: [`historyApi.ts`](../../../../../frontend/src/history/historyApi.ts), [`csv.ts`](../../../../../frontend/src/history/csv.ts), [`roadmapApi.ts`](../../../../../frontend/src/roadmap/roadmapApi.ts), [`offering.ts`](../../../../../frontend/src/roadmap/offering.ts)
-- 관련 과제: W2-JG-01(과목 목록), W2-JG-02(이력), W2-JG-03(로드맵·졸업 연결)
+- 작성: 신기훈 담당 AI(Claude), 2026-12-26 제안, 2026-12-28 갱신
+- 상태: **김재겸이 구현함, 병합 전.** [PR #8](https://github.com/sunhan2002-cyber/hsu-track-fit/pull/8) `8ae7ebc`에 제안이 들어갔고, 화면을 그 서버에 붙여 확인했다([검증 보고서](../verification.md)).
+- API의 기준은 이 문서가 아니라 PR #8의 `docs/contracts/week2-v1`이다. 처음 제안한 JSON은 [이전 판](https://github.com/sunhan2002-cyber/hsu-track-fit/blob/6edfb83/docs/week-02/submissions/gihoon/handover/server-contract.md)에 있다.
 
-화면은 이 계약대로 이미 동작한다. 서버가 아래 모양으로 응답하면 화면을 고치지 않아도 저장이 켜진다.
+이 문서에는 화면이 그 계약을 어떻게 쓰는지, CSV 양식, 재겸 제안 두 건의 검토, 남은 요청만 적는다.
 
-## 1. 지금 서버에서 확인한 것
+## 1. 세 가지 선택
 
-main `9373141`의 `server/`를 임시 DB로 띄워 직접 호출했다.
+모두 A안으로 정해졌다.
 
-| 요청 | 지금 응답 |
-|---|---|
-| `GET /api/history` | 404 `NOT_FOUND`. 화면은 "이력을 저장하는 기능이 아직 없습니다"라고 알린다 |
-| `PATCH /api/roadmaps/{id}`에 `activities`를 넣음 | 400 `INVALID_INPUT` (`body.activities: extra_forbidden`) |
-| `items[].kind`에 `program`을 넣음 | 400 `INVALID_INPUT` (`W1 planning accepts course items only`) |
-| `items[]`에 `term: "2026-2"`, `status: "planned"`를 넣음 | **200으로 저장된다.** 2027-1 이전 계획을 막는 것은 화면뿐이다 |
-| `GET /api/catalog`의 과목 | `courseId, title, credits, sourceStatus, applicabilityStatus`. 이수구분과 학기별 개설이 없다 |
+| 항목 | 정해진 방식 | 확인 |
+|---|---|---|
+| CSV를 읽는 곳 | 브라우저가 읽고, 학생이 고른 행만 `PATCH /api/history`로 보낸다 | 취소하면 저장 요청 0회 |
+| 비교과·교외 활동 계획 | 로드맵의 `activities`에 두고 과목과 같은 version으로 저장한다 | 한 번의 승인으로 함께 저장 |
+| 2027-1 이전 계획 | 서버도 400 `PLAN_TERM_PAST`로 거부한다 | 과목과 활동 모두 거부 |
 
-## 2. 정해 주셔야 할 것
+## 2. 화면이 계약을 쓰는 방식
 
-| 항목 | A안 (추천, 화면이 이 방식으로 구현됨) | B안 | 차이 |
-|---|---|---|---|
-| CSV를 읽는 곳 | 브라우저가 읽고, 학생이 고른 행만 `PATCH /api/history`로 보낸다 | 서버에 올려 미리보기를 받는다 | A는 원본 파일과 쓰지 않는 열이 서버로 가지 않아 보관·로그 정책이 필요 없다. B는 해석을 서버 한 곳에 두지만 업로드 API와 화면 수정이 필요하다 |
-| 비교과·교외 활동 계획 | 로드맵 응답에 `activities`를 따로 둔다 | `items`에 `kind`를 늘린다 | A는 선한 도메인의 과목 전용 규칙과 학점 계산을 그대로 쓴다. B는 도메인도 고쳐야 한다 |
-| 2027-1 이전 `planned` 거부 | 서버에도 둔다 | 화면에만 둔다 | 추천 API처럼 화면을 거치지 않는 요청은 화면이 막을 수 없다 |
+| 계약 | 화면 동작 | 코드 |
+|---|---|---|
+| `GET /api/history`의 `version: 0` | 저장한 적 없는 빈 이력. 404는 "기능 없음"으로 읽고 저장 단추 대신 안내한다 | [`historyApi.ts`](../../../../../frontend/src/history/historyApi.ts) |
+| `PATCH /api/history`의 `studentId` | 항상 보낸다. 409 `STUDENT_CHANGED`면 저장하지 않고 서버의 학생으로 다시 맞춘다 | 같은 파일, [`useGuardedSave.ts`](../../../../../frontend/src/session/useGuardedSave.ts) |
+| `courses[].recognitionStatus` | 읽기만 하고 보내지 않는다 | `historyApi.ts` |
+| `PATCH /api/roadmaps/{id}`의 `expectedHistoryVersion` | 추천을 승인할 때 추천의 근거가 된 이력 version을 보낸다. 409 `HISTORY_CHANGED`면 저장하지 않고 추천부터 다시 받는다 | [`ApprovalPanel.tsx`](../../../../../frontend/src/approval/ApprovalPanel.tsx) |
+| `GET /api/recommendations` | 응답의 `basis.studentId`가 지금 학생과 다르면 버린다. `engineStatus`마다 다른 안내를 보이고, `failed`를 표본으로 가리지 않는다 | [`recommendationsApi.ts`](../../../../../frontend/src/approval/recommendationsApi.ts) |
+| `GET /api/graduation` | `remaining`(확정 잔여)과 `projectedRemaining`(예상 잔여)을 다른 칸에 적는다. `null`은 "확인 필요"다 | [`GraduationSection.tsx`](../../../../../frontend/src/roadmap/GraduationSection.tsx) |
+| `offerings[]` | 계획한 학기와 `term`이 같고 `confirmed`이며 공식 근거가 있을 때만 "개설 확인"이다. 2026-2만 있으면 "2027-1 개설 미확인 (2026-2 개설 참고)"이다 | [`offering.ts`](../../../../../frontend/src/roadmap/offering.ts) |
 
-## 3. 이력 API
-
-`GET /api/history` → 200. 저장한 적이 없으면 `version: 0`인 빈 이력이다(404가 아니다. 404는 "기능 없음"으로 읽는다).
-
-`PATCH /api/history` → 200. 이력 **전체**를 한 번에 바꾼다.
-
-```json
-{
-  "expectedVersion": 0,
-  "goal": null,
-  "interests": ["데이터 분석"],
-  "courses": [
-    { "term": "2026-1", "courseCode": "SYN-HIST-101", "title": "합성 교양 글쓰기", "credits": 3,
-      "category": "liberal_required", "trackSlot": null, "status": "completed" }
-  ],
-  "activities": [
-    { "type": "club", "title": "합성 발표 동아리", "term": null, "url": null, "summary": null,
-      "skill": "presentation", "level": "needs-practice" }
-  ]
-}
-```
-
-응답은 두 요청이 같은 모양이다. 서버가 `studentId`, `version`, 기록마다 `recordId`, 과목마다 `recognitionStatus`를 붙인다.
-
-```json
-{
-  "studentId": "SYN-STU-01",
-  "version": 1,
-  "goal": null,
-  "interests": ["데이터 분석"],
-  "courses": [
-    { "recordId": "4771125a-5186-4a4e-9b1a-95f629c1415a", "recognitionStatus": "needs_review",
-      "term": "2026-1", "courseCode": "SYN-HIST-101", "title": "합성 교양 글쓰기", "credits": 3,
-      "category": "liberal_required", "trackSlot": null, "status": "completed" }
-  ],
-  "activities": [
-    { "recordId": "7ea4296c-d24b-435c-b854-4e97c0d17cca", "type": "club", "title": "합성 발표 동아리",
-      "term": null, "url": null, "summary": null, "skill": "presentation", "level": "needs-practice" }
-  ]
-}
-```
-
-| 필드 | 값 |
-|---|---|
-| `goal` | 학생이 적은 목표, 200자까지. `null`이면 가상 학생의 기본 목표를 쓴다 |
-| `courses[].term` | `YYYY-1`, `YYYY-2`. 화면은 2026-2까지만 받는다 |
-| `courses[].courseCode`, `title` | 띄어쓰기 없는 40자, 200자까지 |
-| `courses[].credits` | 0~99.5, 0.5 단위 |
-| `courses[].category` | `major_basic`, `major_required`, `major_elective`, `liberal_required`, `liberal_elective`, 모르면 `null` |
-| `courses[].trackSlot` | 1, 2, 모르면 `null`. 교양은 `null` |
-| `courses[].status` | `completed`, `registered`, `failed`, `cancelled` |
-| `courses[].recognitionStatus` | **응답에만 있다.** 화면은 보내지 않는다. 직접 입력과 CSV는 `needs_review`로 시작하면 된다 |
-| `activities[].type` | `club`, `program`, `contest`, `certificate`, `portfolio` |
-| `activities[].term`, `url`, `summary` | 모두 `null` 가능. `url`은 https만, `summary`는 500자까지 |
-| `activities[].skill`, `level` | 우영 역량 태그(`presentation`, `writing`, `research`, `collaboration`, `portfolio`)와 `demonstrated`/`needs-practice`. 학생이 고르지 않으면 둘 다 `null` |
-
-과목 필드 이름과 상태 값은 선한 졸업 도메인(`w2/sunhan/graduation` `200a1ef`의 `evaluate_graduation` 입력)과 같다.
-
-서버가 지켜야 할 규칙:
-
-1. `expectedVersion`이 다르면 409 `VERSION_CONFLICT`와 `details.currentVersion`(로드맵과 같음).
-2. 한 행이라도 틀리면 400이고 **아무것도 저장하지 않는다.** 화면에는 일부만 저장된 상태를 다루는 길이 없다.
-3. 같은 학기의 같은 과목코드(대소문자 무시)가 두 번이면 400.
-4. 저장된 기록에 없는 `recordId`(다른 학생의 것 포함)는 거부한다.
-5. 학생·소유자 범위는 기존 API와 같이 세션 쿠키로만 정한다.
-6. 요청 본문(이력)을 로그에 남기지 않는다.
-7. 직접 입력이나 CSV만으로는 이력이 전부인지 알 수 없다. 졸업 도메인의 `ledger_complete`를 이 저장만으로 켜지 않는다.
-
-## 4. CSV 양식 1종
+## 3. CSV 양식 1종
 
 합성 예시: [`fixtures/week-02/gihoon-history.csv`](../../../../../fixtures/week-02/gihoon-history.csv) (4번째 줄은 일부러 틀린 행)
 
@@ -108,38 +41,17 @@ main `9373141`의 `server/`를 임시 DB로 띄워 직접 호출했다.
 | 상태 | 이수·수강 중·미이수·취소 |
 | 인코딩·크기 | UTF-8(BOM 가능) 또는 CP949, 1MB·500행까지 |
 
-## 5. 로드맵 `activities`
+## 4. 재겸 제안 검토
 
-`GET /api/roadmaps`, `GET /api/roadmaps/{id}`, `PATCH` 응답에 더한다. 필드가 있으면 화면이 비교과·교외 활동 편집을 켠다(없는 학생은 빈 배열).
+| 제안 | 내용 | 결론 |
+|---|---|---|
+| `b1c57bc` (`frontend/e2e/run.mjs` 한 줄) | 서버에 `0003_academic_week2.sql`이 있으면 저장 흐름까지 검사한다 | 받아들임. 같은 판단이 `run.mjs`의 `week2Api`에 들어 있어 따로 옮길 변경은 없다. 저장을 흉내 내던 시제품과 `--prototype-week2` 옵션은 지웠다. 통합 브랜치에 합치면 **이 한 줄만 충돌하며, 이 브랜치의 줄을 고르면 된다** |
+| `recommendations-api.patch` (`RecommendationsPage.tsx`) | `/recommendations`를 조회하고, 404면 합성 표본으로 바꾼다 | 조회 연결은 같은 방식으로 넣었다(`recommendationsApi.ts`). **404를 표본으로 바꾸는 부분은 쓰지 않았다.** 표본이 학생의 추천처럼 보이기 때문이다. 대신 조회가 없는 서버라고 알리고, 표본은 화면을 확인하려고 켰을 때만 더한다 |
 
-```json
-{ "activities": [ { "activityId": "b6f99184-f071-4093-b4df-4690cdf42501", "kind": "program", "title": "발표 실습 워크숍", "term": "2027-1" } ] }
-```
+## 5. 남은 요청 (김재겸)
 
-- `kind`는 `program`(비교과), `external`(교외 활동).
-- `PATCH` 본문은 `{ expectedVersion, items, activities }`. 새 활동은 `activityId` 없이 보낸다. `activities`가 빠지면 지금 활동을 그대로 둔다.
-- 과목과 활동은 **같은 version, 같은 transaction**으로 저장한다. 학생은 한 번만 승인한다.
+모두 급하지 않고, 없어도 화면은 동작한다.
 
-## 6. 과목 목록
-
-`GET /api/catalog`의 과목에 두 필드를 더하면 화면이 바로 쓴다.
-
-```json
-{ "courseId": "…", "category": "major_required",
-  "offerings": [ { "term": "2026-2", "status": "confirmed", "sourceUrl": "https://…" } ] }
-```
-
-- 화면은 계획한 학기와 `term`이 같고, `status`가 `confirmed`이고, https 근거가 있고, 과목이 `verified`일 때만 "개설 확인"으로 적는다. 2026-2만 있으면 "2027-1 개설 미확인 (2026-2 개설 참고)"이다.
-- 이수구분이 없으면 표시하지 않는다. 과목 이름으로 추측하지 않는다.
-
-## 7. 시제품으로 보는 법
-
-[`prototype_week2.py`](../../../../../frontend/e2e/prototype_week2.py)가 3번과 5번을 임시 DB에서 흉내 낸다. 위 JSON은 그 응답이다. **재겸 서버 구현이 아니고 완료 근거로 쓰지 않는다.** 로드맵과 활동을 두 transaction으로 저장하는 점이 5번 규칙과 다르다.
-
-```bash
-cd frontend
-npm run build
-npm run e2e -- --python <requirements-server-dev.txt를 설치한 python> --skip-build --flow week2 --prototype-week2
-```
-
-서버가 준비되면 같은 명령에서 `--prototype-week2`를 빼고 실행한다. [`week2.mjs`](../../../../../frontend/e2e/week2.mjs)의 해당 `skip`을 검사로 바꾸는 일은 기훈이 한다.
+1. `POST /api/roadmaps`도 `studentId`를 받아 주면 좋다. 지금은 화면이 만들기 직전에 학생을 다시 확인하지만, 확인과 저장 사이의 짧은 틈은 서버만 막을 수 있다.
+2. `/api/recommendations`의 `graduation[].source`가 합성 규칙에서는 `null`이라, 추천 화면의 졸업 잔여에 출처가 나오지 않는다. `/api/graduation`처럼 `sourceStatus`를 주면 표시할 수 있다.
+3. API 응답에 `Cache-Control: no-store`와 `X-Content-Type-Options: nosniff`가 없다. 화면 파일(HTML)에는 `Content-Security-Policy`와 `X-Frame-Options`도 없다. 지금 뚫리는 문제는 찾지 못했고, 배포(W2-JG-04) 때 함께 넣기를 권한다.

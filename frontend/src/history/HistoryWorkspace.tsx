@@ -5,7 +5,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { UnsavedGuard } from "../components/UnsavedGuard";
 import { skillLabels } from "../features/recommendations/model";
 import { courseCategories, recognitionLabel, safeSourceUrl } from "../roadmap/labels";
-import { useSession, useSessionResource } from "../session/SessionProvider";
+import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
 import { useGuardedSave } from "../session/useGuardedSave";
 import { CsvImport } from "./CsvImport";
@@ -31,6 +31,7 @@ import {
   courseForm,
   courseKey,
   historyStatuses,
+  interestsProblem,
   parseInterests,
   skillLevels,
   type ActivityValue,
@@ -39,11 +40,11 @@ import {
 
 /**
  * 내 이력 (W2-GH-01): 직접 입력과 CSV 가져오기를 같은 편집본에 모으고, 학생이 확인한 뒤 한 번에 저장한다.
- * 서버에 이력 기능이 없으면(재겸 W2-JG-02 전) 저장하는 척하지 않고 그 사실을 알린다.
+ * 서버에 이력 기능이 없으면(재겸 W2-JG-02 병합 전) 저장하는 척하지 않고 그 사실을 알린다.
  */
 export function HistoryWorkspace({ student }: { student: Student }) {
   const { api } = useSession();
-  const historyApi = useMemo(() => createHistoryApi(api), [api]);
+  const historyApi = useMemo(() => createHistoryApi(api, student.studentId), [api, student.studentId]);
   const data = useSessionResource((signal) => historyApi.get(signal));
   if (data.status === "idle" || data.status === "loading") return <p role="status">이력을 불러오는 중…</p>;
   if (data.status === "error") return <ErrorNotice title="이력을 불러오지 못했습니다" error={data.error} onRetry={data.reload} />;
@@ -86,9 +87,11 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const guard = useGuardedSave<History>(student.studentId, load);
+  const confirmScope = useConfirmScope();
   const { saving, conflict } = guard;
   const changed = historyChanges(draft, saved);
   const locked = saving || conflict !== null;
+  const interestProblem = interestsProblem(draft.interests);
 
   const edit = (change: (d: HistoryDraft) => HistoryDraft) => {
     guard.clearError();
@@ -105,7 +108,10 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
   const save = () => {
     if (!changed.dirty) return;
     void guard.save(
-      (signal) => send(toChange(draft), signal),
+      async (signal) => {
+        await confirmScope(signal); // 같은 학생이어도 새로 시작한 세션이면 이전 화면의 입력을 저장하지 않는다
+        return send(toChange(draft), signal);
+      },
       (next) => replace(next, fromHistory(next), `이력을 저장했습니다(version ${next.version}).`),
       () => setConfirming(false),
     );
@@ -175,8 +181,15 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
               }}
               disabled={locked}
               maxLength={300}
+              aria-invalid={interestProblem !== null}
+              aria-describedby={interestProblem ? "interest-problem" : undefined}
             />
           </label>
+          {interestProblem && (
+            <p id="interest-problem" className="field-error">
+              {interestProblem}
+            </p>
+          )}
           <p id="goal-hint" className="hint">
             비워 두면 {student.goal ? `가상 학생의 기본 목표(${student.goal})로` : "목표 미정으로"} 시작합니다.
           </p>
@@ -347,7 +360,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         {changed.dirty && supported && !confirming && !conflict && (
           <p>
             저장하지 않은 변경이 있습니다.{" "}
-            <button type="button" onClick={() => setConfirming(true)} disabled={locked}>
+            <button type="button" onClick={() => setConfirming(true)} disabled={locked || interestProblem !== null}>
               변경 확인
             </button>{" "}
             <button type="button" onClick={() => replace(saved, fromHistory(saved), "편집을 취소하고 저장된 이력으로 되돌렸습니다.")} disabled={locked}>
@@ -392,7 +405,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
                 <li key={entry.key}>활동 삭제: {activityText(entry.value)}</li>
               ))}
             </ul>
-            <button type="button" onClick={save} disabled={saving}>
+            <button type="button" onClick={save} disabled={saving || interestProblem !== null}>
               {saving ? "저장하는 중…" : "확인하고 저장"}
             </button>{" "}
             <button type="button" onClick={() => setConfirming(false)} disabled={saving}>

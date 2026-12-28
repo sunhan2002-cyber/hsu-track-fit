@@ -6,7 +6,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import type { Course } from "../roadmap/roadmapApi";
 import { formatKst } from "../roadmap/labels";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
-import { useSession, useSessionResource } from "../session/SessionProvider";
+import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
 import { createDocumentsApi, type DocumentsApi, type DocumentSummary, type Job } from "./documentsApi";
 import { checkFile, documentStatusLabel, failureLabel, formatBytes, inProgress, pdfRules, pollTiming } from "./pdfRules";
@@ -110,6 +110,7 @@ export function DocumentsWorkspace({ student }: { student: Student }) {
   const roadmapApi = useRoadmapApi();
   const { epoch, isCurrentEpoch, verifyWithServer } = useSession();
   const scope = useRequestScope();
+  const confirmScope = useConfirmScope();
   const list = useDocumentList(api, student);
   const courses = useSessionResource(async (signal) => {
     const [catalog, roadmaps] = await Promise.all([roadmapApi.catalog(signal), roadmapApi.list(signal)]);
@@ -167,7 +168,10 @@ export function DocumentsWorkspace({ student }: { student: Student }) {
     setNotice(null);
     const startedEpoch = epoch;
     try {
-      const queued = await scope((signal) => api.upload(courseId, file, signal));
+      const queued = await scope(async (signal) => {
+        await confirmScope(signal); // 화면이 모르는 사이 바뀐 다른 학생의 자료로 올라가지 않게 한다
+        return api.upload(courseId, file, signal);
+      });
       if (!isCurrentEpoch(startedEpoch)) return false;
       setJobs((previous) => ({ ...previous, [queued.documentId]: queued.jobId }));
       setNotice(`${file.name}을(를) ${courseName(courseId)} 자료로 올렸습니다. 본문 추출 결과는 아래 목록의 상태에 나옵니다.`);
