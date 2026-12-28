@@ -5,6 +5,7 @@
 - 과목 추천 엔진: 기본은 서버 그대로(연결 없음)다. TRACKFIT_E2E_ENGINE을 주면 서버가 정한 엔진 자리(`create_app(course_engine=...)`)에
   대역을 넣는다. `fail`은 항상 실패하고(W2-INT-04), `stand_in`은 정해 둔 과목 두 개를 돌려준다(W2-INT-01). 둘 다 원광 엔진이나
   실제 AI가 아니며 추천의 순위·품질을 확인하는 근거가 아니다. 이 자리가 없는 서버(week2-v1 전)에서는 쓰지 않는다.
+  `real`은 저장소에 합쳐진 원광 엔진(trackfit_courses)을 배포와 같은 방법으로 연결한다(재겸 W2-JG-04).
 
 OPENAI_API_KEY 자리에는 키가 아닌 표시 문자열을 둔다. 서버의 '키 설정됨' 확인만 통과시키며,
 가짜 모델이라 외부로 요청이 나가지 않는다. 실행한 사람의 환경에 진짜 키가 있어도 이 값으로 덮어써 서버에 넘기지 않는다.
@@ -48,6 +49,11 @@ def stand_in_engine(*, courses, required, **_):
 
 ENGINES = {"fail": failing_engine, "stand_in": stand_in_engine}
 engine = os.environ.get("TRACKFIT_E2E_ENGINE")
+if engine == "real":
+    from server.config import Settings as _EngineSettings  # noqa: E402
+    from trackfit_courses.server_adapter import create_course_engine  # noqa: E402
+
+    ENGINES["real"] = create_course_engine(_EngineSettings().db_path)
 # fake_ok는 생성 작업을 도는 spawn 자식 프로세스가 이름으로 다시 불러오므로 그대로 넘긴다.
 app = create_app(model_call_factory=fake_ok, clock=fixed_clock, **({"course_engine": ENGINES[engine]} if engine else {}))
 

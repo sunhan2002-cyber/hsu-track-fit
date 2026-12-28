@@ -1044,12 +1044,102 @@ export async function week2Scenarios({
       await ctx.close();
     });
 
+  // ---------------------------------------------------------------- 5. 저장소에 합쳐진 원광 엔진 (재겸 W2-JG-04)
+  const mergedEngine = fs.existsSync(path.join(repoRoot, "trackfit_courses", "server_adapter.py"));
+  /** 엔진이 답한 추천을 화면과 서버 응답에서 함께 읽는다. 과목 목록에 있는 사실(학기·개설·출처)이 바뀌지 않았는지도 본다. */
+  async function engineAnswer(ctx, page) {
+    await button(page, pick.program).waitFor();
+    const answer = await api(ctx, "GET", "/api/recommendations");
+    const { courses } = answer;
+    expect(answer.engineStatus === "ready" && (await page.getByTestId("engine-notice").count()) === 0 && (await samples(page)) === 0, "엔진이 답하지 않았거나 표본이 섞였습니다.", answer.engineStatus);
+    expect(courses.length > 0 && courses.every((c) => c.term === "2026-2" && c.offering === "past" && c.source.kind === "synthetic" && c.source.url === null), "과거 합성 목록을 다르게 표시했습니다.", courses);
+    for (const c of courses) expect((await button(page, `${c.title} 선택`).count()) === 1, `화면에 후보 ${c.courseId}가 없습니다.`);
+    return answer;
+  }
+  const realEngine = () =>
+    Promise.all([
+      group("W2 원광 엔진 직접 입력", async () => {
+        const { ctx, page, writes, roadmap } = await persona("P10");
+        await step(page, "W2-ENGINE-INT01", "원광 엔진: 이력·목표가 빈 학생도 후보를 받고, 취소 0회 → 승인한 교양·비교과만 2027-1에 한 번 저장·복원", async () => {
+          await startAs(page, "SYN-STU-01");
+          await menu(page, "추천");
+          const { courses } = await engineAnswer(ctx, page);
+          const chosen = courses.find((c) => c.kind === "general");
+          const [before, sent] = [await roadmap(), writes.length];
+          await openApproval(page, `${chosen.title} 선택`, pick.program);
+          await button(page, "승인 취소").click();
+          await page.getByText(/승인을 취소했습니다/).waitFor();
+          expect(same(await roadmap(), before) && writes.length === sent, "취소했는데 저장됐습니다.", writes);
+          await openApproval(page);
+          await approve(page).click();
+          await page.getByTestId("approval-done").waitFor();
+          await menu(page, "로드맵");
+          await page.reload();
+          await versionIs(page, before.version + 1);
+          const added = plan(await roadmap()).filter((item) => !plan(before).includes(item));
+          expect(same(added, [`${chosen.courseId}@2027-1`]) && writes.length === sent + 1, "승인한 과목이 한 번만 저장되지 않았습니다.", { added, writes });
+          return { candidates: courses.map((c) => c.courseId), added, cancelWrites: 0, approvePatches: 1 };
+        });
+        await ctx.close();
+      }),
+      group("W2 원광 엔진 이력 파일", async () => {
+        const { ctx, page, writes, roadmap } = await persona("P11");
+        await step(page, "W2-ENGINE-INT02", "원광 엔진: CSV 이력 승인 뒤 들은 과목은 빠지고 필수 과목이 근거와 함께 나오며, 승인하면 예상 잔여만 줄고 다시 추천되지 않는다", async () => {
+          await startAs(page, "SYN-STU-02");
+          await menu(page, "내 이력");
+          await importSample(page);
+          await save(page);
+          await historySaved(page, 1);
+          await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
+          const first = await engineAnswer(ctx, page);
+          const history = await api(ctx, "GET", "/api/history");
+          const taken = history.courses.filter((c) => c.status !== "failed").map((c) => c.courseCode);
+          expect(first.courses.every((c) => !taken.includes(c.courseId)), "들었거나 듣는 과목을 다시 추천했습니다.", { taken, courses: first.courses });
+          const need = first.courses.find((c) => c.courseId === "SYN-BASIC-01");
+          expect(need?.ruleId === "SYN-BASIC-REGULAR", "필수 과목의 졸업 규칙이 사라졌습니다.", need);
+          const major = first.courses.find((c) => c.kind === "major" && !c.ruleId);
+          const total = (answer) => answer.graduation.find((r) => r.area === "시연 총학점");
+          const sent = writes.length;
+          await openApproval(page, pick.required, `${major.title} 선택`);
+          await shot(page, "w2-engine-approval");
+          await approve(page).click();
+          await button(page, "저장한 계획으로 추천 다시 받기").click();
+          await page.getByText("저장한 계획으로 추천을 다시 받았습니다.").waitFor();
+          const second = await engineAnswer(ctx, page);
+          expect(second.courses.every((c) => ![need.courseId, major.courseId].includes(c.courseId)), "계획한 과목을 다시 추천했습니다.", second.courses);
+          expect(total(first).remaining === total(second).remaining && total(second).projectedRemaining === total(first).projectedRemaining - 6, "계획이 확정 잔여에 들어갔거나 예상에 빠졌습니다.", [total(first), total(second)]);
+          expect(writes.length === sent + 1, "승인 저장 요청이 1회가 아닙니다.", writes);
+          await menu(page, "로드맵");
+          const { server } = await graduation(ctx, page, await roadmap());
+          expect(same(server.basis, second.basis), "점검과 추천의 기준이 다릅니다.", [server.basis, second.basis]);
+          return { taken, candidates: first.courses.map((c) => c.courseId), after: second.courses.map((c) => c.courseId), total: [total(first), total(second)].map((r) => [r.remaining, r.projectedRemaining]) };
+        });
+        await ctx.close();
+      }),
+      group("W2 원광 엔진 예외 확인", async () => {
+        const { ctx, page, writes } = await persona("P12");
+        await step(page, "W2-ENGINE-INT03", "원광 엔진: 학번·편입이 확인되지 않은 학생에게 필수 과목이나 잔여 숫자를 단정하지 않는다", async () => {
+          await startAs(page, EXCEPTION_STUDENT);
+          await menu(page, "추천");
+          const { courses, graduation: areas } = await engineAnswer(ctx, page);
+          expect(courses.every((c) => c.ruleId === null) && areas.every((a) => a.status === "확인 필요" && a.remaining === null), "확인되지 않은 요건을 단정했습니다.", { courses, areas });
+          expect(writes.length === 0, "조회만 했는데 저장됐습니다.", writes);
+          return { candidates: courses.map((c) => c.courseId), areas: areas.length, writes: 0 };
+        });
+        await ctx.close();
+      }),
+    ]);
+
   await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection()] : [])]);
   if (week2Api) {
     await restartWithEngine("stand_in");
     await engineReady();
     await restartWithEngine("fail");
     await engineFailure();
+    if (mergedEngine) {
+      await restartWithEngine("real");
+      await realEngine();
+    } else skip("W2-ENGINE-INT01~03", "원광 엔진으로 받은 추천의 승인·복원", "저장소에 trackfit_courses가 없음");
   } else {
     for (const [id, title] of Object.entries(REAL)) skip(id, title, NO_API);
     skip("W2-INT01-ENGINE-READY", "엔진이 준 전공·교양 후보와 비교과의 승인·복원(대역 엔진)", NO_API);
