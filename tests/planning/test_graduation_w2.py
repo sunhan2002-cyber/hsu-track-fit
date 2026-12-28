@@ -227,3 +227,45 @@ def test_regular_credit_categories_do_not_double_count_across_track_slots():
     assert area(result, "majorElective2")["remaining"] == 21
     assert area(result, "majorRequired1")["remaining"] == 15
     assert area(result, "majorRequired2")["remaining"] == 12
+
+
+@pytest.mark.parametrize(("primary", "secondary"), [
+    ("UNKNOWN", "Y040"), ("V021", "UNKNOWN"), ("Y070", "V022"), ("V021", "Y011"),
+    ("W020", "V021"), ("V021", "O020"), ("V021", "G060"),
+])
+def test_track_scope_cannot_promote_unknown_or_special_codes(primary, secondary):
+    result = student_check(official_profile(primaryTrackCode=primary, secondaryTrackCode=secondary))
+    assert area(result, "academic_scope")["status"] == "needs_review"
+    assert result["missingRequirements"] == []
+    assert all(item["remaining"] is None for item in result["areas"])
+
+
+def test_self_designed_and_startup_require_separate_approval():
+    result = student_check(official_profile(primaryTrackCode="Y011", secondaryTrackCode="Y070",
+                                            cohortYear=2025))
+    assert area(result, "major1")["minimum"] == 39
+    for code, reason in [("Y011", "운영위원회"), ("Y070", "컨소시엄")]:
+        item = area(result, "program_" + code)
+        assert reason in item["reason"] and item["sources"]
+        assert item["remaining"] is None and item["status"] == "needs_review"
+
+
+def test_roster_keeps_unmapped_contract_program_out_of_automatic_checks():
+    path = Path(__file__).resolve().parents[2] / "data/academic/programs-2026.json"
+    programs = json.loads(path.read_text(encoding="utf-8"))
+    assert len(programs) == 66
+    assert len({r["code"] for r in programs if r["code"]}) == 65
+    assert [r["name"] for r in programs if not r["code"]] == ["인테리어디자인학과(계약학과)"]
+    for row in programs:
+        assert row["scope"] and row["checkedOn"] and row["source"].startswith("https://")
+        if row["code"] and not row["code"].startswith(("W", "O")):
+            result = student_check(official_profile(primaryTrackCode=row["code"]))
+            assert area(result, "program_" + row["code"])["sources"] == [row["source"]]
+
+
+@pytest.mark.parametrize("year", [2024, None])
+def test_self_designed_does_not_assume_new_cohort_eligibility(year):
+    result = student_check(official_profile(primaryTrackCode="Y011", cohortYear=year))
+    assert area(result, "academic_scope")["remaining"] is None
+    assert area(result, "program_Y011")["sources"]
+    assert result["missingRequirements"] == []
