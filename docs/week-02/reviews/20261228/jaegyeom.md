@@ -13,3 +13,9 @@
 목표 미정 시작, 학생 승인 후 저장, 가상·직접·CSV 입력을 유지해. 기존 1주차 PDF 흐름을 보존하고 원본 학사자료·키·실제 학생 기록은 올리지 마. 다른 사람 작업이 필요한 항목은 합성 표본으로 독립 검증한 범위와 의존 작업 번호를 남겨.
 
 본인 브랜치에서 커밋·push 후 PR에 연결하고 docs/week-02/submissions/jaegyeom/verification.md에 번호별 변경 경로, 입력·기대·실제, 명령·환경·SHA, 실행 증거와 남은 의존성을 기록해. 구현·자동검사·실행·배포를 구분하고 완료/부분 완료/미완료/확인 불가로 보고해. 실행하지 못한 검사는 이유와 후속 담당을 밝혀줘.
+
+### PR #9 후속 인수 기준 · W2-JG-01·03·04
+
+d540fb6의 졸업 도메인을 #8과 합친 로컬 검사에서 엔드포인트 변경 없이 새 규칙이 동작했어. 학과 승인 증빙은 기존 원장의 evidenceCode와 status로 넘겨줘. CSE-CAPSTONE-APPROVED, Y030-CAPSTONE-APPROVED, Y030-INDUSTRY-APPROVED 및 Y030-2025S1-SIX-SEMESTERS-APPROVED는 서로 다른 증빙이야. 포트폴리오 문구나 학생 자기신고로 승인값을 만들지 마. 캡스톤 면제 승인에서 aiCapstone은 충족, aiIndustry는 별도 증빙이 없으면 부족, 증빙 원장 불완전이면 확인 필요가 기대값이야. 동일 학생의 /api/graduation과 /api/recommendations를 조회해 basis·ruleId·출처를 대조하고 writes 0을 검증해. 팀장 PC의 비공개 1,489분반 인수는 [절차](../../submissions/sunhan/catalog-handoff.md)대로 재현하고 CI·HTTPS에는 학생 식별자 없이 SHA와 집계를 남겨.
+
+8ae7ebc·a6fb234의 GitHub 체크는 5개 성공을 확인했어. 현재 개발 HTTPS는 정상 응답하나 배포 SHA가 9373141이야. 3개 화면 검사까지 반영된 후보에서 다시 CI를 돌리고, 승인된 개발 배포의 /api/health commitSha를 대조해.

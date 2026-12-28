@@ -66,3 +66,25 @@ Windows / Python 3.14에서 최종 기능 커밋을 검증했다. 전체 Python 
 - 로컬 통합 검사본에서 `python -m pytest -q --import-mode=importlib` 231개 및 하위 검사 124개 통과. `python -X utf8 -m tools.planning.check_graduation_handoff` 2개 통과. 후자는 #8의 임시 HTTP 서버 테스트 도구가 포함된 통합본에서 실행한다.
 - 기존 프런트 빌드에서 `node frontend/e2e/run.mjs --skip-build --server-root <로컬 통합 검사본 절대경로> --python <Python 실행 경로>` 실행. 로컬 브라우저 43건 통과, 실패 0건, 기존 생략 3건. 서버 경로를 잘못 지정한 첫 준비 시도는 실행 전 종료됐고 절대경로로 수정했다. 1주차 23건 통과, 2주차 20건 통과. 이력 저장·승인·복원은 실제 임시 DB, 추천 화면은 예시 후보, 모델은 대역을 사용했다.
 - 2주차 HTTPS 배포 승인 보류. 개발팀 후속 검수 순서는 [팀장 판정](../../reviews/20261228/README.md)을 따른다.
+
+
+## PR #9 후속 구현과 팀원별 재검수 조건
+
+기능 커밋 `d540fb6`. 재겸 통합본 `a6fb234`에 지난 선한 변경 및 이번 기능 변경을 반영한 로컬 통합 검사본 `fa537d1`. 팀원 PR #6·7·8의 헤드는 이전과 동일했다. [각 담당자의 최신 AI 지시서](../../reviews/20261228/README.md).
+
+| 과제 | 이번 추가 결과 | 판정과 남은 일 |
+|---|---|---|
+| SH-01 | 66개 대조 항목에 고유 검토 ID와 예외·대체 설명을 연결했다. AI응용학과의 2027년 2월 졸업 예정 기준과 25학번 기업연계 조건을 분리했다. 2025학년도 1학기 말 기준 6학기 이상 이수 면제는 공식 증빙 승인 시에만 반영한다. 컴퓨터공학부는 17학번 이후 캡스톤 수강·심사와 2028년 2월 산학협력을 분리했다. 링크가 빠진 규칙은 해당 영역만 확인 필요가 된다. | 부분 완료. 공식 원문에 공개되지 않은 조건 및 개인별 인정, 그 외 전공의 세칙을 대조해야 한다. 66행 전체는 근거 목록으로 추적한다. |
+| SH-02 | 확정 잔여 6과 예상 잔여 3→0을 재검증했다. 면제 승인에서 캡스톤 최소 0, 확인된 취득 증빙 0, 잔여 0이 나온다. 기업연계 프로젝트와 타 전공 캡스톤은 별도 증빙이 없으면 계속 부족이다. | 기존 완료 유지. |
+| SH-03 | #8 HTTP 계약에서 승인 후 필수 후보 제거, 불명 코드의 강제 추천 0, 면제 사유 및 출처 조합을 검사했다. 이력 버전과 계획 버전을 바꾸지 않는 추천 조회도 검증했다. | 부분 완료. 원광 엔진의 후보와 우영·기훈 결과 화면이 같은 basis·ruleId를 제공해야 한다. |
+| SH-04 | 팀원별 후속 지시를 게시했다. 로컬 Chrome에서 기존 PDF 포함 43건 통과, 3건 생략. | 부분 완료. 생략한 졸업 잔여·예외·AI 장애 화면과 동일 SHA HTTPS 확인은 남았다. |
+
+학교 원문 확보본의 안내와 졸업 예정자 공지를 대조했다. AI응용학과 대체 승인이나 컴퓨터공학부 캡스톤 외 독립 인증은 별도 규칙과 증빙으로 검증해야 한다. 면제 여부는 확정 증빙 ID로 수신하는 기존 원장 경로에 한정한다. [AI응용학과 기준](https://www.hansung.ac.kr/CreCon/2781/subview.do) · [2027년 2월 대상 공지](https://www.hansung.ac.kr/bbs/CreCon/1943/226630/artclView.do) · [컴퓨터공학부 기준](https://www.hansung.ac.kr/CSE/1564/subview.do) · [산학협력 적용 변경](https://www.hansung.ac.kr/bbs/CSE/1974/223717/artclView.do).
+
+### 후속 검증 재현
+
+- 개인 브랜치에서 `python -m pytest -q --import-mode=importlib tests/planning` 121개 및 하위 검사 55개 통과. `python -X utf8 -m tools.planning.verify_graduation` 통과.
+- 로컬 통합본에서 `python -X utf8 -m tools.planning.check_graduation_handoff` 3개 통과. 임시 DB와 합성 학생을 사용했다.
+- 기존 프런트 빌드에서 `node frontend/e2e/run.mjs --skip-build --server-root <로컬 통합본 절대경로> --python <Python 실행 경로>` 실행. 재현 결과 1주차 23/23, 2주차 20/23, 실패 0. 3개 생략의 사유와 담당은 [보완 지시서](../../reviews/20261228/README.md)에 있다.
+- 로컬 통합본에서 `python -m pytest -q --import-mode=importlib` 244개 및 하위 검사 124개 통과.
+- GitHub 체크를 조회해 #8의 `8ae7ebc`와 재겸 통합본 `a6fb234`에서 gate, container, e2e, python, frontend가 성공한 것을 확인했다. 앞서 기록한 세 생략은 CI 성공과 별개의 승인 조건이다. 공개 HTTPS `GET /api/health`는 200과 `status=ok`였으며 `commitSha=9373141`을 반환했다. 따라서 2주차 통합본의 개발 배포 증거는 아직 없다. [#8의 CI](https://github.com/sunhan2002-cyber/hsu-track-fit/commit/8ae7ebc/checks) · [통합본 CI](https://github.com/sunhan2002-cyber/hsu-track-fit/commit/a6fb234/checks).
