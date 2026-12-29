@@ -8,7 +8,7 @@ export async function accountScenarios({browser,base,step,group,expect,api}) {
    await step(page,"ACCOUNT-REGISTER","일반 접속은 로그인·회원가입이며 시연 학생 선택이 없다",async()=>{
     await page.goto(base);await page.getByRole("form",{name:"로그인"}).waitFor();
     expect(await page.getByRole("radio").count()===0,"일반 진입에 시연 학생이 보입니다.");
-    await api(ctx,"POST","/api/demo/sessions",{studentId:"SYN-STU-01"});await page.reload();await page.getByRole("form",{name:"로그인"}).waitFor();
+    await api(ctx,"POST","/api/demo/sessions",{studentId:"SYN-STU-01"},201);await page.reload();await page.getByRole("form",{name:"로그인"}).waitFor();
     expect(await page.getByRole("radio").count()===0,"이전 시연 쿠키가 로그인 화면을 우회했습니다.");
     await page.getByRole("button",{name:"회원가입",exact:true}).click();
     await page.getByLabel("아이디",{exact:true}).fill(username);await page.getByLabel("비밀번호",{exact:true}).fill(password);await page.getByLabel("비밀번호 확인").fill(password);
