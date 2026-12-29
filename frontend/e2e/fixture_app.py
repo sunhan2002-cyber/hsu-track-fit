@@ -20,7 +20,7 @@ from datetime import datetime
 os.environ["OPENAI_API_KEY"] = "e2e-placeholder-not-a-key"
 
 from server.app import create_app  # noqa: E402
-from tests.server.fakes import fake_ok  # noqa: E402
+from tests.server.fakes import fake_ok, fake_careers  # noqa: E402
 
 FIXED_NOW = datetime.fromisoformat(os.environ.get("TRACKFIT_E2E_CLOCK", "2026-12-17T09:00:00+09:00"))
 if FIXED_NOW.tzinfo is None:
@@ -60,7 +60,7 @@ def wongwang_engine():
 ENGINES = {"fail": lambda: failing_engine, "stand_in": lambda: stand_in_engine, "wongwang": wongwang_engine}
 engine = os.environ.get("TRACKFIT_E2E_ENGINE")
 # fake_ok는 생성 작업을 도는 spawn 자식 프로세스가 이름으로 다시 불러오므로 그대로 넘긴다.
-app = create_app(model_call_factory=fake_ok, clock=fixed_clock, **({"course_engine": ENGINES[engine]()} if engine else {}))
+app = create_app(career_model_call=fake_careers, model_call_factory=fake_ok, clock=fixed_clock, **({"course_engine": ENGINES[engine]()} if engine else {}))
 
 
 # ---------------------------------------------------------------------------------------------------------------

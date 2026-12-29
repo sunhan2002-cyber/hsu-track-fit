@@ -1,0 +1,411 @@
+{
+  "checkedOn": "2026-12-21",
+  "sourceNote": "공식 학과·트랙 페이지와 저장된 2026 공식 목록 대조. 신규 선택 자격 확정용 규칙이 아님.",
+  "colleges": [
+    "IT공과대학",
+    "글로벌인재대학",
+    "디자인대학",
+    "미래융합사회과학대학",
+    "미래플러스대학",
+    "창의융합대학",
+    "크리에이티브인문예술대학"
+  ],
+  "tracks": [
+    {
+      "name": "영미문화콘텐츠트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P01B",
+      "source": "https://www.hansung.ac.kr/bbs/HmnArt/1996/218018/artclView.do"
+    },
+    {
+      "name": "영미언어정보트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P012",
+      "source": "https://www.hansung.ac.kr/bbs/HmnArt/1982/218021/artclView.do"
+    },
+    {
+      "name": "한국어교육트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P013",
+      "source": "https://www.hansung.ac.kr/bbs/HmnArt/1981/218026/artclView.do"
+    },
+    {
+      "name": "역사문화큐레이션트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P019",
+      "source": "https://www.hansung.ac.kr/HmnArt/5632/subview.do"
+    },
+    {
+      "name": "역사콘텐츠트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P01A",
+      "source": "https://www.hansung.ac.kr/HmnArt/5639/subview.do"
+    },
+    {
+      "name": "지식정보문화트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P01C",
+      "source": "https://www.hansung.ac.kr/HmnArt/5618/subview.do"
+    },
+    {
+      "name": "디지털인문정보학트랙",
+      "college": "크리에이티브인문예술대학",
+      "code": "P018",
+      "source": "https://www.hansung.ac.kr/HmnArt/5625/subview.do"
+    },
+    {
+      "name": "동양화전공",
+      "college": "크리에이티브인문예술대학",
+      "code": "P021",
+      "source": "https://www.hansung.ac.kr/HmnArt/5650/subview.do"
+    },
+    {
+      "name": "서양화전공",
+      "college": "크리에이티브인문예술대학",
+      "code": "P022",
+      "source": "https://www.hansung.ac.kr/HmnArt/5657/subview.do"
+    },
+    {
+      "name": "한국무용전공",
+      "college": "크리에이티브인문예술대학",
+      "code": "P023",
+      "source": "https://www.hansung.ac.kr/HmnArt/5667/subview.do"
+    },
+    {
+      "name": "현대무용전공",
+      "college": "크리에이티브인문예술대학",
+      "code": "P024",
+      "source": "https://www.hansung.ac.kr/HmnArt/5674/subview.do"
+    },
+    {
+      "name": "발레전공",
+      "college": "크리에이티브인문예술대학",
+      "code": "P025",
+      "source": "https://www.hansung.ac.kr/HmnArt/5681/subview.do"
+    },
+    {
+      "name": "국제무역트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R011",
+      "source": "https://www.hansung.ac.kr/SclScn/5266/subview.do"
+    },
+    {
+      "name": "글로벌비즈니스트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R012",
+      "source": "https://www.hansung.ac.kr/SclScn/5269/subview.do"
+    },
+    {
+      "name": "기업·경제분석트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R013",
+      "source": "https://www.hansung.ac.kr/bbs/SclScn/1767/226379/artclView.do"
+    },
+    {
+      "name": "경제금융투자트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R01F",
+      "source": "https://www.hansung.ac.kr/bbs/SclScn/1767/11926/artclView.do"
+    },
+    {
+      "name": "공공행정트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R01C",
+      "source": "https://www.hansung.ac.kr/bbs/SclScn/1768/225556/artclView.do"
+    },
+    {
+      "name": "법&정책트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R016",
+      "source": "https://www.hansung.ac.kr/bbs/SclScn/1764/225557/artclView.do"
+    },
+    {
+      "name": "부동산트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R01D",
+      "source": "https://www.hansung.ac.kr/bbs/SclScn/1763/225581/artclView.do"
+    },
+    {
+      "name": "스마트도시·교통계획트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R01E",
+      "source": "https://www.hansung.ac.kr/bbs/SclScn/1762/225584/artclView.do"
+    },
+    {
+      "name": "기업경영트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R019",
+      "source": "https://www.hansung.ac.kr/SclScn/5330/subview.do"
+    },
+    {
+      "name": "비즈니스애널리틱스트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R01G",
+      "source": "https://www.hansung.ac.kr/SclScn/5338/subview.do"
+    },
+    {
+      "name": "회계·재무경영트랙",
+      "college": "미래융합사회과학대학",
+      "code": "R01B",
+      "source": "https://www.hansung.ac.kr/SclScn/5346/subview.do"
+    },
+    {
+      "name": "패션마케팅트랙",
+      "college": "디자인대학",
+      "code": "T011",
+      "source": "https://www.hansung.ac.kr/Design/5108/subview.do"
+    },
+    {
+      "name": "패션디자인트랙",
+      "college": "디자인대학",
+      "code": "T012",
+      "source": "https://www.hansung.ac.kr/Design/5115/subview.do"
+    },
+    {
+      "name": "패션크리에이티브디렉션트랙",
+      "college": "디자인대학",
+      "code": "T013",
+      "source": "https://www.hansung.ac.kr/Design/5122/subview.do"
+    },
+    {
+      "name": "미디어디자인트랙",
+      "college": "디자인대학",
+      "code": "T02B",
+      "source": "https://www.hansung.ac.kr/bbs/hansung/2150/226730/artclView.do"
+    },
+    {
+      "name": "시각디자인트랙",
+      "college": "디자인대학",
+      "code": "T02C",
+      "source": "https://www.hansung.ac.kr/bbs/hansung/2150/226730/artclView.do"
+    },
+    {
+      "name": "영상·애니메이션디자인트랙",
+      "college": "디자인대학",
+      "code": "T022",
+      "source": "https://www.hansung.ac.kr/bbs/hansung/2150/223139/artclView.do"
+    },
+    {
+      "name": "UX/UI디자인트랙",
+      "college": "디자인대학",
+      "code": "T02A",
+      "source": "https://www.hansung.ac.kr/bbs/hansung/2127/223374/artclView.do"
+    },
+    {
+      "name": "인테리어디자인트랙",
+      "college": "디자인대학",
+      "code": "T028",
+      "source": "https://www.hansung.ac.kr/Design/5161/subview.do"
+    },
+    {
+      "name": "VMD·전시디자인트랙",
+      "college": "디자인대학",
+      "code": "T026",
+      "source": "https://www.hansung.ac.kr/Design/5154/subview.do"
+    },
+    {
+      "name": "게임그래픽디자인트랙",
+      "college": "디자인대학",
+      "code": "T029",
+      "source": "https://www.hansung.ac.kr/bbs/hansung/2150/223139/artclView.do"
+    },
+    {
+      "name": "뷰티디자인매니지먼트학과",
+      "college": "디자인대학",
+      "code": "T030",
+      "source": "https://www.hansung.ac.kr/bbs/Design/1743/223173/artclView.do"
+    },
+    {
+      "name": "모바일소프트웨어트랙",
+      "college": "IT공과대학",
+      "code": "V021",
+      "source": "https://www.hansung.ac.kr/CSE/1564/subview.do"
+    },
+    {
+      "name": "빅데이터트랙",
+      "college": "IT공과대학",
+      "code": "V022",
+      "source": "https://www.hansung.ac.kr/CSE/1564/subview.do"
+    },
+    {
+      "name": "디지털콘텐츠·가상현실트랙",
+      "college": "IT공과대학",
+      "code": "V023",
+      "source": "https://www.hansung.ac.kr/CSE/1564/subview.do"
+    },
+    {
+      "name": "웹공학트랙",
+      "college": "IT공과대학",
+      "code": "V024",
+      "source": "https://www.hansung.ac.kr/CSE/1564/subview.do"
+    },
+    {
+      "name": "전자트랙",
+      "college": "IT공과대학",
+      "code": "V031",
+      "source": "https://www.hansung.ac.kr/Engineering/4920/subview.do"
+    },
+    {
+      "name": "시스템반도체트랙",
+      "college": "IT공과대학",
+      "code": "V035",
+      "source": "https://www.hansung.ac.kr/bbs/Engineering/1556/222699/artclView.do"
+    },
+    {
+      "name": "기계시스템디자인트랙",
+      "college": "IT공과대학",
+      "code": "V036",
+      "source": "https://www.hansung.ac.kr/Engineering/4934/subview.do"
+    },
+    {
+      "name": "AI로봇융합트랙",
+      "college": "IT공과대학",
+      "code": "V037",
+      "source": "https://www.hansung.ac.kr/Engineering/4941/subview.do"
+    },
+    {
+      "name": "산업공학트랙",
+      "college": "IT공과대학",
+      "code": "V074",
+      "source": "https://www.hansung.ac.kr/Engineering/4997/subview.do"
+    },
+    {
+      "name": "응용산업데이터공학트랙",
+      "college": "IT공과대학",
+      "code": "V076",
+      "source": "https://www.hansung.ac.kr/Engineering/5025/subview.do"
+    },
+    {
+      "name": "자기설계전공",
+      "college": "창의융합대학",
+      "code": "Y011",
+      "source": "https://rule.hansung.ac.kr/lmxsrv/law/lawFullContent.do?SEQ=330&SEQ_HISTORY=1638"
+    },
+    {
+      "name": "문학문화콘텐츠학과",
+      "college": "창의융합대학",
+      "code": "Y020",
+      "source": "https://www.hansung.ac.kr/CreCon/2772/subview.do"
+    },
+    {
+      "name": "AI응용학과",
+      "college": "창의융합대학",
+      "code": "Y030",
+      "source": "https://www.hansung.ac.kr/CreCon/2781/subview.do"
+    },
+    {
+      "name": "융합보안학과",
+      "college": "창의융합대학",
+      "code": "Y040",
+      "source": "https://www.hansung.ac.kr/CreCon/2791/subview.do"
+    },
+    {
+      "name": "미래모빌리티학과",
+      "college": "창의융합대학",
+      "code": "Y050",
+      "source": "https://www.hansung.ac.kr/CreCon/2800/subview.do"
+    },
+    {
+      "name": "창업트랙",
+      "college": "창의융합대학",
+      "code": "Y070",
+      "source": "https://www.hansung.ac.kr/CreCon/7500/subview.do"
+    },
+    {
+      "name": "한국언어문화교육학과",
+      "college": "글로벌인재대학",
+      "code": "O020",
+      "source": "https://www.hansung.ac.kr/global/7579/subview.do"
+    },
+    {
+      "name": "글로벌K비즈니스학과",
+      "college": "글로벌인재대학",
+      "code": "O030",
+      "source": "https://www.hansung.ac.kr/global/7580/subview.do"
+    },
+    {
+      "name": "영상엔터테인먼트학과",
+      "college": "글로벌인재대학",
+      "code": "O040",
+      "source": "https://www.hansung.ac.kr/global/7581/subview.do"
+    },
+    {
+      "name": "패션뷰티크리에이션학과",
+      "college": "글로벌인재대학",
+      "code": "O050",
+      "source": "https://www.hansung.ac.kr/global/7582/subview.do"
+    },
+    {
+      "name": "SW융합학과",
+      "college": "글로벌인재대학",
+      "code": "O060",
+      "source": "https://www.hansung.ac.kr/global/7583/subview.do"
+    },
+    {
+      "name": "글로벌벤처창업학과",
+      "college": "글로벌인재대학",
+      "code": "O070",
+      "source": "https://www.hansung.ac.kr/global/7584/subview.do"
+    },
+    {
+      "name": "융합행정학과",
+      "college": "미래플러스대학",
+      "code": "W060",
+      "source": "https://www.hansung.ac.kr/futureplus/721/subview.do"
+    },
+    {
+      "name": "호텔외식경영학과",
+      "college": "미래플러스대학",
+      "code": "W020",
+      "source": "https://www.hansung.ac.kr/futureplus/721/subview.do"
+    },
+    {
+      "name": "뷰티디자인학과",
+      "college": "미래플러스대학",
+      "code": "W030",
+      "source": "https://www.hansung.ac.kr/futureplus/721/subview.do"
+    },
+    {
+      "name": "비즈니스컨설팅학과",
+      "college": "미래플러스대학",
+      "code": "W040",
+      "source": "https://www.hansung.ac.kr/futureplus/721/subview.do"
+    },
+    {
+      "name": "ICT융합디자인학과",
+      "college": "미래플러스대학",
+      "code": "W050",
+      "source": "https://www.hansung.ac.kr/futureplus/721/subview.do"
+    },
+    {
+      "name": "AI·소프트웨어학과",
+      "college": "미래플러스대학",
+      "code": "W080",
+      "source": "https://www.hansung.ac.kr/futureplus/721/subview.do"
+    },
+    {
+      "name": "뷰티매니지먼트학과(계약학과)",
+      "college": "미래플러스대학",
+      "code": "W520",
+      "source": "https://rule.hansung.ac.kr/lmxsrv/law/lawFullContent.do?SEQ=133&SEQ_HISTORY=1661"
+    },
+    {
+      "name": "디지털콘텐츠디자인학과(계약학과)",
+      "college": "미래플러스대학",
+      "code": "W550",
+      "source": "https://rule.hansung.ac.kr/lmxsrv/law/lawFullContent.do?SEQ=133&SEQ_HISTORY=1661"
+    },
+    {
+      "name": "인테리어디자인학과(계약학과)",
+      "college": "미래플러스대학",
+      "code": null,
+      "source": "https://rule.hansung.ac.kr/lmxsrv/law/lawFullContent.do?SEQ=133&SEQ_HISTORY=1661"
+    },
+    {
+      "name": "스마트제조혁신컨설팅학과(계약학과)",
+      "college": "미래플러스대학",
+      "code": "W510",
+      "source": "https://www.hansung.ac.kr/bbs/Engineering/1558/1628/artclView.do"
+    }
+  ]
+}

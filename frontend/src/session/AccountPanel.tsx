@@ -1,20 +1,29 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useSession } from "./SessionProvider";
 import { announceSessionChange } from "./scopeEvents";
 
 export function AccountPanel() {
   const {api,retry}=useSession();
   const [register,setRegister]=useState(false),[pending,setPending]=useState(false),[error,setError]=useState("");
+  const [year,setYear]=useState("");
+  const [options,setOptions]=useState<{colleges:string[];tracks:{name:string;college:string}[]}>();
+  const [optionsError,setOptionsError]=useState("");
+  useEffect(()=>{if(!register)return;const abort=new AbortController();setOptionsError("");
+    api.request<{colleges:string[];tracks:{name:string;college:string}[]}>("/auth/profile-options",{signal:abort.signal})
+      .then(data=>{if(!abort.signal.aborted)setOptions(data);},()=>{if(!abort.signal.aborted)setOptionsError("학교 선택 목록을 불러오지 못했습니다. 로그인 화면으로 돌아간 뒤 다시 시도하세요.");});
+    return()=>abort.abort();
+  },[api,register]);
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();if(pending)return;const f=new FormData(e.currentTarget);
     const password=String(f.get("password"));
     if(register&&password!==f.get("confirm")){setError("비밀번호 확인이 일치하지 않습니다.");return;}
+    if(register&&(!year||!f.get("college")||(Number(year)>1&&(!f.get("track1")||!f.get("track2"))))){setError("학년·단과대학과 2학년 이상의 제1·제2트랙명을 입력하세요.");return;}
     setPending(true);setError("");
     try {
       const body={username:String(f.get("username")).trim(),password,...(register?{
-        cohortYear:f.get("cohort")?Number(f.get("cohort")):null,year:f.get("year")?Number(f.get("year")):null,
+        cohortYear:f.get("cohort")?Number(f.get("cohort")):null,year:Number(year),
         collegeId:String(f.get("college")||"")||null,
-        trackIds:[f.get("track1"),f.get("track2")].map(x=>String(x||"").trim()).filter(Boolean),
+        trackNames:Number(year)===1?[]:[f.get("track1"),f.get("track2")].map(x=>String(x||"").trim()).filter(Boolean),
       }:{})};
       await api.request(register?"/auth/register":"/auth/login",{method:"POST",body});
       sessionStorage.removeItem("trackfit.demo");announceSessionChange("start");retry();
@@ -25,14 +34,16 @@ export function AccountPanel() {
     <label>아이디<input name="username" autoComplete="username" required minLength={register?4:1} maxLength={40} placeholder="아이디" disabled={pending}/></label>
     <label>비밀번호<input name="password" type="password" autoComplete={register?"new-password":"current-password"} required minLength={register?10:1} maxLength={128} placeholder={register?"10자 이상":"비밀번호"} disabled={pending}/></label>
     {register&&<><label>비밀번호 확인<input name="confirm" type="password" autoComplete="new-password" required maxLength={128} disabled={pending}/></label>
-    <details><summary>학업 정보 입력 (선택)</summary><p className="hint">입력값은 본인 진술이며 학교에서 확인된 학적이 아닙니다. 모르면 비워 두세요.</p>
-    <label>입학년도<input name="cohort" type="number" min="1990" max="2030"/></label>
-    <label>학년<input name="year" type="number" min="1" max="6"/></label>
-    <label>소속 단과대학<input name="college" maxLength={100}/></label>
-    <label>제1트랙 코드<input name="track1" maxLength={40} placeholder="예: V021"/></label>
-    <label>제2트랙 코드<input name="track2" maxLength={40} placeholder="예: V022"/></label></details></>}
+    <fieldset><legend>학업 정보</legend><p className="hint">1학년은 단과대학만 선택하고 트랙을 비워 둡니다. 2학년 이상은 두 트랙명을 입력하세요. 입력값은 본인 진술이며 학교 확인 학적과 구분합니다.</p>
+    <label>학년<select aria-label="학년" name="year" required value={year} onChange={e=>setYear(e.target.value)}><option value="">학년 선택</option>{[1,2,3,4,5,6].map(y=><option key={y} value={y}>{y}학년</option>)}</select></label>
+    <label>소속 단과대학<select aria-label="소속 단과대학" name="college" required disabled={!options}><option value="">단과대학 선택</option>{options?.colleges.map(c=><option key={c}>{c}</option>)}</select></label>
+    <label>입학년도 (선택)<input name="cohort" type="number" min="1990" max="2030"/></label>
+    {Number(year)>1&&<><label>제1트랙명<input name="track1" list="track-name-options" required minLength={2} maxLength={100} placeholder="예: 모바일소프트웨어트랙"/></label>
+    <label>제2트랙명<input name="track2" list="track-name-options" required minLength={2} maxLength={100} placeholder="예: 빅데이터트랙"/></label>
+    <datalist id="track-name-options">{options?.tracks.map(t=><option key={t.name} value={t.name}>{t.college}</option>)}</datalist></>}
+    {optionsError&&<p role="alert">{optionsError}</p>}</fieldset></>}
     {error&&<p role="alert">{error}</p>}
-    <button type="submit" className="primary" disabled={pending}>{pending?"처리 중…":register?"회원가입하고 시작":"로그인"}</button>
+    <button type="submit" className="primary" disabled={pending || (register && !options)}>{pending?"처리 중…":register?"회원가입하고 시작":"로그인"}</button>
     <button type="button" disabled={pending} onClick={()=>{setRegister(!register);setError("");}}>{register?"로그인으로 돌아가기":"회원가입"}</button>
     {register&&<p className="hint">아이디·비밀번호를 잊으면 자동 복구할 수 없습니다. 현재 한 계정당 최근 로그인 1개를 유지합니다.</p>}
   </form></div>;

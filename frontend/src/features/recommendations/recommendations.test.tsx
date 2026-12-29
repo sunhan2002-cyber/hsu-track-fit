@@ -1,3 +1,4 @@
+import { careerFixture } from "../../test/careerFixture";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
@@ -39,7 +40,7 @@ it("직접 입력을 우선하고 이력이 상반되면 추정 근거를 제외
 
 it("필터, 출처, 목표 탐색과 승인 전후 미리보기 인계를 확인한다", async () => {
   const confirm = vi.fn<(preview: PlanPreview) => void>();
-  render(<Recommendations profile={profile} onConfirmPreview={confirm} />);
+  render(<Recommendations profile={profile} onConfirmPreview={confirm} client={createFakeServer({"GET /careers":()=>json(200,careerFixture("A"))}).api} />);
   await screen.findByText("현재 목표 미정", { exact: false });
   const choose = await screen.findByRole("button", { name: "서비스 기획자 목표 후보 선택" });
   expect(choose.getAttribute("aria-pressed")).toBe("false");

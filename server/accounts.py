@@ -5,7 +5,7 @@ import json
 import re
 import secrets
 import time
-from . import db, sessions
+from . import db, sessions, profile_directory
 from .errors import ApiError
 
 
@@ -31,12 +31,22 @@ def limit(conn, key, maximum=20):
 
 
 def profile(body, student_id, username):
-    return {'studentId': student_id, 'username':username, 'cohortYear':body.cohortYear,
-            'year':body.year, 'term':'2026-2', 'collegeId':body.collegeId or None,
-            'trackIds':body.trackIds, 'primaryTrackCode':next(iter(body.trackIds),None),
-            'secondaryTrackCode':body.trackIds[1] if len(body.trackIds)>1 else None, 'goal':None, 'isSynthetic':False,
-            'catalogMode':'school_reference', 'programPath':'dual_track',
-            'profileSource':'self_reported', 'enrollmentStatus':'enrolled'}
+    options=profile_directory.directory()
+    if body.collegeId not in options['colleges']:
+        raise ApiError(400,'INVALID_COLLEGE','목록에서 소속 단과대학을 선택하세요.')
+    if any(re.fullmatch(r'[A-Za-z][0-9]{3}',name) for name in body.trackNames):
+        raise ApiError(400,'TRACK_NAME_REQUIRED','트랙 코드 대신 트랙명을 입력하세요.')
+    lookup={t['name']:t['code'] for t in options['tracks']}
+    codes=[lookup.get(name) for name in body.trackNames]
+    return {'studentId':student_id,'username':username,'cohortYear':body.cohortYear,
+            'year':body.year,'term':'2026-2','collegeId':body.collegeId,
+            'trackNames':body.trackNames,'trackIds':[c for c in codes if c],
+            'primaryTrackCode':codes[0] if codes else None,
+            'secondaryTrackCode':codes[1] if len(codes)>1 else None,
+            'trackMappingStatus':'not_selected' if not codes else 'mapped' if all(codes) else 'needs_review',
+            'goal':None,'isSynthetic':False,'catalogMode':'school_reference',
+            'programPath':'regular_dual' if len(codes)==2 else None,
+            'profileSource':'self_reported','enrollmentStatus':'enrolled'}
 
 
 def open_session(conn, owner, student_id, now):

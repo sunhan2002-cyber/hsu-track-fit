@@ -1,10 +1,10 @@
-import { careerMatches } from "./careerMatching";
+import { AiCareers } from "./AiCareers";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { isApiError, STUDENT_CHANGED, type ApiClient } from "../../api/client";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { useSession } from "../../session/SessionProvider";
 import { useResource } from "../quests/useResource";
-import { careers, loadDemoRecommendations, programs } from "./data";
+import { loadDemoRecommendations, programs } from "./data";
 import {
   evidenceUrl, observedGaps, recommendPrograms, skillLabels, type CourseCandidate, type HistorySignal, type PlanCandidate, type PlanPreview,
   type Profile, type RecommendationData, type RecommendationLoader, type Skill, type Source,
@@ -65,7 +65,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
 }) {
   const [direct, setDirect] = useState<Skill[]>([]);
   const [history, setHistory] = useState<HistorySignal[]>([]);
-  const [interest, setInterest] = useState("");
+  const [exploration, setExploration] = useState<Skill[]>([]);
   const [filter, setFilter] = useState<Skill | "">("");
   const [selected, setSelected] = useState<PlanCandidate[]>([]);
   const [goal, setGoal] = useState<string>();
@@ -74,8 +74,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
   const combinedHistory = [...data.observed, ...history];
   const inferred = [...observedGaps(combinedHistory)].filter((tag) => !direct.includes(tag));
   const effectiveGoal = goal ?? profile.goal;
-  const roles = careerMatches(profile, data, interest, goal);
-  const exploration = roles.filter((role) => role.reasons.length).flatMap((role) => role.tags);
+
   const visiblePrograms = recommendPrograms(programs, profile, direct, combinedHistory, exploration, Date.now())
     .filter(({ program }) => !filter || program.tags.includes(filter));
   const visibleCourses = data.courses.filter((course) => !filter || course.tags.includes(filter));
@@ -115,25 +114,8 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
       </li>)}</ul>}
     </section>
 
-    <section className="quiz-card quiz-stack">
-      <h3>진로 후보</h3>
-      <p className="hint">저장한 목표·관심 분야·활동과 연결한 탐색 후보입니다. 채용 적합성이나 취업을 보장하지 않습니다.</p>
-      {(data.careerContext?.goal || data.careerContext?.interests.length) ? <p>반영한 관심·목표 · {[data.careerContext.goal,...data.careerContext.interests].filter(Boolean).join(" · ")}</p> : null}
-      {!roles.length && <p role="status">입력한 관심 분야에 연결된 진로 후보가 아직 없습니다. 관련 없는 직무로 대체하지 않습니다. 관심 분야를 구체화하거나 다른 분야를 탐색해보세요.</p>}
-      <label>관심 분야<select value={interest} onChange={(event) => setInterest(event.target.value)}>
-        <option value="">아직 없음</option>
-        {[...new Set(careers.map(role=>role.interest))].map(value=><option key={value}>{value}</option>)}
-      </select></label>
-      <div className="recommendation-grid">{roles.map((role) => <article key={role.id} className="quiz-card quiz-stack">
-        <h4>{role.title}</h4><p>{role.reason}</p>
-        <p>{role.reasons.join(" · ") || "개인화 근거가 부족해 탐색 후보로 표시합니다."}</p>
-        <button type="button" aria-pressed={goal === role.title} onClick={() => {
-          invalidatePreview();
-          setGoal((value) => value === role.title ? undefined : role.title);
-        }}>{role.title} 목표 후보 선택</button>
-      </article>)}</div>
-      {goal && <p role="status">미리보기 목표 · {goal}</p>}
-    </section>
+    <AiCareers key={`${profile.studentId}:${data.basis?.historyVersion ?? "unknown"}`} client={client} studentId={profile.studentId} historyVersion={data.basis?.historyVersion} selectedTitle={goal} onSkills={setExploration} onStale={retry} onSelect={title=>{invalidatePreview();setGoal(title);}} />
+    {goal && <p role="status">미리보기 목표 · {goal}</p>}
 
     {data.historyNotice && <p className="notice" role="note">{data.historyNotice}</p>}
     <label className="quiz-picker">교양·비교과 역량 필터<select value={filter} onChange={(event) => setFilter(event.target.value as Skill | "")}>

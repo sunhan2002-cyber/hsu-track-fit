@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from server import db, seed
 from server.app import create_app
 from server.config import POLICY, ROOT, Settings
-from tests.server.fakes import fake_ok
+from tests.server.fakes import fake_ok, fake_careers
 
 PDF = ROOT / "fixtures/week-01/pdf"
 FAKE_KEY = "sk-fake-key-for-leak-check"
@@ -51,7 +51,7 @@ class ServerCase(unittest.TestCase):
         self.addCleanup(self.shutdown)
 
     def boot(self):
-        self.app = create_app(self.settings, self.factory, self.clock, self.engine)
+        self.app = create_app(self.settings, self.factory, self.clock, self.engine, career_model_call=getattr(self,"career_call",fake_careers))
         self.server = TestClient(self.app)
         self.server.__enter__()
 
