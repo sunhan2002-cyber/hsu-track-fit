@@ -24,13 +24,13 @@ def reserve(conn, policy, job_id, owner_id, now):
     day = total("kst_date = ?", today.isoformat())
     mine = total("kst_date = ? AND owner_id = ?", today.isoformat(), owner_id)
     if day["n"] >= budget["requestsPerDayGlobal"] or mine["n"] >= budget["requestsPerDayOwner"]:
-        raise ApiError(429, "AI_DAILY_LIMIT", "오늘 문항 생성 횟수를 모두 썼습니다.")
+        raise ApiError(429, "AI_DAILY_LIMIT", "오늘 AI 생성 횟수를 모두 썼습니다.")
     amount = usd(budget["reservationPerRequestUsd"])
     caps = [(day["nano"], budget["dailyUsd"]), (total("1 = 1")["nano"], budget["projectTotalUsd"])]
     if WEEK1[0] <= today <= WEEK1[1]:
         caps.append((total("kst_date BETWEEN ? AND ?", *(d.isoformat() for d in WEEK1))["nano"], budget["week1Usd"]))
     if any(spent + amount > usd(cap) for spent, cap in caps):
-        raise ApiError(429, "AI_BUDGET_EXCEEDED", "문항 생성 예산 한도에 도달했습니다.")
+        raise ApiError(429, "AI_BUDGET_EXCEEDED", "AI 생성 예산 한도에 도달했습니다.")
     conn.execute("INSERT INTO ai_ledger (job_id, owner_id, kst_date, status, charged_nano, created_at) "
                  "VALUES (?, ?, ?, 'reserved', ?, ?)", (job_id, owner_id, today.isoformat(), amount, db.iso(now)))
 

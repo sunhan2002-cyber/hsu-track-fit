@@ -40,6 +40,8 @@ def request_generation(conn, settings, factory, scope, document_id, page_numbers
                                (dedupe,)).fetchone()
         if running:
             return {"documentId": document_id, "jobId": running["job_id"], "status": running["status"]}
+        if conn.execute("SELECT 1 FROM career_cache WHERE status='running'").fetchone():
+            raise ApiError(409,'AI_BUSY','진로 AI 작업이 진행 중입니다. 완료 후 시도하세요.')
         job_id = db.new_id()
         ledger.reserve(conn, settings.policy, job_id, scope.owner_id, now)
         conn.execute("INSERT INTO jobs (job_id, owner_id, student_id, document_id, stage, status, page_numbers_json, "

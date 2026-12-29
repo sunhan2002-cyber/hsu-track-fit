@@ -17,7 +17,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import profile_directory, careers, accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -102,7 +102,7 @@ def _install_error_handlers(app):
         return _respond(request, 503, "DATABASE_UNAVAILABLE", "저장소를 사용할 수 없습니다. 잠시 뒤 다시 시도하세요.")
 
 
-def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow, course_engine=None):
+def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow, course_engine=None, career_model_call=None):
     """course_engine은 원광 과목 추천 엔진 자리다(docs/contracts/week2-v1). 없으면 졸업 규칙의 필수 과목만 추천한다."""
     settings = settings or Settings()
     worker = Worker(settings, model_call_factory, clock)
@@ -113,6 +113,8 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         for folder in (settings.files_dir, settings.upload_tmp_dir):
             folder.mkdir(parents=True, exist_ok=True)
         db.migrate(settings.db_path)
+        with db.opened(settings.db_path) as conn:
+            careers.recover(conn,clock())
         worker.start()
         yield
         worker.stop()
@@ -170,6 +172,10 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def auth_cookie(response, token):
         response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()),
                             httponly=True, samesite='lax', secure=settings.cookie_secure, path='/api')
+
+    @app.get('/api/auth/profile-options')
+    def profile_options():
+        return profile_directory.public()
 
     @app.post('/api/auth/register', response_model=s.Session, status_code=201)
     def register(body: s.AccountRegister, request: Request, response: Response, conn: Write):
@@ -249,6 +255,14 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.get("/api/graduation", response_model=s.Graduation)
     def graduation_check(scope: Scope, conn: Read, roadmapId: str | None = None):
         return graduation.evaluate(conn, scope, roadmapId)
+
+    @app.get('/api/careers')
+    def career_status(scope: Scope, conn: Read):
+        return careers.view(conn,scope,settings.policy)
+
+    @app.post('/api/careers')
+    def career_generate(body: s.CareerRequest, scope: Scope):
+        return careers.generate(settings.db_path,scope,settings.policy,body,clock,career_model_call)
 
     @app.get("/api/recommendations", response_model=s.Recommendations)
     def recommend(scope: Scope, conn: Read):

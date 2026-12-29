@@ -7,12 +7,13 @@ afterEach(cleanup);
 function Harness(){const {state}=useSession();return state.status==="active"?<><p>회원 로그인 완료</p><LogoutButton/></>:state.status==="none"?<AccountPanel/>:<p>연결 중</p>;}
 it("signup validates confirmation then restores account; logout clears current session",async()=>{
  let active=false;
- const server=createFakeServer({"GET /demo/sessions/current":()=>active?json(200,{student:{...students.noGoal,isSynthetic:false},scopeId:"own"}):sessionRequired(),"POST /auth/register":()=>{active=true;return json(201,{});},"POST /auth/logout":()=>{active=false;return json(204,undefined);}});
+ const server=createFakeServer({"GET /auth/profile-options":()=>json(200,{colleges:["IT공과대학"],tracks:[]}),"GET /demo/sessions/current":()=>active?json(200,{student:{...students.noGoal,isSynthetic:false},scopeId:"own"}):sessionRequired(),"POST /auth/register":()=>{active=true;return json(201,{});},"POST /auth/logout":()=>{active=false;return json(204,undefined);}});
  render(<SessionProvider api={server.api}><Harness/></SessionProvider>);
  fireEvent.click(await screen.findByRole("button",{name:"회원가입"}));
  fireEvent.change(screen.getByLabelText("아이디"),{target:{value:"user1"}});fireEvent.change(screen.getByLabelText("비밀번호",{exact:true}),{target:{value:"test-fixture-pass"}});
  fireEvent.change(screen.getByLabelText("비밀번호 확인"),{target:{value:"different"}});fireEvent.submit(screen.getByRole("form",{name:"회원가입"}));
  expect(await screen.findByRole("alert")).toBeTruthy();expect(server.count("POST","/auth/register")).toBe(0);
+ fireEvent.change(screen.getByLabelText("학년",{exact:true}),{target:{value:"1"}});await screen.findByRole("option",{name:"IT공과대학"});fireEvent.change(screen.getByLabelText("소속 단과대학"),{target:{value:"IT공과대학"}});
  fireEvent.change(screen.getByLabelText("비밀번호 확인"),{target:{value:"test-fixture-pass"}});fireEvent.submit(screen.getByRole("form",{name:"회원가입"}));
  await screen.findByText("회원 로그인 완료");expect(server.count("POST","/auth/register")).toBe(1);
  fireEvent.click(screen.getByRole("button",{name:"로그아웃"}));await screen.findByRole("form",{name:"로그인"});

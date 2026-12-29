@@ -1,3 +1,4 @@
+import { careerFixture } from "../test/careerFixture";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
@@ -199,6 +200,7 @@ function planServer(options: ServerOptions = {}) {
     return json(200, stores[A.studentId]);
   };
   const server = createFakeServer({
+    "GET /careers": () => json(200,careerFixture(A.studentId,options.history?.version??0)),
     "GET /demo/sessions/current": () => json(200, { student: box.current, scopeId: "scope-1" }),
     "GET /demo/students": () => json(200, [A, B]),
     "GET /catalog": () => json(200, catalog),

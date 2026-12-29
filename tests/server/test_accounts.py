@@ -3,7 +3,7 @@ from server import recommendations
 
 class AccountTests(ServerCase):
     def register(self,client,name='student1'):
-        return self.ok(client.post('/api/auth/register',json={'username':name,'password':'fixture-password-123','cohortYear':2024,'year':3,'trackIds':['V021','V022']}),201)
+        return self.ok(client.post('/api/auth/register',json={'username':name,'password':'fixture-password-123','cohortYear':2024,'year':3,'collegeId':'IT공과대학','trackNames':['모바일소프트웨어트랙','빅데이터트랙']}),201)
 
     def test_register_logout_login_keeps_owned_data_and_rotates_session(self):
         c=self.guest(); info=self.register(c); sid=info['student']['studentId']
@@ -33,7 +33,7 @@ class AccountTests(ServerCase):
 
     def test_validation_duplicate_origin_and_throttle(self):
         c=self.guest();self.register(c)
-        self.fails(c.post('/api/auth/register',json={'username':'student1','password':'another-password'}),409,'USERNAME_TAKEN')
+        self.fails(c.post('/api/auth/register',json={'username':'student1','password':'another-password','year':1,'collegeId':'IT공과대학'}),409,'USERNAME_TAKEN')
         self.fails(c.post('/api/auth/register',json={'username':'other','password':'short'}),400,'INVALID_INPUT')
         self.fails(c.post('/api/auth/login',headers={'Origin':'https://other.example'},json={'username':'student1','password':'fixture-password-123'}),403,'ORIGIN_NOT_ALLOWED')
         for i in range(18):
@@ -54,3 +54,21 @@ class AccountTests(ServerCase):
         mine['courses'][0]['status']='failed'
         self.assertEqual(2,len(recommendations._choices(courses,None,mine)))
 
+
+    def test_first_year_requires_college_and_tracks_are_empty(self):
+        c=self.guest()
+        self.fails(c.post('/api/auth/register',json={'username':'firstyear','password':'fixture-pass-123','year':1}),400,'INVALID_INPUT')
+        found=self.ok(c.post('/api/auth/register',json={'username':'firstyear','password':'fixture-pass-123','year':1,'collegeId':'IT공과대학'}),201)['student']
+        self.assertEqual([],found['trackNames']);self.assertEqual([],found['trackIds']);self.assertIsNone(found['primaryTrackCode'])
+
+    def test_upper_year_requires_distinct_names_not_codes(self):
+        c=self.guest();base={'username':'upperyear','password':'fixture-pass-123','year':3,'collegeId':'IT공과대학'}
+        for names in [[],['모바일소프트웨어트랙'],['모바일소프트웨어트랙','모바일소프트웨어트랙']]:
+            self.fails(c.post('/api/auth/register',json={**base,'trackNames':names}),400,'INVALID_INPUT')
+        self.fails(c.post('/api/auth/register',json={**base,'trackNames':['V021','V022']}),400,'TRACK_NAME_REQUIRED')
+        found=self.ok(c.post('/api/auth/register',json={**base,'trackNames':['모바일소프트웨어트랙','빅데이터트랙']}),201)['student']
+        self.assertEqual(['V021','V022'],found['trackIds']);self.assertEqual('모바일소프트웨어트랙',found['trackNames'][0])
+
+    def test_unmapped_track_name_keeps_self_report_without_inventing_code(self):
+        c=self.guest();found=self.ok(c.post('/api/auth/register',json={'username':'customtrack','password':'fixture-pass-123','year':2,'collegeId':'창의융합대학','trackNames':['나의 승인 설계전공','빅데이터트랙']}),201)['student']
+        self.assertEqual('needs_review',found['trackMappingStatus']);self.assertIsNone(found['primaryTrackCode']);self.assertEqual('V022',found['secondaryTrackCode'])

@@ -26,6 +26,24 @@ class SessionRequest(Request):
     studentId: Id
 
 
+class CareerRequest(Request):
+    studentId: Id
+    expectedHistoryVersion: int = Field(ge=0)
+
+
+class CareerCandidate(Request):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=70)]
+    description: Annotated[str, Field(min_length=1, max_length=180)]
+    reason: Annotated[str, Field(min_length=1, max_length=200)]
+    evidenceIds: Annotated[list[Annotated[str, Field(pattern=r"^F[1-9][0-9]*$")]], Field(min_length=1, max_length=4)]
+    skills: Annotated[list[Skill], Field(max_length=3)]
+    nextStep: Annotated[str, Field(min_length=1, max_length=150)]
+
+
+class CareerOutput(Request):
+    careers: Annotated[list[CareerCandidate], Field(min_length=1, max_length=5)]
+
+
 class AccountLogin(Request):
     username: Annotated[str, Field(min_length=1, max_length=40)]
     password: Annotated[str, Field(min_length=1, max_length=128)]
@@ -34,9 +52,17 @@ class AccountLogin(Request):
 class AccountRegister(AccountLogin):
     password: Annotated[str, Field(min_length=10, max_length=128)]
     cohortYear: int | None = Field(None, ge=1990, le=2030)
-    year: int | None = Field(None, ge=1, le=6)
-    collegeId: Annotated[str, Field(max_length=100)] | None = None
-    trackIds: Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(max_length=2)] = []
+    year: int = Field(ge=1, le=6)
+    collegeId: Annotated[str, StringConstraints(strip_whitespace=True,min_length=1,max_length=100)]
+    trackNames: Annotated[list[Annotated[str, StringConstraints(strip_whitespace=True,min_length=2,max_length=100)]], Field(max_length=2)] = []
+
+    @model_validator(mode="after")
+    def required_academics(self):
+        if self.year == 1 and self.trackNames:
+            raise ValueError("first-year tracks remain empty")
+        if self.year > 1 and (len(self.trackNames)!=2 or self.trackNames[0]==self.trackNames[1]):
+            raise ValueError("two distinct track names required from second year")
+        return self
 
 
 class ItemInput(Request):
