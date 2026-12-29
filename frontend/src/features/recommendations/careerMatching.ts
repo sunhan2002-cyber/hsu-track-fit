@@ -17,5 +17,5 @@ export function careerMatches(profile: Profile, data: RecommendationData, select
   return {...career,reasons};
  }).sort((a,b)=>b.reasons.length-a.reasons.length);
  // Explicit preferences are authoritative: never fill their results with unrelated default careers.
- return explicit.length||activity ? ranked.filter(c=>c.reasons.length>0).slice(0,6) : ranked.filter(c=>["research","planning","content"].includes(c.id));
+ return explicit.length||activity ? ranked.filter(c=>c.reasons.length>0).slice(0,6) : ranked;
 }
