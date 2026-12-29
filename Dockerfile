@@ -21,6 +21,7 @@ COPY fixtures/week-01/seed.json fixtures/week-01/seed.json
 COPY trackfit_pdf trackfit_pdf
 COPY trackfit_courses trackfit_courses
 COPY server server
+COPY tools/server/import_school_catalog.py tools/server/import_school_catalog.py
 RUN useradd --create-home app && mkdir /data && chown app /data
 USER app
 ARG TRACKFIT_COMMIT_SHA=unknown

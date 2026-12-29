@@ -149,7 +149,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
         <h3>{kind === "major" ? "전공 추천" : "교양 추천"}</h3>
         {!courses.length && <p role="status">조건에 맞는 교과 후보가 없습니다.</p>}
         <div className="recommendation-grid">{courses.map((course) => <article className="quiz-card quiz-stack" key={course.id}>
-          <h4>{course.title}</h4><p>{course.term} · {course.source.kind === "synthetic" ? "합성 · " : ""}{offeringLabels[displayOffering(course)]}</p>
+          <h4>{course.title}</h4><p>과목코드 {course.courseId}</p><p>{course.term} · {course.source.kind === "synthetic" ? "합성 · " : ""}{offeringLabels[displayOffering(course)]}</p>
           <p>{course.reason}</p><p>{skillNames(course.tags)}</p><Evidence source={course.source} />
           <RelatedGraduationArea ruleId={course.ruleId} panel={panel} />
           {client && <CourseSyllabus client={client} studentId={profile.studentId} courseId={course.courseId} term={course.term} />}
