@@ -9,7 +9,7 @@
 | [W1-FIX-GH-03](#w1-fix-gh-03) PDF 업로드·작업 상태 | W1R2-GH-05 | 자체 판정 완료(실제 문항 생성 미확인) — 아래 근거, 팀장 판정 전 |
 | [W1-RECHECK-GH-01](#w1-recheck-gh-01) 360px 폼 넘침(GH-REV-01) | W1-FIX-GH-02 재검수 | 자체 판정 완료 — 아래 측정, 팀장 판정 전 |
 | [W1-FIX-GH-04](#w1-fix-gh-04) 우영 퀴즈 컨트롤러 연결 | GH-06·07 | 자체 판정 부분완료(우영 쪽 입력 유실 결함 1건, 실제 AI 생성 미확인) — 아래 근거, 팀장 판정 전 |
-| W1-FIX-GH-05 공통선택·키보드·장비 실험 | GH-08 | 자체 판정 부분완료(실제 마이크·손 인식 미실행) — [별도 보고](independent-now/gihoon-input-experiment.md) |
+| W1-FIX-GH-05 공통선택·키보드·장비 실험 | GH-08 | 자체 판정 부분완료(실제 마이크·카메라 미실행) — [별도 보고](independent-now/gihoon-input-experiment.md) |
 | W1-FIX-GH-06 실제 브라우저 E2E·통합 배포 | GH-01·09·10 | 미착수 |
 
 ## W1-FIX-GH-01
