@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { isAbortError } from "../api/client";
 import { ErrorNotice } from "../components/ErrorNotice";
 import type { Student } from "./sessionApi";
@@ -35,7 +36,8 @@ function useStudentList() {
 export function StudentPicker({ mode }: { mode: "start" | "switch" }) {
   const session = useSession();
   const { state: list, retry } = useStudentList();
-  const [selected, setSelected] = useState("");
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState(params.get("student") ?? "");
   const currentId = session.state.status === "active" ? session.state.student.studentId : null;
   const busy = session.pending !== null;
   const legend = mode === "start" ? "가상 학생 선택" : "다른 가상 학생으로 전환";

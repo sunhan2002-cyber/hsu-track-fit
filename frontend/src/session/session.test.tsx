@@ -418,3 +418,13 @@ describe("세션 범위 재확인 (GH-R3-01)", () => {
     await waitFor(() => expect(epochNow()).toBe(before + 1));
   });
 });
+
+it("demo entry link selects a student without automatically starting a session", async () => {
+  const server = sessionServer(null);
+  const { box } = server;
+  const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/?student=" + B.studentId] });
+  render(<RouterProvider router={router} />);
+  const radio = await screen.findByRole("radio", { name: new RegExp(B.studentId) });
+  expect((radio as HTMLInputElement).checked).toBe(true);
+  expect(box.current).toBeNull();
+});

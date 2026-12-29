@@ -68,7 +68,7 @@ def _requirement(area):
 def evaluate(conn, scope, engine, on):
     checked = graduation.evaluate(conn, scope)
     student, mine = sessions.student(conn, scope.student_id), history.get(conn, scope)
-    synthetic = student.get("isSynthetic") is True
+    synthetic = student.get("isSynthetic") is True and student.get("catalogMode") != "school_reference"
     courses = {c["courseId"]: c for c in roadmaps.catalog(conn, scope, on)["courses"]
                if synthetic or c["sourceStatus"] != "synthetic"}  # 실제 학생에게 시연용 과목을 권하지 않는다.
     candidates, engine_status = _required(checked["missingRequirements"], courses), "not_connected"

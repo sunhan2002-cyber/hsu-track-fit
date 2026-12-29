@@ -19,6 +19,8 @@ def dataset(conn):
 def catalog(conn, scope, on):
     student = sessions.student(conn, scope.student_id)
     result = list_applicable_catalog(student, dataset(conn), on=on)
+    if student.get("catalogMode") == "school_reference":
+        result["courses"] = [c for c in result["courses"] if c["sourceStatus"] != "synthetic"]
     described = course_catalog.describe(conn, student)
     result["courses"] = [{**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
     return result

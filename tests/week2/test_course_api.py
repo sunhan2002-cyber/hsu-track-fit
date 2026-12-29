@@ -39,3 +39,26 @@ class CourseApiTests(ServerCase):
         result = self.ok(client.get("/api/recommendations"))
         self.assertEqual("ready", result["engineStatus"])
         self.assertEqual({"major", "general"}, {c["kind"] for c in result["courses"]})
+
+    def test_school_reference_uses_school_tracks_without_synthetic_courses(self):
+        import json
+        from server import db, catalog, seed
+        from tests.server.test_catalog import official
+        profile = {"studentId": "SYN-SCHOOL-TEST", "cohortYear": 2026, "collegeId": None,
+                   "trackIds": ["V021", "V022"], "goal": None, "isSynthetic": True,
+                   "programPath": "regular_dual", "admissionType": "freshman", "exceptionStatus": "standard",
+                   "primaryTrackCode": "V021", "secondaryTrackCode": "V022", "catalogMode": "school_reference"}
+        data = official()
+        data["offerings"][0]["allocations"][0]["trackCode"] = "V021"
+        with db.opened(self.settings.db_path) as conn, db.transaction(conn):
+            seed.make_upsert(conn)("students", "studentId", profile)
+            catalog.load(conn, catalog.parse(data), self.clock())
+        client = self.session(profile["studentId"])
+        result = self.ok(client.get("/api/recommendations"))
+        self.assertEqual(["TEST-101"], [c["courseId"] for c in result["courses"]])
+        self.assertTrue(all(c["source"]["kind"] != "synthetic" for c in result["courses"]))
+        listed = self.ok(client.get("/api/catalog"))
+        self.assertEqual(["TEST-101"], [c["courseId"] for c in listed["courses"]])
+        graduation = self.ok(client.get("/api/graduation"))
+        self.assertNotIn("demo", graduation["rulesVersion"])
+        self.assertIsNone(next(a for a in graduation["areas"] if a["areaId"] == "total")["remaining"])
