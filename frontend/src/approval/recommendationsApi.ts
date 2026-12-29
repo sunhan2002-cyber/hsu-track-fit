@@ -1,5 +1,6 @@
 import { ApiError, isApiError, studentChanged, type ApiClient } from "../api/client";
 import { loadDemoRecommendations } from "../features/recommendations/data";
+import type { RecommendationBasis } from "../features/recommendations/graduation";
 import type { CourseCandidate, Profile, RecommendationData } from "../features/recommendations/model";
 
 /**
@@ -15,7 +16,7 @@ export type Candidate = CourseCandidate & { ruleId?: string | null };
 /** basis는 서버가 이 추천을 계산한 입력의 version이다. 추천 API가 있는 서버에서만 온다. */
 export type Recommendation = Omit<RecommendationData, "courses"> & {
   courses: readonly Candidate[];
-  basis?: { studentId: string; historyVersion: number };
+  basis?: RecommendationBasis;
   engineStatus?: EngineStatus;
 };
 export type LoadRecommendation = (profile: Profile, signal: AbortSignal) => Promise<Recommendation>;

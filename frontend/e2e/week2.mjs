@@ -942,6 +942,13 @@ export async function week2Scenarios({
           const { basis, courses, graduation: needs } = await api(ctx, "GET", "/api/recommendations");
           const need = (id) => needs.find((n) => n.ruleId === server.areas.find((a) => a.areaId === id).ruleId)?.status;
           expect(same(basis, server.basis) && need("aiCapstone") === capstone[0] && need("aiIndustry") === "부족" && courses.length === 0, "추천과 졸업 점검의 기준이나 판정이 다릅니다.", { basis, needs, courses });
+          await menu(page, "추천");
+          const recommendationPanel = page.getByTestId("recommendation-graduation");
+          const recommendedCapstone = recommendationPanel.locator('[data-area="aiCapstone"]');
+          const recommendedIndustry = recommendationPanel.locator('[data-area="aiIndustry"]');
+          await recommendedCapstone.getByText(capstone[0], { exact: true }).waitFor();
+          await recommendedIndustry.getByText("부족", { exact: true }).waitFor();
+          expect((await recommendedCapstone.getByRole("link").getAttribute("href")) === source, "추천 화면에서 면제 근거를 열 수 없습니다.");
           areas[studentId] = { aiCapstone: four("aiCapstone"), aiIndustry: four("aiIndustry"), cseCapstone: four("cseCapstone"), overall: server.status };
         }
         await shot(page, "w2-p3-ai-waiver");
@@ -1141,6 +1148,10 @@ export async function week2Scenarios({
         expect(before.engineStatus === "ready" && same(before.basis, check.basis), "추천과 졸업 점검의 기준이 다릅니다.", { before: before.basis, check: check.basis });
         expect(same([first.courseId, first.ruleId], [need.courseCode, need.ruleId]) && first.reason.startsWith(need.reason), "맨 앞 후보가 졸업 점검의 필수 과목과 다릅니다.", { first, need });
         expect(before.courses.every((c) => c.offering !== "confirmed"), "2026-2 자료로 2027-1 개설을 확정으로 냈습니다.", before.courses);
+        const recMajor = page.getByTestId("recommendation-graduation").locator('[data-area="major1"]');
+        await recMajor.getByText("6학점", { exact: true }).waitFor();
+        await recMajor.getByText("3학점", { exact: true }).waitFor();
+        await page.getByText(/^연결된 졸업 요건 · /).first().waitFor();
         await openApproval(page, pick.required);
         const sent = writes.length;
         await approve(page).evaluate((b) => (b.click(), b.click()));
@@ -1151,6 +1162,8 @@ export async function week2Scenarios({
         const major = done.areas.find((a) => a.areaId === "major1");
         expect(done.missingRequirements.length === 0 && after.courses.every((c) => c.ruleId !== need.ruleId), "계획한 필수 과목이 아직 필수 후보입니다.", after.courses);
         expect(same([major.confirmed, major.remaining, major.projectedRemaining], [9, 6, 0]), "확정·예상 잔여가 기준값과 다릅니다.", major);
+        await recMajor.getByText("0학점", { exact: true }).waitFor();
+        await recMajor.getByText("6학점", { exact: true }).waitFor();
         await shot(page, "w2-int02-real-engine");
         // 원광 엔진(114b80e)은 계획에 넣은 과목도 탐색 후보로 다시 낸다. 다시 골라도 저장되지 않아야 한다.
         const relisted = after.courses.some((c) => c.courseId === need.courseCode);
@@ -1180,8 +1193,13 @@ export async function week2Scenarios({
         await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
         await engineIs(page, "failed");
         const { engineStatus } = await api(ctx, "GET", "/api/recommendations");
+        await page.getByTestId("recommendation-graduation").waitFor();
         const text = await page.locator(".recommendation").innerText();
-        for (const part of ["시연 전공기초 입문 요건을 아직 충족하지 못했습니다.", "시연 총학점 · 부족 · 잔여 18학점"]) expect(text.includes(part), `추천 화면에 '${part}'이(가) 없습니다.`, text);
+        expect(text.includes("시연 전공기초 입문 요건을 아직 충족하지 못했습니다."), "엔진 실패 후 필수 과목 근거가 없습니다.", text);
+        const total = page.getByTestId("recommendation-graduation").locator('[data-area="total"]');
+        await total.getByText("시연 총학점", { exact: true }).waitFor();
+        await total.getByText("부족", { exact: true }).waitFor();
+        await total.getByText("18학점", { exact: true }).waitFor();
         expect((await button(page, pick.required).count()) === 1, "엔진이 실패하자 규칙이 고른 필수 과목이 사라졌습니다.", text);
         const offered = await page.getByRole("checkbox", { name: /합성 표본 과목도 보기/ }).count();
         expect(engineStatus === "failed" && (await samples(page)) === 0 && offered === 0, "실패한 추천을 표본으로 가렸습니다.", { engineStatus, offered });

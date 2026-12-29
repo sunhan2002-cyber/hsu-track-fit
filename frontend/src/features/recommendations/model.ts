@@ -1,3 +1,5 @@
+import type { RecommendationBasis } from "./graduation";
+
 export const skillLabels = {
   presentation: "발표", writing: "글쓰기", research: "자료 조사", collaboration: "협업", portfolio: "포트폴리오",
 };
@@ -20,7 +22,7 @@ export type Program = {
 export type CourseCandidate = {
   id: string; courseId: string; title: string; kind: "major" | "general"; term: string;
   offering: "confirmed" | "past" | "unverified";
-  tags: readonly Skill[]; reason: string; source: Source;
+  tags: readonly Skill[]; reason: string; source: Source; ruleId?: string | null;
 };
 export type GraduationRequirement = {
   ruleId: string; area: string; status: string; remainingCredits: number | null; explanation: string; source?: Source;
@@ -30,6 +32,7 @@ export type HistorySignal = {
 };
 export type RecommendationData = {
   kind: "synthetic" | "connected";
+  basis?: RecommendationBasis;
   observed: readonly HistorySignal[];
   courses: readonly CourseCandidate[];
   graduation: readonly GraduationRequirement[] | null;
