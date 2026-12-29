@@ -40,7 +40,7 @@ export function Recommendations({ profile, load = loadDemoRecommendations, onCon
   const fetchData = useCallback(async (signal: AbortSignal) => {
     try {
       const data = await load(profile, signal);
-      const panel = client && data.basis && !signal.aborted
+      const panel = client && data.basis?.catalogs && data.basis.roadmapVersion !== undefined && !signal.aborted
         ? await loadGraduationPanel(client, data.basis, profile.studentId, signal) : undefined;
       return { data, panel };
     } catch (error) {

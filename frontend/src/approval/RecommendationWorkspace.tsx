@@ -178,7 +178,9 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
           terms={termSuggestions(student.term)}
           onSaved={(next) => {
             setRoadmap(next);
-            if (shown?.engineStatus !== "failed") refreshRecommendations((revision) => revision + 1);
+            if (shown?.basis?.roadmapVersion !== undefined && shown.engineStatus !== "failed") {
+              refreshRecommendations((revision) => revision + 1);
+            }
           }}
           onClose={() => {
             setApproval(null);
