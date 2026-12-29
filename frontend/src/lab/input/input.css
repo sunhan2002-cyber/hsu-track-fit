@@ -1,0 +1,5 @@
+.quiz .input-agree { display: flex; align-items: center; gap: .6rem; }
+.quiz .input-agree input[type="checkbox"] { flex-shrink: 0; width: 1.125rem; min-height: 1.125rem; margin: 0; }
+.quiz .input-agree label { font-weight: 400; }
+/* 거울처럼 보여야 손을 움직이기 쉽다. */
+.input-camera { width: 100%; max-width: 24rem; transform: scaleX(-1); background: #16263a; }

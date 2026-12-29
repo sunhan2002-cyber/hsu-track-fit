@@ -1,11 +1,12 @@
 /**
  * 실험 경로(/lab). 본 흐름과 분리된 별도 번들로만 불러온다(router.tsx의 동적 import).
- * 3D·미러(김우영 W1R2-WY-08)와 손/음성 공통 선택 실험(신기훈 W1R2-GH-08)이 들어올 자리다.
+ * 3D·미러(김우영 W1R2-WY-08)와 손·음성 공통 선택 실험(신기훈 W1R2-GH-08)이 있다.
  * 첫 주 실험 결과는 최종 기능 완료가 아니며, 실패해도 본 흐름(클릭 풀이)은 그대로 동작해야 한다.
  */
 import { NavLink, Outlet } from "react-router";
 import { paths } from "../app/paths";
-import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { usePageTitle } from "../app/usePageTitle";
+export { InputExperiment as LabInputPage } from "./input/InputExperiment";
 export { MirrorExperiment as Lab3DMirrorPage } from "./MirrorExperiment";
 
 export function LabLayout() {
@@ -32,22 +33,11 @@ export function LabLayout() {
 }
 
 export function LabHomePage() {
+  usePageTitle("실험 경로");
   return (
-    <PlaceholderPage
-      title="실험 경로"
-      summary="카메라·3D·손·음성 같은 장비 의존 기능을 본 흐름과 분리해 시험하는 곳입니다. 장비가 없거나 권한을 거부해도 본 흐름은 클릭으로 계속 사용할 수 있어야 합니다."
-      owners={["김우영 W1R2-WY-08", "신기훈 W1R2-GH-08"]}
-    />
-  );
-}
-
-
-export function LabInputPage() {
-  return (
-    <PlaceholderPage
-      title="손·음성 입력 실험"
-      summary="손 랜드마크 1동작·음성 번호 1개를 클릭과 같은 선택 명령으로 보내는 실험이 들어올 자리입니다."
-      owners={["신기훈 W1R2-GH-08"]}
-    />
+    <section aria-labelledby="page-title">
+      <h1 id="page-title">실험 경로</h1>
+      <p>카메라·3D·손·음성처럼 장비가 필요한 기능을 본 흐름과 나눠 시험하는 곳입니다. 장비가 없거나 권한을 거부해도 본 흐름은 클릭으로 계속 쓸 수 있습니다.</p>
+    </section>
   );
 }
