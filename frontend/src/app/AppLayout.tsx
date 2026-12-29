@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation } from "react-router";
+import { useSession } from "../session/SessionProvider";
 import { SessionBadge } from "../session/SessionBadge";
 import { mainNav, paths } from "./paths";
 
@@ -10,14 +11,16 @@ type Props = { labEnabled: boolean };
  */
 export function AppLayout({ labEnabled }: Props) {
   const location = useLocation();
+  const { state } = useSession();
+  const entrance = location.pathname === "/" && state.status !== "active";
   const title = mainNav.find(item => item.to === location.pathname)?.label ?? "실험";
   return (
-    <div className="app">
+    <div className={`app ${entrance ? "entrance" : "campus-app"}`}>
       <a className="skip-link" href="#main">
         본문으로 건너뛰기
       </a>
       <header className="app-header">
-        <div className="portal-identity">
+        <div className="portal-identity"><img className="school-wordmark" src="/brand/hansung-eclass-logo.png" alt="한성대학교" />
         <NavLink to={paths.home} className="brand">
           트랙 fit
         </NavLink>
@@ -49,7 +52,7 @@ export function AppLayout({ labEnabled }: Props) {
       <div className="portal-workspace">
       <div className="portal-pagebar"><strong>{title}</strong><span>트랙 fit &gt; {title}</span></div>
       <p className="dev-banner" role="note">
-        시연용 서비스 · 가상 학생 및 합성 학사자료를 사용합니다. 실제 학교 학사판정이 아닙니다.
+        한성대학교 교과 참고 · 가상 학생 시연 / 개인별 졸업 인정은 학교 확인이 필요합니다.
       </p>
       <main id="main" tabIndex={-1}>
         <Outlet />
