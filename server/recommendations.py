@@ -1,0 +1,93 @@
+"""추천 조회(W2-JG-03). 여기서는 아무것도 저장하지 않는다. 승인한 항목은 화면이 PATCH /api/roadmaps/{id}로 저장한다.
+
+과목 후보의 순위는 원광 엔진(W2-WG-02·04)이 정한다. 엔진이 없거나 실패하면 졸업 규칙이 정한 필수 과목만 돌려준다.
+"""
+import logging
+
+from . import catalog, graduation, history, roadmaps, schemas as s, sessions
+from .config import FIRST_PLAN_TERM
+
+log = logging.getLogger("trackfit.recommendations")
+STATUS_LABELS = {"met": "충족", "missing": "부족", "needs_review": "확인 필요"}
+
+
+def _evidence(source_status, label, url, checked_on):
+    return {"label": label, "url": url, "checkedOn": checked_on, "kind": "synthetic" if source_status == "synthetic" else "official"}
+
+
+def _listing(course, offering):
+    """과목명·학기·개설 상태·출처. 엔진이 낸 후보도 이 값으로 덮어써서 과거 목록이 다음 학기 확정으로 바뀌지 않게 한다."""
+    verified, label = offering["sourceStatus"] == "verified", f"{offering['term']} 과목 목록"
+    if offering["term"] < FIRST_PLAN_TERM:
+        state = "past"
+    else:
+        state = "confirmed" if verified and offering["status"] == "confirmed" else "unverified"
+    if offering["status"] != "confirmed":
+        label += "(확인 필요)"
+    return {"title": course["title"], "term": offering["term"], "offering": state,
+            "source": _evidence(offering["sourceStatus"], label, offering["sourceUrl"], offering["checkedOn"])}
+
+
+def _choices(courses, plan, history):
+    """엔진이 고를 수 있는 과목: 목록에 나온 적이 있고, 아직 듣거나 계획하지 않은 과목."""
+    taken = {i["courseId"].upper() for i in plan["items"]} if plan else set()
+    taken |= {c["courseCode"].upper() for c in history["courses"] if c["status"] in ("completed", "registered")}
+    return {code: c for code, c in courses.items()
+            if code.upper() not in taken and any(o["term"] <= FIRST_PLAN_TERM for o in c["offerings"])}
+
+
+def _required(requirements, courses):
+    """부족한 필수 과목 중 과목 목록에 있는 것. 이유는 규칙이 준 문장 그대로다."""
+    result = []
+    for need in requirements:
+        course = courses.get(need["courseCode"])
+        listed = [o for o in course["offerings"] if o["status"] == "confirmed" and o["term"] <= FIRST_PLAN_TERM] if course else []
+        if not listed or course["category"] is None:
+            continue  # 개설 근거나 이수구분이 없으면 후보로 올리지 않는다. 부족한 요건 자체는 graduation에 나온다.
+        result.append({"id": f"required:{need['ruleId']}", "courseId": course["courseId"], **_listing(course, listed[-1]),
+                       "kind": "general" if course["category"].startswith("liberal") else "major",
+                       "tags": [], "reason": need["reason"], "ruleId": need["ruleId"]})
+    return result
+
+
+def _requirement(area):
+    explanation = area["reason"]
+    if area["confirmed"] is not None and area["minimum"] is not None:
+        explanation += f" 기준 {area['minimum']:g}, 확정 {area['confirmed']:g}"
+        explanation += f", 계획 포함 예상 {area['projected']:g}." if area["projected"] is not None else "."
+    if area["sourceStatus"] == "synthetic":
+        source = _evidence("synthetic", "합성 졸업 규칙(시연용)", None, "미기재")
+    else:
+        source = _evidence(area["sourceStatus"], "졸업 규칙 출처", area["sources"][0], "미기재") if area["sources"] else None
+    return {"ruleId": area["ruleId"] or area["areaId"], "area": area["label"], "status": STATUS_LABELS[area["status"]],
+            "remainingCredits": area["remaining"] if area["metric"] == "credits" else None, "metric": area["metric"],
+            "remaining": area["remaining"], "projectedRemaining": area["projectedRemaining"],
+            "explanation": explanation, "sourceStatus": area["sourceStatus"], "source": source}
+
+
+def evaluate(conn, scope, engine, on):
+    checked = graduation.evaluate(conn, scope)
+    student, mine = sessions.student(conn, scope.student_id), history.get(conn, scope)
+    synthetic = student.get("isSynthetic") is True
+    courses = {c["courseId"]: c for c in roadmaps.catalog(conn, scope, on)["courses"]
+               if synthetic or c["sourceStatus"] != "synthetic"}  # 실제 학생에게 시연용 과목을 권하지 않는다.
+    candidates, engine_status = _required(checked["missingRequirements"], courses), "not_connected"
+    if engine is not None:
+        roadmap_id = checked["basis"]["roadmapId"]
+        choices = _choices(courses, roadmap_id and roadmaps.get(conn, scope, roadmap_id), mine)
+        try:
+            ranked = [s.CourseCandidate.model_validate(c).model_dump() for c in engine(
+                student=student, history=mine, graduation=checked, courses=list(choices.values()), required=candidates)]
+            if any(c["courseId"] not in choices for c in ranked):
+                raise ValueError("unknown course")
+            candidates = [{**c, **_listing(courses[c["courseId"]], [
+                o for o in courses[c["courseId"]]["offerings"] if o["term"] <= FIRST_PLAN_TERM][-1])} for c in ranked]
+            engine_status = "ready"
+        except Exception as error:  # 엔진·AI가 실패해도 규칙이 정한 결과는 그대로 보여 준다.
+            log.error("course engine failed: %s", type(error).__name__)
+            engine_status = "failed"
+    return {"basis": checked["basis"], "engineStatus": engine_status,
+            "kind": "synthetic" if synthetic else "connected",
+            "observed": [{"type": "portfolio" if a["type"] == "portfolio" else "activity", "label": a["title"],
+                          "tag": a["skill"], "level": a["level"]} for a in mine["activities"] if a["skill"]],
+            "courses": candidates, "graduation": [_requirement(a) for a in checked["areas"]]}

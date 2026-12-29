@@ -14,15 +14,20 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from domain.planning import PlanningError
+from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import attempts, db, documents, quests, roadmaps, schemas as s, sessions
+from . import attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
 
 log = logging.getLogger("trackfit.api")
 MAX_JSON_BYTES = 1024 * 1024
+# 화면은 같은 주소의 파일만 쓴다. 외부 스크립트와 다른 사이트의 iframe 안에서 여는 것을 막는다.
+PAGE_HEADERS = {"content-security-policy": "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; "
+                                           "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+                "x-frame-options": "DENY"}
 
 
 class Boundary:
@@ -51,7 +56,10 @@ class Boundary:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                message = {**message, "headers": [*message["headers"], (b"x-request-id", request_id.encode())]}
+                extra = [(b"x-request-id", request_id.encode()), (b"x-content-type-options", b"nosniff")]
+                if scope["path"].startswith("/api/"):
+                    extra.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": [*message["headers"], *extra]}
             await send(message)
 
         try:
@@ -94,7 +102,8 @@ def _install_error_handlers(app):
         return _respond(request, 503, "DATABASE_UNAVAILABLE", "저장소를 사용할 수 없습니다. 잠시 뒤 다시 시도하세요.")
 
 
-def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow):
+def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow, course_engine=None):
+    """course_engine은 원광 과목 추천 엔진 자리다(docs/contracts/week2-v1). 없으면 졸업 규칙의 필수 과목만 추천한다."""
     settings = settings or Settings()
     worker = Worker(settings, model_call_factory, clock)
     uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
@@ -139,6 +148,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def health(conn: Read):
         return {"status": "ok", "commitSha": settings.commit_sha, "policyVersion": settings.policy["policyVersion"],
                 "migrations": [r["name"] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")],
+                "catalogs": catalog.versions(conn),
                 "aiStatus": quests.ai_ready(settings, model_call_factory) or "READY"}
 
     @app.get("/api/demo/students", response_model=list[s.Student])
@@ -177,8 +187,30 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         return roadmaps.catalog(conn, scope, kst_date())["courses"]
 
     @app.get("/api/catalog", response_model=s.Catalog)
-    def catalog(scope: Scope, conn: Read):
+    def student_catalog(scope: Scope, conn: Read):
         return roadmaps.catalog(conn, scope, kst_date())
+
+    @app.get("/api/offerings", response_model=list[s.Section])
+    def offerings(term: s.Term, scope: Scope, conn: Read, courseId: str | None = None):
+        """그 학기 목록의 분반과 수업목표. 적재하지 않은 학기는 빈 배열이며 '개설 안 함'이 아니라 '미확인'이다."""
+        return catalog.sections(conn, term, courseId)
+
+    @app.get("/api/history", response_model=s.History)
+    def get_history(scope: Scope, conn: Read):
+        return history.get(conn, scope)
+
+    @app.patch("/api/history", response_model=s.History)
+    def replace_history(body: s.HistoryUpdate, scope: Scope, conn: Write):
+        """이력 전체를 한 번에 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다."""
+        return history.replace(conn, scope, body.model_dump(), clock())
+
+    @app.get("/api/graduation", response_model=s.Graduation)
+    def graduation_check(scope: Scope, conn: Read, roadmapId: str | None = None):
+        return graduation.evaluate(conn, scope, roadmapId)
+
+    @app.get("/api/recommendations", response_model=s.Recommendations)
+    def recommend(scope: Scope, conn: Read):
+        return recommendations.evaluate(conn, scope, course_engine, kst_date())
 
     @app.get("/api/roadmaps", response_model=list[s.Roadmap])
     def list_roadmaps(scope: Scope, conn: Read):
@@ -186,6 +218,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.post("/api/roadmaps", response_model=s.Roadmap, status_code=201)
     def create_roadmap(body: s.RoadmapCreate, scope: Scope, conn: Write):
+        sessions.expect_student(scope, body.studentId)
         return roadmaps.create(conn, scope, [i.model_dump() for i in body.items], clock())
 
     @app.get("/api/roadmaps/{roadmap_id}", response_model=s.Roadmap)
@@ -194,8 +227,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.patch("/api/roadmaps/{roadmap_id}", response_model=s.Roadmap)
     def update_roadmap(roadmap_id: str, body: s.RoadmapUpdate, scope: Scope, conn: Write):
-        return roadmaps.update(conn, scope, roadmap_id, body.expectedVersion,
-                               [i.model_dump() for i in body.items], clock())
+        return roadmaps.update(conn, scope, roadmap_id, body.model_dump(), clock())
 
     @app.delete("/api/roadmaps/{roadmap_id}", status_code=204)
     def delete_roadmap(roadmap_id: str, expectedVersion: int, scope: Scope, conn: Write):
@@ -323,9 +355,15 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         @app.get("/{path:path}", include_in_schema=False)
         def frontend(path: str):
             file = (dist / path).resolve()
-            return FileResponse(file if file.is_relative_to(dist) and file.is_file() else dist / "index.html")
+            return FileResponse(file if file.is_relative_to(dist) and file.is_file() else dist / "index.html", headers=PAGE_HEADERS)
 
     return app
 
 
-app = create_app()
+def connected_app():
+    """실행용 앱. 원광 과목 추천 엔진을 연결한다. 검사는 create_app에 가짜 엔진이나 None을 넣는다."""
+    settings = Settings()
+    return create_app(settings, course_engine=create_course_engine(settings.db_path, settings.data_dir / "course-objectives.json"))
+
+
+app = connected_app()

@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 /**
- * 트랙 fit 실제 서버·DB·화면 E2E (GH-R3-03, 김선한 감사 러너 tools/audit/gh_browser_runner.py·jg_gh_flow.mjs를 참고해 다시 작성).
+ * 트랙 fit 실제 서버·DB·화면 E2E (GH-R3-03, W2-GH-04. 김선한 감사 러너 tools/audit/gh_browser_runner.py·jg_gh_flow.mjs를 참고해 다시 작성).
  *
  * 하는 일: 새 임시 DB로 재겸 서버(create_app, 가짜 모델·고정 시계)를 띄우고, 이 저장소의 frontend/dist를 같은 서버가 제공하게 한 뒤
  * 시스템 Chrome으로 실제 화면을 조작한다. 응답을 꾸며 내지 않는다(네트워크 실패 1회 주입과 실제 응답 지연만 쓴다).
  * 실제 OpenAI는 부르지 않는다. 실제 모델·HTTPS 확인은 이 러너와 따로 한다(유료 자동 반복 금지).
+ * 추천 엔진이 답할 때와 실패할 때는 서버의 엔진 자리에 대역(fixture_app.py)을 넣고 서버를 다시 띄워 확인한다. 원광 엔진이 아니다.
  *
  *   node e2e/run.mjs --server-root <서버 저장소> [--python <python>] [--chrome <chrome 경로>] [--out <폴더>]
  *                    [--skip-build] [--headed] [--keep-data] [--only ID,ID] [--clock 2026-12-17T09:00:00+09:00]
+ *                    [--flow week1|week2]         (기본은 둘 다. week1 = 세션·로드맵·PDF·퀴즈·격리, week2 = 세 페르소나 week2.mjs)
  *                    [--prototype-scope-marker]   (GH-R3-01 제안 계약 시연용. 재겸 서버 구현이 아니며 기본 꺼짐)
  *
  * 옵션 대신 환경 변수 TRACKFIT_E2E_SERVER_ROOT / _PYTHON / _CHROME / _OUT 도 받는다.
  * 하나라도 실패하면 종료 코드 1, 준비 단계(빌드·서버 시작) 실패는 2. 결과는 <out>/results.json·server.log·*.png.
+ * 서버에 2주차 API(재겸 week2-v1)가 있는지는 /api/health의 migration 목록으로 판단한다.
+ * 서버에 없는 기능의 검사는 통과로 세지 않고 skipped와 이유를 남긴다.
  * 쿠키·세션 토큰은 기록하지 않는다. 끝나면 서버 프로세스 트리와 브라우저를 닫고 임시 DB를 지운다(--keep-data 제외).
  */
 import { execFileSync, execSync, spawn } from "node:child_process";
@@ -22,6 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
+import { week2Scenarios } from "./week2.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const frontendDir = path.resolve(here, "..");
@@ -36,12 +41,15 @@ const { values: args } = parseArgs({
     out: { type: "string" },
     clock: { type: "string" },
     only: { type: "string" },
+    flow: { type: "string" },
     "skip-build": { type: "boolean", default: false },
     headed: { type: "boolean", default: false },
     "keep-data": { type: "boolean", default: false },
     "prototype-scope-marker": { type: "boolean", default: false },
   },
 });
+const flows = args.flow ? [args.flow] : ["week1", "week2"];
+if (!flows.every((flow) => ["week1", "week2"].includes(flow))) throw new Error("--flow는 week1 또는 week2입니다.");
 
 const env = process.env;
 const serverRoot = path.resolve(
@@ -128,6 +136,12 @@ async function step(page, id, title, fn, { soft = false } = {}) {
     if (!soft) throw new StepFailure(id);
   }
 }
+/** 서버에 기능이 없어 실행할 수 없는 검사. 통과로 세지 않는다. */
+function skip(id, title, reason) {
+  if (only && !only.has(id)) return;
+  results.push({ id, title, status: "skipped", reason });
+  log("SKIP", id, reason);
+}
 /** 검사 묶음. 필수 검사가 실패하면 묶음의 나머지는 건너뛰고(기록) 다음 묶음으로 간다. */
 async function group(name, fn) {
   try {
@@ -152,6 +166,7 @@ let serverLog = null;
 let base = "";
 let port = 0;
 let dataDir = "";
+let engine = ""; // 과목 추천 엔진 자리에 넣을 것: "wongwang" 또는 대역 "fail"·"stand_in"(fixture_app.py). 비면 서버 그대로(연결 없음)
 const serverEnv = () => ({
   ...env,
   PYTHONPATH: [serverRoot, env.PYTHONPATH].filter(Boolean).join(path.delimiter),
@@ -159,15 +174,16 @@ const serverEnv = () => ({
   TRACKFIT_DATA_DIR: dataDir,
   TRACKFIT_FRONTEND_DIST: path.join(frontendDir, "dist"),
   TRACKFIT_COOKIE_SECURE: "false",
-  TRACKFIT_COMMIT_SHA: git(repoRoot, "rev-parse", "HEAD") ?? "unknown",
+  TRACKFIT_COMMIT_SHA: git(serverRoot, "rev-parse", "HEAD") ?? "unknown", // 화면과 다른 폴더의 서버일 수 있다
   TRACKFIT_E2E_CLOCK: clock,
   // 실행한 사람의 진짜 키가 서버로 넘어가지 않게 표시 문자열로 덮는다(fixture_app도 같은 값을 쓴다).
   OPENAI_API_KEY: "e2e-placeholder-not-a-key",
   TRACKFIT_E2E_PROTOTYPE_SCOPE_MARKER: args["prototype-scope-marker"] ? "1" : "",
+  TRACKFIT_E2E_ENGINE: engine,
 });
 
 async function startServer() {
-  server = spawn(python, ["-m", "uvicorn", "fixture_app:app", "--app-dir", here, "--host", "127.0.0.1", "--port", String(port)], {
+  server = spawn(python, ["-m", "uvicorn", "fixture_app:app", "--app-dir", here, "--host", "127.0.0.1", "--port", String(port), "--log-level", "info"], {
     cwd: serverRoot,
     env: serverEnv(),
     stdio: ["ignore", "pipe", "pipe"],
@@ -175,18 +191,22 @@ async function startServer() {
   });
   server.stdout.pipe(serverLog, { end: false });
   server.stderr.pipe(serverLog, { end: false });
-  const exited = new Promise((resolve) => server.once("exit", (code) => resolve(code)));
-  for (let n = 0; n < 150; n += 1) {
-    const done = await Promise.race([exited.then((code) => ({ code })), new Promise((r) => setTimeout(r, 200, null))]);
-    if (done) throw new Error(`서버가 시작 중에 끝났습니다(exit ${done.code}). server.log를 보세요.`);
-    try {
-      const reply = await fetch(`${base}/api/health`);
-      if (reply.ok) return reply.json();
-    } catch {
-      // 아직 시작 중
-    }
-  }
-  throw new Error("서버 시작 대기 시간(30초)을 넘었습니다.");
+  // 될 때까지 접속해 보지 않고, uvicorn이 준비됐다고 적기를 기다린다. Windows의 Node 24.15.0은 접속할 때마다 드물게 종료하기 때문이다(libuv#5107).
+  const problem = await new Promise((resolve) => {
+    let said = "";
+    server.stderr.on("data", function listen(chunk) {
+      said += chunk;
+      if (!said.includes("Uvicorn running on")) return;
+      this.off("data", listen);
+      resolve(null);
+    });
+    server.once("exit", (code) => resolve(`서버가 시작 중에 끝났습니다(exit ${code}). server.log를 보세요.`));
+    setTimeout(resolve, 30000, "서버 시작 대기 시간(30초)을 넘었습니다.").unref();
+  });
+  if (problem) throw new Error(problem);
+  const reply = await fetch(`${base}/api/health`);
+  if (!reply.ok) throw new Error(`서버 상태 확인이 실패했습니다(${reply.status}). server.log를 보세요.`);
+  return reply.json();
 }
 
 async function stopServer() {
@@ -199,7 +219,7 @@ async function stopServer() {
   } catch {
     server.kill();
   }
-  await Promise.race([exited, new Promise((r) => setTimeout(r, 10000))]);
+  await Promise.race([exited, new Promise((r) => setTimeout(r, 10000).unref())]); // unref: 다 끝난 뒤 이 타이머 때문에 러너가 10초 더 떠 있지 않게
   server = null;
 }
 
@@ -234,13 +254,16 @@ async function returnToTab(page) {
   await page.waitForTimeout(400); // 응답 뒤 화면 갱신
   return response.status();
 }
+// 뒤에 있는 탭은 화면 갱신이 초당 1회로 줄어 누르기가 느리다. 사람이 쓸 때처럼 조작할 탭을 앞으로 가져온다.
 async function startAs(page, studentId) {
+  await page.bringToFront();
   await page.goto(base + "/");
   await page.getByRole("radio", { name: new RegExp(studentId) }).check();
   await page.getByRole("button", { name: "이 학생으로 시작", exact: true }).click();
   await page.waitForSelector(`[data-testid="student-profile"][data-student-id="${studentId}"]`);
 }
 async function switchTo(page, studentId) {
+  await page.bringToFront();
   await page.goto(base + "/");
   await page.getByRole("radio", { name: new RegExp(studentId) }).check();
   await page.getByRole("button", { name: "이 학생으로 전환", exact: true }).click();
@@ -262,17 +285,43 @@ async function upload(page, filename, courseId, fixture) {
     .setInputFiles({ name: filename, mimeType: "application/pdf", buffer: fs.readFileSync(path.join(pdfDir, fixture)) });
   await form.getByRole("button", { name: "올리기", exact: true }).click();
 }
+/** 1주차 핵심 흐름 한 바퀴: PDF 업로드 → 문항 생성(가짜 모델) → 검수·승인 → 풀이 → 채점 결과. 단계마다의 검사는 week1Scenarios가 한다. */
+async function pdfRoundTrip(context, page, filename) {
+  await page.goto(base + "/documents");
+  await upload(page, filename, "SYN-COURSE-01", "structures.pdf");
+  const { documentId } = await pollDocument(context, filename, "ready");
+  await page.reload();
+  await page.getByRole("button", { name: `${filename} 본문 보기·문항 만들기` }).click();
+  await page.getByTestId("document-panel").getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: /고른 1쪽으로 문항 만들기 요청/ }).click();
+  await page.getByTestId("generation-requested").waitFor();
+  await page.getByRole("link", { name: "문항 검수 화면", exact: true }).click();
+  await page.getByRole("button", { name: "생성 문항 목록 갱신" }).click({ timeout: 40000 });
+  const quests = await api(context, "GET", `/api/documents/${documentId}/quests`);
+  await page.getByRole("combobox", { name: "검수 문항", exact: true }).selectOption(quests[0].questId);
+  await page.getByRole("button", { name: "문항 승인", exact: true }).click();
+  await page.getByText("문항을 승인했습니다. 풀이에서 확인할 수 있습니다.").waitFor();
+  await page.getByRole("button", { name: "풀이", exact: true }).click();
+  await page.getByRole("radio", { name: "선지 a", exact: true }).check();
+  await page.getByRole("button", { name: "답안 제출", exact: true }).click();
+  await page.getByRole("link", { name: "채점 결과 보기" }).click();
+  await page.getByText("정답입니다.", { exact: true }).waitFor();
+  const attempts = await api(context, "GET", "/api/attempts");
+  expect(attempts.length === 1 && attempts[0].documentId === documentId, "풀이 기록이 이 자료의 1건이 아닙니다.", attempts);
+  return { documentId, drafts: quests.length, attemptId: attempts[0].attemptId };
+}
 
-// ---------------------------------------------------------------- 시나리오
-async function scenarios(browser) {
+const consoleErrors = [];
+function watch(page, label) {
+  page.on("console", (m) => m.type() === "error" && consoleErrors.push(`${label}: ${m.text()}`.slice(0, 300)));
+  page.on("pageerror", (e) => consoleErrors.push(`${label} pageerror: ${e.message}`.slice(0, 300)));
+}
+
+// ---------------------------------------------------------------- 1주차 통합 흐름
+async function week1Scenarios(browser) {
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const pA = await ctxA.newPage();
   pA.setDefaultTimeout(15000);
-  const consoleErrors = [];
-  const watch = (page, label) => {
-    page.on("console", (m) => m.type() === "error" && consoleErrors.push(`${label}: ${m.text()}`.slice(0, 300)));
-    page.on("pageerror", (e) => consoleErrors.push(`${label} pageerror: ${e.message}`.slice(0, 300)));
-  };
   watch(pA, "A");
   const posts = [];
   pA.on("request", (r) => r.method() === "POST" && r.url().endsWith("/api/demo/sessions") && posts.push(r.url()));
@@ -331,14 +380,24 @@ async function scenarios(browser) {
       await versionIs(pA, 4);
       return { conflictAt: 2, serverVersionAfterConflict: 3, savedVersion: 4 };
     });
-    await step(pA, "ROADMAP-INVALID-TERM-KEPT", "서버가 거절한 학기 → 편집본 유지, 서버 version 그대로", async () => {
-      await addCourse(pA, "SYN-COURSE-04", "2027-3");
-      await save(pA);
-      await pA.getByText("저장하지 못했습니다. 편집한 내용은 그대로 있습니다", { exact: true }).waitFor();
-      expect(/2027-3/.test(await pA.getByTestId("roadmap-items").textContent()), "편집본에서 2027-3 항목이 사라졌습니다.");
-      expect((await api(ctxA, "GET", `/api/roadmaps/${facts.roadmapA}`)).version === 4, "서버 version이 바뀌었습니다.");
-      await pA.getByRole("button", { name: /SYN-COURSE-04.*2027-3 삭제$/ }).click();
-      return { serverVersion: 4 };
+    await step(pA, "ROADMAP-INVALID-TERM-KEPT", "잘못된 학기는 화면이 먼저 거부하고 서버도 400 → 다른 편집본과 서버 version은 그대로 (W2-GH-02)", async () => {
+      await addCourse(pA, "SYN-COURSE-04", "2027-2"); // 거부된 뒤에도 남아야 하는 편집본
+      const alert = pA.getByRole("form", { name: "과목 추가" }).getByRole("alert");
+      const messages = [];
+      for (const [term, expected] of [["2027-3", "쓸 수 없는 학기"], ["2026-2", "2027-1부터 계획할 수 있습니다"]]) {
+        await addCourse(pA, "SYN-COURSE-01", term);
+        await alert.getByText(expected).waitFor();
+        messages.push(await alert.innerText());
+      }
+      const endpoint = `/api/roadmaps/${facts.roadmapA}`;
+      const current = await api(ctxA, "GET", endpoint);
+      const items = [...current.items.map(({ recognitionStatus, ...item }) => item), { courseId: "SYN-COURSE-04", term: "2027-3" }];
+      const { code } = await api(ctxA, "PATCH", endpoint, { expectedVersion: current.version, items }, 400);
+      const drafts = await pA.getByText("새 항목 · 저장 전").count();
+      expect(drafts === 1, "거부된 학기가 편집본에 들어갔거나 다른 편집본이 사라졌습니다.", { drafts });
+      expect(current.version === 4 && (await api(ctxA, "GET", endpoint)).version === 4, "서버 version이 바뀌었습니다.");
+      await pA.getByRole("button", { name: /SYN-COURSE-04.*2027-2 삭제$/ }).click();
+      return { messages, serverCode: code, serverVersion: 4 };
     });
     await step(pA, "ROADMAP-NETWORK-RETRY", "PATCH 1회 네트워크 실패 → 편집본 유지 → 다시 저장 성공", async () => {
       await addCourse(pA, "SYN-COURSE-04", "2027-2");
@@ -496,6 +555,7 @@ async function scenarios(browser) {
       await pA.getByText("저장된 풀이 기록이 없습니다.").waitFor();
     });
     await step(pA, "LATE-SAVE-RESPONSE-BLOCKED", "B 저장 응답을 붙잡은 사이 다른 탭이 A로 전환 → 늦게 온 B 응답을 화면에 반영하지 않음", async () => {
+      await pA.bringToFront();
       await pA.goto(base + "/roadmap");
       await versionIs(pA, 1);
       const roadmapB = (await roadmapId(pA)).trim();
@@ -525,6 +585,7 @@ async function scenarios(browser) {
       return { roadmapShown: shown, lateNoticeShown: savedNotice };
     });
     await step(pA, "NEW-OWNER-OTHER-TAB-START", "쿠키가 사라진 뒤 다른 탭에서 같은 학생으로 새 세션 시작 → 이 탭의 이전 소유자 편집본·자료 제거", async () => {
+      await pA.bringToFront();
       await versionIs(pA, 5);
       await addCourse(pA, "SYN-COURSE-01", "2027-2");
       await ctxA.clearCookies();
@@ -545,6 +606,7 @@ async function scenarios(browser) {
       "NEW-OWNER-COOKIE-FOCUS",
       "앱 밖에서 쿠키가 같은 학생의 새 세션으로 바뀐 뒤 focus 복귀 → 이전 소유자 편집본 제거 (서버 범위 표식 필요)",
       async () => {
+        await pA.bringToFront();
         await pA.goto(base + "/roadmap");
         await versionIs(pA, 1);
         const before = (await roadmapId(pA)).trim();
@@ -594,7 +656,7 @@ async function scenarios(browser) {
     await step(pB, "LAYOUT-360", "360px 너비(데스크톱 브라우저 흉내, 실제 모바일 아님)에서 가로 넘침 없음", async () => {
       await pB.setViewportSize({ width: 360, height: 800 });
       const pages = {};
-      for (const route of ["/", "/roadmap", "/today", "/documents", "/quests?mode=play", "/results"]) {
+      for (const route of ["/", "/history", "/recommendations", "/roadmap", "/today", "/documents", "/quests?mode=play", "/results"]) {
         await pB.goto(base + route);
         await pB.locator("main").waitFor();
         await pB.waitForTimeout(500);
@@ -609,7 +671,6 @@ async function scenarios(browser) {
   });
 
   await ctxA.close();
-  return { consoleErrors };
 }
 
 // ---------------------------------------------------------------- 실행
@@ -617,7 +678,8 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const startedAt = new Date();
   const meta = {
-    runner: "frontend/e2e/run.mjs (GH-R3-03)",
+    runner: "frontend/e2e/run.mjs (GH-R3-03, W2-GH-04)",
+    flows,
     startedAt: kst(startedAt),
     frontend: repoState(repoRoot),
     server: repoState(serverRoot),
@@ -630,9 +692,10 @@ async function main() {
     node: process.version,
     playwrightCore: JSON.parse(fs.readFileSync(path.join(frontendDir, "node_modules/playwright-core/package.json"), "utf8")).version,
   };
+  // libuv 1.51은 Windows에서 TCP 연결 중 드물게 프로세스를 죽인다(libuv#5107, Node 24.16.0에서 고침). 이때는 결과 파일도 남지 않는다.
+  if (isWindows && process.versions.uv.startsWith("1.51.")) log(`주의: Windows의 Node ${process.version}은 드물게 실행 도중 종료합니다. 24.16.0 이상을 권합니다.`);
   let exitCode = 0;
   let browser = null;
-  let consoleErrors = [];
   try {
     if (!serverRoot || !fs.existsSync(path.join(serverRoot, "server", "app.py"))) {
       throw new Error("서버 저장소를 찾지 못했습니다. --server-root 또는 TRACKFIT_E2E_SERVER_ROOT로 server/app.py가 있는 폴더를 주세요.");
@@ -651,8 +714,13 @@ async function main() {
     serverLog = fs.createWriteStream(path.join(outDir, "server.log"));
     log("시드 적재", dataDir);
     execFileSync(python, ["-m", "server.seed"], { cwd: serverRoot, env: serverEnv(), stdio: ["ignore", "pipe", "pipe"] });
+    if (flows.includes("week2")) execFileSync(python, [path.join(here, "seed_students.py")], { cwd: serverRoot, env: serverEnv(), stdio: ["ignore", "pipe", "pipe"] });
     const health = await startServer();
     meta.health = health;
+    meta.week2Api = health.migrations?.includes("0003_academic_week2.sql") ?? false;
+    const rules = path.join(serverRoot, "data/academic/graduation-w2.json");
+    meta.aiAppliedRules = fs.existsSync(rules) && "ai-applied" in JSON.parse(fs.readFileSync(rules, "utf8")); // 선한 PR #9 d540fb6부터
+    meta.wongwangEngine = fs.existsSync(path.join(serverRoot, "trackfit_courses/server_adapter.py")); // 원광 114b80e부터
     log("서버", base);
 
     browser = await chromium.launch({
@@ -660,7 +728,19 @@ async function main() {
       ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }),
     });
     meta.chrome = browser.version();
-    ({ consoleErrors } = await scenarios(browser));
+    if (flows.includes("week1")) await week1Scenarios(browser);
+    if (flows.includes("week2")) {
+      await week2Scenarios({
+        browser, base, week2Api: meta.week2Api, aiAppliedRules: meta.aiAppliedRules, wongwangEngine: meta.wongwangEngine, repoRoot, outDir,
+        step, skip, group, expect, api, startAs, switchTo, save, addCourse, versionIs, watch, pdfRoundTrip,
+        /** 같은 DB로 서버만 다시 띄우되, 과목 추천 엔진 자리에 원광 엔진이나 대역을 넣는다. */
+        restartWithEngine: async (name) => {
+          await stopServer();
+          engine = name;
+          await startServer();
+        },
+      });
+    }
   } catch (error) {
     if (!(error instanceof StepFailure)) {
       results.push({ id: "SETUP", title: "준비·실행", status: "error", error: String(error?.stack ?? error).slice(0, 2000) });
@@ -671,12 +751,12 @@ async function main() {
     await browser?.close().catch(() => {});
     await stopServer().catch(() => {});
     serverLog?.end();
-    if (dataDir && !args["keep-data"]) fs.rmSync(dataDir, { recursive: true, force: true });
   }
   if (exitCode === 0 && failed > 0) exitCode = 1;
   const summary = {
     pass: results.filter((r) => r.status === "pass").length,
     fail: results.filter((r) => r.status === "fail").length,
+    skipped: results.filter((r) => r.status === "skipped").length,
     aborted: results.filter((r) => r.status === "aborted").length,
     error: results.filter((r) => r.status === "error").length,
   };
@@ -685,9 +765,17 @@ async function main() {
   if (serverLog && !serverLog.closed) await new Promise((resolve) => serverLog.once("close", resolve));
   const logFile = path.join(outDir, "server.log");
   if (fs.existsSync(logFile)) fs.writeFileSync(logFile, redact(fs.readFileSync(logFile, "utf8")));
-  log(`결과 pass ${summary.pass} / fail ${summary.fail} / aborted ${summary.aborted} / error ${summary.error} → ${outDir}`);
-  for (const r of results.filter((x) => x.status !== "pass")) log(" -", r.status, r.id, (r.error ?? "").split("\n")[0]);
+  log(`결과 pass ${summary.pass} / fail ${summary.fail} / skipped ${summary.skipped} / aborted ${summary.aborted} / error ${summary.error} → ${outDir}`);
+  for (const r of results.filter((x) => x.status !== "pass")) log(" -", r.status, r.id, (r.error ?? r.reason ?? "").split("\n")[0]);
   process.exitCode = exitCode;
+  if (dataDir && !args["keep-data"]) {
+    try {
+      // Windows에서는 막 끝낸 서버가 DB 파일을 잠깐 더 잡고 있다. rmSync는 이때(EPERM) 다시 시도하지 않는다(Node 24).
+      await fs.promises.rm(dataDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 });
+    } catch (error) {
+      log("임시 DB를 지우지 못했습니다. 검사 결과에는 영향이 없습니다. 직접 지워 주세요:", dataDir, error.code);
+    }
+  }
 }
 
 await main();

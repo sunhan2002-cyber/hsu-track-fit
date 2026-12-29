@@ -19,6 +19,7 @@ COPY data data
 COPY domain domain
 COPY fixtures/week-01/seed.json fixtures/week-01/seed.json
 COPY trackfit_pdf trackfit_pdf
+COPY trackfit_courses trackfit_courses
 COPY server server
 RUN useradd --create-home app && mkdir /data && chown app /data
 USER app

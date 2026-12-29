@@ -1,0 +1,21 @@
+{
+  "profile": {"programPath": "demo_dual", "cohortYear": 2024, "primaryTrackCode": "SYN-T1", "secondaryTrackCode": "SYN-T2", "exceptionStatus": "standard", "graduationMonth": 202802},
+  "courses": [
+    {"courseCode": "SYN-CORE-A", "credits": 3, "category": "major_elective", "trackSlot": 1, "status": "completed", "recognitionStatus": "approved"},
+    {"courseCode": "SYN-CORE-B", "credits": 3, "category": "major_elective", "trackSlot": 1, "status": "completed", "recognitionStatus": "approved"},
+    {"courseCode": "SYN-CORE-C", "credits": 3, "category": "major_elective", "trackSlot": 1, "status": "completed", "recognitionStatus": "approved"},
+    {"courseCode": "SYN-CORE-D", "credits": 3, "category": "major_elective", "trackSlot": 1, "status": "registered", "recognitionStatus": "approved"},
+    {"courseCode": "SYN-LIBERAL", "credits": 3, "category": "liberal_elective", "status": "completed", "recognitionStatus": "approved"}
+  ],
+  "plans": [
+    {"courseCode": "SYN-BASIC-01", "credits": 3, "category": "major_basic", "trackSlot": 1, "status": "planned", "recognitionStatus": "approved"}
+  ],
+  "points": [
+    {"recordId": "SYN-POINT-EARNED", "points": 100, "status": "approved"},
+    {"recordId": "SYN-POINT-PENDING", "points": 300, "status": "pending"}
+  ],
+  "evidence": [
+    {"recordId": "SYN-EVIDENCE-PENDING", "evidenceCode": "SYN-CAPSTONE", "status": "pending"}
+  ],
+  "ledger_complete": ["courses", "points", "evidence"]
+}

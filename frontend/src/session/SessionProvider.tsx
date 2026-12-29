@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ApiError, isAbortError, isApiError, SESSION_REQUIRED, type ApiClient } from "../api/client";
+import { ApiError, isAbortError, isApiError, SESSION_REQUIRED, STUDENT_CHANGED, type ApiClient } from "../api/client";
 import { createSessionApi, type SessionApi, type SessionInfo, type Student } from "./sessionApi";
 import { announceSessionChange, onSessionChange } from "./scopeEvents";
 
@@ -291,6 +291,20 @@ export function useSession(): SessionContextValue {
   return value;
 }
 
+/**
+ * 학생을 함께 보낼 수 없는 만들기 요청(빈 로드맵, 자료 올리기) 직전에 부른다. 서버의 현재 학생·범위를 다시 확인하고,
+ * 화면이 모르는 사이 바뀌었으면 요청을 보내지 않게 AbortError로 멈춘다(화면은 이미 새 학생으로 바뀐다).
+ */
+export function useConfirmScope() {
+  const { epoch, revalidateScope } = useSession();
+  return useCallback(
+    async (signal: AbortSignal) => {
+      if ((await revalidateScope(epoch, signal)) === "changed") throw new DOMException("학생이 바뀌어 저장을 멈췄습니다.", "AbortError");
+    },
+    [epoch, revalidateScope],
+  );
+}
+
 export type ResourceState<T> =
   | { status: "idle" }
   | { status: "loading" }
@@ -306,7 +320,7 @@ export function useSessionResource<T>(
   load: (signal: AbortSignal, student: Student) => Promise<T>,
   deps: readonly unknown[] = [],
 ): ResourceState<T> & { reload(): void } {
-  const { state, epoch, pending, isCurrentEpoch } = useSession();
+  const { state, epoch, pending, isCurrentEpoch, verifyWithServer } = useSession();
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; state: ResourceState<T> }>();
   const loadRef = useRef(load);
@@ -327,7 +341,10 @@ export function useSessionResource<T>(
     loadRef.current(controller.signal, student).then(
       (value) => settle({ status: "ready", value }),
       (error: unknown) => {
-        if (!isAbortError(error)) settle({ status: "error", error });
+        if (isAbortError(error)) return;
+        settle({ status: "error", error });
+        // 다른 학생의 자료가 왔으면 보여 주지 않고 서버의 현재 학생으로 다시 맞춘다.
+        if (isApiError(error, STUDENT_CHANGED) && !controller.signal.aborted && isCurrentEpoch(startedEpoch)) verifyWithServer();
       },
     );
     return () => controller.abort();

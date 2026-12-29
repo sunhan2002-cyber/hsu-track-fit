@@ -1,0 +1,108 @@
+{
+  "implementationCommit": "2ece5d39175ff5371a209b33da3fc05d208b3ec4",
+  "serverSource": "edfbbf4",
+  "browser": "159.0.8154.113",
+  "realOpenAiCalled": false,
+  "defaultScopeContract": true,
+  "exitCode": 0,
+  "summary": {
+    "pass": 23,
+    "fail": 0,
+    "aborted": 0,
+    "error": 0
+  },
+  "results": [
+    {
+      "id": "SESSION-START-GOAL-NULL",
+      "status": "pass"
+    },
+    {
+      "id": "SESSION-RESTORE-RELOAD",
+      "status": "pass"
+    },
+    {
+      "id": "ROADMAP-DELETE-SAVE",
+      "status": "pass"
+    },
+    {
+      "id": "TODAY-AFTER-SAVE",
+      "status": "pass"
+    },
+    {
+      "id": "ROADMAP-409-REBASE",
+      "status": "pass"
+    },
+    {
+      "id": "ROADMAP-INVALID-TERM-KEPT",
+      "status": "pass"
+    },
+    {
+      "id": "ROADMAP-NETWORK-RETRY",
+      "status": "pass"
+    },
+    {
+      "id": "ROADMAP-SAME-SCOPE-DRAFT",
+      "status": "pass"
+    },
+    {
+      "id": "UPLOAD-DAMAGED-NO-GENERATE",
+      "status": "pass"
+    },
+    {
+      "id": "UPLOAD-GOOD-READY",
+      "status": "pass"
+    },
+    {
+      "id": "GENERATE-FAKE-REVIEW",
+      "status": "pass"
+    },
+    {
+      "id": "QUEST-SAME-SCOPE-DRAFT",
+      "status": "pass"
+    },
+    {
+      "id": "QUEST-APPROVE",
+      "status": "pass"
+    },
+    {
+      "id": "PLAY-SAME-SCOPE-SELECTION",
+      "status": "pass"
+    },
+    {
+      "id": "PLAY-SUBMIT-RESULT",
+      "status": "pass"
+    },
+    {
+      "id": "SERVER-RESTART-RESTORE",
+      "status": "pass"
+    },
+    {
+      "id": "SWITCH-OTHER-TAB-CLEARS",
+      "status": "pass"
+    },
+    {
+      "id": "LATE-SAVE-RESPONSE-BLOCKED",
+      "status": "pass"
+    },
+    {
+      "id": "NEW-OWNER-OTHER-TAB-START",
+      "status": "pass"
+    },
+    {
+      "id": "NEW-OWNER-COOKIE-FOCUS",
+      "status": "pass"
+    },
+    {
+      "id": "EXPIRED-401-CLEARS",
+      "status": "pass"
+    },
+    {
+      "id": "OWNER-ISOLATION",
+      "status": "pass"
+    },
+    {
+      "id": "LAYOUT-360",
+      "status": "pass"
+    }
+  ]
+}

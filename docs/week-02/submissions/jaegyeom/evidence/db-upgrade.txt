@@ -1,0 +1,13 @@
+저장 확인 완료(commit unknown, AI AI_NOT_CONFIGURED). 서버를 재시작하고 한 번 더 실행하세요.
+migrations ['0001_init.sql', '0002_session_scope.sql', '0003_academic_week2.sql'] catalogs {'SYN-2026-2': 'synthetic-1'}
+보존 students 추가된 칸: ['admissionType', 'exceptionStatus', 'graduationMonth', 'primaryTrackCode', 'programPath', 'secondaryTrackCode']
+보존 roadmaps 추가된 칸: ['activities']
+보존 documents 추가된 칸: []
+이력 저장 version 1
+로드맵 version 3 활동 1 졸업 점검 needs_review
+== 예전 버전으로 되돌리기
+migrations ['0001_init.sql', '0002_session_scope.sql', '0003_academic_week2.sql'] catalogs None
+보존 students 추가된 칸: []
+보존 roadmaps 추가된 칸: []
+보존 documents 추가된 칸: []
+{"status":"ok","commitSha":"unknown","policyVersion":"2026-12-15.1","migrations":["0001_init.sql","0002_session_scope.sql","0003_academic_week2.sql"],"catalogs":{"SYN-2026-2":"synthetic-1"},"aiStatus":"AI_NOT_CONFIGURED"}
