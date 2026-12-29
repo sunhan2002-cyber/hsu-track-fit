@@ -11,7 +11,7 @@ export function SessionBadge() {
       : state.status === "checking"
         ? "세션 확인 중…"
         : state.status === "active"
-          ? `학생 ${state.student.studentId}${state.student.isSynthetic ? " (가상)" : ""}`
+          ? state.student.isSynthetic ? `학생 ${state.student.studentId} (가상)` : `${state.student.username ?? "내 계정"}`
           : state.status === "none"
             ? state.expired
               ? "세션 만료 — 다시 시작"

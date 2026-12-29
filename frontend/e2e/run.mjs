@@ -26,6 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
+import { accountScenarios } from "./accounts.mjs";
 import { week2Scenarios } from "./week2.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -320,6 +321,7 @@ function watch(page, label) {
 // ---------------------------------------------------------------- 1주차 통합 흐름
 async function week1Scenarios(browser) {
   const ctxA = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctxA.addInitScript(() => sessionStorage.setItem("trackfit.demo", "1"));
   const pA = await ctxA.newPage();
   pA.setDefaultTimeout(15000);
   watch(pA, "A");
@@ -639,6 +641,7 @@ async function week1Scenarios(browser) {
     });
 
     const ctxB = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctxB.addInitScript(() => sessionStorage.setItem("trackfit.demo", "1"));
     const pB = await ctxB.newPage();
     pB.setDefaultTimeout(15000);
     watch(pB, "B");
@@ -728,6 +731,7 @@ async function main() {
       ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }),
     });
     meta.chrome = browser.version();
+    await accountScenarios({browser,base,step,group,expect,api});
     if (flows.includes("week1")) await week1Scenarios(browser);
     if (flows.includes("week2")) {
       await week2Scenarios({

@@ -1,3 +1,4 @@
+import { demoMode } from "../session/demoMode";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../session/SessionProvider";
 import { SessionBadge } from "../session/SessionBadge";
@@ -12,7 +13,7 @@ type Props = { labEnabled: boolean };
 export function AppLayout({ labEnabled }: Props) {
   const location = useLocation();
   const { state } = useSession();
-  const entrance = location.pathname === "/" && state.status !== "active";
+  const entrance = location.pathname === "/" && (state.status !== "active" || (state.student.isSynthetic && !demoMode()));
   const title = mainNav.find(item => item.to === location.pathname)?.label ?? "실험";
   return (
     <div className={`app ${entrance ? "entrance" : "campus-app"}`}>
@@ -52,7 +53,7 @@ export function AppLayout({ labEnabled }: Props) {
       <div className="portal-workspace">
       <div className="portal-pagebar"><strong>{title}</strong><span>트랙 fit &gt; {title}</span></div>
       <p className="dev-banner" role="note">
-        한성대학교 교과 참고 · 가상 학생 시연 / 개인별 졸업 인정은 학교 확인이 필요합니다.
+        한성대학교 교과 참고 · 개인별 졸업 인정은 학교 확인이 필요합니다.
       </p>
       <main id="main" tabIndex={-1}>
         <Outlet />

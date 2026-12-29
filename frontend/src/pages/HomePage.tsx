@@ -1,3 +1,5 @@
+import { AccountPanel, LogoutButton } from "../session/AccountPanel";
+import { demoMode } from "../session/demoMode";
 import { AcademicDashboard } from "../components/AcademicDashboard";
 import { Link } from "react-router";
 import { paths } from "../app/paths";
@@ -8,7 +10,7 @@ import { useSession } from "../session/SessionProvider";
 import { StudentPicker } from "../session/StudentPicker";
 
 const serviceFlow = [
-  { to: paths.home, label: "가상 학생으로 시작 (목표 직무 없이도 시작)" },
+  { to: paths.home, label: "계정으로 시작 (목표 직무 없이도 시작)" },
   { to: paths.history, label: "수강·이수 과목과 활동 이력 적기 (비워 두어도 됩니다)" },
   { to: paths.recommendations, label: "전공·교양·비교과·진로 추천에서 고르고 승인" },
   { to: paths.roadmap, label: "2027-1부터 학기별 로드맵 편집과 서버 저장" },
@@ -22,14 +24,16 @@ const serviceFlow = [
 export function HomePage() {
   usePageTitle("시작하기");
   const { state, retry } = useSession();
+  const demo = demoMode();
+  const active = state.status === "active" && (!state.student.isSynthetic || demo);
 
   return (
-    <section aria-labelledby="page-title" className={state.status === "active" ? "home-page" : "login-page"}>
+    <section aria-labelledby="page-title" className={active ? "home-page" : "login-page"}>
       <h1 id="page-title" className="sr-only">시작하기</h1>
-      {state.status !== "active" && <div className="login-story"><span className="eyebrow">HANSUNG UNIVERSITY</span><h2>나의 가능성을,<br />다음 학기로.</h2><p>수업과 경험을 연결하는 나만의 진로 로드맵</p><img src="/brand/ssangsang-friends.png" alt="한성대학교 공식 캐릭터 상상부기 프렌즈" /><span className="login-story-caption">상상하는 모든 배움, 트랙 fit</span></div>}
-      {state.status === "active" && <AcademicDashboard />}
-      <div className={state.status === "active" ? "home-account portal-panel" : "login-form-panel"}>
-      {state.status !== "active" && <header className="login-panel-title"><span>트랙 <b>fit</b></span><h2>나의 로드맵 시작하기</h2><p>시연 학생을 선택해 학업 계획을 확인하세요.</p></header>}
+      {!active && <div className="login-story"><span className="eyebrow">HANSUNG UNIVERSITY</span><h2>나의 선택이<br />더 나은 선택으로 !</h2><p>수업과 경험을 연결하는 나만의 진로 로드맵</p><div className="mascot-crop"><img src="/brand/ssangsang-friends.png" alt="한성대학교 공식 캐릭터 상상부기와 친구들" /></div><span className="login-story-caption">트랙 fit</span></div>}
+      {active && <AcademicDashboard />}
+      <div className={active ? "home-account portal-panel" : "login-form-panel"}>
+      {!active && <header className="login-panel-title"><span>트랙 <b>fit</b></span><h2>나의 로드맵 시작하기</h2><p>계정에 로그인해 나의 학업 계획을 이어가세요.</p></header>}
 
       {state.status === "checking" && <p role="status">세션을 확인하는 중…</p>}
 
@@ -40,26 +44,26 @@ export function HomePage() {
         </>
       )}
 
-      {state.status === "none" && (
+      {(state.status === "none" || (state.status === "active" && !active)) && (
         <>
-          {state.expired && (
+          {state.status === "none" && state.expired && (
             <p className="notice" role="alert">
-              세션이 만료되었거나 끝났습니다. 다시 시작하면 새 세션이 만들어지며 이전 세션의 자료는 볼 수 없습니다.
+              세션이 만료되었거나 끝났습니다. 계정에 다시 로그인하세요.
             </p>
           )}
-          <StudentPicker mode="start" />
+          {demo ? <StudentPicker mode="start" /> : <AccountPanel />}
         </>
       )}
 
-      {state.status === "active" && (
+      {active && state.status === "active" && (
         <>
           <CurrentStudent />
-          <StudentPicker mode="switch" />
+          {state.student.isSynthetic ? <StudentPicker mode="switch" /> : <LogoutButton />}
         </>
       )}
 
       </div>
-      <details className="policy home-help"><summary>세션과 시연 서비스 안내</summary>
+      {demo && <details className="policy home-help"><summary>세션과 시연 서비스 안내</summary>
       <section aria-labelledby="session-policy-title">
         <h2 id="session-policy-title">세션 유지·전환·종료 안내</h2>
         <ul>
@@ -76,7 +80,7 @@ export function HomePage() {
         </ul>
       </section>
 
-      </details>
+      </details>}
       <div className="home-service-flow"><h2>서비스 이용 순서</h2>
       <ol className="flow">
         {serviceFlow.map((step) => (

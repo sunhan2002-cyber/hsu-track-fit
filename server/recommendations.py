@@ -3,6 +3,7 @@
 과목 후보의 순위는 원광 엔진(W2-WG-02·04)이 정한다. 엔진이 없거나 실패하면 졸업 규칙이 정한 필수 과목만 돌려준다.
 """
 import logging
+import re
 
 from . import catalog, graduation, history, roadmaps, schemas as s, sessions
 from .config import FIRST_PLAN_TERM
@@ -32,8 +33,10 @@ def _choices(courses, plan, history):
     """엔진이 고를 수 있는 과목: 목록에 나온 적이 있고, 아직 듣거나 계획하지 않은 과목."""
     taken = {i["courseId"].upper() for i in plan["items"]} if plan else set()
     taken |= {c["courseCode"].upper() for c in history["courses"] if c["status"] in ("completed", "registered")}
+    titles = {re.sub(r"[\W_]+", "", c["title"]).casefold() for c in history["courses"]
+              if c["status"] in ("completed", "registered")}
     return {code: c for code, c in courses.items()
-            if code.upper() not in taken and any(o["term"] <= FIRST_PLAN_TERM for o in c["offerings"])}
+            if code.upper() not in taken and re.sub(r"[\W_]+", "", c["title"]).casefold() not in titles and any(o["term"] <= FIRST_PLAN_TERM for o in c["offerings"])}
 
 
 def _required(requirements, courses):
@@ -71,10 +74,10 @@ def evaluate(conn, scope, engine, on):
     synthetic = student.get("isSynthetic") is True and student.get("catalogMode") != "school_reference"
     courses = {c["courseId"]: c for c in roadmaps.catalog(conn, scope, on)["courses"]
                if synthetic or c["sourceStatus"] != "synthetic"}  # 실제 학생에게 시연용 과목을 권하지 않는다.
-    candidates, engine_status = _required(checked["missingRequirements"], courses), "not_connected"
+    roadmap_id = checked["basis"]["roadmapId"]
+    choices = _choices(courses, roadmap_id and roadmaps.get(conn, scope, roadmap_id), mine)
+    candidates, engine_status = _required(checked["missingRequirements"], choices), "not_connected"
     if engine is not None:
-        roadmap_id = checked["basis"]["roadmapId"]
-        choices = _choices(courses, roadmap_id and roadmaps.get(conn, scope, roadmap_id), mine)
         try:
             ranked = [s.CourseCandidate.model_validate(c).model_dump() for c in engine(
                 student=student, history=mine, graduation=checked, courses=list(choices.values()), required=candidates)]
@@ -90,4 +93,7 @@ def evaluate(conn, scope, engine, on):
             "kind": "synthetic" if synthetic else "connected",
             "observed": [{"type": "portfolio" if a["type"] == "portfolio" else "activity", "label": a["title"],
                           "tag": a["skill"], "level": a["level"]} for a in mine["activities"] if a["skill"]],
+            "careerContext": {"goal":mine["goal"], "interests":mine["interests"],
+                              "activities":[" ".join([a["title"],a.get("summary") or ""]) for a in mine["activities"]]},
+            "historyNotice": "이수 내역이 없어 이미 들은 과목을 제외할 수 없습니다. 내 이력을 먼저 입력하세요." if not mine["courses"] else "입력한 이수·수강 중 과목을 코드와 과목명으로 제외했습니다. 직접 입력 이력은 졸업 인정과 별개입니다.",
             "courses": candidates, "graduation": [_requirement(a) for a in checked["areas"]]}

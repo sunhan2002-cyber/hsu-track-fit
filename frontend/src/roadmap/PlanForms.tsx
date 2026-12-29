@@ -19,6 +19,12 @@ export function AddItemForm({
   onAdd(courseId: string, term: string): void;
 }) {
   const [courseId, setCourseId] = useState("");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const categories: Record<string,string> = {major_basic:"전공기초",major_required:"전공필수",major_elective:"전공선택",liberal_required:"필수교양",liberal_elective:"선택교양",unknown:"이수구분 확인 필요"};
+  const matches = catalog.courses.filter(c => (!category || (c.category ?? "unknown") === category) &&
+    `${c.title} ${c.courseId}`.toLocaleLowerCase().replace(/\s/g,"").includes(query.trim().toLocaleLowerCase().replace(/\s/g,"")));
+
   const [term, setTerm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const hintId = useId();
@@ -32,11 +38,16 @@ export function AddItemForm({
   };
   return (
     <form className="add-item" onSubmit={submit} aria-label="과목 추가">
+      <div className="course-discovery">
+        <label>과목 검색<input type="search" value={query} disabled={disabled} placeholder="과목명 또는 과목코드" onChange={e=>{setQuery(e.target.value);setCourseId("");}}/></label>
+        <label>이수구분<select value={category} disabled={disabled} onChange={e=>{setCategory(e.target.value);setCourseId("");}}><option value="">전체 이수구분</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+      </div>
+      <p role="status">검색 결과 {matches.length}개{!matches.length && " · 검색어나 이수구분을 바꿔보세요."}</p>
       <label>
         과목
         <select value={courseId} onChange={(e) => setCourseId(e.target.value)} disabled={disabled}>
           <option value="">과목 선택</option>
-          {catalog.courses.map((course) => (
+          {matches.map((course) => (
             <option key={course.courseId} value={course.courseId}>
               {course.title} ({course.courseId}) · {credits(course.credits)}
               {course.sourceStatus === "synthetic" ? " · 합성" : course.sourceStatus === "needs_review" ? " · 미확인" : ""}

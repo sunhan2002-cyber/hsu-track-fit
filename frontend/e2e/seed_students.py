@@ -16,7 +16,7 @@ from server.seed import make_upsert
 UNKNOWN = {"studentId": "SYN-STU-E2E-EX", "cohortYear": None, "term": "2026-2", "collegeId": None, "trackIds": [],
            "goal": None, "isSynthetic": True}
 EXAMPLE = ROOT / "fixtures/week-02/sunhan-graduation.json"
-OFFICIAL = {**UNKNOWN, "isSynthetic": False, "admissionType": "freshman", "exceptionStatus": "standard",
+OFFICIAL = {**UNKNOWN, "isSynthetic": True, "catalogMode": "school_reference", "admissionType": "freshman", "exceptionStatus": "standard",
             "programPath": "regular_dual", "primaryTrackCode": "V021"}
 UNKNOWN_CODE = {**OFFICIAL, "studentId": "SYN-STU-E2E-CODE", "cohortYear": 2024, "secondaryTrackCode": "UNKNOWN"}
 AI_APPLIED = {**OFFICIAL, "cohortYear": 2025, "graduationMonth": 202702, "secondaryTrackCode": "Y030"}

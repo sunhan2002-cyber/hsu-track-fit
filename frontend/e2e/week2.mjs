@@ -61,6 +61,7 @@ export async function week2Scenarios({
   /** 새 브라우저 컨텍스트 하나 = 새 소유자. writes는 자료를 바꾸는 요청만 센다(점검 계산·학생 선택 제외). */
   async function persona(label, options = {}) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
+    await ctx.addInitScript(() => sessionStorage.setItem("trackfit.demo", "1"));
     await ctx.clock.setFixedTime(new Date(BROWSER_CLOCK));
     const writes = [];
     ctx.on("request", (request) => {
