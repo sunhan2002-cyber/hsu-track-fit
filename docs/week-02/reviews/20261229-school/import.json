@@ -1,0 +1,25 @@
+{
+  "catalogId": "HSU-2026-2",
+  "version": "local-0111a27cd7002d78",
+  "sha256": "07928f27791a6025f6f4c7069aa5d90c65a2b22fe112dbcc4b43ed8db96cfbee",
+  "sections": 1489,
+  "courses": 778,
+  "missingObjectives": 32,
+  "firstImport": {
+    "added": 1489,
+    "updated": 0,
+    "unchanged": 0,
+    "unlisted": 0
+  },
+  "repeatImport": {
+    "added": 0,
+    "updated": 0,
+    "unchanged": 1489,
+    "unlisted": 0
+  },
+  "studentRecordsUnchanged": true,
+  "sourceStatus": "needs_review",
+  "syllabusObjectiveAllocationMismatches": 0,
+  "referenceStudent": "SYN-HSU-CSE",
+  "backupFile": "before-school-20261229T025611298523Z.sqlite3"
+}
