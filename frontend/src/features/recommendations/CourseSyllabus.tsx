@@ -17,8 +17,8 @@ export function CourseSyllabus({ client, studentId, courseId, term }: {
 function Sections({ client, studentId, courseId, term }: { client: ApiClient; studentId: string; courseId: string; term: string }) {
   const load = useCallback(async (signal: AbortSignal) => {
     const rows = await client.request<Section[]>(`/offerings?term=${encodeURIComponent(term)}&courseId=${encodeURIComponent(courseId)}`, { signal });
-    const session = await client.request<{ studentId: string }>("/demo/sessions/current", { signal });
-    if (session.studentId !== studentId) throw studentChanged();
+    const session = await client.request<{ student: { studentId: string } }>("/demo/sessions/current", { signal });
+    if (session.student?.studentId !== studentId) throw studentChanged();
     if (!Array.isArray(rows)) throw new Error("분반 응답 형식 오류");
     return rows;
   }, [client, studentId, courseId, term]);

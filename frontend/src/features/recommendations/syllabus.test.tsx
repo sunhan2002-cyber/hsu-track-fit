@@ -7,7 +7,7 @@ it("loads only on demand and distinguishes missing objectives and unsafe links",
   const request = vi.fn(async (path: string) => path.startsWith("/offerings") ? [
     { section: "01", objective: "발표와 토론을 연습한다", syllabusUrl: "https://www.hansung.ac.kr/example", sourceStatus: "verified" },
     { section: "02", objective: null, syllabusUrl: "javascript:alert(1)", sourceStatus: "synthetic" },
-  ] : { studentId: "S1" });
+  ] : { student: { studentId: "S1" } });
   render(<CourseSyllabus client={{ request } as unknown as ApiClient} studentId="S1" courseId="C1" term="2026-2" />);
   expect(request).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "강의계획서 수업목표 보기" }));
@@ -19,7 +19,7 @@ it("loads only on demand and distinguishes missing objectives and unsafe links",
 it("rejects an offering response when the active student changed", async () => {
   const request = vi.fn(async (path: string) => path.startsWith("/offerings") ? [
     { section: "01", objective: "이전 학생의 목표", syllabusUrl: null, sourceStatus: "synthetic" },
-  ] : { studentId: "OTHER" });
+  ] : { student: { studentId: "OTHER" } });
   render(<CourseSyllabus client={{ request } as unknown as ApiClient} studentId="S1" courseId="C1" term="2026-2" />);
   fireEvent.click(screen.getByRole("button"));
   expect(await screen.findByRole("alert")).toBeTruthy();

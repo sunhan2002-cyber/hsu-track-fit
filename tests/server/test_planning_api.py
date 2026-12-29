@@ -18,7 +18,7 @@ class DatabaseTests(ServerCase):
 
     def test_seed_twice_keeps_rows_and_user_copies(self):
         first = self.counts()
-        self.assertEqual({"students": 3, "courses": 10, "rules": 4, "calendar": 2, "roadmaps": 2, "roadmap_items": 4}, first)
+        self.assertEqual({"students": 4, "courses": 10, "rules": 4, "calendar": 2, "roadmaps": 2, "roadmap_items": 4}, first)
         client = self.session()
         plan = self.ok(client.get("/api/roadmaps"))[0]
         self.ok(client.patch(f"/api/roadmaps/{plan['roadmapId']}", json={"expectedVersion": 1, "items": []}))

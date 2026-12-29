@@ -31,3 +31,11 @@ class CourseApiTests(ServerCase):
         self.assertEqual([presentation["courseId"]], [i["courseId"] for i in saved["items"]])
         restored = self.ok(client.get(f"/api/roadmaps/{plan['roadmapId']}"))
         self.assertEqual(saved, restored)
+
+    def test_goal_unknown_demo_has_tracks_and_real_engine_choices(self):
+        client = self.session("SYN-STU-04")
+        student = self.ok(client.get("/api/students/me"))
+        self.assertIsNone(student["goal"])
+        result = self.ok(client.get("/api/recommendations"))
+        self.assertEqual("ready", result["engineStatus"])
+        self.assertEqual({"major", "general"}, {c["kind"] for c in result["courses"]})
