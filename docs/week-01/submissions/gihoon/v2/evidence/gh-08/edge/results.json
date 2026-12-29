@@ -1,0 +1,75 @@
+{
+  "sha": "04e7b8d972172ba619e0e2e4b868f68f98fb2d9f",
+  "dirtyFiles": [],
+  "finishedAt": "2026-12-29T01:02:28.254Z",
+  "environment": {
+    "browser": "159.0.4402.78",
+    "node": "v24.24.0",
+    "os": "Windows_NT 10.0.26300",
+    "support": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "speechRecognition": true,
+      "koreanSpeechByServer": "available",
+      "koreanSpeechOnDevice": "unavailable",
+      "microphonePermission": "prompt",
+      "cameraPermission": "prompt",
+      "builtInDetectors": [
+        "XRHand"
+      ],
+      "vrHeadset": false
+    }
+  },
+  "input": "합성 음성(실제 마이크·카메라는 쓰지 않음)",
+  "summary": {
+    "pass": 6,
+    "fail": 3,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "id": "INPUT-VOICE-UNSUPPORTED",
+      "status": "pass",
+      "detail": "음성 인식 객체를 없앤 상태에서 안내가 보이고 클릭으로 제출함"
+    },
+    {
+      "id": "INPUT-MIC-DENIED",
+      "status": "pass",
+      "detail": "브라우저가 준 코드 not-allowed, 이어서 클릭으로 고르고 제출함"
+    },
+    {
+      "id": "INPUT-CLICK-AND-KEYBOARD",
+      "status": "pass",
+      "detail": "클릭 1번, 이어서 아래 화살표로 2번"
+    },
+    {
+      "id": "INPUT-HAND-NOT-CONNECTED",
+      "status": "pass",
+      "detail": "안내만 보이고 카메라를 켜는 단추가 없음"
+    },
+    {
+      "id": "INPUT-LAYOUT-360",
+      "status": "pass",
+      "detail": "360px 창에서 문서 너비 360px"
+    },
+    {
+      "id": "INPUT-VOICE-SILENCE",
+      "status": "pass",
+      "detail": "무음 입력, 브라우저가 준 코드 no-speech (8.0초)"
+    },
+    {
+      "id": "INPUT-VOICE-REAL-RECOGNIZER",
+      "status": "fail",
+      "detail": "locator.waitFor: Timeout 12000ms exceeded."
+    },
+    {
+      "id": "INPUT-VOICE-SENTENCE",
+      "status": "fail",
+      "detail": "locator.waitFor: Timeout 12000ms exceeded."
+    },
+    {
+      "id": "INPUT-VOICE-NEXT-QUESTION",
+      "status": "fail",
+      "detail": "locator.waitFor: Timeout 12000ms exceeded."
+    }
+  ]
+}

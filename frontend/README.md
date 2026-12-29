@@ -77,7 +77,7 @@ API 서버가 꺼져 있으면 화면은 "API 서버에 연결하지 못했습�
 | 탭 사이 신호 | 시작·전환에 성공하면 `announceSessionChange(kind)`(kind는 `start` 또는 `switch`)가 같은 브라우저의 다른 탭에 신호만 보냅니다(학생·소유자 정보 없음). 공통 세션은 `onSessionChange(listener, { ignoreOwn: true })`로 받아 서버에 다시 묻고, `start`면 학생이 같아도 새 소유자이므로 범위 변경으로 봅니다. listener는 `{ kind }`를 받으며 인자를 쓰지 않는 기존 listener도 그대로 동작합니다. 창을 나란히 띄워 `visibilitychange`가 오지 않을 때도 맞추기 위해서입니다. |
 | 화면 주소 | `/quests`: `mode=play`(없으면 검수), `courseId`, `documentId`, `questId`, `jobId`(생성 작업 추적). `/results`: `courseId`, `attemptId`. `/documents`: `documentId`. |
 | 들어가는 길 | 이번 주 할 일의 학습 행동 → `/quests?mode=play&courseId=…`(과목 없으면 `mode=play`만). 자료 패널 → `/quests?courseId&documentId`(검수). 생성 요청 접수 → `…&jobId=…`. 풀이 제출 → 우영 화면의 "채점 결과 보기" → `/results?courseId&attemptId`. |
-| 선택 이벤트 | 답 고르기는 우영 `contracts.ts`의 `Selection { questId, version, optionId, inputMode }`로 전달하고 `applySelection`이 현재 문항·버전이 아니면 버립니다. 키보드·음성·손 입력을 붙이는 공통 선택 계약은 W1-FIX-GH-05에서 이어서 정합니다. |
+| 선택 이벤트 | 답 고르기는 우영 `contracts.ts`의 `Selection { questId, version, optionId, inputMode }`로 전달하고 `applySelection`이 현재 문항·버전이 아니면 버립니다. 음성·손 입력도 같은 길을 씁니다. 지금은 `/lab/input` 실험에만 있고 실제 풀이 화면에는 연결하지 않았습니다(GH-08). |
 
 - 정답·해설은 풀이 목록 응답(`GET /api/courses/{id}/quests`)에 없습니다. 제출 뒤 결과(`GET /api/attempts/{id}`)에만 옵니다(서버 계약).
 - 이 화면들의 검증 실행 기록은 [수정 보고 W1-FIX-GH-04](../docs/week-01/submissions/gihoon/v2/revision-after-review.md#w1-fix-gh-04)에 있습니다.
@@ -120,6 +120,8 @@ npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/
 - 실험 모듈을 불러오지 못하면 오류가 실험 자리에만 표시되고 메뉴와 본 흐름은 그대로 동작합니다(테스트 있음).
 - 빌드할 때 `VITE_ENABLE_LAB=false`로 두면 실험 메뉴가 사라지고 `/lab`은 404가 됩니다. 기본은 표시입니다.
 - 실험 기능(카메라·3D·손·음성)을 넣을 때도 `src/lab/` 밖의 본 흐름 파일에서 직접 import하지 않습니다.
+- `/lab/input`은 말로 번호를 고르는 실험입니다. 고르기만 하고 제출은 단추로 합니다. 손으로 고르기는 인식 도구를 정하지 않아 안내만 보입니다. 결과와 남은 일: [손·음성 입력 실험 보고](../docs/week-01/submissions/gihoon/v2/independent-now/gihoon-input-experiment.md).
+- 이 실험은 빌드한 뒤 `node e2e/lab-input.mjs`로 설치된 Chrome에서 확인합니다. 마이크와 카메라는 열지 않습니다. Windows 합성 음성을 Chrome의 음성 인식 서버로 보내므로 인터넷이 필요합니다.
 
 ## 배포할 때 알아야 할 것 (미검증)
 
@@ -128,6 +130,6 @@ npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/
 ## 아직 없는 것
 
 - 실제 문항 생성(OpenAI 호출)은 키·비용 승인이 없어 확인하지 않았습니다. 문항 흐름은 서버의 가짜 모델로만 끝까지 돌려 봤습니다(W1-FIX-GH-04 보고 참고). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
-- 공통 선택·키보드 계약과 장비 실험: GH-R3-02(손·음성 최소 실험, 아직 없음). 통합 배포·HTTPS·실모델: GH-R3-04. E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
+- 손으로 고르기, 실제 풀이 화면의 음성·손 입력: GH-08(인식 도구와 연결 방법 결정 전). 통합 배포·HTTPS·실모델: GH-R3-04. E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.
