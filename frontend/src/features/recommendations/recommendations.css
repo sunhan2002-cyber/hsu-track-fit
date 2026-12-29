@@ -17,3 +17,7 @@
 .recommendation .recommendation-tags input[type="checkbox"] { width: auto; min-height: 0; }
 .recommendation summary { cursor: pointer; }
 .recommendation details[open] summary { margin-bottom: .5rem; }
+
+.recommendation-remaining { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; }
+.recommendation-remaining dt { font-weight: 600; }
+.recommendation-remaining dd { margin: 0; }

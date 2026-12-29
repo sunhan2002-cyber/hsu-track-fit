@@ -79,7 +79,7 @@ type FlowProps = {
 };
 
 function RecommendationFlow({ student, history, plan, load, samples, onSamples, onReload }: FlowProps) {
-  const { verifyWithServer } = useSession();
+  const { api, verifyWithServer } = useSession();
   // 우영 화면은 profile·load가 바뀔 때마다 추천을 새로 받으므로 값이 바뀔 때만 새로 만든다.
   const goal = history?.goal ?? student.goal;
   const profile = useMemo<Profile>(
@@ -113,6 +113,7 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
   );
 
   const [roadmap, setRoadmap] = useState(plan?.roadmap ?? null);
+  const [recommendationRevision, refreshRecommendations] = useState(0);
   const [approval, setApproval] = useState<{ id: number; preview: PlanPreview; data: Recommendation | null } | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const openApproval = (preview: PlanPreview) => {
@@ -157,7 +158,8 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
         onRetry={() => onReload("추천을 다시 받았습니다.")}
       />
       <div className="quiz">
-        <Recommendations profile={profile} load={loadWithHistory} onConfirmPreview={plan && roadmap ? openApproval : undefined} />
+        <Recommendations profile={profile} load={loadWithHistory} onConfirmPreview={plan && roadmap ? openApproval : undefined}
+          client={api} roadmapVersion={roadmap?.version} refreshRevision={recommendationRevision} onScopeMismatch={verifyWithServer} />
       </div>
       {cancelled && (
         <p className="notice" role="status">
@@ -174,7 +176,10 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
           history={history}
           basis={roadmap}
           terms={termSuggestions(student.term)}
-          onSaved={setRoadmap}
+          onSaved={(next) => {
+            setRoadmap(next);
+            if (shown?.engineStatus !== "failed") refreshRecommendations((revision) => revision + 1);
+          }}
           onClose={() => {
             setApproval(null);
             setCancelled(true);

@@ -1,8 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { buildRoutes } from "../../app/router";
-import { createFakeServer, json, sessionRequired, students } from "../../test/fakeServer";
+import { createFakeServer, deferred, json, sessionRequired, students } from "../../test/fakeServer";
 import { loadDemoRecommendations, programs } from "./data";
 import { programStatus, recommendPrograms, type HistorySignal, type PlanPreview, type RecommendationLoader } from "./model";
 import { Recommendations } from "./Recommendations";
@@ -105,4 +105,86 @@ it("학생 전환 시 기존 추천에서 골랐던 역량을 지운다", async 
   await act(async () => fireEvent.focus(window));
   expect(await screen.findByText(/세션이 만료/)).toBeTruthy();
   expect(screen.queryByRole("checkbox", { name: "발표" })).toBeNull();
+});
+
+const basis = { studentId: "A", historyVersion: 2, roadmapId: "P", roadmapVersion: 1, catalogs: { official: "2" } };
+const evidence = "https://www.hansung.ac.kr/CreCon/2781/subview.do";
+const areas = [
+  { areaId: "MAJ", label: "전공 학점", ruleId: "MAJ-1", metric: "credits", status: "missing",
+    remaining: 6, projectedRemaining: 0, reason: "전공 이수 부족", sourceStatus: "synthetic", sources: [] },
+  { areaId: "CAP", label: "AI응용 캡스톤", ruleId: "CAP-1", metric: "evidence", status: "met",
+    remaining: null, projectedRemaining: null, reason: "면제 승인 확인", sourceStatus: "verified", sources: [evidence] },
+  { areaId: "CORP", label: "기업연계", ruleId: "CORP-1", metric: "evidence", status: "missing",
+    remaining: 1, projectedRemaining: 1, reason: "기업연계 증빙 필요", sourceStatus: "verified", sources: [evidence] },
+  { areaId: "UNK", label: "불명 조합", ruleId: null, metric: "credits", status: "needs_review",
+    remaining: null, projectedRemaining: null, reason: "트랙 조합 확인 필요", sourceStatus: "needs_review", sources: [] },
+];
+const linkedRecommendation: RecommendationLoader = async (student, signal) => {
+  const result = await loadDemoRecommendations(student, signal);
+  return { ...result, basis: { ...basis, studentId: student.studentId }, kind: "connected",
+    courses: result.courses.map((course, index) => index === 0 ? { ...course, ruleId: "MAJ-1" } : course) };
+};
+
+it("같은 서버 기준의 ruleId만 추천에 연결하고 학점·증빙·불명 수치를 구분한다", async () => {
+  const server = createFakeServer({ "GET /graduation?roadmapId=P": () => json(200, { basis, areas }) });
+  render(<Recommendations profile={profile} client={server.api} load={linkedRecommendation} />);
+  const summary = await screen.findByRole("heading", { name: "전공 학점" });
+  const card = within(summary.closest("article")!);
+  expect(card.getByText("확정 잔여")).toBeTruthy();
+  expect(card.getByText("6학점")).toBeTruthy();
+  expect(card.getByText("예상 잔여")).toBeTruthy();
+  expect(card.getByText("0학점")).toBeTruthy();
+  expect(screen.getByText("연결된 졸업 요건 · 전공 학점")).toBeTruthy();
+  const capstone = within(screen.getByRole("heading", { name: "AI응용 캡스톤" }).closest("article")!);
+  expect(capstone.getByText("충족")).toBeTruthy();
+  expect(capstone.getByRole("link").getAttribute("href")).toBe(evidence);
+  expect(capstone.queryByText(/학점/)).toBeNull();
+  const company = within(screen.getByRole("heading", { name: "기업연계" }).closest("article")!);
+  expect(company.getByText("부족")).toBeTruthy();
+  expect(company.getAllByText("1건")).toHaveLength(2);
+  const unknown = within(screen.getByRole("heading", { name: "불명 조합" }).closest("article")!);
+  expect(unknown.getByText("확인 필요")).toBeTruthy();
+  expect(unknown.queryByText("0학점")).toBeNull();
+});
+
+it("다른 기준의 졸업 수치를 합치지 않고 현재 교과 후보를 유지한다", async () => {
+  const server = createFakeServer({ "GET /graduation?roadmapId=P": () => json(200, {
+    basis: { ...basis, roadmapVersion: 2 }, areas,
+  }) });
+  render(<Recommendations profile={profile} client={server.api} load={linkedRecommendation} />);
+  await screen.findByText(/기준 버전이 달라/);
+  expect(screen.getByRole("heading", { name: "자료구조 기초 (표본)" })).toBeTruthy();
+  expect(screen.queryByText("0학점")).toBeNull();
+  expect(screen.queryByText(/연결된 졸업 요건/)).toBeNull();
+});
+
+it("학생 범위가 바뀐 뒤 늦게 도착한 졸업 자료를 폐기한다", async () => {
+  const previous = deferred<Response>();
+  const server = createFakeServer({
+    "GET /graduation?roadmapId=P": () => server.count("GET", "/graduation?roadmapId=P") === 1
+      ? previous.promise : json(200, { basis: { ...basis, studentId: "B" }, areas: [] }),
+  });
+  const view = render(<Recommendations key="A" profile={profile} client={server.api} load={linkedRecommendation} />);
+  await waitFor(() => expect(server.count("GET", "/graduation?roadmapId=P")).toBe(1));
+  view.rerender(<Recommendations key="B" profile={{ ...profile, studentId: "B" }} client={server.api} load={linkedRecommendation} />);
+  await screen.findByText("표시할 잔여 영역이 없습니다.");
+  await act(async () => previous.resolve(json(200, { basis, areas })));
+  expect(server.calls.find((call) => call.path === "/graduation?roadmapId=P")?.signal?.aborted).toBe(true);
+  expect(screen.queryByText("6학점")).toBeNull();
+});
+
+it("늦게 도착한 A 학생의 추천으로 B 후보와 필터를 덮어쓰지 않는다", async () => {
+  const previous = deferred<Awaited<ReturnType<RecommendationLoader>>>();
+  const load = vi.fn<RecommendationLoader>((student, signal) =>
+    student.studentId === "A" ? previous.promise : loadDemoRecommendations(student, signal));
+  const view = render(<Recommendations key="A" profile={profile} load={load} />);
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+  const oldSignal = load.mock.calls[0][1];
+  view.rerender(<Recommendations key="B" profile={{ ...profile, studentId: "B" }} load={load} />);
+  await screen.findByRole("heading", { name: "발표와 글쓰기 (표본)" });
+  const old = await loadDemoRecommendations(profile, oldSignal);
+  await act(async () => previous.resolve({ ...old, courses: old.courses.map((course) => ({ ...course, title: "A 학생 후보" })) }));
+  expect(oldSignal.aborted).toBe(true);
+  expect(screen.queryByRole("heading", { name: "A 학생 후보" })).toBeNull();
+  expect((screen.getByLabelText("교양·비교과 역량 필터") as HTMLSelectElement).value).toBe("");
 });

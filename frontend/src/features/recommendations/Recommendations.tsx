@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { isApiError, STUDENT_CHANGED, type ApiClient } from "../../api/client";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { useSession } from "../../session/SessionProvider";
 import { useResource } from "../quests/useResource";
@@ -7,6 +8,8 @@ import {
   evidenceUrl, observedGaps, recommendPrograms, skillLabels, type CourseCandidate, type HistorySignal, type PlanCandidate, type PlanPreview,
   type Profile, type RecommendationData, type RecommendationLoader, type Skill, type Source,
 } from "./model";
+import { loadGraduationPanel, type GraduationPanel } from "./graduation";
+import { GraduationAreas, RelatedGraduationArea } from "./GraduationAreas";
 import "./recommendations.css";
 
 const skills = Object.keys(skillLabels) as Skill[];
@@ -17,7 +20,7 @@ const offeringLabels = { confirmed: "개설 확인", past: "과거 개설 참고
 const demoTerm = "2027-1";
 
 function displayOffering(course: CourseCandidate): CourseCandidate["offering"] {
-  if (course.term === "2026-2" || course.offering === "past") return "past";
+  if ((/^20\d{2}-[12]$/.test(course.term) && course.term < demoTerm) || course.offering === "past") return "past";
   if (course.source.kind === "official" && evidenceUrl(course.source) &&
       course.term === demoTerm && course.offering === "confirmed") return "confirmed";
   return "unverified";
@@ -30,21 +33,33 @@ export function RecommendationEntry() {
   return profile && <Recommendations profile={profile} />;
 }
 
-export function Recommendations({ profile, load = loadDemoRecommendations, onConfirmPreview }: {
+export function Recommendations({ profile, load = loadDemoRecommendations, onConfirmPreview, client, roadmapVersion, refreshRevision, onScopeMismatch }: {
   profile: Profile; load?: RecommendationLoader; onConfirmPreview?: (preview: PlanPreview) => void;
+  client?: ApiClient; roadmapVersion?: number | null; refreshRevision?: number; onScopeMismatch?: () => void;
 }) {
-  const fetchData = useCallback((signal: AbortSignal) => load(profile, signal), [load, profile]);
+  const fetchData = useCallback(async (signal: AbortSignal) => {
+    try {
+      const data = await load(profile, signal);
+      const panel = client && data.basis && !signal.aborted
+        ? await loadGraduationPanel(client, data.basis, profile.studentId, signal) : undefined;
+      return { data, panel };
+    } catch (error) {
+      if (!signal.aborted && isApiError(error, STUDENT_CHANGED)) onScopeMismatch?.();
+      throw error;
+    }
+  }, [client, load, profile, refreshRevision, onScopeMismatch]);
   const data = useResource(fetchData);
   return <section className="recommendation quiz-stack" aria-label="학습·진로 추천">
     <header><h2>학습·진로 추천</h2><p>학생 {profile.studentId} · 현재 목표 {profile.goal || "미정"}</p></header>
     {!data.state ? <p role="status">추천 자료를 불러오고 있습니다…</p>
       : !data.state.value ? <ErrorNotice title="추천 자료를 불러오지 못했습니다" error={data.state.error} onRetry={data.retry} />
-      : <RecommendationContent profile={profile} data={data.state.value} onConfirmPreview={onConfirmPreview} />}
+      : <RecommendationContent profile={profile} data={data.state.value.data} panel={roadmapVersion !== undefined && data.state.value.data.basis?.roadmapVersion !== undefined && data.state.value.data.basis.roadmapVersion !== roadmapVersion ? { status: "mismatch" } : data.state.value.panel} retry={data.retry} onConfirmPreview={onConfirmPreview} />}
   </section>;
 }
 
-function RecommendationContent({ profile, data, onConfirmPreview }: {
+function RecommendationContent({ profile, data, panel, retry, onConfirmPreview }: {
   profile: Profile; data: RecommendationData; onConfirmPreview?: (preview: PlanPreview) => void;
+  panel?: GraduationPanel; retry: () => void;
 }) {
   const [direct, setDirect] = useState<Skill[]>([]);
   const [history, setHistory] = useState<HistorySignal[]>([]);
@@ -85,7 +100,7 @@ function RecommendationContent({ profile, data, onConfirmPreview }: {
   }
 
   return <>
-    {data.kind === "synthetic" && <p className="quiz-notice">교과 추천은 합성 표본입니다. 공식 비교과는 출처를 제공하며 신청 일정은 확인이 필요합니다.</p>}
+    {data.kind === "synthetic" && !data.basis && <p className="quiz-notice">교과 추천은 합성 표본입니다. 공식 비교과는 출처를 제공하며 신청 일정은 확인이 필요합니다.</p>}
     <section className="quiz-card quiz-stack">
       <h3>보완할 역량</h3>
       <fieldset><legend>내가 보완하고 싶은 역량</legend>
@@ -135,6 +150,7 @@ function RecommendationContent({ profile, data, onConfirmPreview }: {
         <div className="recommendation-grid">{courses.map((course) => <article className="quiz-card quiz-stack" key={course.id}>
           <h4>{course.title}</h4><p>{course.term} · {course.source.kind === "synthetic" ? "합성 · " : ""}{offeringLabels[displayOffering(course)]}</p>
           <p>{course.reason}</p><p>{skillNames(course.tags)}</p><Evidence source={course.source} />
+          <RelatedGraduationArea ruleId={course.ruleId} panel={panel} />
           <button type="button" aria-pressed={isChosen(kind, course.id)} onClick={() => toggle({
             kind, id: course.id, title: course.title, courseId: course.courseId, sourceKind: course.source.kind,
             offeredTerm: course.term, offering: displayOffering(course),
@@ -164,9 +180,9 @@ function RecommendationContent({ profile, data, onConfirmPreview }: {
     </section>
 
     <section className="quiz-card quiz-stack"><h3>졸업 잔여 요약</h3>
-      {data.graduation === null ? <p>졸업 잔여 자료를 확인할 수 없습니다.</p>
+      {panel ? <GraduationAreas panel={panel} retry={retry} /> : data.graduation === null ? <p>졸업 잔여 자료를 확인할 수 없습니다.</p>
         : data.graduation.length === 0 ? <p>표시할 잔여 영역이 없습니다.</p> : <ul>{data.graduation.map((rule) => <li key={rule.ruleId}>
-          <strong>{rule.area}</strong> · {rule.status} · {rule.remainingCredits === null ? "잔여 학점 확인 필요" : `잔여 ${rule.remainingCredits}학점`}
+          <strong>{rule.area}</strong> · {rule.status} · {rule.remainingCredits === null ? "잔여 수량 미제공" : `잔여 ${rule.remainingCredits}학점`}
           <p>{rule.explanation}</p>{rule.source && <Evidence source={rule.source} />}
         </li>)}</ul>}
     </section>
