@@ -1,17 +1,20 @@
 // 손·음성 입력 실험(/lab/input)을 설치된 Chrome에서 확인한다. 서버와 DB는 필요 없다.
 // 사용: npm run build 후 node e2e/lab-input.mjs [--out <폴더>] [--chrome <실행 파일>]
 //
-// 마이크와 카메라는 열지 않는다. 권한 요청은 모두 거부하고, 음성 검사는 Windows의 한국어 합성 음성을
-// 마이크 대신 인식기에 넣는다. 그 합성 음성은 Chrome의 음성 인식 서버로 전송된다(인터넷 필요).
-// 합성 음성을 만들 수 없으면 음성 검사는 통과가 아니라 skipped로 남긴다.
+// 실제 마이크와 카메라는 열지 않는다.
+// - 음성: Windows의 한국어 합성 음성을 마이크 대신 인식기에 넣는다. 그 소리는 Chrome의 음성 인식 서버로 전송된다(인터넷 필요).
+// - 손: 그린 손(drawn-hand.mjs)을 Chrome의 가짜 카메라에 넣고 실제 MediaPipe로 읽는다.
+//   빌드하기 전에 node scripts/get-hand-files.mjs로 파일을 받아 두어야 한다.
+// 합성 음성이나 손 인식 파일이 없으면 그 검사는 통과가 아니라 skipped로 남긴다.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { parseArgs, stripVTControlCharacters } from "node:util";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
+import { handVideo } from "./drawn-hand.mjs";
 
 const frontend = fileURLToPath(new URL("..", import.meta.url));
 const { values: options } = parseArgs({ options: { out: { type: "string" }, chrome: { type: "string" } } });
@@ -69,7 +72,26 @@ function speakInsteadOfMicrophone() {
   };
 }
 
+/** 화면이 켠 카메라와 브라우저가 막은 주소를 적어 둔다. 카메라를 여는 방식은 그대로다. */
+function watchCameraAndRequests() {
+  const { getUserMedia } = MediaDevices.prototype;
+  window.cameras = [];
+  window.blocked = [];
+  MediaDevices.prototype.getUserMedia = async function open(constraints) {
+    const stream = await getUserMedia.call(this, constraints);
+    window.cameras.push(...stream.getTracks());
+    return stream;
+  };
+  document.addEventListener("securitypolicyviolation", (event) => window.blocked.push(event.blockedURI));
+}
+
 const speech = synthesize();
+const handFiles = fs.readdirSync(path.join(frontend, "dist/assets")).some((name) => name.endsWith(".task"));
+const noHandFiles = !handFiles && "손 인식 파일 없이 빌드함";
+const cameraDir = fs.mkdtempSync(path.join(os.tmpdir(), "trackfit-camera-"));
+const cameraFile = path.join(cameraDir, "camera.y4m");
+/** 카메라 앞의 모습을 바꾼다. Chrome은 카메라를 켤 때마다 파일을 새로 읽는다. */
+const showHand = (count) => fs.writeFileSync(cameraFile, handVideo(count));
 const server = await preview({ root: frontend, logLevel: "silent", preview: { port: 0, strictPort: false } });
 const base = server.resolvedUrls.local[0];
 let browserVersion = null;
@@ -88,23 +110,27 @@ const askSupport = (page) => page.evaluate(async () => ({
 }));
 
 /** Chrome은 음성 인식을 한 번에 하나만 하므로 묶음마다 브라우저를 따로 띄운다. */
-async function group(checks, { init, needsSpeech = false } = {}) {
-  if (needsSpeech && !speech.audio) {
-    for (const [id] of checks) results.push({ id, status: "skipped", detail: speech.reason });
+async function group(checks, { init, args = ["--deny-permission-prompts"], skip } = {}) {
+  if (skip) {
+    for (const [id] of checks) results.push({ id, status: "skipped", detail: skip });
     return;
   }
   const browser = await chromium.launch({
     ...(options.chrome ? { executablePath: options.chrome } : { channel: "chrome" }),
-    args: ["--deny-permission-prompts", "--autoplay-policy=no-user-gesture-required"],
+    args: ["--autoplay-policy=no-user-gesture-required", ...args],
   });
   browserVersion = browser.version();
   try {
-    for (const [id, check, viewport] of checks) {
-      const page = await browser.newPage({ viewport: viewport ?? { width: 1280, height: 900 } });
+    for (const [id, check, { viewport = { width: 1280, height: 900 }, skip: skipCheck } = {}] of checks) {
+      if (skipCheck) {
+        results.push({ id, status: "skipped", detail: skipCheck });
+        continue;
+      }
+      const page = await browser.newPage({ viewport });
       const crashes = [];
       page.on("pageerror", (error) => crashes.push(error.message));
-      page.setDefaultTimeout(5000);
-      page.setDefaultNavigationTimeout(30_000); // 여러 브라우저가 함께 뜨면 첫 화면이 늦을 수 있다
+      page.setDefaultTimeout(15_000); // 컴퓨터가 바쁘면 단추 하나도 몇 초 걸릴 수 있다
+      page.setDefaultNavigationTimeout(30_000);
       try {
         await page.route("**/api/**", (route) => route.fulfill({ status: 401, json: { code: "SESSION_REQUIRED", message: "세션 없음", requestId: "lab", details: {} } }));
         if (init) await page.addInitScript(init);
@@ -115,7 +141,9 @@ async function group(checks, { init, needsSpeech = false } = {}) {
         results.push({ id, status: "pass", detail });
       } catch (error) {
         await page.screenshot({ path: path.join(out, `fail-${id}.png`), fullPage: true }).catch(() => {});
-        results.push({ id, status: "fail", detail: String(error.message).split("\n")[0] });
+        // Playwright 오류는 셋째 줄에 무엇을 기다렸는지 적혀 있다.
+        const reason = stripVTControlCharacters(error.message).split("\n").slice(0, 3).map((line) => line.trim());
+        results.push({ id, status: "fail", detail: reason.join(" ") });
       } finally {
         await page.close();
       }
@@ -142,6 +170,7 @@ function lab(page) {
       await page.evaluate((data) => window.prepareSpeech(data), key ? speech.audio[key] : null);
       await self.press("음성으로 고르기");
     },
+    cameras: () => page.evaluate(() => ({ opened: window.cameras.length, on: window.cameras.filter((track) => track.readyState === "live").length })),
   };
   return self;
 }
@@ -154,7 +183,7 @@ await Promise.all([
       for (const key of ["second", "third", "first"]) {
         const target = await ui.target();
         await ui.say(key);
-        await ui.page.getByText(/을 골랐습니다\. 맞는지/).waitFor({ timeout: 12_000 });
+        await ui.page.getByText(/을 골랐습니다\. 맞는지/).waitFor();
         expect(await ui.picked() === target, `“${SPEECH[key]}”에 ${await ui.picked()}번을 골랐습니다(목표 ${target}번).`);
         await ui.see(`${target}번을 골랐습니다(음성). 아직 제출하지 않았습니다.`);
         if (key === "second") await ui.shot("voice-selected");
@@ -170,7 +199,7 @@ await Promise.all([
       await ui.agree();
       for (const key of ["sentence", "corrected"]) {
         await ui.say(key);
-        await ui.page.getByText(/번호를 찾지 못했습니다|을 골랐습니다\. 맞는지/).waitFor({ timeout: 12_000 });
+        await ui.page.getByText(/번호를 찾지 못했습니다|을 골랐습니다\. 맞는지/).waitFor();
         expect(await ui.picked() === 0, `“${SPEECH[key]}”에 ${await ui.picked()}번을 골랐습니다.`);
       }
       return `인식한 말: ${(await ui.rows()).map((row) => row[2]).join(" / ")}, 모두 고르지 않음`;
@@ -185,20 +214,69 @@ await Promise.all([
       expect((await ui.rows()).length === 0, "지난 문항의 결과가 기록됐습니다.");
       // 인식기가 원래 못 알아들어 조용했던 것이 아님을 확인한다.
       await ui.say("third");
-      await ui.page.getByText("3번을 골랐습니다(음성).").waitFor({ timeout: 12_000 });
+      await ui.page.getByText("3번을 골랐습니다(음성).").waitFor();
       return "듣는 중에 문항을 넘김, 4초 뒤에도 새 문항은 고르지 않은 상태. 새 문항에서 다시 말하면 3번을 고름";
     }],
-  ], { init: speakInsteadOfMicrophone, needsSpeech: true }),
+  ], { init: speakInsteadOfMicrophone, skip: speech.reason }),
   group([
     ["INPUT-VOICE-SILENCE", async (ui) => {
       await ui.agree();
       await ui.say(null);
-      await ui.page.getByText(/말소리를 듣지 못했습니다|말을 알아듣지 못했습니다|알아들은 말이 없어/).waitFor({ timeout: 15_000 });
+      await ui.page.getByText(/말소리를 듣지 못했습니다|말을 알아듣지 못했습니다|알아들은 말이 없어/).waitFor();
       expect(await ui.picked() === 0, "소리가 없는데 답을 골랐습니다.");
       const [row] = await ui.rows();
       return `무음 입력, 브라우저가 준 코드 ${row[2]} (${row[4]})`;
     }],
-  ], { init: speakInsteadOfMicrophone, needsSpeech: true }),
+  ], { init: speakInsteadOfMicrophone, skip: speech.reason }),
+  group([
+    ["INPUT-HAND-REAL-DETECTOR", async (ui) => {
+      const outside = [];
+      await ui.page.route((url) => /^https?:$/.test(url.protocol) && url.origin !== new URL(base).origin, (route) => {
+        outside.push(route.request().url());
+        return route.abort(); // 화면이 막지 못했더라도 이 검사에서는 내보내지 않는다
+      });
+      for (const round of [1, 2, 3]) {
+        const target = await ui.target();
+        showHand(target);
+        await ui.press("손으로 고르기");
+        await ui.page.getByText(/을 골랐습니다\. 맞는지/).waitFor();
+        expect(await ui.picked() === target, `손가락 ${target}개에 ${await ui.picked()}번을 골랐습니다.`);
+        await ui.see(`${target}번을 골랐습니다(손). 아직 제출하지 않았습니다.`);
+        const { opened, on } = await ui.cameras();
+        expect(opened === round && on === 0, `번호를 읽은 뒤 카메라 ${opened}개 중 ${on}개가 켜져 있습니다.`);
+        if (round === 1) await ui.shot("hand-selected");
+        await ui.press("답안 제출");
+        await ui.see(`${target}번으로 제출했습니다.`);
+        if (round < 3) await ui.press("다음 문항");
+      }
+      await ui.page.waitForTimeout(1000); // 인식기를 닫을 때 통계를 보내려 하므로 조금 기다린다
+      expect(outside.length === 0, `다른 주소로 요청을 보냈습니다: ${outside.join(", ")}`);
+      const rows = await ui.rows();
+      expect(rows.length === 3 && rows.every((row) => row[1] === "손" && row[3] === row[0]), `기록이 다릅니다: ${JSON.stringify(rows)}`);
+      const blocked = [...new Set(await ui.page.evaluate(() => window.blocked))];
+      return `목표 → 읽은 손 → 고른 번호: ${rows.map((row) => `${row[0]} → ${row[2]} → ${row[3]} (${row[4]})`).join(", ")}. `
+        + `고를 때마다 카메라가 꺼짐. 다른 주소로 나간 요청 0건, 브라우저가 막은 주소: ${blocked.join(", ") || "없음"}`;
+    }],
+    ["INPUT-HAND-NOT-SEEN-360", async (ui) => {
+      showHand(null);
+      await ui.press("손으로 고르기");
+      await ui.page.locator("video").waitFor();
+      const width = await ui.page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width <= 360, `카메라 화면이 보일 때 가로로 ${width}px까지 넘칩니다.`);
+      await ui.page.getByText(/10초 동안 번호를 읽지 못해 카메라를 껐습니다/).waitFor();
+      const { opened, on } = await ui.cameras();
+      expect(opened === 1 && on === 0, `시간이 지난 뒤 카메라 ${opened}개 중 ${on}개가 켜져 있습니다.`);
+      expect(await ui.picked() === 0, "손이 없는데 답을 골랐습니다.");
+      await ui.option(2).click();
+      await ui.press("답안 제출");
+      await ui.see("2번으로 제출했습니다.");
+      return `손 없는 벽만 보임, 10초 뒤 카메라가 꺼짐. 이어서 클릭으로 고르고 제출함. 360px 창에서 문서 너비 ${width}px`;
+    }, { viewport: { width: 360, height: 800 } }],
+  ], {
+    init: watchCameraAndRequests,
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-video-capture=${cameraFile}`],
+    skip: noHandFiles,
+  }),
   group([
     ["INPUT-MIC-DENIED", async (ui) => {
       await ui.agree();
@@ -219,18 +297,31 @@ await Promise.all([
       expect(await ui.picked() === 2, "키보드로 고른 번호가 다릅니다.");
       return "클릭 1번, 이어서 아래 화살표로 2번";
     }],
+    ["INPUT-CAMERA-DENIED", async (ui) => {
+      const downloads = [];
+      ui.page.on("request", (request) => { if (/\.(wasm|task)$/.test(request.url())) downloads.push(request.url()); });
+      await ui.press("손으로 고르기");
+      await ui.see(/사이트 설정에서 카메라를 허용/);
+      expect(await ui.picked() === 0, "권한을 거부했는데 답을 골랐습니다.");
+      expect(downloads.length === 0, "카메라를 쓸 수 없는데 인식 모델을 받았습니다.");
+      await ui.shot("camera-denied");
+      await ui.option(2).click();
+      await ui.press("답안 제출");
+      await ui.see("2번으로 제출했습니다.");
+      return `브라우저가 준 코드 ${(await ui.rows())[0][2]}, 모델을 받지 않음. 이어서 클릭으로 고르고 제출함`;
+    }, { skip: noHandFiles }],
     ["INPUT-HAND-NOT-CONNECTED", async (ui) => {
       await ui.see(/손 인식 도구를 아직 연결하지 않아/);
       expect(await ui.page.getByRole("button", { name: "손으로 고르기" }).count() === 0, "쓸 수 없는 손 단추가 보입니다.");
       return "안내만 보이고 카메라를 켜는 단추가 없음";
-    }],
+    }, { skip: handFiles && "손 인식 파일을 넣고 빌드함" }],
     ["INPUT-LAYOUT-360", async (ui) => {
       await ui.option(2).click();
       const width = await ui.page.evaluate(() => document.documentElement.scrollWidth);
       expect(width <= 360, `가로로 ${width}px까지 넘칩니다.`);
       await ui.shot("layout-360");
       return `360px 창에서 문서 너비 ${width}px`;
-    }, { width: 360, height: 800 }],
+    }, { viewport: { width: 360, height: 800 } }],
   ]),
   group([
     ["INPUT-VOICE-UNSUPPORTED", async (ui) => {
@@ -241,7 +332,10 @@ await Promise.all([
       return "음성 인식 객체를 없앤 상태에서 안내가 보이고 클릭으로 제출함";
     }],
   ], { init: () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } }),
-]).finally(() => server.close());
+]).finally(() => {
+  fs.rmSync(cameraDir, { recursive: true, force: true });
+  return server.close();
+});
 
 const count = (status) => results.filter((result) => result.status === status).length;
 const summary = { pass: count("pass"), fail: count("fail"), skipped: count("skipped") };
@@ -250,7 +344,7 @@ fs.writeFileSync(path.join(out, "results.json"), `${JSON.stringify({
   dirtyFiles: git("status", "--porcelain", "--", "src", "e2e", "package.json").split("\n").filter(Boolean),
   finishedAt: new Date().toISOString(),
   environment: { browser: browserVersion, node: process.version, os: `${os.type()} ${os.release()}`, support },
-  input: "합성 음성(실제 마이크·카메라는 쓰지 않음)",
+  input: "합성 음성과 그린 손(실제 마이크·카메라는 쓰지 않음)",
   summary,
   results,
 }, null, 2)}\n`);

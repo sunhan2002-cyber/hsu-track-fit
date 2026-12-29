@@ -3,7 +3,8 @@ import { usePageTitle } from "../../app/usePageTitle";
 import { type Selection } from "../../features/quests/contracts";
 import { Notice, QuestionCard } from "../../features/quests/QuizUi";
 import { applySelection } from "../../features/quests/selection";
-import { handErrors, loadHandDetector, watchOnce, type LoadHandDetector } from "./hand";
+import { handErrors, watchOnce, type LoadHandDetector } from "./hand";
+import { loadHandDetector } from "./handLandmarker";
 import { useDeviceSelect, type DeviceSelectProps, type InputRecord } from "./useDeviceSelect";
 import { listenOnce, voiceErrors, voiceSupported } from "./voice";
 import "./input.css";
@@ -69,9 +70,13 @@ function VoiceSelect(props: DeviceSelectProps) {
 function HandSelect({ load, ...props }: DeviceSelectProps & { load: LoadHandDetector | null }) {
   const { phase, message, start, cancel } = useDeviceSelect("hand", handErrors, props);
   const video = useRef<HTMLVideoElement>(null);
-  if (!load) return <section className="quiz-card quiz-stack">
+  // 브라우저는 https나 localhost가 아닌 주소에서는 mediaDevices를 주지 않는다.
+  if (!load || !navigator.mediaDevices) return <section className="quiz-card quiz-stack">
     <h2>손</h2>
-    <Notice>손 인식 도구를 아직 연결하지 않아 쓸 수 없습니다. 클릭이나 키보드로 골라 주세요.</Notice>
+    <Notice>
+      {load ? "이 브라우저나 주소에서는 카메라를 쓸 수 없습니다(https 주소가 필요합니다)." : "손 인식 도구를 아직 연결하지 않아 쓸 수 없습니다."}
+      {" "}클릭이나 키보드로 골라 주세요.
+    </Notice>
   </section>;
   return <section className="quiz-card quiz-stack">
     <h2>손</h2>

@@ -214,10 +214,18 @@ const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync
 
 it("손 인식 도구가 없으면 카메라를 묻지 않고 클릭을 안내한다", () => {
   const { getUserMedia } = camera();
-  render(<InputExperiment />);
+  render(<InputExperiment loadDetector={null} />);
   screen.getByText(/손 인식 도구를 아직 연결하지 않아/);
   expect(screen.queryByRole("button", { name: "손으로 고르기" })).toBeNull();
   expect(getUserMedia).not.toHaveBeenCalled();
+});
+
+it("카메라를 쓸 수 없는 브라우저나 주소에서는 이유를 알리고 클릭으로 고른다", () => {
+  render(<InputExperiment loadDetector={vi.fn()} />); // jsdom에는 mediaDevices가 없다
+  screen.getByText(/카메라를 쓸 수 없습니다\(https 주소가 필요합니다\)/);
+  expect(screen.queryByRole("button", { name: "손으로 고르기" })).toBeNull();
+  fireEvent.click(option(2));
+  expect(picked()).toEqual([2]);
 });
 
 it("손가락 수를 유지하면 그 번호를 고르고 카메라를 끈다", async () => {
@@ -257,6 +265,45 @@ it("권한 창이 떠 있는 동안 그만두면 뒤늦게 켜진 카메라도 �
   await pass(0);
   expect(track.stop).toHaveBeenCalled();
   expect(load).not.toHaveBeenCalled();
+});
+
+it("손을 보는 중에 문항을 넘기면 카메라를 끄고, 새 문항에서 고르지 않는다", async () => {
+  const { track, load } = camera();
+  render(<InputExperiment loadDetector={load} />);
+  fireEvent.click(button("손으로 고르기"));
+  await pass(500);
+  fireEvent.click(button("다음 문항"));
+  expect(track.stop).toHaveBeenCalled();
+  await pass(2000);
+  screen.getByText("3번 보기를 골라 보세요.");
+  expect(picked()).toEqual([]);
+  expect(rows()).toEqual([]);
+});
+
+it("인식 도구를 불러오지 못하면 카메라를 끄고 이유를 알린다", async () => {
+  const { track, load } = camera();
+  load.mockRejectedValue(new TypeError("Failed to fetch"));
+  render(<InputExperiment loadDetector={load} />);
+  fireEvent.click(button("손으로 고르기"));
+  await pass(0);
+  screen.getByText(/손 인식 도구를 불러오지 못했습니다/);
+  expect(track.stop).toHaveBeenCalled();
+});
+
+it("인식 도구를 불러오는 동안 그만두면 카메라를 끄고, 뒤늦게 온 도구도 닫는다", async () => {
+  const { track, detector, load } = camera();
+  let arrive = (_detector: HandDetector) => {};
+  load.mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+  render(<InputExperiment loadDetector={load} />);
+  fireEvent.click(button("손으로 고르기"));
+  await pass(0);
+  fireEvent.click(button("카메라 끄기"));
+  expect(track.stop).toHaveBeenCalled();
+  arrive(detector);
+  await pass(1000);
+  expect(detector.close).toHaveBeenCalledOnce();
+  expect(detector.detect).not.toHaveBeenCalled();
+  expect(picked()).toEqual([]);
 });
 
 it.each([

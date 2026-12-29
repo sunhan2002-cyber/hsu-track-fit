@@ -120,8 +120,10 @@ npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/
 - 실험 모듈을 불러오지 못하면 오류가 실험 자리에만 표시되고 메뉴와 본 흐름은 그대로 동작합니다(테스트 있음).
 - 빌드할 때 `VITE_ENABLE_LAB=false`로 두면 실험 메뉴가 사라지고 `/lab`은 404가 됩니다. 기본은 표시입니다.
 - 실험 기능(카메라·3D·손·음성)을 넣을 때도 `src/lab/` 밖의 본 흐름 파일에서 직접 import하지 않습니다.
-- `/lab/input`은 말로 번호를 고르는 실험입니다. 고르기만 하고 제출은 단추로 합니다. 손으로 고르기는 인식 도구를 정하지 않아 안내만 보입니다. 결과와 남은 일: [손·음성 입력 실험 보고](../docs/week-01/submissions/gihoon/v2/independent-now/gihoon-input-experiment.md).
-- 이 실험은 빌드한 뒤 `node e2e/lab-input.mjs`로 설치된 Chrome에서 확인합니다. 마이크와 카메라는 열지 않습니다. Windows 합성 음성을 Chrome의 음성 인식 서버로 보내므로 인터넷이 필요합니다.
+- `/lab/input`은 말이나 손으로 번호를 고르는 실험입니다. 고르기만 하고 제출은 단추로 합니다. 결과와 남은 일: [손·음성 입력 실험 보고](../docs/week-01/submissions/gihoon/v2/independent-now/gihoon-input-experiment.md).
+- 손으로 고르기는 인식 파일(22MB)을 받아야 켜집니다. `node scripts/get-hand-files.mjs`를 한 번 실행한 뒤 `npm run dev`나 `npm run build`를 하세요. 파일은 Git에 올리지 않으며, 없으면 화면에 안내만 나옵니다. 손을 처음 쓸 때 개발 서버 창에 source map 경고가 나와도 동작에는 영향이 없습니다.
+- 손을 쓰면 그 탭에서는 새로 고칠 때까지 다른 주소로 가는 요청이 막힙니다. MediaPipe가 사용 통계를 구글로 보내지 못하게 하기 위해서입니다. 화면이 외부 주소를 직접 부르게 되면 [`handLandmarker.ts`](src/lab/input/handLandmarker.ts)의 정책도 함께 고쳐야 합니다.
+- 이 실험은 빌드한 뒤 `node e2e/lab-input.mjs`로 설치된 Chrome에서 확인합니다. 실제 마이크와 카메라는 열지 않습니다. 음성은 Windows 합성 음성을 Chrome의 음성 인식 서버로 보내므로 인터넷이 필요하고, 손은 그린 손을 가짜 카메라에 넣습니다.
 
 ## 배포할 때 알아야 할 것 (미검증)
 
@@ -130,6 +132,6 @@ npm run e2e -- --server-root ../../hsu-track-fit-server --python ../../venv/bin/
 ## 아직 없는 것
 
 - 실제 문항 생성(OpenAI 호출)은 키·비용 승인이 없어 확인하지 않았습니다. 문항 흐름은 서버의 가짜 모델로만 끝까지 돌려 봤습니다(W1-FIX-GH-04 보고 참고). 서버가 준비되지 않은 부분이 생기면 화면에 "개발용 mock"으로 표시한 adapter만 씁니다.
-- 손으로 고르기, 실제 풀이 화면의 음성·손 입력: GH-08(인식 도구와 연결 방법 결정 전). 통합 배포·HTTPS·실모델: GH-R3-04. E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
+- 실제 풀이 화면의 음성·손 입력: GH-08(연결 방법 결정 전). 통합 배포·HTTPS·실모델: GH-R3-04. E2E 러너의 CI 연결: 재겸 CI에 제안(합의 전).
 - 공통 디자인(버튼·카드·색): 김우영 WY-01. 지금 스타일은 경로 확인용 최소 스타일입니다.
 - 비밀값: 프런트에는 두지 않습니다. `VITE_`로 시작하는 환경변수는 빌드 결과에 그대로 들어가 공개됩니다.

@@ -15,14 +15,12 @@ export type HandDetector = {
 };
 export type LoadHandDetector = () => Promise<HandDetector>;
 
-/** 손 인식 도구는 아직 없다. 공용 package.json이 바뀌므로 팀이 정한 뒤 연결한다. */
-export const loadHandDetector: LoadHandDetector | null = null;
-
-/** 브라우저가 주는 오류 이름에 "ended"(쓰는 중에 카메라가 끊김)와 "timeout"을 더했다. */
+/** 브라우저가 주는 오류 이름에 "load"(인식 도구를 받지 못함), "ended"(쓰는 중에 카메라가 끊김), "timeout"을 더했다. */
 export const handErrors: Record<string, string> = {
   NotAllowedError: "카메라를 쓸 수 없습니다. 주소창의 사이트 설정에서 카메라를 허용해 주세요.",
   NotFoundError: "카메라를 찾지 못했습니다.",
   NotReadableError: "다른 프로그램이 카메라를 쓰고 있어 켜지 못했습니다.",
+  load: "손 인식 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.",
   ended: "카메라 연결이 끊겼습니다.",
   timeout: "10초 동안 번호를 읽지 못해 카메라를 껐습니다.",
 };
@@ -31,12 +29,17 @@ const WRIST = 0;
 /** 검지·중지·약지·새끼손가락의 [가운데 마디, 손끝]. 엄지는 접었는지 가리기 어려워 세지 않는다. */
 const FINGERS = [[6, 8], [10, 12], [14, 16], [18, 20]];
 
-/** 손끝이 가운데 마디보다 손목에서 멀면 편 손가락이다. 손을 기울여도 같은 결과가 나온다. */
+/**
+ * 검지부터 차례로 편 손가락 수. 손끝이 가운데 마디보다 손목에서 멀면 편 것이며, 손을 기울여도 결과가 같다.
+ * 중간을 건너뛴 모양은 0으로 본다. 느슨하게 쥔 주먹이 새끼손가락만 편 것으로 읽힐 때가 있어서다.
+ */
 export function countFingers(hand: Landmark[]): number {
   const reach = (joint: number) => Math.hypot(
     hand[joint].x - hand[WRIST].x, hand[joint].y - hand[WRIST].y, hand[joint].z - hand[WRIST].z,
   );
-  return FINGERS.filter(([middle, tip]) => reach(tip) > reach(middle)).length;
+  const extended = FINGERS.map(([middle, tip]) => reach(tip) > reach(middle));
+  const count = extended.filter(Boolean).length;
+  return extended.slice(0, count).every(Boolean) ? count : 0;
 }
 
 export function createHold() {
@@ -84,8 +87,9 @@ export const watchOnce = (video: HTMLVideoElement, load: LoadHandDetector): Open
     stream.getVideoTracks()[0].addEventListener("ended", () => finish({ error: "ended" }));
     video.srcObject = stream;
     await video.play();
-    const loaded = detector = await load();
+    const loaded = detector = await load().catch(() => undefined);
     if (closed) return close();
+    if (!loaded) return finish({ error: "load" });
 
     const hold = createHold();
     const look = () => {

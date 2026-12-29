@@ -31,12 +31,21 @@ function hand(extended: boolean[], turn = 0): Landmark[] {
   return joints;
 }
 
-it("엄지를 뺀 편 손가락을 세고, 손을 기울여도 같게 센다", () => {
+it("검지부터 차례로 편 손가락을 세고, 손을 기울여도 같게 센다", () => {
   expect(countFingers(hand([false, false, false, false]))).toBe(0);
+  expect(countFingers(hand([true, true, true, true]))).toBe(4);
   for (const turn of [0, 45, -90]) {
     expect(countFingers(hand([true, false, false, false], turn))).toBe(1);
     expect(countFingers(hand([true, true, true, false], turn))).toBe(3);
   }
+});
+
+it.each([
+  [[false, false, false, true]],
+  [[true, false, false, true]],
+  [[false, true, true, true]],
+])("차례로 펴지 않은 손 모양은 세지 않는다: %j", (extended) => {
+  expect(countFingers(hand(extended))).toBe(0);
 });
 
 it("같은 개수를 0.8초 보여야 읽고, 펴는 동안 지나간 개수는 읽지 않는다", () => {
