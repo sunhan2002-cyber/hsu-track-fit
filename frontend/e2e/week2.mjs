@@ -1152,6 +1152,12 @@ export async function week2Scenarios({
         await recMajor.getByText("6학점", { exact: true }).waitFor();
         await recMajor.getByText("3학점", { exact: true }).waitFor();
         await page.getByText(/^연결된 졸업 요건 · /).first().waitFor();
+        await page.getByRole("button", { name: "강의계획서 수업목표 보기", exact: true }).first().click();
+        const syllabus = page.getByLabel("분반별 수업목표").first();
+        await syllabus.waitFor();
+        const sections = await api(ctx, "GET", `/api/offerings?term=${encodeURIComponent(first.term)}&courseId=${encodeURIComponent(first.courseId)}`);
+        const objective = sections.find((section) => section.objective)?.objective;
+        expect(objective ? (await syllabus.innerText()).includes(objective) : (await syllabus.innerText()).includes("수업목표 근거 부족"), "추천 행의 수업목표가 분반 API 근거와 다릅니다.");
         await openApproval(page, pick.required);
         const sent = writes.length;
         await approve(page).evaluate((b) => (b.click(), b.click()));

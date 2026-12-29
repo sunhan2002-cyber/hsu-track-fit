@@ -10,6 +10,7 @@ import {
 } from "./model";
 import { loadGraduationPanel, type GraduationPanel } from "./graduation";
 import { GraduationAreas, RelatedGraduationArea } from "./GraduationAreas";
+import { CourseSyllabus } from "./CourseSyllabus";
 import "./recommendations.css";
 
 const skills = Object.keys(skillLabels) as Skill[];
@@ -53,13 +54,13 @@ export function Recommendations({ profile, load = loadDemoRecommendations, onCon
     <header><h2>학습·진로 추천</h2><p>학생 {profile.studentId} · 현재 목표 {profile.goal || "미정"}</p></header>
     {!data.state ? <p role="status">추천 자료를 불러오고 있습니다…</p>
       : !data.state.value ? <ErrorNotice title="추천 자료를 불러오지 못했습니다" error={data.state.error} onRetry={data.retry} />
-      : <RecommendationContent profile={profile} data={data.state.value.data} panel={roadmapVersion !== undefined && data.state.value.data.basis?.roadmapVersion !== undefined && data.state.value.data.basis.roadmapVersion !== roadmapVersion ? { status: "mismatch" } : data.state.value.panel} retry={data.retry} onConfirmPreview={onConfirmPreview} />}
+      : <RecommendationContent client={client} profile={profile} data={data.state.value.data} panel={roadmapVersion !== undefined && data.state.value.data.basis?.roadmapVersion !== undefined && data.state.value.data.basis.roadmapVersion !== roadmapVersion ? { status: "mismatch" } : data.state.value.panel} retry={data.retry} onConfirmPreview={onConfirmPreview} />}
   </section>;
 }
 
-function RecommendationContent({ profile, data, panel, retry, onConfirmPreview }: {
+function RecommendationContent({ client, profile, data, panel, retry, onConfirmPreview }: {
   profile: Profile; data: RecommendationData; onConfirmPreview?: (preview: PlanPreview) => void;
-  panel?: GraduationPanel; retry: () => void;
+  client?: ApiClient; panel?: GraduationPanel; retry: () => void;
 }) {
   const [direct, setDirect] = useState<Skill[]>([]);
   const [history, setHistory] = useState<HistorySignal[]>([]);
@@ -151,6 +152,7 @@ function RecommendationContent({ profile, data, panel, retry, onConfirmPreview }
           <h4>{course.title}</h4><p>{course.term} · {course.source.kind === "synthetic" ? "합성 · " : ""}{offeringLabels[displayOffering(course)]}</p>
           <p>{course.reason}</p><p>{skillNames(course.tags)}</p><Evidence source={course.source} />
           <RelatedGraduationArea ruleId={course.ruleId} panel={panel} />
+          {client && <CourseSyllabus client={client} studentId={profile.studentId} courseId={course.courseId} term={course.term} />}
           <button type="button" aria-pressed={isChosen(kind, course.id)} onClick={() => toggle({
             kind, id: course.id, title: course.title, courseId: course.courseId, sourceKind: course.source.kind,
             offeredTerm: course.term, offering: displayOffering(course),
