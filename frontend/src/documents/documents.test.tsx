@@ -206,6 +206,7 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     await screen.findByTestId("no-documents");
 
     await upload("SYN-COURSE-02", pdf("testing.pdf"));
+    await waitFor(() => expect(uploads(server)).toHaveLength(1));
     const first = uploads(server)[0].body as FormData;
     expect(first.get("courseId")).toBe("SYN-COURSE-02");
     expect((first.get("file") as File).name).toBe("testing.pdf");
@@ -301,7 +302,7 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     await choose("SYN-COURSE-02", pdf("testing.pdf"));
     fireEvent.click(uploadButton());
     fireEvent.click(uploadButton());
-    expect(uploads(server)).toHaveLength(1);
+    await waitFor(() => expect(uploads(server)).toHaveLength(1));
     expect(uploadButton().textContent).toBe("올리는 중…");
     expect((uploadButton() as HTMLButtonElement).disabled).toBe(true);
 
@@ -314,6 +315,19 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     await waitFor(() => expect(server.count("GET", "/documents")).toBe(listCalls + 1));
     expect((await findRow("testing.pdf")).dataset.status).toBe("ready");
     expect((uploadButton() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("다른 탭에서 학생이 바뀐 것을 화면이 아직 몰라도, 새 학생의 자료로 올리지 않는다", async () => {
+    const server = documentsServer();
+    renderDocuments(server);
+    await screen.findByTestId("no-documents");
+    await choose("SYN-COURSE-02", pdf("testing.pdf"));
+    server.box.current = B; // 신호 없이 서버 학생만 바뀐 상태
+    fireEvent.click(uploadButton());
+    await screen.findByText(/서버의 세션으로 다시 맞췄습니다/);
+    await screen.findByTestId("no-documents");
+    expect(uploads(server)).toHaveLength(0);
+    expect(uploadButton().textContent).toBe("올리기");
   });
 
   it("작업 상태 조회가 실패해도 자료를 실패로 표시하지 않고, 다시 확인하면 이어서 추적한다", async () => {

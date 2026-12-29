@@ -24,6 +24,12 @@ def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def expect_student(scope, student_id):
+    """화면이 확인한 학생을 함께 보냈으면 지금 학생과 같은지 본다. 다른 탭에서 바꾼 학생에게 저장하지 않으려는 것이다."""
+    if student_id not in (None, scope.student_id):
+        raise ApiError(409, "STUDENT_CHANGED", "확인하는 사이 학생이 바뀌어 저장하지 않았습니다.")
+
+
 def student(conn, student_id):
     row = conn.execute("SELECT record_json FROM students WHERE student_id = ?", (student_id,)).fetchone()
     if row is None:

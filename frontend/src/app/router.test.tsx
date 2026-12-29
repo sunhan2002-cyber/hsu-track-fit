@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createFakeServer, json, sessionRequired, students } from "../test/fakeServer";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { buildRoutes, type LabModule } from "./router";
@@ -21,6 +21,8 @@ function renderAt(path: string, options: Parameters<typeof buildRoutes>[0] = { l
 describe("앱 경로 (W1R2-GH-01)", () => {
   it.each([
     ["/", "시작하기"],
+    ["/history", "내 이력"],
+    ["/recommendations", "추천"],
     ["/roadmap", "로드맵"],
     ["/today", "이번 주 할 일"],
     ["/documents", "학습 자료"],
@@ -48,6 +50,11 @@ describe("앱 경로 (W1R2-GH-01)", () => {
 });
 
 describe("실험 경로 분리 (W1R2-GH-01)", () => {
+  // 화면은 이 모듈을 지연 로딩한다. 느린 PC에서는 첫 변환만으로 findBy의 제한(1초)을 넘길 수 있어 미리 불러 둔다.
+  beforeAll(async () => {
+    await import("../lab/LabPages");
+  });
+
   it.each([
     ["/lab", "실험 경로"],
     ["/lab/3d-mirror", "3D·미러 실험"],

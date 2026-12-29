@@ -3,7 +3,7 @@ import json
 
 from domain.planning import apply_seed, build_seed
 
-from . import db
+from . import catalog, db
 from .config import ROOT, Settings
 
 
@@ -49,10 +49,23 @@ def make_upsert(conn):
     return upsert
 
 
+def seed_week2(conn):
+    """1주차 가상 학생에 졸업 점검용 학적을 더하고, 예외 학생·합성 원장·합성 과목 목록을 넣는다."""
+    demo, listed = (json.loads((ROOT / "data/academic" / name).read_text(encoding="utf-8"))
+                    for name in ("demo-week2.json", "demo-catalog-2026-2.json"))
+    for extra in demo["students"]:
+        row = conn.execute("SELECT record_json FROM students WHERE student_id = ?", (extra["studentId"],)).fetchone()
+        make_upsert(conn)("students", "studentId", {**(json.loads(row["record_json"]) if row else {}), **extra})
+    for student_id, record in demo["ledgers"].items():
+        conn.execute("INSERT INTO academic_ledgers VALUES (?, ?) ON CONFLICT (student_id) DO UPDATE SET "
+                     "record_json = excluded.record_json", (student_id, json.dumps(record, ensure_ascii=False)))
+    return catalog.load(conn, catalog.parse(listed), db.utcnow(), allow_older=True)
+
+
 def seed(path):
     db.migrate(path)
     with db.opened(path) as conn, db.transaction(conn):
-        return apply_seed(load_bundle(), make_upsert(conn))
+        return {**apply_seed(load_bundle(), make_upsert(conn)), "week2": seed_week2(conn)}
 
 
 if __name__ == "__main__":

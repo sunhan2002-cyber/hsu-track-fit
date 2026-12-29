@@ -1,7 +1,12 @@
-"""E2E 검사 전용 서버 진입점(GH-R3-03). 재겸 서버의 create_app을 그대로 쓰고 두 가지만 바꾼다.
+"""E2E 검사 전용 서버 진입점(GH-R3-03). 재겸 서버의 create_app을 그대로 쓰고 아래만 바꾼다.
 
 - 문항 생성 모델: 서버 저장소의 테스트용 가짜 `tests.server.fakes.fake_ok`. 실제 OpenAI를 부르지 않는다.
 - 시계: TRACKFIT_E2E_CLOCK(시간대가 있는 ISO 시각)으로 고정한다. 오늘 할 일 마감 순서를 매번 같게 하려는 것이다.
+- 과목 추천 엔진: 기본은 서버 그대로(연결 없음)다. TRACKFIT_E2E_ENGINE을 주면 서버가 정한 엔진 자리(`create_app(course_engine=...)`)에 넣는다.
+  이 자리가 없는 서버(week2-v1 전)에서는 쓰지 않는다.
+  - `wongwang`: 서버 폴더에 있는 원광 엔진(`trackfit_courses.server_adapter`)을 고치지 않고 그대로 연결한다. 모델은 부르지 않는다.
+  - `fail`: 항상 TimeoutError를 낸다(W2-INT-04). `stand_in`: 정해 둔 과목 두 개를 돌려준다(W2-INT-01). 이 둘은 대역이며
+    원광 엔진이나 실제 AI가 아니고, 추천의 순위·품질을 확인하는 근거가 아니다.
 
 OPENAI_API_KEY 자리에는 키가 아닌 표시 문자열을 둔다. 서버의 '키 설정됨' 확인만 통과시키며,
 가짜 모델이라 외부로 요청이 나가지 않는다. 실행한 사람의 환경에 진짜 키가 있어도 이 값으로 덮어써 서버에 넘기지 않는다.
@@ -26,8 +31,36 @@ def fixed_clock():
     return FIXED_NOW
 
 
+def failing_engine(**_):
+    raise TimeoutError("E2E가 주입한 과목 추천 엔진 시간 초과")
+
+
+def stand_in_engine(*, courses, required, **_):
+    listed = {course["courseId"]: course for course in courses}
+    picked = []
+    for course_id, kind, tag in (("SYN-MAJOR-11", "major", "research"), ("SYN-LIBERAL-11", "general", "presentation")):
+        if course_id not in listed:
+            continue  # 승인되어 서버 후보에서 제외된 과목은 다시 만들지 않는다.
+        offering = listed[course_id]["offerings"][-1]
+        picked.append({"id": f"stand-in:{course_id}", "courseId": course_id, "title": listed[course_id]["title"], "kind": kind,
+                       "term": offering["term"], "offering": "past", "tags": [tag], "ruleId": None,
+                       "reason": "E2E 대역이 정해 둔 후보입니다. 추천 엔진의 판단이 아닙니다.",
+                       "source": {"label": f"{offering['term']} 과목 목록", "url": offering["sourceUrl"],
+                                  "checkedOn": offering["checkedOn"], "kind": "synthetic"}})
+    return [*required, *picked]
+
+
+def wongwang_engine():
+    from server.config import Settings
+    from trackfit_courses.server_adapter import create_course_engine
+
+    return create_course_engine(Settings().db_path)
+
+
+ENGINES = {"fail": lambda: failing_engine, "stand_in": lambda: stand_in_engine, "wongwang": wongwang_engine}
+engine = os.environ.get("TRACKFIT_E2E_ENGINE")
 # fake_ok는 생성 작업을 도는 spawn 자식 프로세스가 이름으로 다시 불러오므로 그대로 넘긴다.
-app = create_app(model_call_factory=fake_ok, clock=fixed_clock)
+app = create_app(model_call_factory=fake_ok, clock=fixed_clock, **({"course_engine": ENGINES[engine]()} if engine else {}))
 
 
 # ---------------------------------------------------------------------------------------------------------------
