@@ -1195,7 +1195,11 @@ export async function week2Scenarios({
         const { engineStatus } = await api(ctx, "GET", "/api/recommendations");
         await page.getByTestId("recommendation-graduation").waitFor();
         const text = await page.locator(".recommendation").innerText();
-이(가) 없습니다.`, text);'${part}'이(가) 없습니다.`, text);
+        expect(text.includes("시연 전공기초 입문 요건을 아직 충족하지 못했습니다."), "엔진 실패 후 필수 과목 근거가 없습니다.", text);
+        const total = page.getByTestId("recommendation-graduation").locator('[data-area="total"]');
+        await total.getByText("시연 총학점", { exact: true }).waitFor();
+        await total.getByText("부족", { exact: true }).waitFor();
+        await total.getByText("18학점", { exact: true }).waitFor();
         expect((await button(page, pick.required).count()) === 1, "엔진이 실패하자 규칙이 고른 필수 과목이 사라졌습니다.", text);
         const offered = await page.getByRole("checkbox", { name: /합성 표본 과목도 보기/ }).count();
         expect(engineStatus === "failed" && (await samples(page)) === 0 && offered === 0, "실패한 추천을 표본으로 가렸습니다.", { engineStatus, offered });
