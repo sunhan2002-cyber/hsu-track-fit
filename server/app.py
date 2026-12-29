@@ -17,7 +17,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -153,13 +153,53 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.get("/api/demo/students", response_model=list[s.Student])
     def demo_students(conn: Read):
-        return roadmaps.dataset(conn)["students"]
+        return [p for p in roadmaps.dataset(conn)["students"] if p.get("isSynthetic")]
 
     def session_body(conn, scope):
         return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id}
 
+    def auth_guard(request, conn, username):
+        from urllib.parse import urlparse
+        origin = request.headers.get('origin')
+        if origin and urlparse(origin).netloc != request.headers.get('host'):
+            raise ApiError(403, 'ORIGIN_NOT_ALLOWED', '현재 서비스에서 요청하세요.')
+        peer = request.client.host if request.client else 'unknown'
+        accounts.limit(conn, 'ip:'+peer, 100)
+        accounts.limit(conn, 'user:'+username.strip().lower())
+
+    def auth_cookie(response, token):
+        response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()),
+                            httponly=True, samesite='lax', secure=settings.cookie_secure, path='/api')
+
+    @app.post('/api/auth/register', response_model=s.Session, status_code=201)
+    def register(body: s.AccountRegister, request: Request, response: Response, conn: Write):
+        auth_guard(request, conn, body.username)
+        token, scope = accounts.register(conn, body, clock())
+        auth_cookie(response,token)
+        return session_body(conn,scope)
+
+    @app.post('/api/auth/login', response_model=s.Session)
+    def login(body: s.AccountLogin, request: Request, response: Response, conn: Write):
+        auth_guard(request, conn, body.username)
+        token, scope = accounts.login(conn, body, clock())
+        auth_cookie(response,token)
+        return session_body(conn,scope)
+
+    @app.post('/api/auth/logout', status_code=204)
+    def logout(request: Request, response: Response, conn: Write):
+        from urllib.parse import urlparse
+        origin=request.headers.get('origin')
+        if origin and urlparse(origin).netloc != request.headers.get('host'):
+            raise ApiError(403,'ORIGIN_NOT_ALLOWED','현재 서비스에서 요청하세요.')
+        token=request.cookies.get(sessions.COOKIE)
+        if token:
+            conn.execute('DELETE FROM sessions WHERE token_hash=?',(sessions._hash(token),))
+        response.delete_cookie(sessions.COOKIE,path='/api',httponly=True,samesite='lax',secure=settings.cookie_secure)
+
     @app.post("/api/demo/sessions", response_model=s.Session, status_code=201)
     def start_session(body: s.SessionRequest, response: Response, conn: Write):
+        if not sessions.student(conn,body.studentId).get('isSynthetic'):
+            raise ApiError(403,'DEMO_ONLY','시연 학생만 선택할 수 있습니다.')
         token, scope = sessions.create(conn, body.studentId, clock())
         response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()), httponly=True,
                             samesite="lax", secure=settings.cookie_secure, path="/api")
@@ -171,6 +211,8 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.put("/api/demo/sessions/current", response_model=s.Session)
     def switch_student(body: s.SessionRequest, scope: Scope, conn: Write):
+        if accounts.is_account(conn,scope) or not sessions.student(conn,body.studentId).get('isSynthetic'):
+            raise ApiError(403,'DEMO_ONLY','개인 계정은 시연 학생으로 전환할 수 없습니다.')
         return session_body(conn, sessions.switch(conn, scope, body.studentId, clock()))
 
     @app.get("/api/students/me", response_model=s.Student)

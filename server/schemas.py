@@ -26,6 +26,19 @@ class SessionRequest(Request):
     studentId: Id
 
 
+class AccountLogin(Request):
+    username: Annotated[str, Field(min_length=1, max_length=40)]
+    password: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class AccountRegister(AccountLogin):
+    password: Annotated[str, Field(min_length=10, max_length=128)]
+    cohortYear: int | None = Field(None, ge=1990, le=2030)
+    year: int | None = Field(None, ge=1, le=6)
+    collegeId: Annotated[str, Field(max_length=100)] | None = None
+    trackIds: Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(max_length=2)] = []
+
+
 class ItemInput(Request):
     itemId: Id | None = None
     courseId: Id
@@ -332,6 +345,8 @@ class RequirementView(BaseModel):
 
 
 class Recommendations(BaseModel):
+    careerContext: dict[str, Any] = {}
+    historyNotice: str = ""
     basis: Basis
     engineStatus: Literal["not_connected", "ready", "failed"] = Field(
         description="ready가 아니면 courses는 졸업 규칙이 정한 필수 과목뿐이다.")

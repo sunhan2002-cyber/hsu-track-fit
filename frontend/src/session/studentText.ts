@@ -9,7 +9,7 @@ export const studentText = {
   college: (student: Student) => student.collegeId ?? "미확인",
   tracks: (student: Student) =>
     student.trackIds === null ? "미확인" : student.trackIds.length === 0 ? "아직 선택하지 않음" : student.trackIds.join(", "),
-  kind: (student: Student) => (student.catalogMode === "school_reference" ? "가상 학생 · 한성대 실제 교과 참고" : student.isSynthetic ? "가상(합성) 학생" : "가상 표시 없음 — 확인 필요"),
+  kind: (student: Student) => (!student.isSynthetic ? "직접 입력 학적 · 한성대 교과 참고" : student.catalogMode === "school_reference" ? "가상 학생 · 한성대 실제 교과 참고" : student.isSynthetic ? "가상(합성) 학생" : "가상 표시 없음 — 확인 필요"),
   /** 선택 목록 한 줄 요약. */
   summary: (student: Student) =>
     [student.studentId, ...(student.catalogMode === "school_reference" ? ["한성대 실제 교과 시연"] : []), studentText.cohort(student), studentText.term(student), `목표 ${studentText.goal(student)}`].join(" · "),

@@ -31,6 +31,8 @@ export type HistorySignal = {
   type: "course" | "activity" | "portfolio"; label: string; tag: Skill; level: "demonstrated" | "needs-practice";
 };
 export type RecommendationData = {
+  careerContext?: {goal: string | null; interests: string[]; activities: string[]};
+  historyNotice?: string;
   kind: "synthetic" | "connected";
   basis?: RecommendationBasis;
   observed: readonly HistorySignal[];

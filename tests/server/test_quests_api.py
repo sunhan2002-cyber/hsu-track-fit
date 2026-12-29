@@ -296,7 +296,7 @@ class BoundaryTests(ServerCase):
     def test_health_and_unknown_api(self):
         client = self.guest()
         health = self.ok(client.get("/api/health"))
-        self.assertEqual(("ok", ["0001_init.sql", "0002_session_scope.sql", "0003_academic_week2.sql"], {"SYN-2026-2": "synthetic-1"}),
+        self.assertEqual(("ok", ["0001_init.sql", "0002_session_scope.sql", "0003_academic_week2.sql", "0004_accounts.sql"], {"SYN-2026-2": "synthetic-1"}),
                          (health["status"], health["migrations"], health["catalogs"]))
         self.fails(client.get("/api/nope"), 404, "NOT_FOUND")
         with patch("server.db.connect", side_effect=db.sqlite3.OperationalError("disk")):

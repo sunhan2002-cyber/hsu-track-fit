@@ -1,3 +1,4 @@
+import { demoMode } from "./demoMode";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { paths } from "../app/paths";
@@ -18,9 +19,9 @@ export function RequireSession({ children }: { children: (student: Student, epoc
   if (state.status === "none") {
     return (
       <div className={state.expired ? "error-notice" : "notice"} role={state.expired ? "alert" : "status"}>
-        <p>{state.expired ? "세션이 만료되었거나 끝났습니다." : "아직 가상 학생 세션이 없습니다."}</p>
+        <p>{state.expired ? "세션이 만료되었거나 끝났습니다." : demoMode() ? "아직 가상 학생 세션이 없습니다." : "로그인이 필요합니다."}</p>
         <p>
-          <Link to={paths.home}>시작 화면에서 가상 학생 고르기</Link>
+          <Link to={paths.home}>{demoMode() ? "시작 화면에서 가상 학생 고르기" : "로그인 화면으로 이동"}</Link>
         </p>
       </div>
     );

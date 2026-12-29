@@ -1,7 +1,7 @@
 """W2-JG-03: 비교과 계획 저장, 졸업 점검, 추천 조회, version 보호. 과목 추천 엔진만 명시적 가짜다."""
 import json
 
-from server import catalog, db
+from server import catalog, db, sessions
 from server.config import ROOT
 from tests.server.support import COURSE_1, STUDENT_1, STUDENT_2, ServerCase
 from tests.server.test_history import CLUB, COURSE, MAJOR, change
@@ -23,7 +23,13 @@ class PlanCase(ServerCase):
             conn.execute("INSERT INTO students VALUES (?, ?, ?)", (student_id, int(record["isSynthetic"]), json.dumps(record)))
             if ledger:
                 conn.execute("INSERT INTO academic_ledgers VALUES (?, ?)", (student_id, json.dumps(ledger)))
-        return self.session(student_id)
+        # Trusted test fixture session for non-synthetic school-rule profiles.
+        # Public demo endpoints intentionally refuse personal account/profile IDs.
+        client = self.guest()
+        with db.opened(self.settings.db_path) as conn:
+            token, _ = sessions.create(conn, student_id, self.clock())
+        client.cookies.set(sessions.COOKIE,token)
+        return client
 
     def plan(self, client):
         return self.ok(client.get("/api/roadmaps"))[0]

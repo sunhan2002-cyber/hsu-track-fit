@@ -17,7 +17,7 @@ export function CurrentStudent() {
 
   return (
     <section aria-labelledby="current-student-title" className="current-student">
-      <h2 id="current-student-title">현재 가상 학생</h2>
+      <h2 id="current-student-title">{state.status === "active" && !state.student.isSynthetic ? "내 학업 정보" : "현재 가상 학생"}</h2>
       {notice && (
         <p className="notice" role="status">
           {notice}
