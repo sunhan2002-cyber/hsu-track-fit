@@ -1,0 +1,16 @@
+{
+  "deployedSha": "78b42f167664f46d54b903f871dbe5a3ea56a01e",
+  "dataVersion": "local-0111a27cd7002d78",
+  "matchedSections": 1489,
+  "matchedCourses": 778,
+  "mismatchedObjectivesUrlsTracks": 0,
+  "deploymentPreservedData": true,
+  "recommendationCount": 30,
+  "major": 1,
+  "general": 29,
+  "synthetic": 0,
+  "confirmed2027": 0,
+  "recommendationTracksValidated": true,
+  "graduationUsesOfficialRulesWithoutFakeLedger": true,
+  "externalSyllabusSample": "school server returned Request Rejected to direct HTTP; saved objectives and exact URLs verified"
+}

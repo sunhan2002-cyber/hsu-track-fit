@@ -21,3 +21,5 @@
 - 적재는 `python -m tools.server.import_school_catalog /data/imports/HSU-2026-2.json --reference-demo`. 먼저 SQLite backup을 만들고, 원문 목표·URL·배정 대조 및 두 번 적재의 불변 검사를 한 transaction으로 수행한다. 기존 이력·인정원장·계획·점수는 바꾸지 않는다.
 
 학교 데이터만 보는 `catalogMode=school_reference`는 서버에 등록한 가상 프로필에서만 설정한다. 클라이언트가 학적이나 승인 여부를 임의로 바꾸는 API를 추가하지 않았다.
+
+최종 검수: [병합·배포·브라우저·전수 대조 결과](reviews/20261229-school/README.md). 학교 원문 링크 표본은 학교측 Request Rejected 응답이 확인되어, 원문 사이트 열람 성공으로 표시하지 않는다. 앱에 저장한 수업목표·분반·정확한 주소는 검증됐다.

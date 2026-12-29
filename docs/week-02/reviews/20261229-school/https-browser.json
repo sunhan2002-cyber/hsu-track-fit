@@ -1,0 +1,33 @@
+{
+  "expectedSha": "78b42f167664f46d54b903f871dbe5a3ea56a01e",
+  "realOpenAiCalled": false,
+  "checks": [
+    "same deployed SHA",
+    "demo link preselects school reference",
+    "real course engine ready",
+    "no synthetic course in school demo",
+    "major and general candidates",
+    "past offerings not confirmed for 2027-1",
+    "syllabus objectives shown in browser",
+    "preview does not save",
+    "approval saves selected two once",
+    "planned courses excluded on refresh",
+    "exception is not a graduation verdict"
+  ],
+  "completed": true,
+  "health": {
+    "status": "ok",
+    "commitSha": "78b42f167664f46d54b903f871dbe5a3ea56a01e",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql",
+      "0003_academic_week2.sql"
+    ],
+    "catalogs": {
+      "HSU-2026-2": "local-0111a27cd7002d78",
+      "SYN-2026-2": "synthetic-1"
+    },
+    "aiStatus": "READY"
+  }
+}
