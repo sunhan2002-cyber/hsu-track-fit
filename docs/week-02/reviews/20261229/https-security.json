@@ -1,0 +1,26 @@
+{
+  "httpsOrigin": "https://hsu-track-fit.onrender.com",
+  "expectedSha": "290c83509d262e8bd9505c980606bf0a7069854c",
+  "health": {
+    "status": "ok",
+    "commitSha": "290c83509d262e8bd9505c980606bf0a7069854c",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql",
+      "0003_academic_week2.sql"
+    ],
+    "catalogs": {
+      "SYN-2026-2": "synthetic-1"
+    },
+    "aiStatus": "READY"
+  },
+  "tlsCertificateValidation": "stdlib default trust; no bypass",
+  "secureCookieAndSessionRestore": true,
+  "frontendAssets": 2,
+  "deepLinks": 5,
+  "openAiCalls": 0,
+  "persistenceRestartVerified": false,
+  "fullBrowserLiveFlowVerified": false,
+  "passedInitialHttpsProbe": true
+}

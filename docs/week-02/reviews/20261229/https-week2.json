@@ -1,0 +1,30 @@
+{
+  "expectedSha": "290c83509d262e8bd9505c980606bf0a7069854c",
+  "realOpenAiCalled": false,
+  "checks": [
+    "same deployed SHA",
+    "real course engine ready",
+    "major and general candidates",
+    "past offerings not confirmed for 2027-1",
+    "syllabus objectives shown in browser",
+    "preview does not save",
+    "approval saves selected two once",
+    "planned courses excluded on refresh",
+    "exception is not a graduation verdict"
+  ],
+  "completed": true,
+  "health": {
+    "status": "ok",
+    "commitSha": "290c83509d262e8bd9505c980606bf0a7069854c",
+    "policyVersion": "2026-12-15.1",
+    "migrations": [
+      "0001_init.sql",
+      "0002_session_scope.sql",
+      "0003_academic_week2.sql"
+    ],
+    "catalogs": {
+      "SYN-2026-2": "synthetic-1"
+    },
+    "aiStatus": "READY"
+  }
+}
