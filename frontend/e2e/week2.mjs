@@ -1197,6 +1197,7 @@ export async function week2Scenarios({
         await importSample(page);
         await save(page);
         await historySaved(page, 1);
+        asked.length = 0; // 홈의 추천 미리보기와 별도로, 이 화면의 자동 재호출만 센다.
         await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
         await engineIs(page, "failed");
         const { engineStatus } = await api(ctx, "GET", "/api/recommendations");

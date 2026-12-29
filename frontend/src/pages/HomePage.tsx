@@ -1,3 +1,4 @@
+import { AcademicDashboard } from "../components/AcademicDashboard";
 import { Link } from "react-router";
 import { paths } from "../app/paths";
 import { usePageTitle } from "../app/usePageTitle";
@@ -23,8 +24,12 @@ export function HomePage() {
   const { state, retry } = useSession();
 
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">시작하기</h1>
+    <section aria-labelledby="page-title" className={state.status === "active" ? "home-page" : "login-page"}>
+      <h1 id="page-title" className="sr-only">시작하기</h1>
+      {state.status !== "active" && <div className="login-story"><span className="eyebrow">HANSUNG UNIVERSITY</span><h2>나의 가능성을,<br />다음 학기로.</h2><p>수업과 경험을 연결하는 나만의 진로 로드맵</p><img src="/brand/ssangsang-friends.png" alt="한성대학교 공식 캐릭터 상상부기 프렌즈" /><span className="login-story-caption">상상하는 모든 배움, 트랙 fit</span></div>}
+      {state.status === "active" && <AcademicDashboard />}
+      <div className={state.status === "active" ? "home-account portal-panel" : "login-form-panel"}>
+      {state.status !== "active" && <header className="login-panel-title"><span>트랙 <b>fit</b></span><h2>나의 로드맵 시작하기</h2><p>시연 학생을 선택해 학업 계획을 확인하세요.</p></header>}
 
       {state.status === "checking" && <p role="status">세션을 확인하는 중…</p>}
 
@@ -53,7 +58,9 @@ export function HomePage() {
         </>
       )}
 
-      <section aria-labelledby="session-policy-title" className="policy">
+      </div>
+      <details className="policy home-help"><summary>세션과 시연 서비스 안내</summary>
+      <section aria-labelledby="session-policy-title">
         <h2 id="session-policy-title">세션 유지·전환·종료 안내</h2>
         <ul>
           <li>
@@ -69,14 +76,15 @@ export function HomePage() {
         </ul>
       </section>
 
-      <h2>서비스 이용 순서</h2>
+      </details>
+      <div className="home-service-flow"><h2>서비스 이용 순서</h2>
       <ol className="flow">
         {serviceFlow.map((step) => (
           <li key={step.label}>
             <Link to={step.to}>{step.label}</Link>
           </li>
         ))}
-      </ol>
+      </ol></div>
     </section>
   );
 }
