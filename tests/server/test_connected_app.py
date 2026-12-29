@@ -9,6 +9,7 @@ import unittest
 CODE = """
 from fastapi.testclient import TestClient
 from server import app, seed
+from pathlib import Path
 from server.config import Settings
 seed.seed(Settings().db_path)
 with TestClient(app.app) as client:
@@ -17,6 +18,11 @@ with TestClient(app.app) as client:
         result = client.get("/api/recommendations").json()
         assert result["engineStatus"] == "ready" and result["courses"], result
         assert {(c["offering"], c["ruleId"]) for c in result["courses"]} == {("past", None)}, result["courses"]
+    index = Settings().data_dir / "course-objectives.json"
+    assert index.exists(), "served engine must persist its index"
+    snapshot = index.read_bytes()
+    assert client.get("/api/recommendations").status_code == 200
+    assert index.read_bytes() == snapshot, "unchanged objectives must reuse the index"
 """
 
 

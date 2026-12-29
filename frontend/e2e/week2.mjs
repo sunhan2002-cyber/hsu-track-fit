@@ -1183,6 +1183,7 @@ export async function week2Scenarios({
     group("W2 추천 엔진 실패", async () => {
       const { ctx, page, writes, roadmap } = await persona("P4");
       await step(page, "W2-P3-AI-FAILURE", "과목 추천 엔진이 시간 초과로 실패해도 상태를 알리고, 규칙 추천·근거·졸업 잔여는 보이며 승인할 수 있다 (주입한 TimeoutError, 실제 AI 아님)", async () => {
+        const logStart = fs.statSync(path.join(outDir, "server.log")).size;
         const asked = [];
         ctx.on("request", (request) => request.url().endsWith("/api/recommendations") && asked.push(request.url()));
         await startAs(page, "SYN-STU-02");
@@ -1211,7 +1212,7 @@ export async function week2Scenarios({
         const saved = await roadmap();
         expect(saved.items.some((item) => item.courseId === "SYN-BASIC-01" && item.term === "2027-1"), "규칙이 고른 과목이 저장되지 않았습니다.", saved);
         expect(asked.length === 1, "실패한 추천을 자동으로 다시 불렀습니다.", asked);
-        const logged = new Set(fs.readFileSync(path.join(outDir, "server.log"), "utf8").match(/course engine failed: \w+/g));
+        const logged = new Set(fs.readFileSync(path.join(outDir, "server.log")).subarray(logStart).toString("utf8").match(/course engine failed: \w+/g));
         expect(same([...logged], ["course engine failed: TimeoutError"]), "서버 로그의 실패 원인이 주입한 TimeoutError가 아닙니다.", [...logged]);
         return { engineStatus, notice, injected: "TimeoutError", automaticRetries: 0, writes: [...writes] };
       });

@@ -4,4 +4,4 @@ from server.config import Settings
 from .server_adapter import create_course_engine
 
 settings = Settings()
-app = create_app(settings, course_engine=create_course_engine(settings.db_path))
+app = create_app(settings, course_engine=create_course_engine(settings.db_path, settings.data_dir / "course-objectives.json"))

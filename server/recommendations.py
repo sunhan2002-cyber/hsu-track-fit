@@ -78,7 +78,7 @@ def evaluate(conn, scope, engine, on):
         try:
             ranked = [s.CourseCandidate.model_validate(c).model_dump() for c in engine(
                 student=student, history=mine, graduation=checked, courses=list(choices.values()), required=candidates)]
-            if any(c["courseId"] not in courses for c in ranked):
+            if any(c["courseId"] not in choices for c in ranked):
                 raise ValueError("unknown course")
             candidates = [{**c, **_listing(courses[c["courseId"]], [
                 o for o in courses[c["courseId"]]["offerings"] if o["term"] <= FIRST_PLAN_TERM][-1])} for c in ranked]

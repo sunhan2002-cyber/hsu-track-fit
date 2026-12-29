@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import threading
 from pathlib import Path
 
 # Existing UI skill IDs. Further skills require a consumer agreement.
@@ -20,6 +21,7 @@ def digest(value):
 
 class ObjectiveIndex:
     def __init__(self, path=None):
+        self.lock = threading.RLock()
         self.entries = {}
         self.updates = 0
         self.path = Path(path) if path else None
@@ -28,6 +30,10 @@ class ObjectiveIndex:
                 self.entries[tuple(entry["key"])] = entry["value"]
 
     def index(self, course):
+        with self.lock:
+            return self._index(course)
+
+    def _index(self, course):
         text = course.get("objectives") or ""
         key = (course["courseId"], digest(text), TAG_VERSION)
         if key not in self.entries:
@@ -52,6 +58,12 @@ class ObjectiveIndex:
         return json.loads(json.dumps(self.entries[key]))
 
 
+def area_id(course):
+    if (course.get("category") or "").startswith("liberal"):
+        return "liberal"
+    return {1: "major1", 2: "major2"}.get(course.get("trackSlot"))
+
+
 def recommend(*, student, history, graduation, courses, required, term="2027-1", index=None):
     """Callable for server.recommendations.evaluate(engine=...). No storage mutation."""
     index = index or ObjectiveIndex()
@@ -59,6 +71,12 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
                  if c.get("status") == "completed"}
     needs = {x["courseId"]: x for x in required}
     targets = set(student.get("desiredSkills", []))
+    # Only declared goal/interest words drive matching; no inferred student weakness.
+    preference = " ".join([history.get("goal") or student.get("goal") or "", *history.get("interests", [])]).lower()
+    targets.update(skill for skill, words in SKILLS.items() if any(word in preference for word in words))
+    career_skills = {"UX 리서처": ("research", "presentation"), "서비스 기획": ("collaboration", "presentation"),
+                     "콘텐츠": ("writing", "portfolio"), "데이터 분석": ("research",)}
+    targets.update(skill for name, skills in career_skills.items() if name.lower() in preference for skill in skills)
     targets.update(a.get("skill") for a in history.get("activities", [])
                    if a.get("level") == "needs-practice")
     gaps = {a.get("areaId"): a for a in graduation.get("areas", [])
@@ -87,7 +105,7 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
             status = "unverified"
         tags = sorted({e["tag"] for e in index.index(course)["evidence"]})
         need = needs.get(course["courseId"])
-        area = gaps.get(course.get("category"))
+        area = gaps.get(area_id(course))
         matched = sorted(targets.intersection(tags))
         reason = need["reason"] if need else (
             area["reason"] if area else "역량 연습: " + ", ".join(matched) if matched else "탐색 후보")
@@ -106,7 +124,7 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
     unique = {}
     for priority, candidate in sorted(result, key=lambda r: r[0]):
         unique.setdefault(candidate["courseId"], candidate)
-    return list(unique.values())
+    return list(unique.values())[:30]  # deterministic bound; required candidates remain first
 
 
 def explain(candidates, *, model_call=None, cache=None):

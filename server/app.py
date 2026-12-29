@@ -363,7 +363,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 def connected_app():
     """실행용 앱. 원광 과목 추천 엔진을 연결한다. 검사는 create_app에 가짜 엔진이나 None을 넣는다."""
     settings = Settings()
-    return create_app(settings, course_engine=create_course_engine(settings.db_path))
+    return create_app(settings, course_engine=create_course_engine(settings.db_path, settings.data_dir / "course-objectives.json"))
 
 
 app = connected_app()

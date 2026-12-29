@@ -39,6 +39,8 @@ def stand_in_engine(*, courses, required, **_):
     listed = {course["courseId"]: course for course in courses}
     picked = []
     for course_id, kind, tag in (("SYN-MAJOR-11", "major", "research"), ("SYN-LIBERAL-11", "general", "presentation")):
+        if course_id not in listed:
+            continue  # 승인되어 서버 후보에서 제외된 과목은 다시 만들지 않는다.
         offering = listed[course_id]["offerings"][-1]
         picked.append({"id": f"stand-in:{course_id}", "courseId": course_id, "title": listed[course_id]["title"], "kind": kind,
                        "term": offering["term"], "offering": "past", "tags": [tag], "ruleId": None,

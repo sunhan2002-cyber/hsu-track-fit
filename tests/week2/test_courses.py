@@ -51,10 +51,27 @@ class CourseTests(unittest.TestCase):
         items = [course(), course("B", category="liberal_required"), course("C")]
         needed = self.rank(items, required=[{"courseId": "A", "reason": "전공 필수 부족", "ruleId": "r"}])
         self.assertEqual("전공 필수 부족", needed[0]["reason"])
-        general = self.rank(items, graduation={"areas": [{"areaId": "liberal_required", "status": "missing", "reason": "교양 부족"}]})
+        general = self.rank(items, graduation={"areas": [{"areaId": "liberal", "status": "missing", "reason": "교양 부족"}]})
         self.assertEqual("교양 부족", general[0]["reason"])
         skill = self.rank(items, student={"desiredSkills": ["presentation"]})
         self.assertIn("presentation", skill[0]["reason"])
+
+    def test_track_gaps_use_server_area_ids(self):
+        items = [course("A", trackSlot=2), course("B", trackSlot=1), course("C")]
+        rows = self.rank(items, graduation={"areas": [
+            {"areaId": "major1", "status": "missing", "reason": "first-track-gap", "ruleId": "R1"}]})
+        self.assertEqual("B", rows[0]["courseId"])
+        self.assertEqual("R1", rows[0]["ruleId"])
+        self.assertEqual("first-track-gap", rows[0]["reason"])
+        self.assertTrue(all(r["ruleId"] is None for r in rows[1:]))
+
+    def test_saved_goal_changes_rank_without_model(self):
+        items = [course("A", objectives="글쓰기를 연습한다"), course("B", objectives="발표와 토론을 연습한다")]
+        self.assertEqual("A", self.rank(items)[0]["courseId"])
+        result = self.rank(items, history={"goal": "서비스 기획자", "interests": [], "courses": [], "activities": []})
+        self.assertEqual("B", result[0]["courseId"])
+        self.assertIn("presentation", result[0]["tags"])
+        self.assertEqual(30, len(self.rank([course(str(i)) for i in range(100)])))
 
     def test_ai_bounded_cached_and_failure(self):
         candidates = self.rank([course(str(i)) for i in range(8)])
