@@ -1,5 +1,5 @@
 /** Real local API+SQLite+browser account flows. No school credentials or paid AI. */
-export async function accountScenarios({browser,base,step,group,expect,api}) {
+export async function accountScenarios({browser,base,step,group,expect,api,shot}) {
  await group("개인 계정과 관심 분야", async()=>{
   const ctx=await browser.newContext({viewport:{width:1280,height:900}}), page=await ctx.newPage();page.setDefaultTimeout(15000);
   const username="e2e-user-"+Date.now(),password="fixture-password-123";
@@ -13,7 +13,7 @@ export async function accountScenarios({browser,base,step,group,expect,api}) {
     await page.getByRole("button",{name:"회원가입",exact:true}).click();
     await page.getByLabel("아이디",{exact:true}).fill(username);await page.getByLabel("비밀번호",{exact:true}).fill(password);await page.getByLabel("비밀번호 확인").fill(password);
     await page.getByLabel("학년",{exact:true}).selectOption("1");await page.getByLabel("소속 단과대학",{exact:true}).selectOption("IT공과대학");
-    await page.getByRole("button",{name:"회원가입하고 시작",exact:true}).click();await page.getByTestId("student-profile").waitFor();
+    await page.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();await page.getByRole("button",{name:"나중에 하기",exact:true}).click();await page.getByTestId("student-profile").waitFor();
     const current=await api(ctx,"GET","/api/students/me");studentId=current.studentId;
     expect(!current.isSynthetic,"회원가입이 가상 학생으로 연결됐습니다.");
     return {isSynthetic:false};
@@ -32,9 +32,32 @@ export async function accountScenarios({browser,base,step,group,expect,api}) {
     await p.getByLabel("학년",{exact:true}).selectOption("1");expect(await p.getByLabel("제1트랙명",{exact:true}).count()===0,"1학년에게 트랙을 강제합니다.");
     await p.getByLabel("학년",{exact:true}).selectOption("3");await p.getByLabel("소속 단과대학").selectOption("IT공과대학");
     expect(await p.getByLabel("제1트랙명",{exact:true}).getAttribute("required")!==null&&await p.getByLabel("제2트랙명",{exact:true}).getAttribute("required")!==null,"두 트랙이 필수가 아닙니다.");
-    await p.getByLabel("제1트랙명",{exact:true}).fill("모바일소프트웨어트랙");await p.getByLabel("제2트랙명",{exact:true}).fill("빅데이터트랙");await p.getByRole("button",{name:"회원가입하고 시작",exact:true}).click();await p.getByTestId("student-profile").waitFor();
+    await p.getByLabel("제1트랙명",{exact:true}).fill("모바일소프트웨어트랙");await p.getByLabel("제2트랙명",{exact:true}).fill("빅데이터트랙");await p.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();await p.getByRole("button",{name:"나중에 하기",exact:true}).click();await p.getByTestId("student-profile").waitFor();
     const me=await api(another,"GET","/api/students/me");expect(me.primaryTrackCode==="V021"&&me.secondaryTrackCode==="V022"&&me.trackNames[0]==="모바일소프트웨어트랙","이름과 코드가 연결되지 않았습니다.");return {namesMapped:true,firstYearTracksHidden:true};
     }finally{await another.close();}
+   });
+   await step(page,"ACCOUNT-SIGNUP-SCHOOL","가입하면서 학교 자료를 조회하고 확인한 뒤에만 수강·이수 과목으로 저장한다(합성 조회 결과)",async()=>{
+    const signUp=async(suffix)=>{const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage();p.setDefaultTimeout(15000);
+     await p.goto(base);await p.getByRole("button",{name:"회원가입",exact:true}).click();await p.getByLabel("아이디",{exact:true}).fill(username+suffix);await p.getByLabel("비밀번호",{exact:true}).fill(password);await p.getByLabel("비밀번호 확인").fill(password);
+     await p.getByLabel("학년",{exact:true}).selectOption("1");await p.getByLabel("소속 단과대학",{exact:true}).selectOption("IT공과대학");await p.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();
+     await p.getByRole("heading",{name:"학교 성적과 비교과를 불러올까요?"}).waitFor();return {c,p};};
+    const look=async(p,pass)=>{await p.getByLabel("학교 학번").fill("synthetic-id");await p.getByLabel("학교 비밀번호").fill(pass);await p.getByRole("button",{name:"학교 자료 조회",exact:true}).click();};
+    const good=await signUp("-school"),bad=await signUp("-wrong");
+    try{
+     await look(good.p,"e2e-school-pass");await good.p.getByTestId("school-preview").waitFor();
+     expect((await api(good.c,"GET","/api/history")).version===0,"확인 전에 이력이 저장됐습니다.");
+     expect(await good.p.getByLabel("학교 비밀번호").inputValue()==="","조회 뒤에도 학교 비밀번호가 화면에 남았습니다.");
+     const overflow=await good.p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);expect(overflow<=0,"390px에서 가로로 넘칩니다.");
+     await good.p.screenshot({path:shot("signup-school-preview-390.png"),fullPage:true});
+     await good.p.getByRole("button",{name:"확인 후 학교 자료 저장",exact:true}).click();await good.p.getByText(/이수 1과목 · 수강 중 1과목 · 미이수 1과목과 비교과 활동 1개/).waitFor();
+     await good.p.getByRole("link",{name:"수강·이수 과목 확인"}).click();await good.p.getByTestId("history-courses").getByText("합성 수강 과목").waitFor();
+     const saved=await api(good.c,"GET","/api/history");
+     expect(saved.courses.map(c=>c.status).sort().join()==="completed,failed,registered","수강·이수 상태가 다르게 저장됐습니다.");
+     await look(bad.p,"wrong-pass");await bad.p.getByRole("alert").getByText(/학교 로그인을 확인하지 못했습니다/).waitFor();
+     expect((await api(bad.c,"GET","/api/history")).version===0,"실패한 조회가 이력을 바꿨습니다.");
+     await bad.p.getByRole("button",{name:"나중에 하기",exact:true}).click();await bad.p.getByTestId("student-profile").waitFor();
+     return {savedAfterConfirm:true,accountKeptOnFailure:true};
+    }finally{await good.c.close();await bad.c.close();}
    });
    await step(page,"ACCOUNT-LOGIN-RESTORE","로그아웃은 세션을 끝내고 비밀번호 재로그인은 기존 이력을 복원한다",async()=>{
     await page.goto(base);await page.getByRole("button",{name:"로그아웃",exact:true}).click();await page.getByRole("form",{name:"로그인"}).waitFor();

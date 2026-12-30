@@ -80,3 +80,30 @@ class SchoolTests(ServerCase):
     self.assertEqual((130,4,126,'credits'),(area['minimum'],area['confirmed'],area['remaining'],area['metric']))
     self.assertEqual(0,next(a for a in g['areas'] if a['areaId']=='points')['remaining'])
     self.assertEqual('needs_review',g['status'])
+
+ def test_blank_grade_is_registered_only_in_the_newest_terms(self):
+    row='<tr><td>전선</td><td>합성 {0}</td><td>{0}</td><td>3</td><td>{1}</td></tr>'
+    def page(*terms):
+        cards=''.join('<div class="card"><div class="card-header">'+name+'</div><table><tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr>'
+                      +''.join(row.format(*r) for r in rows)+'</table></div>' for name,rows in terms)
+        return '<div id="div_print_area"><dl><dt>취득학점</dt><dd>3</dd></dl><dl><dt>평균평점</dt><dd>4.50</dd></dl>'+cards+'</div>'
+    parsed=school_records.parse_grades(page(('2026 학년도 하계 학기',[('SYN-A','A+')]),('2026 학년도 2 학기',[('SYN-B',''),('SYN-C','B0')]),('2026 학년도 동계 학기',[('SYN-D','')])))
+    self.assertEqual({'SYN-A':'completed','SYN-B':'registered','SYN-C':'completed','SYN-D':'registered'},{c['courseCode']:c['status'] for c in parsed['courses']})
+    self.assertIsNone(next(c for c in parsed['courses'] if c['courseCode']=='SYN-B')['grade'])
+    from server.errors import ApiError
+    with self.assertRaises(ApiError) as old:
+        school_records.parse_grades(page(('2026 학년도 1 학기',[('SYN-B','')]),('2026 학년도 2 학기',[('SYN-C','B0')])))
+    self.assertEqual('SCHOOL_ROW_REVIEW',old.exception.code)
+
+ def test_new_account_imports_school_courses_and_never_stores_credentials(self):
+    payload=deepcopy(PAYLOAD);payload['grades']['courses'].append(course('SYN-NOW','2026-2',None,3,'registered'))
+    self.connector.return_value=payload
+    client=self.guest()
+    created=self.ok(client.post('/api/auth/register',json={'username':'signup-school','password':'app-only-password','year':1,'collegeId':'IT공과대학','trackNames':[]}),201)
+    before=self.dump();preview=self.preview(client);self.assertEqual(before,self.dump())
+    self.ok(self.apply(preview,client=client))
+    saved=self.ok(client.get('/api/history'));self.assertEqual(created['student']['studentId'],saved['studentId'])
+    self.assertEqual({'SYN-HIST-101':'completed','SYN-FAIL':'failed','SYN-PASS':'completed','SYN-NOW':'registered'},{c['courseCode']:c['status'] for c in saved['courses']})
+    self.assertEqual(4,self.ok(client.get('/api/school-records'))['grades']['summary']['earnedCredits'])
+    self.assertFalse(any(c['courseId']=='SYN-NOW' for c in self.ok(client.get('/api/recommendations'))['courses']))
+    for secret in ('secret-never-save','synthetic-login'):self.assertNotIn(secret,str(self.dump()))

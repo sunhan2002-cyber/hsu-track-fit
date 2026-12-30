@@ -1,8 +1,9 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useSession } from "./SessionProvider";
 import { announceSessionChange } from "./scopeEvents";
+import type { Student } from "./sessionApi";
 
-export function AccountPanel() {
+export function AccountPanel({onRegistered}:{onRegistered?(studentId:string):void}={}) {
   const {api,retry}=useSession();
   const [register,setRegister]=useState(false),[pending,setPending]=useState(false),[error,setError]=useState("");
   const [year,setYear]=useState("");
@@ -25,12 +26,13 @@ export function AccountPanel() {
         collegeId:String(f.get("college")||"")||null,
         trackNames:Number(year)===1?[]:[f.get("track1"),f.get("track2")].map(x=>String(x||"").trim()).filter(Boolean),
       }:{})};
-      await api.request(register?"/auth/register":"/auth/login",{method:"POST",body});
+      const created=await api.request<{student?:Student}>(register?"/auth/register":"/auth/login",{method:"POST",body});
+      if(register&&created?.student)onRegistered?.(created.student.studentId);
       sessionStorage.removeItem("trackfit.demo");announceSessionChange("start");retry();
     }catch(e){setError(e instanceof Error?e.message:"로그인에 실패했습니다.");}finally{setPending(false);}
   }
   return <div className="account-panel"><form onSubmit={submit} className="quiz-stack" aria-label={register?"회원가입":"로그인"}>
-    <p className="hint">트랙 fit 전용 계정입니다. 학교 계정 비밀번호를 입력하지 마세요.</p>
+    <p className="hint">{register?"1 / 2단계 · 트랙 fit 전용 계정을 만듭니다. 학교 비밀번호와 다르게 정하세요. 학교 성적·비교과는 다음 단계에서 학번으로 불러옵니다.":"트랙 fit 전용 계정입니다. 학교 계정 비밀번호를 입력하지 마세요."}</p>
     <label>아이디<input name="username" autoComplete="username" required minLength={register?4:1} maxLength={40} placeholder="아이디" disabled={pending}/></label>
     <label>비밀번호<input name="password" type="password" autoComplete={register?"new-password":"current-password"} required minLength={register?10:1} maxLength={128} placeholder={register?"10자 이상":"비밀번호"} disabled={pending}/></label>
     {register&&<><label>비밀번호 확인<input name="confirm" type="password" autoComplete="new-password" required maxLength={128} disabled={pending}/></label>
@@ -43,7 +45,7 @@ export function AccountPanel() {
     <datalist id="track-name-options">{options?.tracks.map(t=><option key={t.name} value={t.name}>{t.college}</option>)}</datalist></>}
     {optionsError&&<p role="alert">{optionsError}</p>}</fieldset></>}
     {error&&<p role="alert">{error}</p>}
-    <button type="submit" className="primary" disabled={pending || (register && !options)}>{pending?"처리 중…":register?"회원가입하고 시작":"로그인"}</button>
+    <button type="submit" className="primary" disabled={pending || (register && !options)}>{pending?"처리 중…":register?"회원가입하고 다음":"로그인"}</button>
     <button type="button" disabled={pending} onClick={()=>{setRegister(!register);setError("");}}>{register?"로그인으로 돌아가기":"회원가입"}</button>
     {register&&<p className="hint">아이디·비밀번호를 잊으면 자동 복구할 수 없습니다. 현재 한 계정당 최근 로그인 1개를 유지합니다.</p>}
   </form></div>;

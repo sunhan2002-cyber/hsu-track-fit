@@ -45,6 +45,23 @@ def numeric(text):
     return float(text) if re.fullmatch(r'\d+(?:\.\d+)?',text) else None
 
 
+def term_order(term):
+    return term[:4],'1S2W'.index(term[5:])
+
+
+def mark_registered(rows):
+    """A blank grade in the newest term(s) is an ongoing course; it never counts as earned credit.
+
+    A blank grade older than an already graded term stays unresolved and is rejected below.
+    """
+    valid=[r for r in rows if re.fullmatch(r'\d{4}-[12SW]',r['form']['term'])]
+    graded=max((term_order(r['form']['term']) for r in valid if r['form']['status']),default=None)
+    for row in valid:
+        form=row['form']
+        if not form['status'] and row['blankGrade'] and (graded is None or term_order(form['term'])>=graded):
+            form['status']='registered'
+
+
 def parse_grades(text):
     soup=BeautifulSoup(text,'html.parser');area=soup.select_one('#div_print_area')
     if area is None:raise ApiError(502,'SCHOOL_GRADES_UNAVAILABLE','누적 성적 화면을 확인하지 못했습니다. 학교의 성적조회(누적)를 확인하세요.')
@@ -56,6 +73,9 @@ def parse_grades(text):
             rows=[[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in table.select('tr')]
             tables.append((rows,term))
     parsed=parse_tables(tables)
+    has_grade={(r['term'],r['courseCode']) for r in parsed['gradeRecords']}
+    for row in parsed['rows']:row['blankGrade']=(row['form']['term'],row['form']['courseCode']) not in has_grade
+    mark_registered(parsed['rows'])
     summary={}
     for dl in area.select('dl'):
         dt,dd=dl.select_one('dt'),dl.select_one('dd')
