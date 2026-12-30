@@ -1,6 +1,6 @@
 import { skillLabels, type HistorySignal, type Skill } from "../features/recommendations/model";
 import { courseCategories, safeSourceUrl } from "../roadmap/labels";
-import { FIRST_PLAN_TERM, isTerm } from "../roadmap/terms";
+import { FIRST_PLAN_TERM } from "../roadmap/terms";
 
 /**
  * 학생 이력의 값과 입력 규칙 (W2-GH-01).
@@ -85,7 +85,7 @@ export const activityForm = (value: ActivityValue): ActivityForm => ({
 
 /** 이력은 첫 계획 학기 전까지다. 앞으로 들을 과목은 로드맵에 넣는다. */
 function historyTermProblem(term: string): string | null {
-  if (!isTerm(term)) return "학기는 2026-1, 2026-2처럼 적으세요. 계절학기는 아직 지원하지 않습니다.";
+  if (!/^\d{4}-[12SW]$/.test(term)) return "학기는 2026-1·2026-2, 하계는 2026-S, 동계는 2026-W처럼 적으세요.";
   if (term >= FIRST_PLAN_TERM) return `${FIRST_PLAN_TERM}부터는 이력이 아니라 로드맵에 계획으로 넣으세요.`;
   return null;
 }

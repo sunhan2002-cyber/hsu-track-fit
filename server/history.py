@@ -32,9 +32,10 @@ def get(conn, scope):
     """인정 여부는 저장하지 않고 볼 때마다 서버 원장과 대조한다. 원장과 모든 값이 같을 때만 approved다."""
     official = {_key(c): c for c in ledger(conn, scope.student_id)["courses"]}
     stored = _stored(conn, scope)
+    school = {_key(c):c for c in stored.get("_school",{}).get("grades",{}).get("courses",[])}
 
     def status(course):
-        same = official.get(_key(course))
+        same = school.get(_key(course)) or official.get(_key(course))
         return "approved" if same and all(same[f] == course[f] for f in RECOGNIZED_FIELDS) else "needs_review"
     return {"studentId": scope.student_id, **stored,
             "courses": [{**c, "recognitionStatus": status(c)} for c in stored["courses"]]}
@@ -67,6 +68,8 @@ def replace(conn, scope, change, now):
         record = {"goal": change["goal"], "interests": change["interests"],
                   "courses": _with_ids("courses", change["courses"], current["courses"]),
                   "activities": _with_ids("activities", change["activities"], current["activities"])}
+        if "_school" in change or "_school" in current:
+            record["_school"] = change.get("_school", current.get("_school"))
         conn.execute("INSERT INTO histories VALUES (?, ?, ?, ?, ?) ON CONFLICT (owner_id, student_id) DO UPDATE SET "
                      "version = excluded.version, record_json = excluded.record_json, updated_at = excluded.updated_at",
                      (scope.owner_id, scope.student_id, current["version"] + 1, json.dumps(record, ensure_ascii=False), db.iso(now)))

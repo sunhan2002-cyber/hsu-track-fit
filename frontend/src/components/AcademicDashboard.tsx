@@ -1,3 +1,4 @@
+import type { SchoolRecords } from "../history/SchoolRecordsImport";
 import { studentChanged } from "../api/client";
 import { Link } from "react-router";
 import { useSessionResource, useSession } from "../session/SessionProvider";
@@ -23,15 +24,16 @@ const percent = (area: GraduationArea | undefined) => credit(area) && area!.mini
 export function AcademicDashboard() {
   const { api } = useSession(); const roadmapApi = useRoadmapApi();
   const result = useSessionResource(async (signal, student) => {
-    const [graduation, plans, history, recommendations] = await Promise.allSettled([
-      roadmapApi.graduation(null, signal), roadmapApi.list(signal), api.request<History>("/history", { signal }), api.request<Recommendation>("/recommendations", { signal }),
+    const [graduation, plans, history, recommendations, school] = await Promise.allSettled([
+      roadmapApi.graduation(null, signal), roadmapApi.list(signal), api.request<History>("/history", { signal }), api.request<Recommendation>("/recommendations", { signal }), api.request<SchoolRecords>("/school-records",{signal}),
     ]);
+    if (school.status === "fulfilled" && school.value.studentId && school.value.studentId !== student.studentId) throw studentChanged();
     if (graduation.status === "fulfilled" && graduation.value &&
         "studentId" in graduation.value.basis && graduation.value.basis.studentId !== student.studentId) throw studentChanged();
     if ((history.status === "fulfilled" && history.value.studentId !== student.studentId) ||
         (plans.status === "fulfilled" && plans.value.some(p => p.studentId !== student.studentId)) ||
         (recommendations.status === "fulfilled" && recommendations.value.basis?.studentId !== student.studentId)) throw studentChanged();
-    return { graduation: graduation.status === "fulfilled" ? graduation.value : null,
+    return { school: school.status === "fulfilled" ? school.value : null, graduation: graduation.status === "fulfilled" ? graduation.value : null,
       plans: plans.status === "fulfilled" ? plans.value : [], history: history.status === "fulfilled" ? history.value : null,
       recommendations: recommendations.status === "fulfilled" ? recommendations.value : null };
   });
@@ -42,6 +44,11 @@ export function AcademicDashboard() {
   const known = areas.length > 0 && areas.every(a => a.status !== "needs_review");
   const met = areas.filter(a => a.status === "met").length;
   const plan = data?.plans[0];
+  const school = data?.school?.status === 'ready' ? data.school : null;
+  const schoolGrades=school?.grades?.summary;
+  const schoolPoints=school?.points;
+  const imported = data?.history?.courses.filter(c=>c.status==='completed') ?? [];
+  const enteredCredits=imported.length ? [...new Map(imported.map(c=>[c.courseCode.toUpperCase(),c.credits])).values()].reduce((a,b)=>a+b,0) : null;
   return <div className="home-dashboard">
     <section className="home-intro"><div><span className="eyebrow">MY ACADEMIC JOURNEY</span><h2>나의 학업 현황</h2><p>이수 기록을 확인하고, 다음 학기를 계획하세요.</p></div><Link className="primary-link" to="/roadmap">진로 로드맵 작성 <span>↗</span></Link></section>
     <div className="dashboard-grid"><section className="academic-overview portal-panel">
@@ -49,10 +56,12 @@ export function AcademicDashboard() {
       {(result.status === "loading" || result.status === "idle") && <p role="status">저장된 이수 기록을 확인하고 있습니다…</p>}
       {result.status === "error" && <p role="alert" className="dashboard-note">현황을 불러오지 못했습니다. <button type="button" onClick={result.reload}>다시 확인</button></p>}
       <div className="progress-rings">
-        <ProgressRing label="취득 학점" value={credit(total) ? `${total!.confirmed}` : "—"} ratio={percent(total)} detail={credit(total) ? `${total!.minimum}학점 중 확정 취득` : "이수 기록·인정 확인 필요"} />
+        <ProgressRing label="취득 학점" value={schoolGrades ? `${schoolGrades.earnedCredits}` : credit(total) ? `${total!.confirmed}` : enteredCredits !== null ? `${enteredCredits}` : "—"} ratio={schoolGrades?.requiredCredits ? schoolGrades.earnedCredits/schoolGrades.requiredCredits : percent(total)} detail={schoolGrades ? "학교 누적성적 조회 기준" : credit(total) ? `${total!.minimum}학점 중 확정 취득` : enteredCredits !== null ? "입력 이력 합계 · 졸업 인정 별도" : "이수 기록·인정 확인 필요"} />
         <ProgressRing label="졸업 요건" value={known ? `${met}/${areas.length}` : "—"} ratio={known ? met / areas.length : null} color="#20a38f" detail={known ? "등록된 점검 항목 충족" : "학번·이수 조건 확인 필요"} />
-        <ProgressRing label="비교과 포인트" value={credit(points) ? `${points!.confirmed}` : "—"} ratio={percent(points)} color="#7a75c6" detail={credit(points) ? `${points!.minimum}pt 기준 · 확정 포인트` : "인정된 포인트 확인 필요"} />
+        <ProgressRing label="비교과 포인트" value={schoolPoints ? `${schoolPoints.recognizedPoints}` : credit(points) ? `${points!.confirmed}` : "—"} ratio={percent(points)} color="#7a75c6" detail={schoolPoints ? `학교 졸업 인정 · 누적 ${schoolPoints.totalPoints}pt` : credit(points) ? `${points!.minimum}pt 기준 · 확정 포인트` : "인정된 포인트 확인 필요"} />
       </div>
+      {schoolGrades && <p className="dashboard-note" data-testid="school-gpa">누적 평균평점 <strong>{schoolGrades.gpa.toFixed(2)} / 4.50</strong> · 신청 {schoolGrades.attemptedCredits ?? '—'}학점 · 학교 조회 {school?.checkedAt?.slice(0,10)}</p>}
+      {data?.school?.status === 'stale' && <p role="status">학교 조회 후 이력이 수정되었습니다. 성적을 다시 불러오세요.</p>}
       <div className="academic-breakdown">{[["major1", "제1트랙"], ["major2", "제2트랙"], ["liberal", "교양"]].map(([id, label]) => {
         const area = areas.find(a => a.areaId === id);
         return <div key={id}><span>{label}</span><strong>{credit(area) ? `${area!.confirmed} / ${area!.minimum}` : "확인 필요"}</strong><small>{credit(area) ? `확정 잔여 ${area!.remaining}학점` : "기준·인정 내역 확인"}</small></div>;

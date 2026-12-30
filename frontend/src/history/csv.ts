@@ -114,7 +114,7 @@ export function parseHistoryCsv(text: string, studentId: string, encoding: CsvFi
       line,
       shifted: cells.slice(names.length).some((value) => value.trim()),
       form: {
-        term: read("학기"),
+        term: read("학기").replace(/^(\d{4})[- /]*(하계|여름|동계|겨울)(?:계절)?(?:학기)?$/, (_,year:string,season:string)=>`${year}-${["하계","여름"].includes(season)?"S":"W"}`),
         courseCode: read("과목코드"),
         title: read("과목명"),
         credits: read("학점"),

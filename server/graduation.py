@@ -1,7 +1,7 @@
 """졸업 점검(W2-JG-03). 서버가 확인한 자료만 골라 선한 도메인에 넘긴다. 졸업 규칙은 여기서 계산하지 않는다."""
 from domain.planning.graduation import evaluate_student_graduation
 
-from . import catalog, history, roadmaps, sessions
+from . import school_records, catalog, history, roadmaps, sessions
 
 PROFILE = ("cohortYear", "collegeId", "programPath", "admissionType", "exceptionStatus", "graduationMonth",
            "primaryTrackCode", "secondaryTrackCode")
@@ -37,12 +37,38 @@ def evaluate(conn, scope, roadmap_id=None):
     mine = history.get(conn, scope)
     ledger = history.ledger(conn, scope.student_id)
     courses = {c["courseId"]: c for c in roadmaps.dataset(conn)["courses"]}
+    school = school_records.view(conn,scope)
+    complete = _complete(ledger, mine["courses"])
+    points = roadmaps.point_records(conn,scope)
+    if school['status']=='ready':
+        if school.get('points'):
+            points=[{'recordId':'school-recognized-points','points':school['points']['recognizedPoints'],'status':'approved'}]
+            complete=list(set(complete)|{'points'})
+        if school.get('grades'):
+            passed={c['courseCode'].upper():c['credits'] for c in mine['courses'] if c['status']=='completed' and c['recognitionStatus']=='approved'}
+            if abs(sum(passed.values())-school['grades']['summary']['earnedCredits'])<0.01:
+                complete=list(set(complete)|{'courses'})
     result = evaluate_student_graduation(
         {key: student.get(key) for key in PROFILE}, courses=mine["courses"],
         plans=_plans(student, plan, courses, catalog.describe(conn, student)) if plan else (),
-        points=roadmaps.point_records(conn, scope), evidence=ledger["evidence"],
-        ledger_complete=_complete(ledger, mine["courses"]),
+        points=points, evidence=ledger["evidence"],
+        ledger_complete=complete,
         synthetic=student.get("isSynthetic") is True and student.get("programPath") == "demo_dual")
+    if school['status']=='ready' and school.get('grades'):
+        summary=school['grades']['summary']
+        # Student-specific totals printed by the authenticated cumulative page; no guessed cohort rule.
+        for area_id,required,confirmed in [('total',summary.get('requiredCredits'),summary.get('earnedCredits')),
+                                           ('points',summary.get('requiredPoints'),(school.get('points') or {}).get('recognizedPoints'))]:
+            if required is None or confirmed is None:continue
+            for area in result['areas']:
+                if area['areaId']!=area_id:continue
+                remaining=max(0,required-confirmed)
+                area.update(minimum=required,confirmed=confirmed,remaining=remaining,projected=confirmed,
+                            projectedRemaining=remaining,status='met' if remaining==0 else 'missing',sourceStatus='verified',
+                            metric='credits' if area_id=='total' else 'points',
+                            reason='학교 누적성적 화면의 개인별 참고 기준과 조회값입니다. 최종 졸업 판정은 졸업(가)사정 결과로 확인하세요.',
+                            sources=[school['grades']['sourceUrl']])
+        result['status']='needs_review'  # A cumulative reference page is not a final graduation decision.
     return {"basis": {"studentId": scope.student_id, "historyVersion": mine["version"],
                       "roadmapId": plan and plan["roadmapId"], "roadmapVersion": plan and plan["version"],
                       "catalogs": catalog.versions(conn)}, **result}

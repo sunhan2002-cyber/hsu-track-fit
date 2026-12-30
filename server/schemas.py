@@ -98,7 +98,7 @@ class RoadmapUpdate(Request):
 
 
 class HistoryCourse(Request):
-    term: Term
+    term: Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")]
     courseCode: CourseCode
     title: Title
     credits: Credits
@@ -118,7 +118,7 @@ class HistoryCourse(Request):
 class HistoryActivity(Request):
     type: Literal["club", "program", "contest", "certificate", "portfolio"]
     title: Title
-    term: Term | None = None
+    term: Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")] | None = None
     url: HttpsUrl | None = None
     summary: Annotated[str, Field(max_length=500)] | None = None
     skill: Skill | None = None
@@ -485,3 +485,15 @@ class Attempt(BaseModel):
     feedback: str
     sources: list[Source]
     submittedAt: str
+
+
+class SchoolPreview(Request):
+    username: Annotated[str, Field(min_length=1,max_length=40)]
+    password: Annotated[str, Field(min_length=1,max_length=128,repr=False)]
+    includeGrades: bool = True
+    includePoints: bool = True
+
+class SchoolApply(Request):
+    studentId: Id
+    expectedHistoryVersion: int = Field(ge=0)
+    token: Annotated[str, Field(min_length=1,max_length=100)]

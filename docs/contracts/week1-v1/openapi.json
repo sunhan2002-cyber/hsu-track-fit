@@ -212,7 +212,7 @@
           "term": {
             "anyOf": [
               {
-                "pattern": "^\\d{4}-[12]$",
+                "pattern": "^\\d{4}-[12SW]$",
                 "type": "string"
               },
               {
@@ -827,7 +827,7 @@
             "type": "string"
           },
           "term": {
-            "pattern": "^\\d{4}-[12]$",
+            "pattern": "^\\d{4}-[12SW]$",
             "title": "Term",
             "type": "string"
           },
@@ -1302,7 +1302,7 @@
           "term": {
             "anyOf": [
               {
-                "pattern": "^\\d{4}-[12]$",
+                "pattern": "^\\d{4}-[12SW]$",
                 "type": "string"
               },
               {
@@ -1406,7 +1406,7 @@
             "type": "string"
           },
           "term": {
-            "pattern": "^\\d{4}-[12]$",
+            "pattern": "^\\d{4}-[12SW]$",
             "title": "Term",
             "type": "string"
           },
@@ -2326,6 +2326,68 @@
           "items"
         ],
         "title": "RoadmapUpdate",
+        "type": "object"
+      },
+      "SchoolApply": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedHistoryVersion": {
+            "minimum": 0.0,
+            "title": "Expectedhistoryversion",
+            "type": "integer"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "expectedHistoryVersion",
+          "token"
+        ],
+        "title": "SchoolApply",
+        "type": "object"
+      },
+      "SchoolPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "includeGrades": {
+            "default": true,
+            "title": "Includegrades",
+            "type": "boolean"
+          },
+          "includePoints": {
+            "default": true,
+            "title": "Includepoints",
+            "type": "boolean"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "SchoolPreview",
         "type": "object"
       },
       "Section": {
@@ -4531,6 +4593,176 @@
           }
         },
         "summary": "Check Roadmap"
+      }
+    },
+    "/api/school-records": {
+      "get": {
+        "operationId": "school_status_api_school_records_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "School Status"
+      }
+    },
+    "/api/school-records/apply": {
+      "post": {
+        "operationId": "apply_school_api_school_records_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Apply School"
+      }
+    },
+    "/api/school-records/preview": {
+      "post": {
+        "operationId": "preview_school_api_school_records_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolPreview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Preview School"
+      }
+    },
+    "/api/school-records/preview/{token}": {
+      "delete": {
+        "operationId": "cancel_school_preview_api_school_records_preview__token__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Cancel School Preview"
       }
     },
     "/api/students/me": {

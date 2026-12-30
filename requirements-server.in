@@ -7,3 +7,4 @@ uvicorn
 openpyxl
 xlrd
 pdfplumber
+beautifulsoup4

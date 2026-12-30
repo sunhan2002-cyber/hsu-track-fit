@@ -17,7 +17,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import history_import, profile_directory, careers, accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import school_records, history_import, profile_directory, careers, accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -107,6 +107,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     settings = settings or Settings()
     worker = Worker(settings, model_call_factory, clock)
     uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
+    school_previews, school_busy, school_last = {}, set(), {}
     parsing_history = set()  # Memory-bound parser: one active file on the 512MB deployment.
 
     @asynccontextmanager
@@ -243,6 +244,47 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def offerings(term: s.Term, scope: Scope, conn: Read, courseId: str | None = None):
         """그 학기 목록의 분반과 수업목표. 적재하지 않은 학기는 빈 배열이며 '개설 안 함'이 아니라 '미확인'이다."""
         return catalog.sections(conn, term, courseId)
+
+    @app.get('/api/school-records')
+    def school_status(scope: Scope, conn: Read):
+        return school_records.view(conn,scope)
+
+    @app.post('/api/school-records/preview')
+    async def preview_school(body: s.SchoolPreview, scope: Scope):
+        import time
+        now=time.monotonic()
+        if scope.owner_id in school_busy or now-school_last.get(scope.owner_id,-60)<30:
+            raise ApiError(429,'SCHOOL_WAIT','학교 조회는 30초 간격으로 가능합니다.')
+        school_last[scope.owner_id]=now
+        school_busy.add(scope.owner_id)
+        try:
+            payload=await run_in_threadpool(school_records.fetch,body.username,body.password,body.includeGrades,body.includePoints)
+            # Store one expiring preview per owner; never store credentials, cookies or raw HTML.
+            for token,entry in list(school_previews.items()):
+                if entry['expires']<now or entry['owner']==scope.owner_id:school_previews.pop(token,None)
+            token=db.new_id()
+            school_previews[token]={'owner':scope.owner_id,'student':scope.student_id,'expires':time.monotonic()+600,'payload':payload}
+            return {'token':token,**payload}
+        finally:
+            school_busy.discard(scope.owner_id)
+
+    @app.post('/api/school-records/apply')
+    def apply_school(body: s.SchoolApply, scope: Scope, conn: Write):
+        import time
+        sessions.expect_student(scope,body.studentId)
+        entry=school_previews.get(body.token)
+        if not entry or entry['owner']!=scope.owner_id or entry['student']!=scope.student_id or entry['expires']<time.monotonic():
+            raise ApiError(409,'SCHOOL_PREVIEW_EXPIRED','미리보기가 만료됐습니다. 다시 조회하세요.')
+        result=school_records.apply(conn,scope,entry['payload'],body.expectedHistoryVersion,clock())
+        school_previews.pop(body.token,None)
+        return result
+
+    @app.delete('/api/school-records/preview/{token}',status_code=204)
+    def cancel_school_preview(token: str, scope: Scope):
+        entry=school_previews.get(token)
+        if entry and entry['owner']==scope.owner_id and entry['student']==scope.student_id:
+            school_previews.pop(token,None)
+        return Response(status_code=204)
 
     @app.get("/api/history", response_model=s.History)
     def get_history(scope: Scope, conn: Read):
