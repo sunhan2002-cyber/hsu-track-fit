@@ -1,3 +1,4 @@
+import { HistoryImportGuide } from "./HistoryImportGuide";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { courseCategories } from "../roadmap/labels";
 import { CourseFields } from "./HistoryForms";
@@ -19,8 +20,10 @@ export function CsvImport({
   existing,
   disabled,
   onApply,
+  syntheticOnly = false,
 }: {
   studentId: string;
+  syntheticOnly?: boolean;
   /** 지금 편집본의 과목 이력(삭제 예정 제외). 중복 확인에 쓴다. */
   existing: readonly CourseValue[];
   disabled: boolean;
@@ -33,6 +36,7 @@ export function CsvImport({
   const [notice, setNotice] = useState<string | null>(null);
   const reading = useRef(0);
   const inputId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
   const hintId = useId();
 
   const close = (message: string | null) => {
@@ -94,19 +98,19 @@ export function CsvImport({
   };
 
   return (
-    <section aria-labelledby="csv-heading">
+    <section aria-labelledby="csv-heading" id="history-csv-import">
       <h2 id="csv-heading">CSV로 과목 이력 가져오기</h2>
+      <HistoryImportGuide disabled={disabled} onChooseFile={()=>fileInput.current?.click()} />
       <div className="upload-form">
         <div className="field">
           <label htmlFor={inputId}>이력 CSV 파일</label>
-          <input id={inputId} type="file" accept=".csv,text/csv" onChange={choose} disabled={disabled} aria-describedby={hintId} />
+          <input ref={fileInput} id={inputId} type="file" accept=".csv,text/csv" onChange={choose} disabled={disabled} aria-describedby={hintId} />
         </div>
         <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csvSample}`)}`} download="trackfit-history-sample.csv">
           양식 예시 받기
         </a>
         <p id={hintId} className="hint">
-          첫 줄에 {Object.keys(csvColumns).join(", ")} 열이 있어야 합니다. 파일은 이 브라우저에서만 읽고, 고른 행만 편집본에 넣습니다. 실제 성적표가 아닌 합성
-          자료만 쓰세요.
+          첫 줄에 {Object.keys(csvColumns).join(", ")} 열이 있어야 합니다. 파일은 이 브라우저에서만 읽고, 고른 행만 편집본에 넣습니다. {syntheticOnly ? "시연 학생에는 합성 자료만 사용하세요." : "과목 정보를 확인한 후 저장하면 선택한 내역만 서버에 저장됩니다."}
         </p>
       </div>
       {error && (
