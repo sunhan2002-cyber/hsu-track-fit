@@ -178,6 +178,30 @@ main:focus {
   background: #eef4fc;
 }
 
+.latest-term > p {
+  margin: 0;
+}
+
+.latest-term > p + p,
+.latest-term > details {
+  margin-top: 8px;
+}
+
+.latest-term > details {
+  font-size: 0.8125rem;
+}
+
+.latest-term > details summary {
+  cursor: pointer;
+  color: #205b99;
+}
+
+.latest-term > details ul {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
 .hint {
   color: #4a4a4a;
   font-size: 0.9375rem;

@@ -103,6 +103,7 @@ def parse_tables(tables):
                 term = current if not read('year') else ''
             status = STATUSES.get(compact(read('status')), '')
             grade = compact(read('grade')).upper()
+            grade = 'F' if grade == 'F0' else grade  # 학교 화면에 따라 F를 F0으로도 적는다.
             grade_status = 'failed' if grade in ('F', 'NP', 'N', 'U', 'FAIL') else (
                 'completed' if re.fullmatch(r'[ABCD](?:[+0-])?|P|PASS|S', grade) else '')
             if status and grade_status and status != grade_status:

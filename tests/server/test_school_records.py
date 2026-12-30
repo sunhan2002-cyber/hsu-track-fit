@@ -1,6 +1,6 @@
 from copy import deepcopy
 from unittest.mock import patch
-from server import school_records
+from server import school_records, school_term
 from tests.server.support import ServerCase
 from tests.server.test_history import change
 
@@ -137,18 +137,28 @@ class SchoolTests(ServerCase):
     def get(path):asked.append(path);return page
     for extra in ('',blank):
         grades=school_records.add_latest(school_records.parse_grades(cumulative(extra)),get)
-        self.assertEqual({'term':'2026-2','status':'graded','graded':2,'total':2,'source':'semester'},grades['latest'])
+        self.assertEqual({'term':'2026-2','status':'graded','graded':2,'total':2,'source':'semester','assumed':False},grades['latest'])
         self.assertEqual({'SYN-OLD':'A+','SYN-NEW':'B+','SYN-FREE':'B+'},{c['courseCode']:c['grade'] for c in grades['courses']})
         self.assertEqual(['liberal_distribution','free_elective'],[c['category'] for c in grades['courses'][1:]])
-        self.assertEqual((3.5,'2026-2'),(grades['termSummaries']['2026-2']['gpa'],grades['summaryExcludes']))
+        self.assertEqual('2026-2',grades['summaryExcludes'])
         self.assertEqual(3,grades['summary']['earnedCredits'])  # 학교 누적 값은 고쳐 쓰지 않는다
-    self.assertEqual([school_records.TERM_GRADES]*2,asked)
+    self.assertEqual([school_term.MENU,school_term.OLD_PAGE]*2,asked)
 
  def test_term_page_failure_never_loses_the_cumulative_grades(self):
     html='<div id="div_print_area"><dl><dt>취득학점</dt><dd>3</dd></dl><dl><dt>평균평점</dt><dd>4.50</dd></dl><div class="card"><div class="card-header">{0}</div><table><tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr><tr><td>전선</td><td>합성</td><td>SYN-X</td><td>3</td><td>A+</td></tr></table></div></div>'
     def broken(path):raise OSError('down')
     old=school_records.add_latest(school_records.parse_grades(html.format('2026 학년도 1 학기')),broken)
     self.assertEqual(('missing','cumulative',1),(old['latest']['status'],old['latest']['source'],len(old['courses'])));self.assertNotIn('summaryExcludes',old)
+    self.assertIn('학교 메뉴 · 열리지 않음',old['latest']['checked'])
     self.assertEqual('missing',school_records.add_latest(school_records.parse_grades(html.format('2026 학년도 1 학기')),lambda path:'<p>오류</p>')['latest']['status'])
     current=school_records.add_latest(school_records.parse_grades(html.format('2026 학년도 2 학기')),broken)  # 이미 있으면 다시 묻지 않는다
-    self.assertEqual(('graded','cumulative'),(current['latest']['status'],current['latest']['source']))
+    self.assertEqual({'term':'2026-2','status':'graded','graded':1,'total':1,'source':'cumulative'},current['latest'])
+
+ def test_term_page_keeps_category_and_track_from_the_cumulative_page(self):
+    head='<tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th><th>트랙</th></tr>'
+    cumulative=('<div id="div_print_area"><dl><dt>취득학점</dt><dd>0</dd></dl><dl><dt>평균평점</dt><dd>0</dd></dl><div class="card"><div class="card-header">2026 학년도 2 학기</div><table>'
+                +head+'<tr><td>전선</td><td>합성</td><td>SYN-X</td><td>3</td><td></td><td>제2트랙</td></tr></table></div></div>')
+    page='<h3>2026 학년도 2 학기</h3><table><tr><td>과목코드</td><td>과목명</td><td>학점</td><td>성적</td></tr><tr><td>SYN-X</td><td>합성</td><td>3</td><td>A0</td></tr></table>'
+    menu='<a href="/jsp_21/student/grade/synthetic_now.jsp">성적조회(현학기) 및 이의신청</a>'
+    grades=school_records.add_latest(school_records.parse_grades(cumulative),lambda path:menu if path==school_term.MENU else page)
+    self.assertEqual([('SYN-X','A0','major_elective',2)],[(c['courseCode'],c['grade'],c['category'],c['trackSlot']) for c in grades['courses']])

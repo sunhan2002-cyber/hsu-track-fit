@@ -6,14 +6,12 @@ import time
 from urllib.parse import urlencode, urlsplit, urljoin, urlunsplit
 from urllib.request import Request, build_opener, HTTPCookieProcessor, HTTPRedirectHandler
 from bs4 import BeautifulSoup
-from . import db, history
+from . import db, history, school_term
 from .config import CURRENT_TERM
 from .errors import ApiError
-from .history_import import columns, parse_tables, heading_term
+from .history_import import parse_tables, heading_term
 
 INFO='https://info.hansung.ac.kr'
-# 학기별 성적 화면. 누적 화면에 최근 학기가 아직 없을 때만 본다. 구조는 공개 소스 FOR-GRAD/For-Grad-Server를 참고했다.
-TERM_GRADES='/fuz/seongjeok/seongjeok.jsp'
 POINTS='https://hsportal.hansung.ac.kr'
 
 
@@ -126,27 +124,6 @@ def read_courses(tables):
     return courses
 
 
-def parse_term_grades(text,wanted):
-    """학기별 성적 화면에서 한 학기만 읽는다. 학기 이름이 든 표 다음에 그 학기의 [이수구분, 과목코드, 교과명, 학점, 성적] 표가 온다."""
-    soup=BeautifulSoup(text,'html.parser');tables=[];terms={};term=''
-    for table in soup.select('table'):
-        if table.select_one('table'):continue
-        rows=[[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in table.select('tr')]
-        rows=[r for r in rows if any(r)]
-        named=heading_term(' '.join(c for r in rows[:2] for c in r)[:120])
-        if any(columns(r) for r in rows[:2]):
-            if term==wanted:tables.append((rows,term))
-        elif term==wanted and len(rows)>1 and all(len(r)==5 and re.fullmatch(r'\S{4,12}',r[1]) and numeric(r[3]) is not None for r in rows[1:]):
-            tables.append(([['이수구분','과목코드','교과명','학점','성적'],*rows[1:]],term))  # 머리글 이름이 달라도 칸 배치가 맞을 때만
-        elif named:
-            term=named
-            values=[numeric(c) for r in rows for c in r]
-            values=[v for v in values if v is not None][-5:]
-            if len(values)==5 and 0<=values[3]<=4.5 and values[1]<=values[0]:
-                terms[term]=dict(zip(('attemptedCredits','earnedCredits','gradePointTotal','gpa'),values))
-    return {'courses':read_courses(tables) if tables else [],'termSummaries':terms}
-
-
 def graded(course):return course['status'] in ('completed','failed')
 
 
@@ -159,18 +136,20 @@ def latest_state(courses,term=CURRENT_TERM):
 
 
 def add_latest(grades,get,term=CURRENT_TERM):
-    """누적 화면에 최근 학기 성적이 다 없으면 학기별 화면에서 그 학기만 채운다. 실패해도 누적 자료는 그대로 쓴다."""
+    """누적 화면에 최근 학기 성적이 다 없으면 성적조회(현학기) 화면에서 그 학기만 채운다. 실패해도 누적 자료는 그대로 쓴다."""
     state={**latest_state(grades['courses'],term),'source':'cumulative'}
     if state['status']!='graded':
-        try:extra=parse_term_grades(get(TERM_GRADES),term)
-        except Exception:extra={'courses':[],'termSummaries':{}}
-        newer=extra['courses']
-        if sum(graded(c) for c in newer)>state['graded']:
+        found=school_term.find(get,term,grades['courses'],read_courses);newer=found['courses']
+        if newer and (sum(map(graded,newer))>state['graded'] or not state['total']):
+            listed={c['courseCode'].upper():c for c in grades['courses'] if c['term']==term}
+            for c in newer:  # 현학기 화면에 이수구분·트랙이 없으면 누적 화면에 적힌 값을 살린다
+                c.update({k:c[k] or listed.get(c['courseCode'].upper(),{}).get(k) for k in ('category','trackSlot')})
             codes={c['courseCode'].upper() for c in newer}
             grades['courses']=[c for c in grades['courses'] if c['term']!=term or c['courseCode'].upper() not in codes]+newer
-            if term in extra['termSummaries']:grades['termSummaries'][term]=extra['termSummaries'][term]
-            state={**latest_state(grades['courses'],term),'source':'semester'}
+            state={**latest_state(grades['courses'],term),'source':'semester','assumed':found['assumed']}
             grades['summaryExcludes']=term  # 누적 학점·평점은 학교 누적 화면 값이라 이 학기가 빠져 있다
+        elif not newer:
+            state.update(notice=found['notice'],checked=found['checked'])
     grades['latest']=state
     return grades
 
