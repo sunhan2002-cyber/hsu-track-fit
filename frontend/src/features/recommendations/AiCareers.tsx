@@ -5,7 +5,7 @@ import type { Skill } from "./model";
 
 type Source = {id:string;kind:"goal"|"interest"|"course"|"activity";text:string};
 type Candidate = {id:string;title:string;description:string;reason:string;evidenceIds:string[];skills:Skill[];nextStep:string};
-export type CareerResult = {usage?:{inputTokens:number|null;outputTokens:number|null;status:string}|null;basis:{studentId:string;historyVersion:number;inputHash:string};status:"not_generated"|"needs_input"|"running"|"failed"|"ready";careers:Candidate[];sources:Source[];inputCounts:Record<string,number>;sentCounts:Record<string,number>;cached:boolean;model:string;errorCode:string|null};
+export type CareerResult = {evidenceCoverage?:Record<string,number>;usage?:{inputTokens:number|null;outputTokens:number|null;status:string}|null;basis:{studentId:string;historyVersion:number;inputHash:string};status:"not_generated"|"needs_input"|"running"|"failed"|"ready";careers:Candidate[];sources:Source[];inputCounts:Record<string,number>;sentCounts:Record<string,number>;cached:boolean;model:string;errorCode:string|null};
 const kinds={goal:"목표",interest:"관심 분야",course:"수강·이수 입력",activity:"활동 입력"};
 export function AiCareers({client,studentId,historyVersion,selectedTitle,onSelect,onSkills,onStale}:{client?:ApiClient;studentId:string;historyVersion?:number;selectedTitle?:string;onSelect(title:string):void;onSkills(skills:Skill[]):void;onStale?():void}) {
  const [generated,setGenerated]=useState<CareerResult>(),[pending,setPending]=useState(false),[error,setError]=useState("");
@@ -37,6 +37,7 @@ export function AiCareers({client,studentId,historyVersion,selectedTitle,onSelec
    {result.status==="failed"&&<p role="alert">이전 생성이 완료되지 않았습니다. 자동으로 다시 호출하지 않습니다.</p>}
    {result.status==="ready"?<p role="status">{result.cached?"저장된 추천 재사용 · 추가 API 호출 없음":"AI 추천 생성 완료"}</p>:<button type="button" disabled={pending||result.status==="needs_input"||result.status==="running"} onClick={()=>void generate()}>{pending?"AI가 진로를 추천하고 있습니다…":"AI 진로 추천받기"}</button>}
    {result.status==="running"&&<button type="button" onClick={resource.retry}>상태 다시 확인</button>}
+   {result.evidenceCoverage && <p className="hint">실제 추천 근거로 인용 · 교과 {result.evidenceCoverage.course??0}개 · 활동 {result.evidenceCoverage.activity??0}개</p>}
    <div className="recommendation-grid">{result.careers.map(role=><article key={role.id} className="quiz-card quiz-stack"><h4>{role.title}</h4><p>{role.description}</p><p><strong>추천 이유</strong> · {role.reason}</p>
     <div><strong>내 입력 근거</strong><ul>{role.evidenceIds.map(id=>{const source=result.sources.find(s=>s.id===id);return source?<li key={id}>{kinds[source.kind]} · {source.text}</li>:null;})}</ul></div>
     <p><strong>다음 탐색</strong> · {role.nextStep}</p>

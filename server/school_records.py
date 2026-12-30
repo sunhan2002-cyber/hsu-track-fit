@@ -2,6 +2,7 @@
 import http.cookiejar
 import json
 import re
+import time
 from urllib.parse import urlencode, urlsplit, urljoin, urlunsplit
 from urllib.request import Request, build_opener, HTTPCookieProcessor, HTTPRedirectHandler
 from bs4 import BeautifulSoup
@@ -23,12 +24,15 @@ class SchoolRedirect(HTTPRedirectHandler):
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 
 
-def client(base):
+def client(base,deadline=None):
+    deadline=deadline or time.monotonic()+80
     op=build_opener(SchoolRedirect(),HTTPCookieProcessor(http.cookiejar.CookieJar()))
     def get(path, data=None):
         req=Request(base+path, data=None if data is None else urlencode(data).encode(),
                     headers={'User-Agent':'Mozilla/5.0','Referer':base+'/', 'X-Requested-With':'XMLHttpRequest'})
-        with op.open(req,timeout=12) as response:
+        remaining=deadline-time.monotonic()
+        if remaining<=0:raise ApiError(502,'SCHOOL_TIMEOUT','전체 학교 조회 시간을 넘었습니다. 일부 내역만 저장하지 않았습니다.')
+        with op.open(req,timeout=min(12,remaining)) as response:
             raw=response.read(4*1024*1024+1)
             if len(raw)>4*1024*1024:raise ApiError(502,'SCHOOL_SIZE','학교 응답이 너무 큽니다.')
             encoding=response.headers.get_content_charset() or 'utf-8'
@@ -92,21 +96,56 @@ def parse_points(text):
     return {**result,'sourceUrl':POINTS+'/ko/mypage/point'}
 
 
+def point_activities(pages):
+    """Positive net point awards are participation evidence, never proof of competency/completion."""
+    programs={}
+    for text in pages:
+        soup=BeautifulSoup(text,'html.parser')
+        for row in soup.select('[data-context=point] li.tbody'):
+            a=row.select_one('.title a[href]');change=row.select_one('.change')
+            if not a or not change:continue
+            path=urlsplit(a.get('href','')).path
+            if not re.fullmatch(r'/ko/program/all/view/\d+',path):continue
+            amount=re.fullmatch(r'([+-]?\d+(?:\.\d+)?)\s*(?:점|pt)?',re.sub(r'[,\s]','',change.get_text()))
+            if not amount:raise ApiError(502,'SCHOOL_POINT_HISTORY_FORMAT','비교과 지급 내역을 해석하지 못했습니다. 저장하지 않았습니다.')
+            item=programs.setdefault(path,{'title':a.get_text(' ',strip=True)[:200],'delta':0,'date':''})
+            delta=float(amount[1])
+            if change.select_one('.decrease') and delta>0:delta=-delta
+            item['delta']+=delta
+            date=row.select_one('time[datetime]')
+            if date:item['date']=max(item['date'],date['datetime'][:10])
+    return [{'type':'program','title':p['title'],'term':None,'url':POINTS+path,
+             'summary':f"학교 비교과 포인트 지급 기록 · 최종 지급일 {p['date'] or '미표기'} · 수료·역량 습득의 확정 증거가 아닙니다.",
+             'skill':None,'level':None}
+            for path,p in sorted(programs.items()) if p['delta']>0]
+
+
+def fetch_points(get):
+    first=get('/ko/mypage/point');result=parse_points(first)
+    soup=BeautifulSoup(first,'html.parser');pager=soup.select_one('[data-role=pagination][data-total]')
+    pages=int(pager['data-total']) if pager else 1
+    if not 1<=pages<=20:raise ApiError(502,'SCHOOL_POINT_HISTORY_LIMIT','비교과 이력 페이지가 많아 전체 조회를 완료하지 못했습니다. 저장하지 않았습니다.')
+    html=[first]+[get('/ko/mypage/point/'+str(page)) for page in range(2,pages+1)]
+    result.update(activities=point_activities(html),historyPages=pages,historyComplete=True)
+    return result
+
+
 def fetch(username,password,include_grades=True,include_points=True):
     result={}
+    deadline=time.monotonic()+80
     try:
         if include_grades:
-            get=client(INFO);get('/')
+            get=client(INFO,deadline);get('/')
             logged=get('/servlet/s_gong.gong_login_ssl',{'id':username,'passwd':password,'changePass':'','return_url':'null'})
             if '/h_dae/dae_main' not in logged and 'infohaksamain' not in logged:
                 raise ApiError(401,'SCHOOL_LOGIN_FAILED','학교 로그인을 확인하지 못했습니다. 아이디·비밀번호를 확인하세요.')
             result['grades']=parse_grades(get('/jsp_21/student/grade/total_grade.jsp?viewMode=oc'))
         if include_points:
-            get=client(POINTS);get('/')
+            get=client(POINTS,deadline);get('/')
             login=json.loads(get('/ko/process/member/login',{'email':username,'password':password}))
             if login.get('success') is not True:
                 raise ApiError(401,'SCHOOL_POINTS_LOGIN_FAILED','비교과 로그인을 확인하지 못했습니다. 중복 로그인이나 학교 인증 상태를 공식 사이트에서 확인하세요.')
-            result['points']=parse_points(get('/ko/mypage/point'))
+            result['points']=fetch_points(get)
     except ApiError:raise
     except Exception:raise ApiError(502,'SCHOOL_UNAVAILABLE','학교 조회에 실패했습니다. 저장하지 않았습니다. 공식 사이트의 파일 가져오기도 사용할 수 있습니다.') from None
     if not result:raise ApiError(400,'SCHOOL_SELECT','성적 또는 비교과를 선택하세요.')
@@ -139,9 +178,25 @@ def apply(conn,scope,preview,expected_version,now):
         combined[key]={k:v for k,v in c.items() if k!='grade'}
         if 'recordId' in record:combined[key]['recordId']=record['recordId']
     courses=[{k:v for k,v in c.items() if k!='recognitionStatus'} for c in combined.values()]
+    existing_activities=mine['activities']
+    old_source={a['url']:a for a in (stored(conn,scope) or {}).get('points',{}).get('activities',[])}
+    incoming_activities=preview.get('points',{}).get('activities')
+    new_urls={a['url'] for a in incoming_activities or []}
+    def untouched(a):
+        old=old_source.get(a.get('url'))
+        return bool(old) and all(a.get(k)==old.get(k) for k in ('type','title','term','url','summary','skill','level'))
+    activities=[dict(a) for a in existing_activities if not (incoming_activities is not None and a.get('url') not in new_urls and untouched(a))]
+    by_url={a.get('url'):a for a in activities if a.get('url')}
+    for incoming in preview.get('points',{}).get('activities',[]):
+        old=by_url.get(incoming['url'])
+        if old:
+            # Preserve a student's own annotations; refresh the official metadata in the snapshot.
+            if untouched(old):old.update(incoming)
+            continue
+        activities.append(dict(incoming));by_url[incoming['url']]=incoming
     snapshot={**(stored(conn,scope) or {}),**preview,'checkedAt':db.iso(now)}
     change={'expectedVersion':expected_version,'studentId':scope.student_id,'goal':mine['goal'],'interests':mine['interests'],
-            'courses':courses,'activities':mine['activities'],'_school':snapshot}
+            'courses':courses,'activities':activities,'_school':snapshot}
     # Validate every course before one atomic history+snapshot transaction.
     from .schemas import HistoryUpdate
     valid=HistoryUpdate.model_validate({k:v for k,v in change.items() if k!='_school'}).model_dump()

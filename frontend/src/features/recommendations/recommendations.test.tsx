@@ -189,3 +189,8 @@ it("늦게 도착한 A 학생의 추천으로 B 후보와 필터를 덮어쓰지
   expect(screen.queryByRole("heading", { name: "A 학생 후보" })).toBeNull();
   expect((screen.getByLabelText("교양·비교과 역량 필터") as HTMLSelectElement).value).toBe("");
 });
+
+it("official application closing time is respected even when eligibility is unknown",()=>{
+ const p={...programs[3],eligibility:"unknown" as const,source:{kind:"official" as const,label:"학교 공고",url:"https://hsportal.hansung.ac.kr/ko/program/all/view/1",checkedOn:"2026-12-30"}};
+ expect(programStatus(p,{studentId:"TEST",trackIds:[],cohortYear:2026,goal:null},Date.parse(p.application!.closesAt))).toBe("closed");
+});

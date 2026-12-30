@@ -1,0 +1,209 @@
+{
+  "sourceUrl": "https://hsportal.hansung.ac.kr/ko/program/all",
+  "programs": [
+    {
+      "id": "HSU-ECO-14018",
+      "title": "2026-2학기 독자칼럼",
+      "organizer": "한성프레스센터",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-08-31T00:00:00+09:00",
+        "closesAt": "2026-12-31T00:00:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14018",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14305",
+      "title": "2026학년도 겨울방학 D-School",
+      "organizer": "콘텐츠디자인칼리지",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-01T09:00:00+09:00",
+        "closesAt": "2026-12-31T15:00:59+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14305",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14095",
+      "title": "2026학년도 2학기 전공설계지도(AA) 상담",
+      "organizer": "행정부서 교육혁신처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-09-01T10:00:00+09:00",
+        "closesAt": "2026-12-31T17:00:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14095",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14288",
+      "title": "2026-2 외국인 유학생 한국법령 이해교육",
+      "organizer": "행정부서 글로컬협력처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-01T00:00:00+09:00",
+        "closesAt": "2026-12-31T23:45:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14288",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-13879",
+      "title": "2026년 학부생 온라인 폭력예방교육",
+      "organizer": "대학본부 총장실",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-05-18T00:00:00+09:00",
+        "closesAt": "2026-12-31T23:45:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/13879",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14284",
+      "title": "2026학년도 겨울방학 글방",
+      "organizer": "상상력 교양대학",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-01T09:00:00+09:00",
+        "closesAt": "2026-12-31T23:59:59+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14284",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14246",
+      "title": "2026-동계 Life Design School",
+      "organizer": "행정부서 학생진로취업처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-11-24T09:00:00+09:00",
+        "closesAt": "2027-01-01T09:00:59+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14246",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14318",
+      "title": "2026-2학기 모두 다 Dream",
+      "organizer": "행정부서 교육혁신처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-21T00:00:00+09:00",
+        "closesAt": "2027-01-01T23:45:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14318",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14296",
+      "title": "2026 나의 대학생활 상상일기(대학생활 설계 우수 사례) 공모",
+      "organizer": "행정부서 학생진로취업처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-07T00:00:00+09:00",
+        "closesAt": "2027-01-10T23:59:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14296",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14314",
+      "title": "2026년 자기성장 심리증진 프로젝트 2차",
+      "organizer": "행정부서 학생진로취업처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-22T00:00:00+09:00",
+        "closesAt": "2027-01-14T00:00:00+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14314",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14315",
+      "title": "2026 겨울방학 단기 개인상담 프로그램(진로&긍정심리)",
+      "organizer": "행정부서 학생진로취업처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-23T09:00:00+09:00",
+        "closesAt": "2027-01-14T00:00:59+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14315",
+        "checkedOn": "2026-12-30"
+      }
+    },
+    {
+      "id": "HSU-ECO-14321",
+      "title": "[재맞고] 2026-2  현직자에게 배우는 1+1 레벨업!!-『AI 활용 커리어 스킬업 』",
+      "organizer": "행정부서 학생진로취업처",
+      "eligibility": "unknown",
+      "tags": [],
+      "application": {
+        "opensAt": "2026-12-24T09:00:00+09:00",
+        "closesAt": "2027-01-15T09:00:59+09:00"
+      },
+      "source": {
+        "kind": "official",
+        "label": "한성대학교 비교과 공식 공고",
+        "url": "https://hsportal.hansung.ac.kr/ko/program/all/view/14321",
+        "checkedOn": "2026-12-30"
+      }
+    }
+  ]
+}

@@ -17,6 +17,7 @@ type Eligibility = "all" | "unknown" | { trackIds: readonly string[] };
 export type Program = {
   id: string; title: string; organizer: string; eligibility: Eligibility;
   tags: readonly Skill[]; source: Source;
+  relevanceScore?:number;matchReason?:string;
   application: { opensAt: string; closesAt: string } | null;
 };
 export type CourseCandidate = {
@@ -31,6 +32,8 @@ export type HistorySignal = {
   type: "course" | "activity" | "portfolio"; label: string; tag: Skill; level: "demonstrated" | "needs-practice";
 };
 export type RecommendationData = {
+  programs?:readonly Program[];
+  programNotice?:string;
   careerContext?: {goal: string | null; interests: string[]; activities: string[]};
   historyNotice?: string;
   kind: "synthetic" | "connected";
@@ -47,6 +50,11 @@ export type PlanPreview = { studentId: string; term: string; goal: string | null
 type ProgramStatus = "upcoming" | "open" | "closed" | "ineligible" | "unknown";
 
 export function programStatus(program: Program, profile: Profile, now: number): ProgramStatus {
+  // A known closing time still closes a program whose eligibility is not confirmed.
+  if(program.application && program.source.kind === "official" && evidenceUrl(program.source) && program.source.checkedOn.trim()) {
+    const start=Date.parse(program.application.opensAt),end=Date.parse(program.application.closesAt);
+    if(Number.isFinite(start)&&Number.isFinite(end)&&start<end&&now>=end)return "closed";
+  }
   if (program.eligibility === "unknown" ||
       (program.eligibility !== "all" && profile.trackIds.length === 0)) return "unknown";
   if (program.eligibility !== "all" && !program.eligibility.trackIds.some((id) => profile.trackIds.includes(id))) return "ineligible";
@@ -89,7 +97,7 @@ export function recommendPrograms(
     const input = program.tags.filter((tag) => direct.includes(tag));
     const estimated = program.tags.filter((tag) => inferred.has(tag) && !direct.includes(tag));
     const related = program.tags.filter((tag) => exploration.includes(tag));
-    const score = input.length * 100 + estimated.length * 10 + related.length;
+    const score = input.length * 100 + estimated.length * 10 + related.length + (program.relevanceScore??0);
     return [{ program, status, input, estimated, related, score }];
   }).sort((a, b) => {
     const blocked = (status: ProgramStatus) => Number(status === "closed" || status === "ineligible");

@@ -8,7 +8,7 @@ from . import db, history, ledger, sessions
 from .career_model import create_call
 from .errors import ApiError
 
-PROMPT_VERSION='careers-v1'
+PROMPT_VERSION='careers-v3'
 MAX_INPUT_BYTES=4400
 
 
@@ -24,7 +24,16 @@ def compact(mine):
     def rank(text,term=''):
         return (-sum(word in text for word in keywords),-(int(term[:4])*10+{"1":1,"S":2,"2":3,"W":4}.get(term[-1],0) if term else 0),text)
     courses=sorted({(clean(c['title'],70),c['status'],c['term']) for c in mine['courses']},key=lambda c:rank(c[0],c[2]))
-    activities=sorted({clean(' '.join([a['title'],a.get('summary') or '',a.get('skill') or '',a.get('level') or '']),140) for a in mine['activities']},key=rank)
+    activity_values={}
+    for a in mine['activities']:
+        summary=a.get('summary') or ''
+        text=clean(' '.join([a['title'],('학교 포인트 지급 참여 기록 · 수료 미확인' if summary.startswith('학교 비교과 포인트 지급 기록') else summary),a.get('skill') or '',a.get('level') or '']),140)
+        date=re.search(r'최종 지급일 (\d{4})-(\d{2})',summary)
+        recent=int(date[1]+date[2]) if date else (int(a['term'][:4])*100+{'1':6,'S':8,'2':12,'W':13}.get(a['term'][-1],0) if a.get('term') else 0)
+        focused=sum(w in a['title'] for w in ['공모전','경진','프로젝트','캡스톤','인턴','연구'])
+        priority=(rank(text)[0],-focused,-recent,text)
+        activity_values[text]=min(activity_values.get(text,priority),priority)
+    activities=sorted(activity_values,key=activity_values.get)
     facts=[]
     def add(kind,text):
         facts.append({'id':f'F{len(facts)+1}','kind':kind,'text':text})
@@ -39,7 +48,7 @@ def compact(mine):
         for kind,text in candidates:
             item={'id':f'F{len(facts)+1}','kind':kind,'text':text}
             if len(json.dumps({'facts':[*facts,item]},ensure_ascii=False).encode())<=MAX_INPUT_BYTES:facts.append(item)
-    return facts,{'goal':int(bool(goal)),'interests':len(interests),'courses':len(courses),'activities':len(activities)}, {
+    return facts,{'goal':int(bool(goal)),'interests':len(interests),'courses':len(mine['courses']),'activities':len(mine['activities'])}, {
         'goal':goal,'interests':interests,'courses':courses,'activities':activities}
 
 
@@ -53,7 +62,10 @@ def view(conn,scope,policy):
     mine,facts,counts,key=context(conn,scope,policy)
     row=conn.execute('SELECT * FROM career_cache WHERE owner_id=? AND student_id=? AND input_hash=?',(scope.owner_id,scope.student_id,key)).fetchone()
     usage=conn.execute('SELECT input_tokens,output_tokens,status FROM ai_ledger WHERE job_id=? AND owner_id=?',(row['ledger_id'],scope.owner_id)).fetchone() if row else None
-    return {'usage':{'inputTokens':usage['input_tokens'],'outputTokens':usage['output_tokens'],'status':usage['status']} if usage else None,'basis':{'studentId':scope.student_id,'historyVersion':mine['version'],'inputHash':key},
+    roles=json.loads(row['result_json']) if row and row['status']=='ready' else []
+    cited={i for role in roles for i in role['evidenceIds']}
+    coverage={kind:sum(f['kind']==kind and f['id'] in cited for f in facts) for kind in ['goal','interest','course','activity']}
+    return {'evidenceCoverage':coverage,'usage':{'inputTokens':usage['input_tokens'],'outputTokens':usage['output_tokens'],'status':usage['status']} if usage else None,'basis':{'studentId':scope.student_id,'historyVersion':mine['version'],'inputHash':key},
             'status':row['status'] if row else 'not_generated' if facts else 'needs_input',
             'careers':json.loads(row['result_json']) if row and row['status']=='ready' else [],
             'sources':facts,'inputCounts':counts,'sentCounts':{k:sum(f['kind']=={'goal':'goal','interests':'interest','courses':'course','activities':'activity'}[k] for f in facts) for k in counts},

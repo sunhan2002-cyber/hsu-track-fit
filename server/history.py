@@ -37,7 +37,7 @@ def get(conn, scope):
     def status(course):
         same = school.get(_key(course)) or official.get(_key(course))
         return "approved" if same and all(same[f] == course[f] for f in RECOGNIZED_FIELDS) else "needs_review"
-    return {"studentId": scope.student_id, **stored,
+    return {"studentId": scope.student_id, **{k:v for k,v in stored.items() if k!='_school'},
             "courses": [{**c, "recognitionStatus": status(c)} for c in stored["courses"]]}
 
 

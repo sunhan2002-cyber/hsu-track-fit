@@ -75,7 +75,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
   const inferred = [...observedGaps(combinedHistory)].filter((tag) => !direct.includes(tag));
   const effectiveGoal = goal ?? profile.goal;
 
-  const visiblePrograms = recommendPrograms(programs, profile, direct, combinedHistory, exploration, Date.now())
+  const visiblePrograms = recommendPrograms(data.programs ?? programs, profile, direct, combinedHistory, exploration, Date.now())
     .filter(({ program }) => !filter || program.tags.includes(filter));
   const visibleCourses = data.courses.filter((course) => !filter || course.tags.includes(filter));
 
@@ -143,6 +143,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
 
     <section className="quiz-card quiz-stack">
       <h3>비교과 추천</h3>
+      {data.programNotice && <p className="hint">{data.programNotice}</p>}
       {!visiblePrograms.length && <p role="status">조건에 맞는 비교과 후보가 없습니다.</p>}
       <div className="recommendation-grid">{visiblePrograms.map(({ program, status, input, estimated, related, score }) =>
         <article className="quiz-card quiz-stack" key={program.id}>
@@ -154,6 +155,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
           {input.length > 0 && <p>직접 입력과 일치 · {skillNames(input)}</p>}
           {estimated.length > 0 && <p>이력에서 추정 · {skillNames(estimated)}</p>}
           {related.length > 0 && <p>관심·트랙·목표와 연결 · {skillNames(related)}</p>}
+          {program.matchReason && <p>{program.matchReason}</p>}
           {!score && <p>개인화 근거가 부족합니다.</p>}
           <Evidence source={program.source} />
           <button type="button" aria-pressed={isChosen("program", program.id)} disabled={status === "closed" || status === "ineligible"}
