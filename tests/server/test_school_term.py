@@ -5,8 +5,9 @@ from server import school_records, school_term
 
 TERM = "2026-2"
 NOW_PATH = "/jsp_21/student/grade/synthetic_now.jsp"
-MENU_PAGE = """<ul><li><a href="/jsp_21/student/grade/total_grade.jsp">성적조회(누적)</a></li>
- <li><a href="http://info.hansung.ac.kr{0}">성적조회(현학기) 및 이의신청</a></li>
+MENU_PAGE = """<ul><li><a href="/jsp_21/student/season/h_sungjeok_season_s01_h.jsp"><span>계절학기성적조회</span></a></li>
+ <li><a href="/jsp_21/student/grade/total_grade.jsp"><span>성적조회(누적)</span></a></li>
+ <li><a href="http://info.hansung.ac.kr{0}"><span>성적조회(현학기) 및 이의신청</span></a></li>
  <li><a href="/jsp_21/student/kyomu/dae_h_siganpyo.jsp">개인시간표</a></li>
  <li><a href="https://evil.example/grade.jsp">성적조회(현학기)</a></li></ul>""".format(NOW_PATH)
 OLD_COURSES = [{"term": "2026-1", "courseCode": code, "title": "합성 지난 과목", "credits": 3.0, "category": None, "trackSlot": None,
@@ -135,8 +136,8 @@ class CurrentTermTests(unittest.TestCase):
 
     def test_failures_are_recorded_and_never_raised(self):
         result, asked = find(OSError("down"), menu=OSError("down"))
-        self.assertEqual([school_term.MENU, school_term.OLD_PAGE], asked)
-        self.assertEqual(["학교 메뉴 · 열리지 않음", f"옛 학기별 성적 · {school_term.OLD_PAGE} · 열리지 않음"], result["checked"])
+        self.assertEqual([school_term.MENU, school_term.NOW_PAGE[1]], asked)  # 메뉴를 못 읽어도 알려진 주소는 열어 본다
+        self.assertEqual(["학교 메뉴 · 열리지 않음", f"{school_term.NOW_PAGE[0]} · {school_term.NOW_PAGE[1]} · 열리지 않음"], result["checked"])
         blocked, _ = find("<title>Request Rejected</title>The requested URL was rejected.")
         self.assertIn(NOW_PATH + " · 학교 보안 장비가 막음", " ".join(blocked["checked"]))
         hidden, _ = find("", menu="<a href='#' onclick=\"go('grade_now',20260000)\">성적조회(현학기)</a>")

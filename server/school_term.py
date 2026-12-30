@@ -1,7 +1,7 @@
 """학교 '성적조회(현학기)' 화면에서 최근 학기 성적을 읽는다.
 
 학교는 성적을 최종 확정한 뒤에야 그 학기를 누적 화면에 싣는다(2026-1은 열람 6월 29일, 확정 7월 23일).
-그 전에는 현학기 화면에만 있다. 화면 주소는 공개되어 있지 않아 로그인한 뒤 학교 메뉴에서 찾는다.
+그 전에는 현학기 화면에만 있다. 주소가 바뀌어도 읽도록 로그인한 뒤 학교 메뉴에서 먼저 찾는다.
 화면을 열기만 하며, 이의신청 같은 입력은 보내지 않는다.
 """
 from html.parser import HTMLParser
@@ -16,8 +16,8 @@ from .history_import import CATEGORIES, clean, compact
 
 ORIGIN = "https://info.hansung.ac.kr"
 MENU = "/jsp_21/index.jsp"
-# 메뉴에서 못 찾을 때 마지막으로 보는 옛 학기별 화면. 구조는 공개 소스 FOR-GRAD/For-Grad-Server를 참고했다.
-OLD_PAGE = "/fuz/seongjeok/seongjeok.jsp"
+# 2026-12-30에 로그인한 학교 메뉴에서 확인한 주소. 메뉴를 읽지 못할 때 쓴다.
+NOW_PAGE = ("성적조회(현학기) 및 이의신청", "/jsp_21/student/grade/h_sungjeok_s01_h.jsp")
 LIMIT_SECONDS = 30
 
 NOW = re.compile("현학기|금학기|당학기|이번학기")
@@ -272,7 +272,7 @@ def menus(text):
         if "성적" not in short:
             continue
         names.append(name)
-        if "누적" in short or not (NOW.search(short) or "성적조회" in short):
+        if "누적" in short or "계절" in short or not (NOW.search(short) or "성적조회" in short):
             continue
         raw = " ".join(str(link.get(key) or "") for key in ("href", "onclick", "data-url", "data-href"))[:500]
         address = JSP.search(raw)
@@ -327,7 +327,7 @@ def find(get, term, courses, validate):
     except Exception:
         pages = []
         checked.append("학교 메뉴 · 열리지 않음")
-    pages = [*pages[:3], ("옛 학기별 성적", OLD_PAGE)]
+    pages = pages[:3] or [NOW_PAGE]
     while pages and time.monotonic() - begun < LIMIT_SECONDS:
         name, path = pages.pop(0)
         if path in seen:
