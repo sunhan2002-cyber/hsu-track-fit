@@ -32,7 +32,7 @@ RELATED = {"코딩": ("프로그래밍", "소프트웨어"), "개발": ("프로�
            "마케팅": ("브랜드", "광고", "소비자"), "창업": ("스타트업", "비즈니스"), "심리": ("마음", "상담"), "운동": ("스포츠", "건강", "체육")}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "picks"], "properties": {
     "summary": {"type": "string"},
-    "picks": {"type": "array", "minItems": 0, "maxItems": MAX_PICKS, "items": {
+    "picks": {"type": "array", "maxItems": MAX_PICKS, "items": {
         "type": "object", "additionalProperties": False, "required": ["id", "reason"],
         "properties": {"id": {"type": "string"}, "reason": {"type": "string"}}}}}}
 TASK = {"name": "advice", "version": "advice-v1", "schema": SCHEMA, "max_tokens": 700, "instructions": (

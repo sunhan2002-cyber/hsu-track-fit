@@ -23,7 +23,7 @@ CATEGORY_WORDS = {
 UNSURE = ("선택교양", "교양선택", "교선")  # 선택필수교양인지 일반교양인지 갈려, 읽기만 하고 학생에게 묻는다.
 FILLER = re.compile(r"(?:을|를|은|는|이|가)?\s*(?:듣고\s*싶\S*|들으려\S*|들을\s*\S*|수강\s*\S*|신청\s*\S*|넣어\s*\S*|추가\s*\S*|계획\S*)$")
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["courses"], "properties": {"courses": {
-    "type": "array", "minItems": 0, "maxItems": MAX_DRAFTS, "items": {
+    "type": "array", "maxItems": MAX_DRAFTS, "items": {
         "type": "object", "additionalProperties": False,
         "required": ["title", "professor", "section", "credits", "category", "trackSlot", "term"],
         "properties": {"title": {"type": "string"}, "professor": {"type": ["string", "null"]}, "section": {"type": ["string", "null"]},
