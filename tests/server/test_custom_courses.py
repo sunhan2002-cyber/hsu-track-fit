@@ -37,6 +37,9 @@ class CustomCourseTests(ServerCase):
                                "전공 기초": "major_basic"}.items():
             self.assertEqual(category, self.parse(f"합성 과목 이름 / 3학점 / {word}")["drafts"][0]["category"], word)
         self.assertEqual([], self.calls)
+        # '선택교양'은 선택필수교양인지 일반교양인지 갈리므로 정하지 않고 묻는다. 과목 이름에는 섞이지 않는다.
+        unsure = self.parse("합성 과목 이름 / 3학점 / 선택교양", useAi=False)["drafts"][0]
+        self.assertEqual(("합성 과목 이름", None), (unsure["title"], unsure["category"]))
         # '전기'가 과목 이름의 일부이면 전공기초로 읽지 않는다.
         self.assertIsNone(self.parse("합성 전기회로 3학점", useAi=False)["drafts"][0]["category"])
 
