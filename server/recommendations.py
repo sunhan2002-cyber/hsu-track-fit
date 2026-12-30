@@ -5,7 +5,7 @@
 import logging
 import re
 
-from . import catalog, graduation, history, roadmaps, schemas as s, sessions
+from . import program_catalog, catalog, graduation, history, roadmaps, schemas as s, sessions
 from .config import FIRST_PLAN_TERM
 
 log = logging.getLogger("trackfit.recommendations")
@@ -89,7 +89,14 @@ def evaluate(conn, scope, engine, on):
         except Exception as error:  # 엔진·AI가 실패해도 규칙이 정한 결과는 그대로 보여 준다.
             log.error("course engine failed: %s", type(error).__name__)
             engine_status = "failed"
+    plan=roadmaps.get(conn,scope,roadmap_id) if roadmap_id else None
+    programs=sorted(program_catalog.recommend(mine,plan['activities'] if plan else []),key=lambda p:(-p['relevanceScore'],p['id']))
+    if synthetic:
+        programs.append({'id':'SYN-SPEECH-LAB','title':'발표 실습 워크숍','organizer':'합성 시연 기관','eligibility':'all',
+                         'tags':['presentation','collaboration'],'application':{'opensAt':'2026-12-24T09:00:00+09:00','closesAt':'2027-01-04T18:00:00+09:00'},
+                         'source':{'kind':'synthetic','label':'트랙 fit 합성 검증 표본','checkedOn':'2026-12-24'}})
     return {"basis": checked["basis"], "engineStatus": engine_status,
+            "programs":programs,"programNotice":"공식 비교과 공고 기준입니다. 참여·계획에 이미 있는 프로그램을 제외하며, 신청 대상은 공고에서 확인하세요.",
             "kind": "synthetic" if synthetic else "connected",
             "observed": [{"type": "portfolio" if a["type"] == "portfolio" else "activity", "label": a["title"],
                           "tag": a["skill"], "level": a["level"]} for a in mine["activities"] if a["skill"]],

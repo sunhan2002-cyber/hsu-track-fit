@@ -94,7 +94,7 @@ function reviewCourse({ roadmap, history, data }: ApprovalInput, candidate: Plan
   return { ...common, name: `${course.title} (${course.courseId})`, checks, blocked: null };
 }
 
-function reviewProgram({ roadmap, profile, programs, now }: ApprovalInput, candidate: PlanCandidate): Found {
+function reviewProgram({ roadmap, profile, programs, now, history }: ApprovalInput, candidate: PlanCandidate): Found {
   const program = programs.find((p) => p.id === candidate.id);
   const status = program ? programStatus(program, profile, now) : "unknown";
   const checks: string[] = [];
@@ -105,6 +105,8 @@ function reviewProgram({ roadmap, profile, programs, now }: ApprovalInput, candi
   if (roadmap.activities === undefined) blocked = "이 서버는 아직 비교과 계획을 저장하지 못합니다.";
   else if (status === "closed") blocked = "모집이 끝난 프로그램입니다.";
   else if (status === "ineligible") blocked = "신청 대상이 아닌 프로그램입니다.";
+  else if (program && history?.activities.some(a=>a.type==='program' && (a.url ? a.url===program.source.url : a.title.replace(/\s/g,'')===program.title.replace(/\s/g,'')))) blocked="이미 참여 이력에 있는 프로그램입니다.";
+  else if (roadmap.activities?.some(a=>a.title===candidate.title)) blocked="이미 로드맵에 있는 비교과입니다.";
   const reason = program ? `관련 역량: ${program.tags.map((tag) => skillLabels[tag]).join(" · ")}` : null;
   return { name: candidate.title, blocked, checks, reason, source: program?.source ?? null, requirement: null };
 }

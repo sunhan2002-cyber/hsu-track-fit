@@ -371,6 +371,8 @@ class RequirementView(BaseModel):
 
 
 class Recommendations(BaseModel):
+    programs: list[dict[str, Any]] = []
+    programNotice: str = ""
     careerContext: dict[str, Any] = {}
     historyNotice: str = ""
     basis: Basis

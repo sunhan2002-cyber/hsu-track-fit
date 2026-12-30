@@ -117,7 +117,7 @@ export async function week2Scenarios({
   /** 엔진 안내는 응답을 받자마자 나온다. 후보를 셀 수 있게 후보 목록이 그려질 때까지 기다린다(비교과는 늘 있다). */
   async function engineIs(page, status) {
     await page.locator(`[data-testid="engine-notice"][data-engine="${status}"]`).waitFor();
-    await button(page, pick.program).waitFor();
+    await page.getByRole("heading",{name:"비교과 추천",exact:true}).waitFor();
   }
   const noEngine = week2Api ? "not_connected" : "unavailable";
   const samples = (page) => page.getByRole("button", { name: /\(표본\)/ }).count();

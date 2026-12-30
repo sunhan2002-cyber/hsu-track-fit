@@ -2077,6 +2077,20 @@
             },
             "title": "Observed",
             "type": "array"
+          },
+          "programNotice": {
+            "default": "",
+            "title": "Programnotice",
+            "type": "string"
+          },
+          "programs": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Programs",
+            "type": "array"
           }
         },
         "required": [

@@ -79,6 +79,12 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
     targets.update(skill for name, skills in career_skills.items() if name.lower() in preference for skill in skills)
     targets.update(a.get("skill") for a in history.get("activities", [])
                    if a.get("level") == "needs-practice")
+    experience_text=' '.join(a['title'] for a in history.get('activities',[]))
+    experience_tags={tag for tag,words in SKILLS.items() if any(word.casefold() in experience_text.casefold() for word in words)}
+    experience_tags.update(tag for c in history.get('courseExperience',[]) for tag in c['tags'])
+    normalize=lambda text:re.sub(r'[\W_]+','',text).casefold()
+    failed_codes={c['courseCode'].upper() for c in history.get('courses',[]) if c['status']=='failed'}
+    failed_titles={normalize(c['title']) for c in history.get('courses',[]) if c['status']=='failed'}
     gaps = {a.get("areaId"): a for a in graduation.get("areas", [])
             if a.get("status") == "missing"}
     result = []
@@ -107,8 +113,13 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
         need = needs.get(course["courseId"])
         area = gaps.get(area_id(course))
         matched = sorted(targets.intersection(tags))
+        related=sorted(experience_tags.intersection(tags))
+        retry=code.upper() in failed_codes or normalize(course['title']) in failed_titles
         reason = need["reason"] if need else (
             area["reason"] if area else "역량 연습: " + ", ".join(matched) if matched else "탐색 후보")
+        if retry:reason='미이수 과목 이력과 연결 · 재수강 또는 대체 이수 가능 여부를 확인하세요.'
+        elif related and not matched and not need:
+            reason='이수 과목의 수업목표·참여 활동과 관련된 주제 탐색: '+', '.join(related)+' · 역량 습득을 단정하지 않습니다.'
         if uncertain:
             reason += " · 수강 조건 확인 필요"
         source = {"label": offering["term"] + " 과목 목록",
@@ -118,7 +129,7 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
                      "title": course["title"], "kind": "general" if course["category"].startswith("liberal") else "major",
                      "term": offering["term"], "offering": status, "tags": tags, "reason": reason,
                      "source": source, "ruleId": need.get("ruleId") if need else area.get("ruleId") if area else None}
-        priority = (not bool(need), not bool(area), -len(matched), course["courseId"])
+        priority = (not bool(need),not retry,not bool(area),-len(matched),-len(related),course["courseId"])
         result.append((priority, candidate))
     # Unique catalog course IDs; sections are represented by one stable offering.
     unique = {}

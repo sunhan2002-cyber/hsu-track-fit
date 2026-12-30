@@ -65,7 +65,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
     if (latest.status !== "ready") return <p role="status">최신 로드맵과 비교하는 중…</p>;
 
     const roadmap = latest.value;
-    const review = reviewPreview({ preview, roadmap, catalog, history, profile, data, programs, choices, now: Date.now() });
+    const review = reviewPreview({ preview, roadmap, catalog, history, profile, data, programs:data?.programs ?? programs, choices, now: Date.now() });
     const { items, draft } = review;
     const adding = items.filter((item) => item.included && !item.blocked);
     const locked = guard.saving || guard.conflict !== null || historyChanged;
