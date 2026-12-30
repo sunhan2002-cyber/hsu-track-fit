@@ -4,7 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import { createFakeServer, json, students } from "../test/fakeServer";
 import { buildRoutes } from "../app/router";
 afterEach(cleanup);
-function home(remaining: number | null) {
+function home(remaining: number | null, school: unknown = {status:"not_imported"}) {
   const student = students.withGoal;
   const area = { areaId: "total", label: "총학점", ruleId: "SYN-TOTAL", metric: "credits", minimum: 24,
     confirmed: 6, projected: 11, remaining, projectedRemaining: remaining === null ? null : 13,
@@ -14,6 +14,7 @@ function home(remaining: number | null) {
   const { api } = createFakeServer({
     "GET /demo/sessions/current": () => json(200, { student, scopeId: "dashboard-test" }),
     "GET /demo/students": () => json(200, [student]), "GET /students/me": () => json(200, student),
+    "GET /school-records": () => json(200,school),
     "GET /history": () => json(200, history), "GET /roadmaps": () => json(200, []),
     "GET /graduation": () => json(200, { basis, status: "needs_review", areas: [area], missingRequirements: [], pendingRecognitionCourseCodes: [] }),
     "GET /recommendations": () => json(200, { basis, engineStatus: "ready", courses: [], graduation: [], kind: "synthetic", observed: [] }),
@@ -29,4 +30,16 @@ it("an unresolved total is blank rather than zero or fabricated progress", async
   home(null);
   expect(await screen.findByRole("img", { name: "취득 학점: —, 이수 기록·인정 확인 필요" })).toBeTruthy();
   expect(screen.queryByRole("img", { name: /취득 학점: 0,/ })).toBeNull();
+});
+
+it("school GPA, earned credits and recognized points appear without substituting accumulated points", async()=>{
+ home(null,{status:"ready",checkedAt:"2026-12-30",grades:{summary:{earnedCredits:99,gpa:3.67,attemptedCredits:105}},points:{recognizedPoints:850,totalPoints:2300}});
+ expect(await screen.findByRole("img",{name:"취득 학점: 99, 학교 누적성적 조회 기준"})).toBeTruthy();
+ expect(screen.getByTestId("school-gpa").textContent).toContain("3.67 / 4.50");
+ expect(screen.getByRole("img",{name:"비교과 포인트: 850, 학교 졸업 인정 · 누적 2300pt"})).toBeTruthy();
+});
+it("stale school values are not displayed as current",async()=>{
+ home(null,{status:"stale",grades:{summary:{earnedCredits:999,gpa:4.5}}});
+ expect(await screen.findByText(/학교 조회 후 이력이 수정/)).toBeTruthy();
+ expect(screen.queryByTestId("school-gpa")).toBeNull();
 });

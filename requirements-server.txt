@@ -8,6 +8,8 @@ anyio==4.16.0
     # via
     #   fastapi
     #   starlette
+beautifulsoup4==4.15.0
+    # via -r requirements-server.in
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'
     # via cryptography
 charset-normalizer==3.5.3
@@ -48,11 +50,14 @@ python-dotenv==1.2.4
     # via -r requirements-server.in
 python-multipart==0.0.34
     # via -r requirements-server.in
+soupsieve==4.1.6
+    # via beautifulsoup4
 starlette==1.10.0
     # via fastapi
 typing-extensions==4.16.0
     # via
     #   anyio
+    #   beautifulsoup4
     #   fastapi
     #   opentelemetry-api
     #   pydantic

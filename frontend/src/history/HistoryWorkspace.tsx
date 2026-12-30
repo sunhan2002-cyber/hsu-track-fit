@@ -8,6 +8,7 @@ import { courseCategories, recognitionLabel, safeSourceUrl } from "../roadmap/la
 import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
 import { useGuardedSave } from "../session/useGuardedSave";
+import { SchoolRecordsImport } from "./SchoolRecordsImport";
 import { CsvImport } from "./CsvImport";
 import { createHistoryApi, type History, type HistoryChange } from "./historyApi";
 import {
@@ -197,6 +198,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         </div>
       </section>
 
+      <SchoolRecordsImport key={"school-"+student.studentId} studentId={student.studentId} version={saved.version} disabled={locked || changed.dirty} onSaved={()=>{void load(new AbortController().signal).then(next=>replace(next,fromHistory(next),"학교 성적·비교과를 저장했습니다."));}} />
       <CsvImport key={student.studentId} client={api} studentId={student.studentId} existing={courses.map((entry) => entry.value)} disabled={locked} syntheticOnly={student.isSynthetic} onApply={importCourses} />
 
       <section aria-labelledby="courses-heading">

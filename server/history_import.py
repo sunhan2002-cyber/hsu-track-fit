@@ -45,7 +45,7 @@ def fail(message):
 
 
 def heading_term(text):
-    m = re.search(r'(20\d{2}|19\d{2})\s*(?:학년도|년도|년|-|/|\.)\s*([12]|하계|동계|여름|겨울|S|W)(?!\d)\s*(?:학기)?', text, re.I)
+    m = re.search(r'(20\d{2}|19\d{2})\s*(?:학년도|년도|년|-|/|\.|\s+)\s*([12]|하계|동계|여름|겨울|S|W)(?!\d)\s*(?:학기)?', text, re.I)
     if not m:
         return ''
     season = {'하계': 'S', '여름': 'S', '동계': 'W', '겨울': 'W'}
@@ -65,6 +65,7 @@ def columns(row):
 
 def parse_tables(tables):
     output = []
+    grades = []
     warnings = set()
     for table, context in tables:
         mapping = {}
@@ -112,6 +113,8 @@ def parse_tables(tables):
             slot = track[1] if track and not category.startswith('liberal') else ''
             form = {'term': term, 'courseCode': code, 'title': title, 'credits': read('credits'),
                     'category': category, 'trackSlot': slot, 'status': status}
+            if grade:
+                grades.append({**form, 'grade':grade})
             output.append({'line': len(output) + 1, 'form': form, 'shifted': False})
             if not status:
                 warnings.add('성적·이수 상태가 없는 행은 상태를 직접 확인해야 선택할 수 있습니다.')
@@ -122,7 +125,7 @@ def parse_tables(tables):
     if not output:
         fail('과목명·교과코드(학수번호)·학점 열을 찾지 못했습니다. 학교 누적 성적 PDF는 A4·가로 방향으로 다시 인쇄해 교과코드 열이 보이게 하세요. 표가 있는 엑셀도 지원합니다. 스캔·사진 PDF는 지원하지 않습니다.')
     warnings.add('파일은 학교 인증 연동이 아닙니다. 학점·재수강·이수구분을 확인하세요. 업로드만으로 졸업 인정이 확정되지 않습니다.')
-    return {'rows': output, 'ignoredColumns': [], 'encoding': 'UTF-8', 'warnings': sorted(warnings)}
+    return {'rows': output, 'gradeRecords':grades, 'ignoredColumns': [], 'encoding': 'UTF-8', 'warnings': sorted(warnings)}
 
 
 def excel_tables(data, suffix):

@@ -1,0 +1,82 @@
+from copy import deepcopy
+from unittest.mock import patch
+from server import school_records
+from tests.server.support import ServerCase
+from tests.server.test_history import change
+
+def course(code='SYN-HIST-101',term='2026-S',grade='A+',credits=3,status='completed'):
+    return {'term':term,'courseCode':code,'title':'합성 계절학기 글쓰기','credits':credits,
+            'category':'liberal_required','trackSlot':None,'status':status,'grade':grade}
+
+PAYLOAD={'grades':{'courses':[course(),course('SYN-FAIL','2026-W','F',3,'failed'),course('SYN-PASS','2026-W','P',1)],
+                   'summary':{'earnedCredits':4,'attemptedCredits':7,'gpa':3.45},'sourceUrl':school_records.INFO},
+         'points':{'totalPoints':2300,'recognizedPoints':850,'sourceUrl':school_records.POINTS}}
+
+class SchoolTests(ServerCase):
+ def setUp(self):
+    super().setUp();self.client=self.session()
+    self.mock=patch('server.school_records.fetch',return_value=deepcopy(PAYLOAD));self.connector=self.mock.start();self.addCleanup(self.mock.stop)
+ def preview(self,client=None):
+    return self.ok((client or self.client).post('/api/school-records/preview',json={'username':'synthetic-login','password':'secret-never-save'}))
+ def apply(self,preview,version=0,client=None):
+    client=client or self.client;sid=self.ok(client.get('/api/history'))['studentId']
+    return client.post('/api/school-records/apply',json={'studentId':sid,'expectedHistoryVersion':version,'token':preview['token']})
+ def test_preview_atomic_save_seasons_grades_points_and_graduation(self):
+    before=self.dump();preview=self.preview();self.assertEqual(before,self.dump())
+    self.assertEqual('not_imported',self.ok(self.client.get('/api/school-records'))['status'])
+    saved=self.ok(self.apply(preview));self.assertEqual(PAYLOAD['grades']['summary'],saved['grades']['summary'])
+    h=self.ok(self.client.get('/api/history'));self.assertEqual(1,h['version']);self.assertEqual(3,len(h['courses']))
+    self.assertTrue(all(c['recognitionStatus']=='approved' for c in h['courses']))
+    self.assertNotIn('secret-never-save',str(self.dump()));self.assertNotIn('synthetic-login',str(self.dump()))
+    g=self.ok(self.client.get('/api/graduation'));total=next(a for a in g['areas'] if a['areaId']=='total')
+    self.assertEqual(4,total['confirmed'])
+    points=next(a for a in g['areas'] if a['areaId']=='points');self.assertEqual(850,points['confirmed'])
+    rec=self.ok(self.client.get('/api/recommendations'));self.assertFalse(any(c['courseId']=='SYN-HIST-101' for c in rec['courses']))
+    career=self.ok(self.client.post('/api/careers',json={'studentId':h['studentId'],'expectedHistoryVersion':1}));self.assertEqual(3,career['inputCounts']['courses'])
+    self.assertEqual(saved,self.ok(self.client.get('/api/school-records')))
+ def test_scope_token_version_conflict_and_replay(self):
+    p=self.preview();other=self.session()
+    self.fails(self.apply(p,client=other),409,'SCHOOL_PREVIEW_EXPIRED')
+    self.fails(self.apply(p,version=9),409,'VERSION_CONFLICT')
+    self.ok(self.apply(p));self.fails(self.apply(p,version=1),409,'SCHOOL_PREVIEW_EXPIRED')
+ def test_cancel_discards_preview_and_session_is_required(self):
+    self.fails(self.guest().post('/api/school-records/preview',json={'username':'fixture','password':'fixture'}),401,'SESSION_REQUIRED')
+    p=self.preview();before=self.dump()
+    self.assertEqual(204,self.client.delete('/api/school-records/preview/'+p['token']).status_code)
+    self.fails(self.apply(p),409,'SCHOOL_PREVIEW_EXPIRED');self.assertEqual(before,self.dump())
+ def test_stale_snapshot_is_not_approved_after_manual_edit(self):
+    self.ok(self.apply(self.preview()));h=self.ok(self.client.get('/api/history'))
+    courses=[{k:v for k,v in c.items() if k!='recognitionStatus'} for c in h['courses']];courses[0]['credits']=9
+    self.ok(self.client.patch('/api/history',json=change(1,courses)))
+    self.assertEqual('stale',self.ok(self.client.get('/api/school-records'))['status'])
+    self.assertEqual('needs_review',self.ok(self.client.get('/api/history'))['courses'][0]['recognitionStatus'])
+ def test_seasonal_manual_history_and_file_values(self):
+    from server.history_import import parse_tables
+    parsed=parse_tables([([['학기','과목명','과목코드','학점','성적'],['2026 하계','합성','SYN-X',3,'P']],'')])
+    # Prefer canonical year-season input, and accept academic year descriptors.
+    c={k:v for k,v in course().items() if k!='grade'}
+    self.ok(self.client.patch('/api/history',json=change(courses=[c])))
+    self.assertEqual('2026-S',self.ok(self.client.get('/api/history'))['courses'][0]['term'])
+ def test_realistic_html_parsers_no_identity_and_distinct_points(self):
+    html='''<div id="div_print_area"><dl><dt>취득학점</dt><dd>3</dd></dl><dl><dt>평균평점</dt><dd>4.50</dd></dl>
+     <div class="card"><div class="card-header">2026 학년도 하계 학기</div><table><tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr>
+     <tr><td>전선</td><td>합성 수업</td><td>SYN-X</td><td>3</td><td>A+</td></tr></table></div></div>'''
+    parsed=school_records.parse_grades(html);self.assertEqual('2026-S',parsed['courses'][0]['term']);self.assertEqual(4.5,parsed['summary']['gpa'])
+    points=school_records.parse_points('<li><p class="point"><span>2,300</span>점</p><span>전체 누적 포인트</span></li><li><p class="point"><span>850</span>점</p><span>졸업 인정<br>비교과 포인트</span></li>')
+    self.assertEqual((2300,850),(points['totalPoints'],points['recognizedPoints']))
+
+ def test_seasonal_retake_credit_is_not_counted_twice(self):
+    payload=deepcopy(PAYLOAD);payload['grades']['courses'].append(course(term='2026-1',grade='C+'))
+    self.connector.return_value=payload
+    self.ok(self.apply(self.preview()))
+    g=self.ok(self.client.get('/api/graduation'))
+    self.assertEqual(4,next(a for a in g['areas'] if a['areaId']=='total')['confirmed'])
+
+ def test_school_personal_reference_thresholds_do_not_invent_final_graduation(self):
+    payload=deepcopy(PAYLOAD);payload['grades']['summary'].update(requiredCredits=130,requiredPoints=800)
+    self.connector.return_value=payload;self.ok(self.apply(self.preview()))
+    g=self.ok(self.client.get('/api/graduation'))
+    area=next(a for a in g['areas'] if a['areaId']=='total')
+    self.assertEqual((130,4,126,'credits'),(area['minimum'],area['confirmed'],area['remaining'],area['metric']))
+    self.assertEqual(0,next(a for a in g['areas'] if a['areaId']=='points')['remaining'])
+    self.assertEqual('needs_review',g['status'])

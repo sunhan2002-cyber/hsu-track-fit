@@ -22,7 +22,7 @@ def compact(mine):
     interests=sorted({clean(i,70) for i in mine['interests'] if clean(i)})
     keywords=set(re.findall(r'[가-힣a-zA-Z]{2,}',goal+' '+' '.join(interests)))
     def rank(text,term=''):
-        return (-sum(word in text for word in keywords),-int(str(term or "0").replace("-","")),text)
+        return (-sum(word in text for word in keywords),-(int(term[:4])*10+{"1":1,"S":2,"2":3,"W":4}.get(term[-1],0) if term else 0),text)
     courses=sorted({(clean(c['title'],70),c['status'],c['term']) for c in mine['courses']},key=lambda c:rank(c[0],c[2]))
     activities=sorted({clean(' '.join([a['title'],a.get('summary') or '',a.get('skill') or '',a.get('level') or '']),140) for a in mine['activities']},key=rank)
     facts=[]

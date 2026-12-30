@@ -39,7 +39,7 @@ describe("이력 값 검사 (W2-GH-01)", () => {
 
   it.each([
     ["term", "", "학기를 입력하세요."],
-    ["term", "2026-S", "계절학기는 아직 지원하지 않습니다"],
+    ["term", "2026-3", "하계는 2026-S"],
     ["term", "2027-1", "로드맵에 계획으로 넣으세요"],
     ["courseCode", "", "과목코드를 입력하세요."],
     ["courseCode", "HS 101", "띄어쓰기 없이"],
@@ -438,7 +438,7 @@ describe("내 이력 화면: CSV 가져오기 (W2-GH-01)", () => {
     chooseCsv(`${good}\r\n${bad}\r\n2026-2,SYN-HIST-301,합성 전공 실습,2,,,수강 중`);
     await screen.findByTestId("csv-preview");
     expect(screen.getByTestId("csv-summary").textContent).toContain("전체 3행 · 가져올 수 있음 2행 · 고쳐야 함 1행");
-    expect(csvRow(3).textContent).toContain("계절학기는 아직 지원하지 않습니다");
+    expect(csvRow(3).textContent).toContain("하계는 2026-S");
     expect(csvRow(3).textContent).toContain("0.5 단위 숫자");
     expect(within(csvRow(3)).getByRole("checkbox").hasAttribute("disabled")).toBe(true);
 
