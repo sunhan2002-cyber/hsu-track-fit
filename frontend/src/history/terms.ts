@@ -10,6 +10,9 @@ export type TermCourse = {
 };
 export type TermGroup<C extends TermCourse = TermCourse> = { term: string; year: number; courses: C[] };
 
+/** 성적이 확정된 가장 최근 정규학기. 서버 config.CURRENT_TERM과 같다. */
+export const CURRENT_TERM = "2026-2";
+
 const ORDER = "1S2W";
 const NAMES: Record<string, string> = { "1": "1학기", S: "하계 계절학기", "2": "2학기", W: "동계 계절학기" };
 

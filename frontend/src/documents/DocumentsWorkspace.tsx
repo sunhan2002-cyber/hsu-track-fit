@@ -418,7 +418,7 @@ function UploadForm({
           onChange={(event) => choose(event.target.files?.[0] ?? null)}
         />
       </label>
-      <button type="submit" disabled={uploading || blockedReason !== null}>
+      <button type="submit" className="primary" disabled={uploading || blockedReason !== null}>
         {uploading ? "올리는 중…" : "올리기"}
       </button>
       {file && !problem && (

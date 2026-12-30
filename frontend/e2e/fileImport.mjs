@@ -20,7 +20,7 @@ export async function fileImportScenarios({browser,base,step,group,expect,api}) 
    await step(page,'FILE-IMPORT-SAVE-RESTORE','선택 적용 후에도 저장 전에는 DB가 그대로이며 확인 저장·새로고침·중복 검사가 된다',async()=>{
     await page.getByLabel('이력 파일 (엑셀·PDF·CSV)',{exact:true}).setInputFiles(fileURLToPath(new URL('../../fixtures/history-import/synthetic-transcript.pdf',import.meta.url)));
     await page.getByRole('button',{name:'고른 2행을 편집본에 넣기',exact:true}).click();expect((await api(ctx,'GET','/api/history')).courses.length===0,'편집본 적용만으로 저장됐습니다.');
-    await page.getByRole('button',{name:'변경 확인',exact:true}).click();await page.getByRole('button',{name:'확인하고 저장',exact:true}).click();
+    await page.getByRole('button',{name:'저장하기',exact:true}).click();await page.getByRole('button',{name:'확인하고 저장',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('[data-testid=history]')?.dataset.version==='1');await page.reload();
     const saved=await api(ctx,'GET','/api/history');expect(saved.courses.length===2&&saved.courses.some(c=>c.status==='failed'),'F 과목 또는 저장 복원이 틀립니다.');
     expect(saved.courses.every(c=>c.recognitionStatus==='needs_review'),'학생 업로드가 승인 원장으로 바뀌었습니다.');

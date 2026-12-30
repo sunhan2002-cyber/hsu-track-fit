@@ -1,0 +1,95 @@
+"""추천 질문: 규칙 답, AI 한 번 호출과 저장된 답, 보내는 자료의 최소화, 실패 시 대체."""
+import json
+from unittest.mock import patch
+
+from server import advice, course_facts
+from tests.server.fakes import fake_assistant
+from tests.server.support import STUDENT_2, ServerCase
+from tests.server.test_history import change
+
+FACTS = {"SYN-BASIC-01": [20, 0, 0, 80, 0, 0], "SYN-MAJOR-11": [20, 40, 40, 0, 0, 0]}
+
+
+def facts(course_id):
+    values = FACTS.get(course_id)
+    return {**dict(zip(course_facts._facts()["evaluationOrder"], values)), "varies": False, "term": "2026-2"} if values else None
+
+
+class AdviceTests(ServerCase):
+    def setUp(self):
+        self.calls = []
+
+        def counted(name, payload):
+            self.calls.append((name, payload))
+            return fake_assistant(name, payload)
+        self.assistant_call = counted
+        evaluation = patch("server.course_facts.evaluation", facts)
+        evaluation.start()
+        self.addCleanup(evaluation.stop)
+        super().setUp()
+        self.client = self.session(STUDENT_2)
+
+    def ask(self, client=None, status=200, **body):
+        return self.ok((client or self.client).post("/api/advice", json={"studentId": STUDENT_2, **body}), status)
+
+    def test_rules_answer_costs_nothing_and_explains_itself(self):
+        before = self.dump()
+        result = self.ask(goals=["no_exam"], focus="major", useAi=False)
+        self.assertEqual(("rules", None, []), (result["mode"], result["usage"], self.calls))
+        self.assertEqual("SYN-BASIC-01", result["picks"][0]["course"]["courseId"])
+        self.assertIn("시험 0%", result["picks"][0]["course"]["evaluation"])
+        self.assertIn("학점 분포는 공개된 자료가 없어", result["evaluationNote"])
+        self.assertEqual(before, self.dump())
+
+    def test_unmet_condition_is_said_and_ranked_after_courses_that_meet_it(self):
+        picks = [p for p in self.ask(text="시연 과목인데 시험 비중 낮은 과목", focus="major", useAi=False)["picks"] if p["type"] == "course"]
+        order = [p["course"]["courseId"] for p in picks]
+        self.assertEqual("SYN-BASIC-01", order[0])
+        self.assertIn("시험 0%로 '시험 비중이 낮은 과목'에 가까운 편입니다", picks[0]["reason"])
+        self.assertIn("다만 시험 80%라 '시험 비중이 낮은 과목'에는 맞지 않습니다", picks[order.index("SYN-MAJOR-11")]["reason"])
+
+    def test_ai_is_called_once_with_minimal_data(self):
+        self.ok(self.client.patch("/api/history", json=change(goal="비밀목표", courses=[{
+            "term": "2026-1", "courseCode": "SECRET-1", "title": "들은 과목 이름", "credits": 3, "category": None, "trackSlot": None, "status": "completed"}])))
+        first = self.ask(text="시험 없는 전공 과목 추천해줘 010-1234-5678")
+        self.assertEqual(("ai", 2, 9), (first["mode"], len(first["picks"]), first["remainingToday"]))  # 후보에 없는 id는 버린다
+        self.assertTrue(first["picks"][0]["reason"].startswith("검증용 이유"))
+        sent = json.dumps(self.calls[0][1], ensure_ascii=False)
+        for secret in (STUDENT_2, "SECRET-1", "들은 과목 이름", "010-1234-5678"):
+            self.assertNotIn(secret, sent)
+        self.assertLess(len(sent.encode()), advice.MAX_ROWS_BYTES + 1500)
+        again = self.ask(text="시험 없는 전공 과목 추천해줘 010-1234-5678")
+        self.assertEqual(("cached", 1, first["picks"]), (again["mode"], len(self.calls), again["picks"]))
+
+    def test_ai_limit_falls_back_to_rules(self):
+        self.settings.policy["budget"]["requestsPerDayOwner"] = 0
+        result = self.ask(text="발표를 연습하고 싶어요")
+        self.assertEqual("rules", result["mode"])
+        self.assertIn("AI 없이", result["notice"])
+
+    def test_broken_ai_answer_is_not_shown(self):
+        self.assistant_call = lambda name, payload: {**fake_assistant(name, payload), "text": '{"summary":"x","picks":[{"id":"C999","reason":"없는 후보"}]}'}
+        self.shutdown()
+        self.boot()
+        result = self.ask(self.session(STUDENT_2), text="시연 전공 과목")
+        self.assertEqual("rules", result["mode"])
+        self.assertNotIn("없는 후보", str(result["picks"]))
+
+    def test_input_is_required_and_scoped(self):
+        self.fails(self.client.post("/api/advice", json={"studentId": STUDENT_2}), 400, "ADVICE_INPUT_REQUIRED")
+        self.fails(self.client.post("/api/advice", json={"studentId": "SYN-OTHER", "text": "데이터"}), 409, "STUDENT_CHANGED")
+        self.fails(self.guest().post("/api/advice", json={"studentId": STUDENT_2, "text": "데이터"}), 401, "SESSION_REQUIRED")
+
+    def test_programs_only(self):
+        result = self.ask(text="공모전 특강", focus="program", useAi=False)
+        self.assertTrue(all(p["type"] == "program" for p in result["picks"]))
+
+
+class WordTests(ServerCase):
+    def test_words_and_conditions(self):
+        self.assertIn("프로그래밍", advice.words("코딩을 배우고 싶어요"))
+        self.assertEqual(["데이터", "통계", "분석"], advice.words("데이터 관련 과목 추천해줘"))
+        self.assertEqual(["light_work"], advice.said_goals("발표 없는 수업"))
+        self.assertEqual(["presentation"], advice.said_goals("발표 실력을 키우고 싶어요"))
+        self.assertEqual(["easy"], advice.said_goals("학점 따기 수월한 과목"))
+        self.assertIsNone(advice.evaluation_text(None))

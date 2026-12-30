@@ -6,8 +6,10 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { CourseTerms } from "../history/CourseTerms";
 import { GradeAverages } from "../history/GradeAverages";
 import { createHistoryApi } from "../history/historyApi";
+import { LatestTerm } from "../history/LatestTerm";
 import { PointsPanel } from "../history/PointsPanel";
 import type { SchoolRecords } from "../history/SchoolRecordsImport";
+import { calendarName, CURRENT_TERM } from "../history/terms";
 import { RequireSession } from "../session/RequireSession";
 import { useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -70,9 +72,16 @@ function MyRecords({ student }: { student: Student }) {
             <div><dt>신청 학점</dt><dd>{summary.attemptedCredits ?? "—"}<small>학점</small></dd></div>
           </dl>
         )}
-        {summary && <p className="hint">학교 누적성적 조회 기준 · {school.checkedAt?.slice(0, 10)} 불러옴</p>}
+        {summary && <p className="hint">학교 누적성적 조회 기준 · {school.checkedAt?.slice(0, 10)} 불러옴{school.grades?.summaryExcludes && ` · ${calendarName(school.grades.summaryExcludes)}는 아직 빠져 있음`}</p>}
+        {current && school.grades && (school.grades.latest
+          ? school.grades.latest.status !== "graded" && <LatestTerm latest={school.grades.latest} />
+          : !school.grades.courses.some((course) => course.term === CURRENT_TERM && course.grade) && (
+            <p className="notice" role="status" data-testid="latest-term" data-status="old-import">
+              저장된 학교 자료에 {calendarName(CURRENT_TERM)} 확정 성적이 없습니다. {importLink}를 눌러 다시 가져오면 반영됩니다.
+            </p>
+          ))}
         {school.status === "stale" && <p className="notice" role="status">학교 자료를 불러온 뒤 이력을 고쳤습니다. 누적 평점과 학점을 보려면 다시 불러오세요.</p>}
-        <GradeAverages courses={courses} summaries={current ? school.grades?.termSummaries : undefined} official={summary?.gpa} />
+        <GradeAverages courses={courses} summaries={current ? school.grades?.termSummaries : undefined} official={summary?.gpa} excluded={current ? school.grades?.summaryExcludes : undefined} />
         {courses.length ? <CourseTerms courses={courses} summaries={current ? school.grades?.termSummaries : undefined} profileYear={year} />
           : <p className="empty-box">저장된 수강과목이 없습니다. {importLink}</p>}
       </section>

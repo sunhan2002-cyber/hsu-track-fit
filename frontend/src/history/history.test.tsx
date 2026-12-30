@@ -47,7 +47,7 @@ describe("이력 값 검사 (W2-GH-01)", () => {
     ["credits", "세 개", "0.5 단위 숫자"],
     ["credits", "-3", "0.5 단위 숫자"],
     ["credits", "2.7", "0.5 단위 숫자"],
-    ["category", "전공", "전공기초·전공필수·전공선택·교양필수·교양선택"],
+    ["category", "전공", "전공기초·전공필수·전공선택·필수교양·선택필수교양·일반교양·일반선택"],
     ["trackSlot", "3", "1 또는 2"],
     ["status", "", "이수·수강 중·미이수·취소"],
   ] as const)("과목 %s=%j → %s", (field, value, message) => {
@@ -57,7 +57,7 @@ describe("이력 값 검사 (W2-GH-01)", () => {
   });
 
   it("교양 과목에 트랙을 적으면 고치게 한다", () => {
-    expect(parseCourse({ ...courseForm(course()), trackSlot: "1" }).problems?.trackSlot).toContain("교양 과목은 트랙을 비워 두세요");
+    expect(parseCourse({ ...courseForm(course()), trackSlot: "1" }).problems?.trackSlot).toContain("교양과 일반선택 과목은 트랙을 비워 두세요");
   });
 
   it("활동은 이름만 있어도 되고, 역량을 고르지 않으면 수준도 남기지 않는다", () => {
@@ -287,7 +287,7 @@ const csvRow = (line: number) => screen.getByTestId("csv-rows").querySelector(`t
 const checked = (line: number) => (within(csvRow(line)).getByRole("checkbox") as HTMLInputElement).checked;
 
 async function confirmAndSave() {
-  click("변경 확인");
+  click("저장하기");
   click("확인하고 저장");
 }
 
@@ -301,10 +301,10 @@ describe("내 이력 화면: 직접 입력 (W2-GH-01)", () => {
     fireEvent.change(field, { target: { value: "가".repeat(101) } });
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(document.getElementById(field.getAttribute("aria-describedby")!)!.textContent).toContain("100자");
-    expect(screen.getByRole("button", { name: "변경 확인" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "저장하기" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(field, { target: { value: "가".repeat(100) } });
     expect(field.getAttribute("aria-invalid")).toBe("false");
-    expect(screen.getByRole("button", { name: "변경 확인" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "저장하기" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("아무것도 적지 않아도 추천을 시작할 수 있고, 목표가 없는 학생은 미정으로 안내한다", async () => {
@@ -335,10 +335,10 @@ describe("내 이력 화면: 직접 입력 (W2-GH-01)", () => {
     addActivity({ 종류: "portfolio", 이름: "합성 포트폴리오", "링크 (선택)": "https://example.com/portfolio", "요약 (선택)": "합성 과제 모음" });
     expect(server.patches()).toHaveLength(0); // 확인 전에는 보내지 않는다
 
-    click("변경 확인");
+    click("저장하기");
     const confirm = screen.getByTestId("confirm-history").textContent!;
     expect(confirm).toContain("목표: 적지 않음 → 서비스 기획자");
-    expect(confirm).toContain("과목 추가: 2026-1 · 합성 교양 글쓰기 (SYN-HIST-101) · 3학점 · 교양필수 · 이수");
+    expect(confirm).toContain("과목 추가: 2026-1 · 합성 교양 글쓰기 (SYN-HIST-101) · 3학점 · 필수교양 · 이수");
     expect(confirm).toContain("활동 추가: 동아리 · 합성 발표 동아리 · 2026-1 · 발표(활용 경험)");
     doubleClick(screen.getByRole("button", { name: "확인하고 저장" }));
     await version("1");
@@ -398,7 +398,7 @@ describe("내 이력 화면: 직접 입력 (W2-GH-01)", () => {
     type(form, "학점", "2");
     fireEvent.click(within(form).getByRole("button", { name: "편집본에 반영" }));
     click("합성 전공 기초 2026-1 삭제");
-    click("변경 확인");
+    click("저장하기");
     expect(screen.getByTestId("confirm-history").textContent).toContain("과목 수정: 합성 교양 글쓰기 — 학점 3 → 2");
     expect(screen.getByTestId("confirm-history").textContent).toContain("과목 삭제: 2026-1 · 합성 전공 기초");
     click("계속 편집");
@@ -543,7 +543,7 @@ describe("내 이력 화면: 저장 실패·충돌·학생 전환 (W2-GH-01)", (
     addCourse({});
     chooseCsv("2026-1,SYN-HIST-201,합성 전공 기초,3,전공기초,1,이수");
     await screen.findByTestId("csv-preview");
-    expect(screen.queryByRole("button", { name: "변경 확인" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "저장하기" })).toBeNull();
     expect(screen.getByText(/이 서버에서는 저장할 수 없어/)).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "이력 없이 추천 보기" }));
     fireEvent.click(await screen.findByRole("button", { name: "변경을 버리고 이동" }));

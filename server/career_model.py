@@ -1,9 +1,5 @@
 """One bounded OpenAI Responses request. Never retries or stores user inputs with provider."""
-import json
-import os
-from urllib.request import Request, urlopen
-from urllib.error import HTTPError, URLError
-from .errors import ApiError
+from . import openai_json
 
 SKILLS=['presentation','writing','research','collaboration','portfolio']
 SCHEMA={'type':'object','additionalProperties':False,'required':['careers'],'properties':{'careers':{
@@ -29,26 +25,6 @@ INSTRUCTIONS=(
 
 def create_call(policy):
  def call(payload):
-    key=os.environ.get('OPENAI_API_KEY')
-    if not key: raise ApiError(503,'API_KEY_MISSING','서버 AI 연결이 준비되지 않았습니다.')
-    body={'model':policy['openai']['model'],'instructions':INSTRUCTIONS,'input':json.dumps(payload,ensure_ascii=False),
-          'max_output_tokens':1600,'reasoning':{'effort':'none'},'store':False,
-          'text':{'format':{'type':'json_schema','name':'trackfit_careers','strict':True,'schema':SCHEMA}}}
-    raw=json.dumps(body,ensure_ascii=False).encode()
-    if len(raw)+1024 > policy['openai']['maxInputTokens']:
-        raise ApiError(400,'CAREER_INPUT_TOO_LARGE','진로 입력 요약이 너무 큽니다.')
-    try:
-        request=Request('https://api.openai.com/v1/responses',data=raw,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},method='POST')
-        with urlopen(request,timeout=policy['openai']['requestTimeoutSeconds']) as response: result=json.load(response)
-    except HTTPError as e:
-        raise ApiError(503,'CAREER_MODEL_UNAVAILABLE','AI가 응답하지 못했습니다. 잠시 뒤 다시 시도하세요.') from None
-    except (URLError,OSError,TimeoutError):
-        raise ApiError(503,'CAREER_MODEL_UNAVAILABLE','AI 연결에 실패했습니다. 자동으로 다시 호출하지 않습니다.') from None
-    usage=result.get('usage') or {}
-    # Keep usage even on incomplete/refused output so the call can still be charged correctly.
-    text=''.join(p.get('text','') for item in result.get('output',[]) if item.get('type')=='message'
-                 for p in item.get('content',[]) if p.get('type')=='output_text')
-    return {'text':text if result.get('status')=='completed' else '',
-            'usage':{'inputTokens':usage.get('input_tokens'),'outputTokens':usage.get('output_tokens')},
-            'requestId':result.get('id'),'model':result.get('model')}
+    return openai_json.request(policy,name='trackfit_careers',schema=SCHEMA,instructions=INSTRUCTIONS,payload=payload,max_tokens=1600,
+                               unavailable='CAREER_MODEL_UNAVAILABLE',too_large='CAREER_INPUT_TOO_LARGE')
  return call

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { demoMode } from "../session/demoMode";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useSession } from "../session/SessionProvider";
@@ -15,6 +16,12 @@ export function AppLayout({ labEnabled }: Props) {
   const { state } = useSession();
   const entrance = location.pathname === "/" && (state.status !== "active" || (state.student.isSynthetic && !demoMode()));
   const title = mainNav.find(item => item.to === location.pathname)?.label ?? "실험";
+  // 휴대폰에서는 메뉴가 옆으로 밀린다. 지금 화면의 메뉴가 가려져 있으면 보이는 곳으로 옮긴다.
+  const menu = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const active = menu.current?.querySelector<HTMLElement>("a.active");
+    if (menu.current && active) menu.current.scrollLeft = active.offsetLeft - (menu.current.clientWidth - active.offsetWidth) / 2;
+  }, [location.pathname]);
   return (
     <div className={`app ${entrance ? "entrance" : "campus-app"}`}>
       <a className="skip-link" href="#main">
@@ -33,7 +40,7 @@ export function AppLayout({ labEnabled }: Props) {
       <aside className="portal-sidebar">
         <div className="portal-menu-title">학생 서비스</div>
         <nav aria-label="주요 메뉴">
-          <ul className="nav-list">
+          <ul className="nav-list" ref={menu}>
             {mainNav.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.to === paths.home}>

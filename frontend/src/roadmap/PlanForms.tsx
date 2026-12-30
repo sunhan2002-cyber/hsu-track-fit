@@ -1,10 +1,13 @@
 import { useId, useState, type FormEvent } from "react";
-import { activityKinds, credits } from "./labels";
+import { categoryText, kindsOf, MINE, UNKNOWN, type TrackScope } from "./categories";
+import { activityKinds, courseCategories, credits } from "./labels";
 import { TermInput } from "./PlanRows";
 import type { Catalog } from "./roadmapApi";
 import { FIRST_PLAN_TERM, planTermError } from "./terms";
 
 type CommonProps = { terms: string[]; disabled: boolean };
+
+const plain = (text: string) => text.toLocaleLowerCase().replace(/\s/g, "");
 
 /** 과목 추가. 잘못된 학기와 같은 학기 중복은 편집본에 넣기 전에 막는다. */
 export function AddItemForm({
@@ -13,55 +16,119 @@ export function AddItemForm({
   disabled,
   problem,
   onAdd,
+  onWriteOwn,
 }: CommonProps & {
   catalog: Catalog;
   problem(courseId: string, term: string): string | null;
   onAdd(courseId: string, term: string): void;
+  /** 목록에 없는 과목을 직접 적는 화면으로 바꾼다. */
+  onWriteOwn?(): void;
 }) {
+  const tracks = catalog.tracks ?? [];
+  const mine = tracks.filter((track) => track.slot);
   const [courseId, setCourseId] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const categories: Record<string,string> = {major_basic:"전공기초",major_required:"전공필수",major_elective:"전공선택",liberal_required:"필수교양",liberal_elective:"선택교양",unknown:"이수구분 확인 필요"};
-  const matches = catalog.courses.filter(c => (!category || (c.category ?? "unknown") === category) &&
-    `${c.title} ${c.courseId}`.toLocaleLowerCase().replace(/\s/g,"").includes(query.trim().toLocaleLowerCase().replace(/\s/g,"")));
-
+  const [scope, setScope] = useState<TrackScope>(mine.length > 0 ? MINE : "");
   const [term, setTerm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const hintId = useId();
+
+  const wanted = plain(query);
+  const found = catalog.courses
+    .filter((course) => plain(`${course.title} ${course.courseId}`).includes(wanted))
+    .map((course) => ({ course, kinds: kindsOf(course, scope, tracks) }));
+  const inScope = found.filter(({ kinds }) => kinds.length > 0);
+  const matches = inScope.filter(({ kinds }) => !category || kinds.includes(category)).map(({ course }) => course);
+  const elsewhere = scope === "" ? 0 : found.filter(({ course }) => {
+    const kinds = kindsOf(course, "", tracks);
+    return !category || kinds.includes(category);
+  }).length - matches.length;
+  const choose = (change: () => void) => {
+    change();
+    setCourseId("");
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const found = (courseId ? null : "과목을 고르세요.") ?? planTermError(term) ?? problem(courseId, term.trim());
-    setError(found);
-    if (found) return;
+    const stop = (courseId ? null : "과목을 고르세요.") ?? planTermError(term) ?? problem(courseId, term.trim());
+    setError(stop);
+    if (stop) return;
     onAdd(courseId, term.trim());
     setCourseId("");
   };
   return (
     <form className="add-item" onSubmit={submit} aria-label="과목 추가">
       <div className="course-discovery">
-        <label>과목 검색<input type="search" value={query} disabled={disabled} placeholder="과목명 또는 과목코드" onChange={e=>{setQuery(e.target.value);setCourseId("");}}/></label>
-        <label>이수구분<select value={category} disabled={disabled} onChange={e=>{setCategory(e.target.value);setCourseId("");}}><option value="">전체 이수구분</option>{Object.entries(categories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+        <label>
+          과목 검색
+          <input type="search" value={query} disabled={disabled} placeholder="과목명 또는 과목코드" onChange={(e) => choose(() => setQuery(e.target.value))} />
+        </label>
+        <label>
+          이수구분
+          <select value={category} disabled={disabled} onChange={(e) => choose(() => setCategory(e.target.value))}>
+            <option value="">전체 이수구분</option>
+            {Object.entries({ ...courseCategories, [UNKNOWN]: "이수구분 확인 필요" }).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label} ({inScope.filter(({ kinds }) => kinds.includes(id)).length})
+              </option>
+            ))}
+          </select>
+        </label>
+        {tracks.length > 0 && (
+          <label>
+            전공 트랙
+            <select value={scope} disabled={disabled} onChange={(e) => choose(() => setScope(e.target.value))}>
+              {mine.length > 0 && <option value={MINE}>내 트랙 ({mine.map((track) => track.name).join(", ")})</option>}
+              <option value="">모든 트랙</option>
+              {tracks.map((track) => (
+                <option key={track.code} value={track.code}>
+                  {track.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
-      <p role="status">검색 결과 {matches.length}개{!matches.length && " · 검색어나 이수구분을 바꿔보세요."}</p>
-      <label>
+      <p role="status">
+        검색 결과 {matches.length}개{!matches.length && " · 검색어나 이수구분을 바꿔보세요."}
+        {elsewhere > 0 && (
+          <>
+            {" "}
+            <button type="button" className="link-button" disabled={disabled} onClick={() => choose(() => setScope(""))}>
+              다른 트랙에 {elsewhere}개 더 있습니다. 모든 트랙 보기
+            </button>
+          </>
+        )}
+      </p>
+      <label className="course-choice">
         과목
         <select value={courseId} onChange={(e) => setCourseId(e.target.value)} disabled={disabled}>
           <option value="">과목 선택</option>
           {matches.map((course) => (
             <option key={course.courseId} value={course.courseId}>
-              {course.title} ({course.courseId}) · {credits(course.credits)}
-              {course.sourceStatus === "synthetic" ? " · 합성" : course.sourceStatus === "needs_review" ? " · 미확인" : ""}
-              {course.applicabilityStatus === "needs_review" ? " · 적용 미확인" : ""}
+              {course.title} ({course.custom ? "직접 입력" : course.courseId}) · {credits(course.credits)}
+              {categoryText(course, tracks) ? ` · ${categoryText(course, tracks)}` : ""}
+              {course.sourceStatus === "synthetic" ? " · 합성" : ""}
             </option>
           ))}
         </select>
       </label>
       <TermInput label="학기" value={term} onChange={setTerm} terms={terms} disabled={disabled} describedBy={hintId} />
-      <button type="submit" disabled={disabled}>
+      <button type="submit" className="primary" disabled={disabled}>
         편집본에 추가
       </button>
       <p id={hintId} className="hint">
-        {FIRST_PLAN_TERM}부터 1학기는 2027-1, 2학기는 2027-2처럼 적습니다. 개설 여부는 그 학기 공식 시간표가 나와야 확정됩니다.
+        {FIRST_PLAN_TERM}부터 1학기는 2027-1, 2학기는 2027-2처럼 적습니다. 과목 목록은 2026-2 시간표 기준이며, 개설 여부는 그 학기 공식 시간표가 나와야 확정됩니다.
+        {onWriteOwn && (
+          <>
+            {" "}
+            찾는 과목이 없으면{" "}
+            <button type="button" className="link-button" onClick={onWriteOwn}>
+              직접 입력
+            </button>
+            하세요.
+          </>
+        )}
       </p>
       {error && (
         <p className="field-error" role="alert">

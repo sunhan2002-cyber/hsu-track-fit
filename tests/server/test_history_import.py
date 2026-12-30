@@ -43,7 +43,7 @@ class HistoryImportTests(ServerCase):
         forms = [r['form'] for r in parsed['rows']]
         self.assertEqual(['2026-1','2025-2','2025-1'], [f['term'] for f in forms])
         self.assertEqual(['completed','failed','completed'], [f['status'] for f in forms])
-        self.assertEqual('', forms[2]['category'])  # Never invent a graduation category.
+        self.assertEqual('liberal_distribution', forms[2]['category'])
         values = [{**f, 'credits': float(f['credits']), 'category': f['category'] or None, 'trackSlot': None} for f in forms]
         saved = self.ok(self.client.patch('/api/history', json={'expectedVersion': 0, 'goal': '정치', 'interests': [], 'courses': values, 'activities': []}))
         self.assertEqual(3, len(saved['courses']))

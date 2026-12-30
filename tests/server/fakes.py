@@ -89,3 +89,17 @@ def fake_careers(payload):
        'reason':'입력한 관심과 연결한 검증용 제안입니다.','evidenceIds':[facts[0]['id']],
        'skills':['research'],'nextStep':'관련 직무의 업무를 조사해보세요.'}]},ensure_ascii=False),
        'model':POLICY['openai']['model'],'requestId':'career-test-request','usage':{'inputTokens':800,'outputTokens':180}}
+
+
+def fake_assistant(name, payload):
+    """짧은 AI 질문의 가짜 답. API 검사와 E2E에서만 쓴다."""
+    from server.config import POLICY
+    if name == "custom_courses":
+        blank = {"professor": None, "section": None, "credits": None, "category": None, "trackSlot": None, "term": None}
+        body = {"courses": [{**blank, "title": "합성 머신러닝 실습", "professor": "김하나", "section": "02", "credits": 3,
+                             "category": "major_elective", "trackSlot": 1, "term": "2027-1"}]}  # 적히지 않은 값도 일부러 채운다.
+    else:
+        body = {"summary": "요청과 가까운 후보를 골랐습니다.", "picks": [
+            {"id": row.split("|")[0], "reason": f"검증용 이유: {row.split('|')[1]}"} for row in payload["rows"][:2]] + [{"id": "C999", "reason": "없는 후보"}]}
+    return {"text": json.dumps(body, ensure_ascii=False), "model": POLICY["openai"]["model"], "requestId": f"{name}-test-request",
+            "usage": {"inputTokens": 900, "outputTokens": 120}}

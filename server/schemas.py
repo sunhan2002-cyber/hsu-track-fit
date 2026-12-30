@@ -13,7 +13,16 @@ CourseCode = Annotated[str, Field(pattern=r"^\S{1,40}$")]
 Credits = Annotated[float, Field(ge=0, le=99.5, multiple_of=0.5)]
 HttpsUrl = Annotated[str, Field(pattern=r"^https://\S+$", max_length=2000)]
 # 값은 선한 졸업 도메인(domain/planning/graduation.py), 역량은 우영 추천 화면과 같다.
-Category = Literal["major_basic", "major_required", "major_elective", "liberal_required", "liberal_elective"]
+# liberal_distribution=선택필수교양(선필교), liberal_elective=일반교양(일교), free_elective=일반선택(일선).
+Category = Literal["major_basic", "major_required", "major_elective", "liberal_required", "liberal_distribution",
+                   "liberal_elective", "free_elective"]
+
+
+def trackless(category):
+    """트랙과 무관한 이수구분. 교양과 일반선택은 어느 트랙의 전공 학점도 아니다."""
+    return (category or "").startswith("liberal") or category == "free_elective"
+
+
 Skill = Literal["presentation", "writing", "research", "collaboration", "portfolio"]
 SkillLevel = Literal["demonstrated", "needs-practice"]
 
@@ -97,6 +106,38 @@ class RoadmapUpdate(Request):
         None, description="추천을 만들 때의 이력 version(basis.historyVersion). 보내면 그 뒤 이력이 바뀌었을 때 409로 거부한다.")
 
 
+class CustomCourseText(Request):
+    studentId: Id
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=300)]
+    useAi: bool = True
+
+
+class CustomCourseInput(Request):
+    """학생이 확인한 직접 입력 과목. category가 null이면 이수구분을 아직 모른다는 뜻이다."""
+    studentId: Id
+    title: Title
+    professor: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)] | None = None
+    section: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\S{1,20}$")] | None = None
+    credits: Annotated[float, Field(gt=0, le=30, multiple_of=0.5)]
+    category: Category | None = None
+    trackSlot: Literal[1, 2] | None = None
+
+    @model_validator(mode="after")
+    def track_only_for_major(self):
+        if self.trackSlot and trackless(self.category):
+            raise ValueError("liberal course has no track")
+        return self
+
+
+class AdviceRequest(Request):
+    studentId: Id
+    text: Annotated[str, Field(max_length=300)] = ""
+    goals: Annotated[list[Literal["easy", "no_exam", "light_work", "presentation", "writing", "research", "collaboration",
+                                  "portfolio"]], Field(max_length=5)] = []
+    focus: Literal["any", "major", "general", "program"] = "any"
+    useAi: bool = True
+
+
 class HistoryCourse(Request):
     term: Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")]
     courseCode: CourseCode
@@ -110,7 +151,7 @@ class HistoryCourse(Request):
     def past_and_consistent(self):
         if self.term >= FIRST_PLAN_TERM:
             raise ValueError("history is before the first plan term")
-        if self.trackSlot and (self.category or "").startswith("liberal"):
+        if self.trackSlot and trackless(self.category):
             raise ValueError("liberal course has no track")
         return self
 
@@ -240,7 +281,9 @@ class Course(BaseModel):
     sourceStatus: str
     applicabilityStatus: str
     category: Category | None = Field(description="이 학생에게 하나로 정해지는 이수구분. 자료가 없거나 갈리면 null")
-    trackSlot: Literal[1, 2] | None
+    trackSlot: Literal[1, 2] | None = Field(description="이 과목이 속한 내 트랙. 제1·제2트랙 모두면 null이고 trackSlots에 둘 다 온다")
+    trackSlots: list[Literal[1, 2]] = []
+    tracks: dict[str, Category] = Field({}, description="트랙 코드별 이수구분. 가장 최근 목록 기준이며 트랙과 무관한 과목은 비어 있다")
     offerings: list[Offering]
 
 
@@ -259,8 +302,15 @@ class Section(Offering):
     syllabusUrl: str | None
 
 
+class TrackRef(BaseModel):
+    code: str
+    name: str
+    slot: Literal[1, 2] | None = Field(description="내 제1·제2트랙이면 그 번호")
+
+
 class Catalog(BaseModel):
     courses: list[Course]
+    tracks: list[TrackRef] = []
     rules: list[dict[str, Any]]
     calendar: list[dict[str, Any]]
 

@@ -144,7 +144,7 @@ def approve(conn, settings, scope, quest_id, expected, now):
 
 def playable(conn, scope, course_id):
     """현재 version이 승인된 문항만. 정답·해설·인용문은 답을 드러내므로 쪽 번호만 준다."""
-    documents.require_course(conn, course_id)
+    documents.require_course(conn, scope, course_id)
     rows = conn.execute(SELECT + " AND q.course_id = ? AND v.status = 'approved' ORDER BY q.rowid",
                         (scope.owner_id, scope.student_id, course_id))
     return [{"questId": r["quest_id"], "version": r["version"], "courseId": r["course_id"],

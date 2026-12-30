@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from . import db
+from . import course_facts, db
 from .config import Settings
 from .schemas import Category, CourseCode, Credits, HttpsUrl, Id, Request, Term, Title
 
@@ -156,7 +156,11 @@ def slots(student):
 
 
 def describe(conn, student):
-    """과목별 개설 학기와, 이 학생에게 하나로 정해지는 이수구분·트랙. 여러 가지로 읽히면 null로 둔다."""
+    """과목별 개설 학기와, 이 학생에게 하나로 정해지는 이수구분·트랙. 여러 가지로 읽히면 null로 둔다.
+
+    제1·제2트랙에서 이수구분이 같으면(둘 다 전공선택) 구분은 정해진 것이고, 어느 트랙 학점인지만 정해지지 않은 것이다.
+    tracks에는 다른 트랙까지 트랙별 이수구분을 그대로 담아, 화면이 '전공선택'을 골랐을 때 빠지는 과목이 없게 한다.
+    """
     result, mine = {}, slots(student)
     for row in _rows(conn, ""):  # 학기 오름차순이라 마지막에 남는 구분이 가장 최근 학기의 것이다.
         entry = result.setdefault(row["course_id"], {"offerings": {}, "allocations": {}})
@@ -165,18 +169,44 @@ def describe(conn, student):
             entry["offerings"][row["term"]] = {"term": row["term"], "status": _status(row), "sourceStatus": row["source_status"],
                                                "sourceUrl": row["source_url"], "checkedOn": row["checked_on"]}
         if row["listed"]:
-            entry["allocations"].setdefault(row["term"], set()).update(
-                (a["category"], mine.get(a["trackCode"])) for a in json.loads(row["record_json"])["allocations"]
-                if a["trackCode"] is None or a["trackCode"] in mine)
+            allocations = json.loads(row["record_json"])["allocations"]
+            if not allocations and row["source_status"] != "synthetic":
+                known = course_facts.category(row["course_id"], row["term"])
+                allocations = [{"trackCode": None, "category": known}] if known else []
+            entry["allocations"].setdefault(row["term"], set()).update((a["trackCode"], a["category"]) for a in allocations)
     described = {}
     for course_id, entry in result.items():
         found = entry["allocations"][max(entry["allocations"])] if entry["allocations"] else set()
-        category, slot = next(iter(found)) if len(found) == 1 else (None, None)
-        described[course_id] = {"category": category, "trackSlot": slot, "offerings": list(entry["offerings"].values())}
+        relevant = {(category, mine.get(track)) for track, category in found if track is None or track in mine}
+        categories, my_slots = {c for c, _ in relevant}, sorted({slot for _, slot in relevant if slot})
+        described[course_id] = {"category": categories.pop() if len(categories) == 1 else None,
+                                "trackSlot": my_slots[0] if len(my_slots) == 1 and len(relevant) == 1 else None,
+                                "trackSlots": my_slots,
+                                "tracks": {track: category for track, category in sorted(
+                                    found, key=lambda a: (a[0] or "", a[1])) if track},
+                                "offerings": list(entry["offerings"].values())}
     return described
 
 
-UNDESCRIBED = {"category": None, "trackSlot": None, "offerings": []}
+UNDESCRIBED = {"category": None, "trackSlot": None, "trackSlots": [], "tracks": {}, "offerings": []}
+
+
+def track_refs(student, described):
+    """과목 목록에 나온 트랙의 이름. 내 트랙을 먼저 둔다."""
+    mine, names = slots(student), course_facts.track_names()
+    codes = {code for info in described.values() for code in info["tracks"]} | set(mine)
+    return sorted(({"code": code, "name": names.get(code, code), "slot": mine.get(code)} for code in codes),
+                  key=lambda t: (t["slot"] or 9, t["name"]))
+
+
+def objectives(conn):
+    """과목별 수업목표. 분반이 여럿이면 가장 최근 학기의 첫 분반 것이다."""
+    result, terms = {}, {}
+    for row in conn.execute("SELECT course_id, term, json_extract(record_json, '$.objective') AS objective FROM offerings "
+                            "WHERE listed = 1 ORDER BY term DESC, section"):
+        if row["objective"] and terms.setdefault(row["course_id"], row["term"]) == row["term"]:
+            result.setdefault(row["course_id"], row["objective"])
+    return result
 
 
 def versions(conn):

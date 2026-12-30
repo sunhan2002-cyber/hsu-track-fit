@@ -1,7 +1,7 @@
 """졸업 점검(W2-JG-03). 서버가 확인한 자료만 골라 선한 도메인에 넘긴다. 졸업 규칙은 여기서 계산하지 않는다."""
 from domain.planning.graduation import evaluate_student_graduation
 
-from . import school_records, catalog, history, roadmaps, sessions
+from . import school_records, catalog, history, roadmaps, schemas, sessions
 
 PROFILE = ("cohortYear", "collegeId", "programPath", "admissionType", "exceptionStatus", "graduationMonth",
            "primaryTrackCode", "secondaryTrackCode")
@@ -11,9 +11,10 @@ def _plans(student, plan, courses, described):
     """approved는 '예상치에 쓸 과목 분류가 확인됐다'는 뜻이다. 이수구분이 하나로 정해지지 않으면 예상에도 넣지 않는다."""
     result = []
     for item in plan["items"]:
-        course, info = courses[item["courseId"]], described.get(item["courseId"], catalog.UNDESCRIBED)
+        course = courses[item["courseId"]]
+        info = roadmaps.describe_custom(course) if course.get("custom") else described.get(item["courseId"], catalog.UNDESCRIBED)
         category, slot = info["category"], info["trackSlot"]
-        clear = category is not None and (slot is not None or category.startswith("liberal"))
+        clear = category is not None and (slot is not None or schemas.trackless(category))
         usable = course["sourceStatus"] == "verified" or (course["sourceStatus"] == "synthetic" and student.get("isSynthetic") is True)
         result.append({"courseCode": item["courseId"], "credits": course["credits"], "category": category, "trackSlot": slot,
                        "status": item["status"], "recognitionStatus": "approved" if clear and usable else "needs_review"})
@@ -36,7 +37,7 @@ def evaluate(conn, scope, roadmap_id=None):
         plan = next(iter(roadmaps.list_all(conn, scope)), None)
     mine = history.get(conn, scope)
     ledger = history.ledger(conn, scope.student_id)
-    courses = {c["courseId"]: c for c in roadmaps.dataset(conn)["courses"]}
+    courses = {c["courseId"]: c for c in roadmaps.dataset(conn, scope)["courses"]}
     school = school_records.view(conn,scope)
     complete = _complete(ledger, mine["courses"])
     points = roadmaps.point_records(conn,scope)

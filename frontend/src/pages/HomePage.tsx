@@ -43,7 +43,7 @@ export function HomePage() {
   return (
     <section aria-labelledby="page-title" className={active ? "home-page" : "login-page"}>
       <h1 id="page-title" className="sr-only">시작하기</h1>
-      {!active && <div className="login-story"><span className="eyebrow">HANSUNG UNIVERSITY</span><h2>나의 선택이<br />더 나은 선택으로 !</h2><p>수업과 경험을 연결하는 나만의 진로 로드맵</p><div className="mascot-crop"><img src="/brand/ssangsang-friends.png" alt="한성대학교 공식 캐릭터 상상부기와 친구들" /></div><span className="login-story-caption">트랙 fit</span></div>}
+      {!active && <div className="login-story"><span className="eyebrow">HANSUNG UNIVERSITY</span><h2>나의 선택이 <br />더 나은 선택으로 !</h2><p>수업과 경험을 연결하는 나만의 진로 로드맵</p><div className="mascot-crop"><img src="/brand/ssangsang-friends.png" alt="한성대학교 공식 캐릭터 상상부기와 친구들" /></div><span className="login-story-caption">트랙 fit</span></div>}
       {active && <AcademicDashboard />}
       <div className={active ? "home-account portal-panel" : "login-form-panel"}>
       {!active && <header className="login-panel-title"><span>트랙 <b>fit</b></span><h2>나의 로드맵 시작하기</h2><p>계정에 로그인해 나의 학업 계획을 이어가세요.</p></header>}

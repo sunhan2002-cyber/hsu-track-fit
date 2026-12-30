@@ -33,7 +33,7 @@ def get(conn, scope, attempt_id):
 
 def list_all(conn, scope, course_id=None):
     if course_id is not None:
-        documents.require_course(conn, course_id)
+        documents.require_course(conn, scope, course_id)
     return [_public(r) for r in conn.execute(
         f"SELECT * FROM ({SELECT}) WHERE course_id = coalesce(?, course_id) ORDER BY seq DESC",
         (scope.owner_id, scope.student_id, course_id))]

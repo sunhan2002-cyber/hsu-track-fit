@@ -120,3 +120,35 @@ class SchoolTests(ServerCase):
     points=school_records.fetch_points(lambda path:page)
     self.assertEqual([{'title':'합성 특강','url':school_records.POINTS+'/ko/program/all/view/7','points':50,'date':'2026-05-20'}],points['awards'])
     self.assertEqual(1,len(points['activities']))
+
+ def test_latest_term_comes_from_the_term_page_when_the_cumulative_page_lags(self):
+    """누적 화면이 2026-2를 아직 싣지 않았으면 학기별 화면에서 그 학기만 채운다(합성 HTML)."""
+    dl=lambda k,v:'<dl><dt>'+k+'</dt><dd>'+v+'</dd></dl>'
+    head='<tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr>'
+    def cumulative(extra=''):
+        return ('<div id="div_print_area">'+dl('취득학점','3')+dl('평균평점','4.50')
+                +'<div class="card"><div class="card-header">2026 학년도 1 학기</div><table>'+head+'<tr><td>전선</td><td>합성 옛 수업</td><td>SYN-OLD</td><td>3</td><td>A+</td></tr></table></div>'+extra+'</div>')
+    blank='<div class="card"><div class="card-header">2026 학년도 2 학기</div><table>'+head+'<tr><td>선필교</td><td>합성 새 수업</td><td>SYN-NEW</td><td>3</td><td></td></tr></table></div>'
+    totals=lambda name,*v:'<table><tr><td align="left">'+name+'</td></tr><tr>'+''.join('<td align="center">'+x+'</td>' for x in v)+'</tr></table>'
+    rows=lambda *r:'<table><tr><td>이수구분</td><td>코드</td><td>교과명</td><td>학점</td><td>성적</td></tr>'+''.join('<tr>'+''.join('<td>'+c+'</td>' for c in x)+'</tr>' for x in r)+'</table>'
+    page=('<html><body><font><center>'+totals('2026 학년도 1 학기','3','3','13.5','4.50','99')+rows(('전선','SYN-OLD','합성 옛 수업','3','?'))
+          +totals('2026 학년도 2 학기','6','6','21','3.50','80')+rows(('선필교','SYN-NEW','합성 새 수업','3','B+'),('일선','SYN-FREE','합성 자유 수업','3','B+'))+'</center></font></body></html>')
+    asked=[]
+    def get(path):asked.append(path);return page
+    for extra in ('',blank):
+        grades=school_records.add_latest(school_records.parse_grades(cumulative(extra)),get)
+        self.assertEqual({'term':'2026-2','status':'graded','graded':2,'total':2,'source':'semester'},grades['latest'])
+        self.assertEqual({'SYN-OLD':'A+','SYN-NEW':'B+','SYN-FREE':'B+'},{c['courseCode']:c['grade'] for c in grades['courses']})
+        self.assertEqual(['liberal_distribution','free_elective'],[c['category'] for c in grades['courses'][1:]])
+        self.assertEqual((3.5,'2026-2'),(grades['termSummaries']['2026-2']['gpa'],grades['summaryExcludes']))
+        self.assertEqual(3,grades['summary']['earnedCredits'])  # 학교 누적 값은 고쳐 쓰지 않는다
+    self.assertEqual([school_records.TERM_GRADES]*2,asked)
+
+ def test_term_page_failure_never_loses_the_cumulative_grades(self):
+    html='<div id="div_print_area"><dl><dt>취득학점</dt><dd>3</dd></dl><dl><dt>평균평점</dt><dd>4.50</dd></dl><div class="card"><div class="card-header">{0}</div><table><tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr><tr><td>전선</td><td>합성</td><td>SYN-X</td><td>3</td><td>A+</td></tr></table></div></div>'
+    def broken(path):raise OSError('down')
+    old=school_records.add_latest(school_records.parse_grades(html.format('2026 학년도 1 학기')),broken)
+    self.assertEqual(('missing','cumulative',1),(old['latest']['status'],old['latest']['source'],len(old['courses'])));self.assertNotIn('summaryExcludes',old)
+    self.assertEqual('missing',school_records.add_latest(school_records.parse_grades(html.format('2026 학년도 1 학기')),lambda path:'<p>오류</p>')['latest']['status'])
+    current=school_records.add_latest(school_records.parse_grades(html.format('2026 학년도 2 학기')),broken)  # 이미 있으면 다시 묻지 않는다
+    self.assertEqual(('graded','cumulative'),(current['latest']['status'],current['latest']['source']))
