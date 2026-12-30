@@ -47,7 +47,7 @@ def evaluate(conn, scope, roadmap_id=None):
             complete=list(set(complete)|{'points'})
         if school.get('grades'):
             passed={c['courseCode'].upper():c['credits'] for c in mine['courses'] if c['status']=='completed' and c['recognitionStatus']=='approved'}
-            if abs(sum(passed.values())-school['grades']['summary']['earnedCredits'])<0.01:
+            if abs(sum(passed.values())-(school['grades'].get('combined') or school['grades']['summary'])['earnedCredits'])<0.01:
                 complete=list(set(complete)|{'courses'})
     result = evaluate_student_graduation(
         {key: student.get(key) for key in PROFILE}, courses=mine["courses"],
@@ -56,9 +56,9 @@ def evaluate(conn, scope, roadmap_id=None):
         ledger_complete=complete,
         synthetic=student.get("isSynthetic") is True and student.get("programPath") == "demo_dual")
     if school['status']=='ready' and school.get('grades'):
-        summary=school['grades']['summary']
+        summary=school['grades']['summary'];combined=school['grades'].get('combined')
         # Student-specific totals printed by the authenticated cumulative page; no guessed cohort rule.
-        for area_id,required,confirmed in [('total',summary.get('requiredCredits'),summary.get('earnedCredits')),
+        for area_id,required,confirmed in [('total',summary.get('requiredCredits'),(combined or summary).get('earnedCredits')),
                                            ('points',summary.get('requiredPoints'),(school.get('points') or {}).get('recognizedPoints'))]:
             if required is None or confirmed is None:continue
             for area in result['areas']:
@@ -67,7 +67,9 @@ def evaluate(conn, scope, roadmap_id=None):
                 area.update(minimum=required,confirmed=confirmed,remaining=remaining,projected=confirmed,
                             projectedRemaining=remaining,status='met' if remaining==0 else 'missing',sourceStatus='verified',
                             metric='credits' if area_id=='total' else 'points',
-                            reason='학교 누적성적 화면의 개인별 참고 기준과 조회값입니다. 최종 졸업 판정은 졸업(가)사정 결과로 확인하세요.',
+                            reason='학교 누적성적 화면의 개인별 참고 기준과 조회값입니다. '
+                                   +(f"누적 화면에 아직 없는 {combined['term']} 취득 학점을 더했습니다. " if combined and area_id=='total' else '')
+                                   +'최종 졸업 판정은 졸업(가)사정 결과로 확인하세요.',
                             sources=[school['grades']['sourceUrl']])
         result['status']='needs_review'  # A cumulative reference page is not a final graduation decision.
     return {"basis": {"studentId": scope.student_id, "historyVersion": mine["version"],

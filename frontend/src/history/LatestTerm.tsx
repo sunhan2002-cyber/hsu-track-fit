@@ -16,7 +16,7 @@ export type LatestTermState = {
 };
 
 /** 최근 학기 성적을 반영했는지, 아니면 왜 빠졌고 무엇을 하면 되는지 알린다. */
-export function LatestTerm({ latest, excluded }: { latest?: LatestTermState; excluded?: string }) {
+export function LatestTerm({ latest }: { latest?: LatestTermState }) {
   if (!latest) return null;
   const name = calendarName(latest.term);
   const current = latest.source === "semester";
@@ -33,7 +33,6 @@ export function LatestTerm({ latest, excluded }: { latest?: LatestTermState; exc
       <p>
         {text}
         {latest.assumed && ` 학교 화면에 학기가 적혀 있지 않아 ${name}로 넣었으니 과목이 맞는지 확인하세요.`}
-        {excluded && ` 학교 누적 화면에는 이 학기가 아직 더해지지 않아, 누적 평점과 취득 학점은 ${name} 이전까지의 값입니다.`}
       </p>
       {latest.notice && <p>학교 안내: “{latest.notice}”</p>}
       {!!latest.checked?.length && (

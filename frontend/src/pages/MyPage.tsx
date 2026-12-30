@@ -9,6 +9,7 @@ import { createHistoryApi } from "../history/historyApi";
 import { LatestTerm } from "../history/LatestTerm";
 import { PointsPanel } from "../history/PointsPanel";
 import type { SchoolRecords } from "../history/SchoolRecordsImport";
+import { totalsNote, totalsOf } from "../history/schoolTotals";
 import { calendarName, CURRENT_TERM } from "../history/terms";
 import { RequireSession } from "../session/RequireSession";
 import { useSession, useSessionResource } from "../session/SessionProvider";
@@ -40,7 +41,7 @@ function MyRecords({ student }: { student: Student }) {
   if (data.status === "error") return <ErrorNotice title="마이페이지를 불러오지 못했습니다" error={data.error} onRetry={data.reload} />;
   const { history, school } = data.value;
   const current = school.status === "ready";
-  const summary = current ? school.grades?.summary : undefined;
+  const summary = current && school.grades ? totalsOf(school.grades) : undefined;
   // 저장된 이력이 기준이다. 성적은 학교 조회 값과 과목·학점·상태가 그대로인 행에만 붙인다.
   const courses = (history?.courses ?? []).map((course) => ({
     ...course,
@@ -72,7 +73,7 @@ function MyRecords({ student }: { student: Student }) {
             <div><dt>신청 학점</dt><dd>{summary.attemptedCredits ?? "—"}<small>학점</small></dd></div>
           </dl>
         )}
-        {summary && <p className="hint">학교 누적성적 조회 기준 · {school.checkedAt?.slice(0, 10)} 불러옴{school.grades?.summaryExcludes && ` · ${calendarName(school.grades.summaryExcludes)}는 아직 빠져 있음`}</p>}
+        {summary && <p className="hint">{(school.grades && totalsNote(school.grades)) || "학교 누적성적 조회 기준입니다."} {school.checkedAt?.slice(0, 10)} 불러옴</p>}
         {current && school.grades && (school.grades.latest
           ? school.grades.latest.status !== "graded" && <LatestTerm latest={school.grades.latest} />
           : !school.grades.courses.some((course) => course.term === CURRENT_TERM && course.grade) && (
@@ -81,7 +82,7 @@ function MyRecords({ student }: { student: Student }) {
             </p>
           ))}
         {school.status === "stale" && <p className="notice" role="status">학교 자료를 불러온 뒤 이력을 고쳤습니다. 누적 평점과 학점을 보려면 다시 불러오세요.</p>}
-        <GradeAverages courses={courses} summaries={current ? school.grades?.termSummaries : undefined} official={summary?.gpa} excluded={current ? school.grades?.summaryExcludes : undefined} />
+        <GradeAverages courses={courses} summaries={current ? school.grades?.termSummaries : undefined} official={current ? school.grades?.summary.gpa : undefined} excluded={current ? school.grades?.summaryExcludes : undefined} />
         {courses.length ? <CourseTerms courses={courses} summaries={current ? school.grades?.termSummaries : undefined} profileYear={year} />
           : <p className="empty-box">저장된 수강과목이 없습니다. {importLink}</p>}
       </section>

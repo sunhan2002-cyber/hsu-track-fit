@@ -141,8 +141,28 @@ class SchoolTests(ServerCase):
         self.assertEqual({'SYN-OLD':'A+','SYN-NEW':'B+','SYN-FREE':'B+'},{c['courseCode']:c['grade'] for c in grades['courses']})
         self.assertEqual(['liberal_distribution','free_elective'],[c['category'] for c in grades['courses'][1:]])
         self.assertEqual('2026-2',grades['summaryExcludes'])
+        self.assertEqual({'term':'2026-2','earnedCredits':9,'gpa':3.83},grades['combined'])  # (4.5+3.5+3.5)×3 ÷ 9, 둘째 자리 아래 버림
         self.assertEqual(3,grades['summary']['earnedCredits'])  # 학교 누적 값은 고쳐 쓰지 않는다
     self.assertEqual([school_term.MENU,school_term.OLD_PAGE]*2,asked)
+
+ def test_combined_totals_leave_the_average_blank_when_it_cannot_be_trusted(self):
+    old=[course('SYN-A','2026-1','A+'),course('SYN-B','2026-1','P',1),course('SYN-C','2026-1','F',3,'failed')]
+    new=[course('SYN-D','2026-2','B0'),course('SYN-E','2026-2','NP',2,'failed'),course('SYN-F','2026-2',None,3,'registered')]
+    grades=lambda *courses,gpa=2.25:{'courses':[*old,*courses],'summary':{'earnedCredits':4.0,'attemptedCredits':7.0,'gpa':gpa}}
+    self.assertEqual({'term':'2026-2','earnedCredits':7,'attemptedCredits':12,'gpa':2.5},school_records.with_latest(grades(*new),'2026-2'))
+    self.assertIsNone(school_records.with_latest(grades(*new,gpa=3.0),'2026-2')['gpa'])  # 같은 산식이 학교 값과 다르다
+    again=school_records.with_latest(grades(course('SYN-A','2026-2','B0'),course('SYN-C','2026-2','A0')),'2026-2')
+    self.assertEqual((7,None),(again['earnedCredits'],again['gpa']))  # 재수강: 이미 취득한 학점은 더하지 않는다
+    self.assertIsNone(school_records.average([course(grade='P')]));self.assertIsNone(school_records.average([course(grade='수')]))
+
+ def test_graduation_total_adds_the_term_missing_from_the_cumulative_page(self):
+    payload=deepcopy(PAYLOAD);payload['grades']['summary']['requiredCredits']=130
+    payload['grades']['courses'].append(course('SYN-NOW','2026-2','A0'))
+    payload['grades'].update(summaryExcludes='2026-2',combined=school_records.with_latest(payload['grades'],'2026-2'))
+    self.connector.return_value=payload;self.ok(self.apply(self.preview()))
+    area=next(a for a in self.ok(self.client.get('/api/graduation'))['areas'] if a['areaId']=='total')
+    self.assertEqual((130,7,123),(area['minimum'],area['confirmed'],area['remaining']));self.assertIn('2026-2 취득 학점을 더했습니다',area['reason'])
+    self.assertEqual(4,self.ok(self.client.get('/api/school-records'))['grades']['summary']['earnedCredits'])
 
  def test_term_page_failure_never_loses_the_cumulative_grades(self):
     html='<div id="div_print_area"><dl><dt>취득학점</dt><dd>3</dd></dl><dl><dt>평균평점</dt><dd>4.50</dd></dl><div class="card"><div class="card-header">{0}</div><table><tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr><tr><td>전선</td><td>합성</td><td>SYN-X</td><td>3</td><td>A+</td></tr></table></div></div>'

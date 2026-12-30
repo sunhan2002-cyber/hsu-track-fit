@@ -4,10 +4,11 @@ import {CourseTerms,type TermSummary} from './CourseTerms';
 import {GradeAverages} from './GradeAverages';
 import {LatestTerm,type LatestTermState} from './LatestTerm';
 import {PointsPanel} from './PointsPanel';
+import {totalsNote,totalsOf,type LatestTotals,type SchoolTotals} from './schoolTotals';
 
 export type SchoolCourse={term:string;courseCode:string;title:string;credits:number;category?:string|null;status:string;grade:string|null};
 export type SchoolRecords={studentId?:string;status?:string;checkedAt?:string;token?:string;
- grades?:{courses:SchoolCourse[];summary:{earnedCredits:number;gpa:number;attemptedCredits?:number;requiredCredits?:number;requiredPoints?:number};termSummaries?:Record<string,TermSummary>;sourceUrl:string;latest?:LatestTermState;summaryExcludes?:string}|null;
+ grades?:{courses:SchoolCourse[];summary:SchoolTotals;combined?:LatestTotals;termSummaries?:Record<string,TermSummary>;sourceUrl:string;latest?:LatestTermState;summaryExcludes?:string}|null;
  points?:{recognizedPoints:number;totalPoints:number;sourceUrl:string;activities?:{title:string;url:string;summary?:string|null}[];awards?:{title:string;url:string;points:number;date:string|null}[];historyPages?:number}|null};
 
 const statusLabel:Record<string,string>={completed:'이수',registered:'수강 중',failed:'미이수',cancelled:'취소'};
@@ -46,7 +47,7 @@ export function SchoolRecordsImport({studentId,version,disabled,onSaved}:{studen
   {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {preview&&<div data-testid="school-preview" className="confirm-box">
    <h3>학교 조회 미리보기 · 아직 저장하지 않았습니다</h3>
-   {preview.grades&&<><LatestTerm latest={preview.grades.latest} excluded={preview.grades.summaryExcludes}/><p>취득 {preview.grades.summary.earnedCredits}학점 · 평균평점 {preview.grades.summary.gpa.toFixed(2)} / 4.50 · {preview.grades.courses.length}과목 ({['completed','registered','failed','cancelled'].map(s=>[s,preview.grades!.courses.filter(c=>c.status===s).length] as const).filter(([,n])=>n>0).map(([s,n])=>`${statusLabel[s]} ${n}`).join(' · ')})</p>
+   {preview.grades&&<><LatestTerm latest={preview.grades.latest}/><p>취득 {totalsOf(preview.grades).earnedCredits}학점 · 평균평점 {totalsOf(preview.grades).gpa.toFixed(2)} / 4.50 · {preview.grades.courses.length}과목 ({['completed','registered','failed','cancelled'].map(s=>[s,preview.grades!.courses.filter(c=>c.status===s).length] as const).filter(([,n])=>n>0).map(([s,n])=>`${statusLabel[s]} ${n}`).join(' · ')})</p>{preview.grades.combined&&<p className="hint">{totalsNote(preview.grades)}</p>}
     <GradeAverages courses={preview.grades.courses} summaries={preview.grades.termSummaries} official={preview.grades.summary.gpa} excluded={preview.grades.summaryExcludes}/>
     <CourseTerms courses={preview.grades.courses} summaries={preview.grades.termSummaries}/></>}
    {preview.points&&<><h3>가져올 비교과</h3><PointsPanel points={preview.points} required={preview.grades?.summary.requiredPoints}/></>}
