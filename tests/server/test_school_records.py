@@ -143,7 +143,7 @@ class SchoolTests(ServerCase):
         self.assertEqual('2026-2',grades['summaryExcludes'])
         self.assertEqual({'term':'2026-2','earnedCredits':9,'gpa':3.83},grades['combined'])  # (4.5+3.5+3.5)×3 ÷ 9, 둘째 자리 아래 버림
         self.assertEqual(3,grades['summary']['earnedCredits'])  # 학교 누적 값은 고쳐 쓰지 않는다
-    self.assertEqual([school_term.MENU,school_term.OLD_PAGE]*2,asked)
+    self.assertEqual([school_term.MENU,school_term.NOW_PAGE[1]]*2,asked)
 
  def test_combined_totals_leave_the_average_blank_when_it_cannot_be_trusted(self):
     old=[course('SYN-A','2026-1','A+'),course('SYN-B','2026-1','P',1),course('SYN-C','2026-1','F',3,'failed')]

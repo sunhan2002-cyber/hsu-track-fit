@@ -5,8 +5,9 @@ from server import school_records, school_term
 
 TERM = "2026-2"
 NOW_PATH = "/jsp_21/student/grade/synthetic_now.jsp"
-MENU_PAGE = """<ul><li><a href="/jsp_21/student/grade/total_grade.jsp">성적조회(누적)</a></li>
- <li><a href="http://info.hansung.ac.kr{0}">성적조회(현학기) 및 이의신청</a></li>
+MENU_PAGE = """<ul><li><a href="/jsp_21/student/season/h_sungjeok_season_s01_h.jsp"><span>계절학기성적조회</span></a></li>
+ <li><a href="/jsp_21/student/grade/total_grade.jsp"><span>성적조회(누적)</span></a></li>
+ <li><a href="http://info.hansung.ac.kr{0}"><span>성적조회(현학기) 및 이의신청</span></a></li>
  <li><a href="/jsp_21/student/kyomu/dae_h_siganpyo.jsp">개인시간표</a></li>
  <li><a href="https://evil.example/grade.jsp">성적조회(현학기)</a></li></ul>""".format(NOW_PATH)
 OLD_COURSES = [{"term": "2026-1", "courseCode": code, "title": "합성 지난 과목", "credits": 3.0, "category": None, "trackSlot": None,
@@ -130,13 +131,17 @@ class CurrentTermTests(unittest.TestCase):
             self.assertIn(part, text)
         for private in ("홍길동", "0000000"):
             self.assertNotIn(private, text + result["notice"])
+        # 열 이름도 칸 순서도 모르는 표는 칸의 글자 종류만 남겨, 값을 보지 않고 고칠 수 있게 한다.
+        odd, _ = find("<table>" + cells("가", "나", "다", "라", "마") + cells("홍길동", "V024201", "합성 모바일", "A+ (97)", "3.0") + "</table>")
+        self.assertIn("표 1개 [?|?|?|?|?(2행) 예 가|A999999|가|등급(99)|9.9]", odd["checked"][-1])
+        self.assertEqual(["", "등급", "등급", "A", "A99A999"], list(map(school_term.shape, ("", "Ａ＋", "b0", "P", "B02A123"))))
         plain, _ = find("<a href='x.jsp'>수업평가 기말조사 참여하기</a><p>수업평가 기말조사에 참여한 학생만 성적을 조회할 수 있습니다.</p>")
         self.assertIn("참여한 학생만", plain["notice"])
 
     def test_failures_are_recorded_and_never_raised(self):
         result, asked = find(OSError("down"), menu=OSError("down"))
-        self.assertEqual([school_term.MENU, school_term.OLD_PAGE], asked)
-        self.assertEqual(["학교 메뉴 · 열리지 않음", f"옛 학기별 성적 · {school_term.OLD_PAGE} · 열리지 않음"], result["checked"])
+        self.assertEqual([school_term.MENU, school_term.NOW_PAGE[1]], asked)  # 메뉴를 못 읽어도 알려진 주소는 열어 본다
+        self.assertEqual(["학교 메뉴 · 열리지 않음", f"{school_term.NOW_PAGE[0]} · {school_term.NOW_PAGE[1]} · 열리지 않음"], result["checked"])
         blocked, _ = find("<title>Request Rejected</title>The requested URL was rejected.")
         self.assertIn(NOW_PATH + " · 학교 보안 장비가 막음", " ".join(blocked["checked"]))
         hidden, _ = find("", menu="<a href='#' onclick=\"go('grade_now',20260000)\">성적조회(현학기)</a>")
