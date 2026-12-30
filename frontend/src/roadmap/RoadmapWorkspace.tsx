@@ -223,6 +223,11 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
     edit((d) => addItem(d, courseId, term));
     showTerm(term);
   };
+  /** 지운 내 과목은 저장하지 않은 계획에서도 뺀다. 남겨 두면 저장할 때 없는 과목이라는 오류가 난다. */
+  const forgetCourse = (courseId: string) => {
+    setCourses((list) => list.filter((course) => course.courseId !== courseId));
+    edit((d) => ({ ...d, items: d.items.filter((item) => item.courseId !== courseId) }));
+  };
   const rowProps = (item: DraftItem) => ({
     item,
     name: itemName(item),
@@ -308,7 +313,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
             disabled={locked}
             problem={courseProblem}
             onSaved={keepCourse}
-            onDeleted={(courseId) => setCourses((list) => list.filter((course) => course.courseId !== courseId))}
+            onDeleted={forgetCourse}
             onAdd={addCourse}
           />
         </div>

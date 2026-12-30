@@ -52,6 +52,7 @@ function open(parse: Handler = () => json(200, parsed())) {
       own.push(course);
       return json(201, course);
     },
+    "DELETE /custom-courses/MY-1": () => new Response(null, { status: 204 }),
   });
   const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/roadmap"] });
   render(<RouterProvider router={router} />);
@@ -89,6 +90,18 @@ describe("과목 직접 입력", () => {
     click("확인하고 저장");
     await within(screen.getByTestId("save-dock")).findByText(/저장했습니다/);
     expect(bodies("/roadmaps/RM")).toEqual([expect.objectContaining({ expectedVersion: 1, items: [expect.objectContaining({ courseId: "MY-1", term: "2027-1" })] })]);
+  });
+
+  it("내 과목을 지우면 저장하지 않은 계획에서도 빠진다", async () => {
+    open(() => json(200, parsed({ credits: 3, category: "free_elective" })));
+    await write("머신러닝 실습 3학점 일반선택");
+    fireEvent.click(survey().getByRole("button", { name: "이 과목을 로드맵에 넣기" }));
+    await screen.findByText(/2027-1에 '머신러닝 실습'을\(를\) 넣었습니다/);
+    expect(screen.getByTestId("save-dock").textContent).toContain("저장하지 않은 변경");
+    click("머신러닝 실습 내 과목에서 지우기");
+    await screen.findByText(/내 과목에서 지웠습니다/);
+    expect(screen.getByTestId("save-dock").textContent).toContain("저장할 변경이 없습니다");
+    expect(screen.queryByTestId("roadmap-items")).toBeNull();
   });
 
   it("앱에 같은 과목이 있으면 새로 만들지 않고 그 과목을 넣을 수 있다", async () => {
