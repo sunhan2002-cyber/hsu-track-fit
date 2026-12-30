@@ -158,8 +158,8 @@ class SchoolTests(ServerCase):
  def test_graduation_total_adds_the_term_missing_from_the_cumulative_page(self):
     payload=deepcopy(PAYLOAD);payload['grades']['summary']['requiredCredits']=130
     payload['grades']['courses'].append(course('SYN-NOW','2026-2','A0'))
-    payload['grades'].update(summaryExcludes='2026-2',combined=school_records.with_latest(payload['grades'],'2026-2'))
-    self.connector.return_value=payload;self.ok(self.apply(self.preview()))
+    payload['grades']['summaryExcludes']='2026-2'  # combined 없이 저장한 예전 자료도 볼 때 더한다
+    self.connector.return_value=payload;self.assertEqual(7,self.ok(self.apply(self.preview()))['grades']['combined']['earnedCredits'])
     area=next(a for a in self.ok(self.client.get('/api/graduation'))['areas'] if a['areaId']=='total')
     self.assertEqual((130,7,123),(area['minimum'],area['confirmed'],area['remaining']));self.assertIn('2026-2 취득 학점을 더했습니다',area['reason'])
     self.assertEqual(4,self.ok(self.client.get('/api/school-records'))['grades']['summary']['earnedCredits'])

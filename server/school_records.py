@@ -270,6 +270,8 @@ def view(conn,scope):
     if not saved:return {'studentId':scope.student_id,'status':'not_imported','grades':None,'points':None,'checkedAt':None}
     mine={course_key(c):c for c in history._stored(conn,scope)['courses']}
     stale=any(not matches(mine.get(course_key(c),{}),c) for c in saved.get('grades',{}).get('courses',[]))
+    if saved.get('grades',{}).get('summaryExcludes') and 'combined' not in saved['grades']:  # 이 계산이 생기기 전에 저장한 자료
+        saved={**saved,'grades':{**saved['grades'],'combined':with_latest(saved['grades'],saved['grades']['summaryExcludes'])}}
     return {**saved,'studentId':scope.student_id,'status':'stale' if stale else 'ready'}
 
 
