@@ -13,7 +13,7 @@ def page(pid=101,delta='+10',pages=1,title='합성 발표 활동'):
 class SchoolFlowTests(school_support.SchoolTests):
  def test_all_pages_net_cancellation_and_activity_deduplication(self):
     pages=[page(101,'+10',3),page(101,'-10')+page(102,'+20'),page(103,'+30')]
-    activities=school_records.point_activities(pages)
+    activities=school_records.point_activities(school_records.net_awards(pages))
     self.assertEqual(2,len(activities));self.assertTrue(all(a['skill'] is None and a['level'] is None for a in activities))
     payload=deepcopy(PAYLOAD);payload['points']['activities']=activities;self.connector.return_value=payload
     self.ok(self.apply(self.preview()));h=self.ok(self.client.get('/api/history'))
@@ -61,7 +61,7 @@ class SchoolFlowTests(school_support.SchoolTests):
     self.assertIn('참여 활동',ranked[1]['reason']);self.assertIn('단정하지',ranked[1]['reason'])
 
  def test_withdrawn_award_removed_only_when_imported_record_is_unedited(self):
-    activities=school_records.point_activities([page()]);payload=deepcopy(PAYLOAD);payload['points']['activities']=activities
+    activities=school_records.point_activities(school_records.net_awards([page()]));payload=deepcopy(PAYLOAD);payload['points']['activities']=activities
     self.connector.return_value=payload;self.ok(self.apply(self.preview()))
     payload['points']['activities']=[];self.connector.return_value=payload
     import time
@@ -69,4 +69,4 @@ class SchoolFlowTests(school_support.SchoolTests):
     self.ok(self.apply(second,version=1));self.assertEqual([],self.ok(self.client.get('/api/history'))['activities'])
  def test_decrease_without_minus_sign_does_not_become_a_positive_award(self):
     negative=page().replace('<span class="change">+10</span>','<span class="change"><span class="decrease">10</span></span>')
-    self.assertEqual([],school_records.point_activities([page(),negative]))
+    self.assertEqual([],school_records.net_awards([page(),negative]))

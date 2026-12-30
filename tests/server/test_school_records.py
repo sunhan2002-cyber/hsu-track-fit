@@ -107,3 +107,16 @@ class SchoolTests(ServerCase):
     self.assertEqual(4,self.ok(client.get('/api/school-records'))['grades']['summary']['earnedCredits'])
     self.assertFalse(any(c['courseId']=='SYN-NOW' for c in self.ok(client.get('/api/recommendations'))['courses']))
     for secret in ('secret-never-save','synthetic-login'):self.assertNotIn(secret,str(self.dump()))
+
+ def test_term_summaries_are_only_what_the_school_printed_and_awards_keep_points(self):
+    dl=lambda k,v:'<dl><dt>'+k+'</dt><dd>'+v+'</dd></dl>'
+    table='<table><tr><th>구분</th><th>교과명</th><th>교과코드</th><th>학점</th><th>성적</th></tr><tr><td>전선</td><td>합성</td><td>SYN-X</td><td>3</td><td>A+</td></tr></table>'
+    card=lambda name,extra:'<div class="card"><div class="card-header">'+name+'</div>'+extra+table+'</div>'
+    parsed=school_records.parse_grades('<div id="div_print_area">'+dl('취득학점','6')+dl('평균평점','4.10')+card('2025 학년도 1 학기',dl('취득학점','3')+dl('평균평점','3.70'))+card('2025 학년도 2 학기','')+'</div>')
+    self.assertEqual({'earnedCredits':6,'gpa':4.1},parsed['summary'])
+    self.assertEqual({'2025-1':{'earnedCredits':3,'gpa':3.7}},parsed['termSummaries'])
+    row='<li class="tbody"><span class="title"><a href="/ko/program/all/view/7">합성 특강</a></span><span class="change">+50</span><time datetime="2026-05-20T00:00:00"></time></li>'
+    page='<ul data-context="point">'+row+'</ul><li><p class="point"><span>50</span>점</p>전체 누적 포인트</li><li><p class="point"><span>50</span>점</p>졸업 인정 포인트</li>'
+    points=school_records.fetch_points(lambda path:page)
+    self.assertEqual([{'title':'합성 특강','url':school_records.POINTS+'/ko/program/all/view/7','points':50,'date':'2026-05-20'}],points['awards'])
+    self.assertEqual(1,len(points['activities']))

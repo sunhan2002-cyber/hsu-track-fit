@@ -33,13 +33,18 @@ def fake_school(username, password, include_grades=True, include_points=True):
                                                     "category": "major_elective", "trackSlot": None, "status": status, "grade": grade}
     result = {}
     if include_grades:
-        result["grades"] = {"courses": [row("2026-1", "SYN-SCH-1", "합성 이수 과목", "completed", "A+"),
+        result["grades"] = {"courses": [row("2025-1", "SYN-SCH-4", "합성 1학년 과목", "completed", "B+"),
+                                        row("2025-S", "SYN-SCH-5", "합성 계절 과목", "completed", "P"),
+                                        row("2025-2", "SYN-SCH-6", "합성 1학년 2학기 과목", "completed", "A0"),
+                                        row("2026-1", "SYN-SCH-1", "합성 이수 과목", "completed", "A+"),
                                         row("2026-1", "SYN-SCH-2", "합성 미이수 과목", "failed", "F"),
                                         row("2026-2", "SYN-SCH-3", "합성 수강 과목", "registered", None)],
-                            "summary": {"earnedCredits": 3.0, "gpa": 2.25}, "sourceUrl": school_records.INFO}
+                            "summary": {"earnedCredits": 12.0, "gpa": 3.0, "attemptedCredits": 15.0, "requiredCredits": 130.0, "requiredPoints": 800.0},
+                            "termSummaries": {"2025-1": {"earnedCredits": 3.0, "gpa": 3.5}}, "sourceUrl": school_records.INFO}
     if include_points:
         result["points"] = {"totalPoints": 120.0, "recognizedPoints": 100.0, "sourceUrl": school_records.POINTS, "historyPages": 1,
-                            "historyComplete": True, "activities": [{"type": "program", "title": "합성 비교과 특강", "term": None,
+                            "historyComplete": True, "awards": [{"title": "합성 비교과 특강", "url": school_records.POINTS + "/ko/program/all/view/1",
+                            "points": 120.0, "date": "2026-05-20"}], "activities": [{"type": "program", "title": "합성 비교과 특강", "term": None,
                             "url": school_records.POINTS + "/ko/program/all/view/1", "summary": "합성 지급 기록", "skill": None, "level": None}]}
     return result
 

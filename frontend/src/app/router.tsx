@@ -3,6 +3,7 @@ import { api as defaultApi, type ApiClient } from "../api/client";
 import { DocumentsPage } from "../pages/DocumentsPage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { HomePage } from "../pages/HomePage";
+import { MyPage } from "../pages/MyPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { QuestsPage } from "../pages/QuestsPage";
 import { RecommendationsPage } from "../pages/RecommendationsPage";
@@ -29,6 +30,7 @@ type BuildOptions = {
 export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi }: BuildOptions): RouteObject[] {
   const children: RouteObject[] = [
     { index: true, Component: HomePage },
+    { path: "mypage", Component: MyPage },
     { path: "history", Component: HistoryPage },
     { path: "recommendations", Component: RecommendationsPage },
     { path: "roadmap", Component: RoadmapPage },

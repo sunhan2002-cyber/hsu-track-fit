@@ -4,6 +4,7 @@
  */
 export const paths = {
   home: "/",
+  mypage: "/mypage",
   history: "/history",
   recommendations: "/recommendations",
   roadmap: "/roadmap",
@@ -19,6 +20,7 @@ export const paths = {
 /** 주요 메뉴에 보이는 본 흐름 경로 (실험 경로 제외). */
 export const mainNav = [
   { to: paths.home, label: "시작" },
+  { to: paths.mypage, label: "마이페이지" },
   { to: paths.history, label: "내 이력" },
   { to: paths.recommendations, label: "추천" },
   { to: paths.roadmap, label: "로드맵" },

@@ -52,7 +52,7 @@ export function AcademicDashboard() {
   return <div className="home-dashboard">
     <section className="home-intro"><div><span className="eyebrow">MY ACADEMIC JOURNEY</span><h2>나의 학업 현황</h2><p>이수 기록을 확인하고, 다음 학기를 계획하세요.</p></div><Link className="primary-link" to="/roadmap">진로 로드맵 작성 <span>↗</span></Link></section>
     <div className="dashboard-grid"><section className="academic-overview portal-panel">
-      <div className="panel-heading"><h2>학업 이수 현황</h2><Link to="/roadmap">상세보기 ↗</Link></div>
+      <div className="panel-heading"><h2>학업 이수 현황</h2><Link to="/mypage">수강과목·비교과 보기 ↗</Link></div>
       {(result.status === "loading" || result.status === "idle") && <p role="status">저장된 이수 기록을 확인하고 있습니다…</p>}
       {result.status === "error" && <p role="alert" className="dashboard-note">현황을 불러오지 못했습니다. <button type="button" onClick={result.reload}>다시 확인</button></p>}
       <div className="progress-rings">

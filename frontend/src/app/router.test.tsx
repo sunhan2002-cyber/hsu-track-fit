@@ -21,6 +21,7 @@ function renderAt(path: string, options: Parameters<typeof buildRoutes>[0] = { l
 describe("앱 경로 (W1R2-GH-01)", () => {
   it.each([
     ["/", "시작하기"],
+    ["/mypage", "마이페이지"],
     ["/history", "내 이력"],
     ["/recommendations", "추천"],
     ["/roadmap", "로드맵"],

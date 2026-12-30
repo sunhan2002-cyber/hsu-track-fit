@@ -62,13 +62,31 @@ def mark_registered(rows):
             form['status']='registered'
 
 
+SUMMARY_KEYS={'신청학점':'attemptedCredits','취득학점':'earnedCredits','평점총계':'gradePointTotal','평균평점':'gpa'}
+
+
+def read_summary(area):
+    """First occurrence wins: the cumulative block precedes the per-term cards."""
+    result={}
+    for dl in area.select('dl'):
+        dt,dd=dl.select_one('dt'),dl.select_one('dd')
+        if not dt or not dd:continue
+        key=SUMMARY_KEYS.get(dt.get_text(strip=True))
+        value=numeric(dd.get_text(strip=True))
+        if key and value is not None and key not in result:result[key]=value
+    return result
+
+
 def parse_grades(text):
     soup=BeautifulSoup(text,'html.parser');area=soup.select_one('#div_print_area')
     if area is None:raise ApiError(502,'SCHOOL_GRADES_UNAVAILABLE','누적 성적 화면을 확인하지 못했습니다. 학교의 성적조회(누적)를 확인하세요.')
-    tables=[]
+    tables=[];terms={}
     for card in area.select('.card'):
         head=card.select_one('.card-header');term=heading_term(head.get_text(' ',strip=True)) if head else ''
         if not term:continue
+        # Only values printed by the school; a missing per-term GPA is never calculated here.
+        printed=read_summary(card)
+        if printed and 0<=printed.get('gpa',0)<=4.5:terms[term]=printed
         for table in card.select('table'):
             rows=[[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in table.select('tr')]
             tables.append((rows,term))
@@ -76,13 +94,7 @@ def parse_grades(text):
     has_grade={(r['term'],r['courseCode']) for r in parsed['gradeRecords']}
     for row in parsed['rows']:row['blankGrade']=(row['form']['term'],row['form']['courseCode']) not in has_grade
     mark_registered(parsed['rows'])
-    summary={}
-    for dl in area.select('dl'):
-        dt,dd=dl.select_one('dt'),dl.select_one('dd')
-        if not dt or not dd:continue
-        key={'신청학점':'attemptedCredits','취득학점':'earnedCredits','평점총계':'gradePointTotal','평균평점':'gpa'}.get(dt.get_text(strip=True))
-        value=numeric(dd.get_text(strip=True))
-        if key and value is not None and key not in summary:summary[key]=value
+    summary=read_summary(area)
     if not all(k in summary for k in ['earnedCredits','gpa']):
         raise ApiError(502,'SCHOOL_SUMMARY_UNAVAILABLE','누적 취득 학점과 평균평점을 읽지 못했습니다. 저장하지 않았습니다.')
     if not 0<=summary['gpa']<=4.5:raise ApiError(502,'SCHOOL_GPA_RANGE','학교 평점 범위를 확인해야 합니다.')
@@ -100,7 +112,7 @@ def parse_grades(text):
         try:course=HistoryCourse.model_validate(value).model_dump()
         except Exception:raise ApiError(502,'SCHOOL_ROW_REVIEW','해석할 수 없는 성적 행이 있어 저장하지 않았습니다. 파일 미리보기에서 확인하세요.') from None
         courses.append({**course,'grade':grades.get((course['term'],course['courseCode']))})
-    return {'courses':courses,'summary':summary,'sourceUrl':INFO+'/jsp_21/student/grade/total_grade.jsp'}
+    return {'courses':courses,'summary':summary,'termSummaries':terms,'sourceUrl':INFO+'/jsp_21/student/grade/total_grade.jsp'}
 
 
 def parse_points(text):
@@ -116,7 +128,7 @@ def parse_points(text):
     return {**result,'sourceUrl':POINTS+'/ko/mypage/point'}
 
 
-def point_activities(pages):
+def net_awards(pages):
     """Positive net point awards are participation evidence, never proof of competency/completion."""
     programs={}
     for text in pages:
@@ -134,10 +146,14 @@ def point_activities(pages):
             item['delta']+=delta
             date=row.select_one('time[datetime]')
             if date:item['date']=max(item['date'],date['datetime'][:10])
+    return sorted((path,p) for path,p in programs.items() if p['delta']>0)
+
+
+def point_activities(awards):
     return [{'type':'program','title':p['title'],'term':None,'url':POINTS+path,
              'summary':f"학교 비교과 포인트 지급 기록 · 최종 지급일 {p['date'] or '미표기'} · 수료·역량 습득의 확정 증거가 아닙니다.",
              'skill':None,'level':None}
-            for path,p in sorted(programs.items()) if p['delta']>0]
+            for path,p in awards]
 
 
 def fetch_points(get):
@@ -146,7 +162,10 @@ def fetch_points(get):
     pages=int(pager['data-total']) if pager else 1
     if not 1<=pages<=20:raise ApiError(502,'SCHOOL_POINT_HISTORY_LIMIT','비교과 이력 페이지가 많아 전체 조회를 완료하지 못했습니다. 저장하지 않았습니다.')
     html=[first]+[get('/ko/mypage/point/'+str(page)) for page in range(2,pages+1)]
-    result.update(activities=point_activities(html),historyPages=pages,historyComplete=True)
+    awards=net_awards(html)
+    result.update(activities=point_activities(awards),
+                  awards=[{'title':p['title'],'url':POINTS+path,'points':p['delta'],'date':p['date'] or None} for path,p in awards],
+                  historyPages=pages,historyComplete=True)
     return result
 
 
