@@ -36,3 +36,26 @@ export function groupByTerm<C extends TermCourse>(courses: readonly C[]): TermGr
 
 export const creditsOf = (courses: readonly TermCourse[], status: string) =>
   courses.filter((course) => course.status === status).reduce((sum, course) => sum + course.credits, 0);
+
+/** 한성대 「시험 및 성적평가」의 등급별 평점(2026-12-30 확인, https://www.hansung.ac.kr/hansung/6231/subview.do). */
+const GRADE_POINTS: Record<string, number> = { "A+": 4.5, A0: 4, "B+": 3.5, B0: 3, "C+": 2.5, C0: 2, "D+": 1.5, D0: 1, F: 0 };
+/** 평점이 없는 등급. 학교 안내에 P 처리 기준은 없어, 계산한 누적 평점을 학교 값과 대조해 화면에 알린다. */
+const NO_POINT = new Set(["P", "PASS", "S", "NP", "N", "U"]);
+
+/**
+ * 평점평균 = (평점 × 학점)의 합 ÷ 신청 학점. F는 0점으로 넣고, 소수 둘째 자리 아래는 반올림하지 않고 버린다.
+ * 성적이 없는 과목은 빼고 셈하며, 모르는 등급이 하나라도 있으면 계산하지 않는다(null).
+ */
+export function gradeAverage(courses: readonly TermCourse[]): number | null {
+  let credits = 0;
+  let total = 0;
+  for (const course of courses) {
+    const grade = course.grade?.toUpperCase();
+    if (course.status === "cancelled" || course.status === "registered" || (grade && NO_POINT.has(grade))) continue;
+    const point = grade === undefined ? undefined : GRADE_POINTS[grade];
+    if (point === undefined) return null;
+    credits += course.credits;
+    total += point * course.credits;
+  }
+  return credits > 0 ? Math.floor((total / credits) * 100 + 1e-6) / 100 : null;
+}

@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { courseCategories } from "../roadmap/labels";
 import { historyStatuses, labelOf } from "./records";
-import { calendarName, creditsOf, groupByTerm, semesterName, type TermCourse } from "./terms";
+import { calendarName, creditsOf, gradeAverage, groupByTerm, semesterName, type TermCourse } from "./terms";
 
 export type TermSummary = { attemptedCredits?: number; earnedCredits?: number; gpa?: number };
 
 /** 수강 과목을 학년·학기별 묶음으로 보여 준다. 학교 조회 미리보기와 마이페이지가 함께 쓴다. */
 export function CourseTerms({ courses, summaries = {}, profileYear = null }: {
   courses: readonly TermCourse[];
-  /** 학교 화면에 적힌 학기별 집계. 없으면 평점을 계산해 채우지 않는다. */
+  /** 학교 화면에 적힌 학기별 집계. 학기 평점이 없으면 학교 산식으로 계산한다(gradeAverage). */
   summaries?: Record<string, TermSummary>;
   /** 학생이 가입할 때 고른 학년. */
   profileYear?: number | null;
@@ -35,6 +35,7 @@ export function CourseTerms({ courses, summaries = {}, profileYear = null }: {
       </p>
       {groups.filter((group) => year === null || group.year === year).map(({ term, year: level, courses: mine }) => {
         const summary = summaries[term];
+        const average = summary?.gpa ?? gradeAverage(mine);
         const registered = creditsOf(mine, "registered");
         return (
           <section key={term} className="term-card" aria-label={`${level}학년 ${calendarName(term)}`} data-term={term}>
@@ -43,7 +44,7 @@ export function CourseTerms({ courses, summaries = {}, profileYear = null }: {
               <p>
                 {mine.length}과목 · 취득 {summary?.earnedCredits ?? creditsOf(mine, "completed")}학점
                 {registered > 0 && ` · 수강 중 ${registered}학점`}
-                {summary?.gpa !== undefined && <> · 평점 <b>{summary.gpa.toFixed(2)}</b></>}
+                {average !== null && <> · 평점 <b>{average.toFixed(2)}</b></>}
               </p>
             </header>
             <table className="term-table">

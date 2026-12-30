@@ -1,6 +1,7 @@
 import {useState,type FormEvent} from 'react';
 import {useSession} from '../session/SessionProvider';
 import {CourseTerms,type TermSummary} from './CourseTerms';
+import {GradeAverages} from './GradeAverages';
 import {PointsPanel} from './PointsPanel';
 
 export type SchoolCourse={term:string;courseCode:string;title:string;credits:number;category?:string|null;status:string;grade:string|null};
@@ -45,6 +46,7 @@ export function SchoolRecordsImport({studentId,version,disabled,onSaved}:{studen
   {preview&&<div data-testid="school-preview" className="confirm-box">
    <h3>학교 조회 미리보기 · 아직 저장하지 않았습니다</h3>
    {preview.grades&&<><p>취득 {preview.grades.summary.earnedCredits}학점 · 평균평점 {preview.grades.summary.gpa.toFixed(2)} / 4.50 · {preview.grades.courses.length}과목 ({['completed','registered','failed','cancelled'].map(s=>[s,preview.grades!.courses.filter(c=>c.status===s).length] as const).filter(([,n])=>n>0).map(([s,n])=>`${statusLabel[s]} ${n}`).join(' · ')})</p>
+    <GradeAverages courses={preview.grades.courses} summaries={preview.grades.termSummaries} official={preview.grades.summary.gpa}/>
     <CourseTerms courses={preview.grades.courses} summaries={preview.grades.termSummaries}/></>}
    {preview.points&&<><h3>가져올 비교과</h3><PointsPanel points={preview.points} required={preview.grades?.summary.requiredPoints}/></>}
    <p>같은 학기·과목코드는 학교 조회 내용으로 갱신합니다. 다른 과목과 활동은 유지합니다. 학과별 졸업요건 충족 여부는 별도 점검합니다.</p>
