@@ -61,6 +61,7 @@ export function AcademicDashboard() {
         <ProgressRing label="비교과 포인트" value={schoolPoints ? `${schoolPoints.recognizedPoints}` : credit(points) ? `${points!.confirmed}` : "—"} ratio={percent(points)} color="#7a75c6" detail={schoolPoints ? `학교 졸업 인정 · 누적 ${schoolPoints.totalPoints}pt` : credit(points) ? `${points!.minimum}pt 기준 · 확정 포인트` : "인정된 포인트 확인 필요"} />
       </div>
       {schoolGrades && <p className="dashboard-note" data-testid="school-gpa">누적 평균평점 <strong>{schoolGrades.gpa.toFixed(2)} / 4.50</strong> · 신청 {schoolGrades.attemptedCredits ?? '—'}학점 · 학교 조회 {school?.checkedAt?.slice(0,10)}</p>}
+      {schoolGrades?.requiredCredits !== undefined && <p className="dashboard-note" data-testid="school-remaining">학교 누적조회 기준 총 {schoolGrades.requiredCredits}학점 중 {Math.max(0,schoolGrades.requiredCredits-schoolGrades.earnedCredits)}학점 남음 · 전공·교양 세부 요건 및 최종 졸업(가)사정 별도</p>}
       {data?.school?.status === 'stale' && <p role="status">학교 조회 후 이력이 수정되었습니다. 성적을 다시 불러오세요.</p>}
       <div className="academic-breakdown">{[["major1", "제1트랙"], ["major2", "제2트랙"], ["liberal", "교양"]].map(([id, label]) => {
         const area = areas.find(a => a.areaId === id);
