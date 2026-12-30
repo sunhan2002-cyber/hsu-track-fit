@@ -231,8 +231,8 @@ function HistoryBasis({ history }: { history: History | null }) {
   if (!history || history.version === 0) return <p>저장한 이력이 없어 이력 근거 없이 추천합니다. {link}에서 적을 수 있고, 비워 두어도 됩니다.</p>;
   return (
     <p data-testid="history-basis">
-      저장한 이력: 과목 {history.courses.length}개, 활동 {history.activities.length}개(version {history.version}). 과목은 이미 들은 과목인지 확인하는 데 쓰고, 활동은 역량을
-      고른 것만 추천 근거로 씁니다. {link}에서 고칠 수 있습니다.
+      저장한 이력: 과목 {history.courses.length}개, 활동 {history.activities.length}개(version {history.version}). 과목은 이미 들은 과목을 빼는 데 쓰고, 과목·활동 이름은 관련 주제를 찾는 데
+      씁니다. 활동의 역량은 직접 고른 것만 반영합니다. {link}에서 고칠 수 있습니다.
     </p>
   );
 }

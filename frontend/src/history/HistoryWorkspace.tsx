@@ -324,7 +324,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
           problem={(value) => activityProblem(value)}
           onSubmit={(value) => edit((d) => ({ ...d, activities: putEntry(d.activities, value) }))}
         />
-        <p className="hint">역량은 직접 고른 것만 추천 근거로 씁니다. 이름이나 요약을 보고 추측하지 않습니다.</p>
+        <p className="hint">역량은 직접 고른 것만 반영합니다. 활동 이름은 관련 주제를 찾는 데 쓰고, AI 진로 추천을 누르면 이름과 요약을 AI에 보냅니다.</p>
       </section>
 
       {conflict && (

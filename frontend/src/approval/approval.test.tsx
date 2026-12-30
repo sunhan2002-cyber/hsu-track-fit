@@ -154,6 +154,9 @@ describe("승인 전 확인 (W2-GH-03)", () => {
     const open = review([program], { roadmap });
     expect(toRoadmapChange(open.draft).activities).toEqual([{ kind: "program", title: "발표 실습 워크숍", term: "2027-1" }]);
     expect(open.items[0].reason).toBe("관련 역량: 발표");
+    const reasonOf = (change: object) => review([program], { roadmap, programs: [{ ...workshop, ...change }] }).items[0].reason;
+    expect(reasonOf({ tags: [], matchReason: "참여 활동과 관련된 프로그램 주제 탐색" })).toBe("참여 활동과 관련된 프로그램 주제 탐색");
+    expect(reasonOf({ tags: [] })).toBeNull();
     expect(review([program], { roadmap, now: Date.parse("2027-01-05T00:00:00+09:00") }).items[0].blocked).toBe("모집이 끝난 프로그램입니다.");
     const onlyB = { ...workshop, eligibility: { trackIds: ["SYN-TRACK-02"] } };
     const profile = { studentId: A.studentId, trackIds: ["SYN-TRACK-01"], cohortYear: 2026, goal: null };

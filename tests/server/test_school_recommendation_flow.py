@@ -48,6 +48,11 @@ class SchoolFlowTests(school_support.SchoolTests):
             mine['activities']=[];self.assertEqual([],list(program_catalog.recommend(mine,[{'title':source['title']}])))
             mine['goal']='자료 조사';ranked=list(program_catalog.recommend(mine));self.assertGreater(ranked[0]['relevanceScore'],0)
 
+ def test_term_words_in_titles_are_not_a_shared_topic(self):
+    mine={'goal':None,'interests':[],'activities':[{'type':'contest','title':'2026-1학기 데이터 활용 공모전','url':None}]}
+    for p in program_catalog.recommend(mine):
+        if '독자칼럼' in p['title'] or 'Dream' in p['title']:self.assertEqual((0,'개인화 근거가 적은 탐색 후보'),(p['relevanceScore'],p['matchReason']))
+
  def test_failed_course_is_recovery_candidate_and_experience_has_explanation(self):
     h={'courses':[{'courseCode':'B','title':'합성 보완','status':'failed'}],
        'activities':[{'title':'발표 비교과','level':None,'skill':None}]}
