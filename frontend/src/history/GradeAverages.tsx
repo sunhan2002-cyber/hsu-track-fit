@@ -41,7 +41,7 @@ export function GradeAverages({ courses, summaries = {}, official }: {
         })}
       </div>
       <p className="hint">
-        4.50 만점이며 P 과목과 성적이 없는 과목은 뺐습니다. 불러온 성적으로 계산한 값입니다.
+        4.50 만점이며 P 과목과 성적이 없는 과목은 뺐습니다. 불러온 성적으로 계산했고, 학교 화면에 학기 평점이 있으면 그 값을 씁니다.
         {official !== undefined && overall !== null && (Math.abs(official - overall) < 0.005
           ? " 전체를 같은 방식으로 계산하면 학교 누적 평점과 일치합니다."
           : ` 전체를 같은 방식으로 계산하면 ${text(overall)}로 학교 누적 평점 ${text(official)}와 다르니 참고용으로 보세요. 재수강 과목이 있으면 다를 수 있습니다.`)}

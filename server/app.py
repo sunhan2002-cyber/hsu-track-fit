@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 import logging
 import sqlite3
+import time
 import traceback
 from typing import Annotated
 import uuid
@@ -17,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import school_records, history_import, profile_directory, careers, accounts, attempts, catalog, db, documents, eclass, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -108,6 +109,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     worker = Worker(settings, model_call_factory, clock)
     uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
     school_previews, school_busy, school_last = {}, set(), {}
+    eclass_previews, eclass_busy, eclass_last = {}, set(), {}
     parsing_history = set()  # Memory-bound parser: one active file on the 512MB deployment.
 
     @asynccontextmanager
@@ -251,7 +253,6 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.post('/api/school-records/preview')
     async def preview_school(body: s.SchoolPreview, scope: Scope):
-        import time
         now=time.monotonic()
         if scope.owner_id in school_busy or now-school_last.get(scope.owner_id,-60)<30:
             raise ApiError(429,'SCHOOL_WAIT','학교 조회는 30초 간격으로 가능합니다.')
@@ -270,7 +271,6 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.post('/api/school-records/apply')
     def apply_school(body: s.SchoolApply, scope: Scope, conn: Write):
-        import time
         sessions.expect_student(scope,body.studentId)
         entry=school_previews.get(body.token)
         if not entry or entry['owner']!=scope.owner_id or entry['student']!=scope.student_id or entry['scope']!=scope.scope_id or entry['expires']<time.monotonic():
@@ -284,6 +284,57 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         entry=school_previews.get(token)
         if entry and entry['owner']==scope.owner_id and entry['student']==scope.student_id and entry['scope']==scope.scope_id:
             school_previews.pop(token,None)
+        return Response(status_code=204)
+
+    # --- e-Class: 영상·과제·퀴즈·온라인 출결 (조회 → 미리보기 → 학생 확인 → 저장) ---
+
+    def eclass_preview(token, scope):
+        entry = eclass_previews.get(token)
+        mine = entry and (entry["owner"], entry["student"], entry["scope"]) == (scope.owner_id, scope.student_id, scope.scope_id)
+        return entry if mine and entry["expires"] >= time.monotonic() else None
+
+    @app.get("/api/eclass")
+    def get_eclass(scope: Scope, conn: Read):
+        return eclass.get(conn, scope, clock())
+
+    @app.post("/api/eclass/preview")
+    async def preview_eclass(body: s.EclassPreview, scope: Scope):
+        started = time.monotonic()
+        if scope.owner_id in eclass_busy or started - eclass_last.get(scope.owner_id, -60) < 30:
+            raise ApiError(429, "ECLASS_WAIT", "e-Class 조회는 30초 간격으로 가능합니다.")
+        eclass_last[scope.owner_id] = started
+        eclass_busy.add(scope.owner_id)
+        try:
+            record = await run_in_threadpool(eclass.fetch, body.username, body.password, clock())
+        finally:
+            eclass_busy.discard(scope.owner_id)
+        for old, entry in list(eclass_previews.items()):
+            if entry["expires"] < started or entry["owner"] == scope.owner_id:
+                eclass_previews.pop(old, None)
+        token = db.new_id()
+        eclass_previews[token] = {"owner": scope.owner_id, "student": scope.student_id, "scope": scope.scope_id,
+                                  "expires": time.monotonic() + 600, "record": record}
+        return {"token": token, **eclass.view(record, clock())}
+
+    @app.post("/api/eclass/apply")
+    def apply_eclass(body: s.EclassApply, scope: Scope, conn: Write):
+        sessions.expect_student(scope, body.studentId)
+        entry = eclass_preview(body.token, scope)
+        if not entry:
+            raise ApiError(409, "ECLASS_PREVIEW_EXPIRED", "미리보기가 만료됐습니다. 다시 조회하세요.")
+        saved = eclass.save(conn, scope, entry["record"], clock())
+        eclass_previews.pop(body.token, None)
+        return saved
+
+    @app.delete("/api/eclass/preview/{token}", status_code=204)
+    def cancel_eclass_preview(token: str, scope: Scope):
+        if eclass_preview(token, scope):
+            eclass_previews.pop(token, None)
+        return Response(status_code=204)
+
+    @app.delete("/api/eclass", status_code=204)
+    def delete_eclass(scope: Scope, conn: Write):
+        eclass.delete(conn, scope)
         return Response(status_code=204)
 
     @app.get("/api/history", response_model=s.History)
