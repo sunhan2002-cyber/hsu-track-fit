@@ -122,10 +122,33 @@ class CatalogTests(ServerCase):
         two_tracks, undecided = shown(STUDENT_2), shown(STUDENT_1)
         self.assertEqual(("major_basic", 1), two_tracks["SYN-BASIC-01"])
         self.assertEqual(("major_elective", 1), two_tracks["SYN-MAJOR-11"])  # 다른 트랙(T3)의 전공필수는 섞지 않는다
-        self.assertEqual((None, None), two_tracks["SYN-MAJOR-31"])  # 제1·제2 트랙 모두에 해당
+        self.assertEqual(("major_elective", None), two_tracks["SYN-MAJOR-31"])  # 두 트랙 모두 전공선택: 구분은 정해지고 어느 트랙 학점인지만 미정
         self.assertEqual((None, None), two_tracks["SYN-COURSE-01"])  # 목록에 없는 1주차 과목
         self.assertEqual((None, None), undecided["SYN-BASIC-01"])
         self.assertEqual(("liberal_elective", None), undecided["SYN-LIBERAL-11"])
+
+    def test_every_track_allocation_reaches_the_catalog(self):
+        """제1·제2트랙 모두 전공선택인 과목과 다른 트랙 과목도 이수구분을 잃지 않는다."""
+        row = official()["offerings"][0]
+        both = [{"trackCode": "SYN-T1", "category": "major_required"}, {"trackCode": "SYN-T2", "category": "major_elective"}]
+        self.load(official(offerings=[{**row, "allocations": both}]))
+        catalog = self.ok(self.session(STUDENT_2).get("/api/catalog"))
+        courses = {c["courseId"]: c for c in catalog["courses"]}
+        self.assertEqual({"SYN-T1": "major_required", "SYN-T2": "major_elective"}, courses["TEST-101"]["tracks"])
+        self.assertEqual((None, None, [1, 2]), tuple(courses["TEST-101"][k] for k in ("category", "trackSlot", "trackSlots")))
+        self.assertEqual([1, 2], courses["SYN-MAJOR-31"]["trackSlots"])
+        self.assertEqual([1, 2], [t["slot"] for t in catalog["tracks"]][:2])  # 내 트랙이 먼저 온다
+        undecided = {c["courseId"]: c for c in self.ok(self.session(STUDENT_1).get("/api/catalog"))["courses"]}
+        self.assertEqual((None, []), (undecided["TEST-101"]["category"], undecided["TEST-101"]["trackSlots"]))
+        self.assertEqual(2, len(undecided["TEST-101"]["tracks"]))
+
+    def test_missing_official_categories_come_from_the_timetable_facts(self):
+        """목록 파일에 없던 선택필수교양·일반선택은 같은 학기의 공식 시간표 구분으로 채운다."""
+        row = official()["offerings"][0]
+        self.load(official("2026-2", offerings=[{**row, "courseCode": "GEN0658", "allocations": []}, {**row, "allocations": []}]))
+        client = self.session()
+        self.assertEqual(("liberal_distribution", None), tuple(self.course(client, "GEN0658")[k] for k in ("category", "trackSlot")))
+        self.assertIsNone(self.course(client, "TEST-101")["category"])  # 모르는 과목은 추측하지 않는다
 
     def test_command_line_loads_and_refuses(self):
         def run(data):
@@ -166,6 +189,6 @@ class UpgradeTests(ServerCase):
         db.migrate(path)
         after = rows()
         self.assertEqual(before, {n: after[n] for n in before})
-        self.assertEqual({"catalogs", "offerings", "academic_ledgers", "histories", "roadmap_activities", "accounts", "auth_limits", "career_cache", "eclass_snapshots"}, set(after) - set(before))
+        self.assertEqual({"catalogs", "offerings", "academic_ledgers", "histories", "roadmap_activities", "accounts", "auth_limits", "career_cache", "eclass_snapshots", "custom_courses", "ai_cache"}, set(after) - set(before))
         db.migrate(path)
         self.assertEqual(after, rows())

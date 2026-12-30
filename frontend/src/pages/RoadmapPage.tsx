@@ -8,7 +8,7 @@ export function RoadmapPage() {
   return (
     <section aria-labelledby="page-title">
       <h1 id="page-title">로드맵</h1>
-      <p>2027-1부터 학기별 과목을 추가·수정·삭제하고, 변경 내용을 확인한 뒤 저장합니다. 저장한 version 기준으로 점검 결과를 보여 줍니다.</p>
+      <p>2027-1부터 학기별 과목을 추가·수정·삭제하고, 변경 내용을 확인한 뒤 저장합니다. 저장한 계획으로 졸업 점검 결과를 보여 줍니다.</p>
       <RequireSession>
         {(student, epoch) => <RoadmapWorkspace key={`${student.studentId}:${epoch}`} student={student} />}
       </RequireSession>

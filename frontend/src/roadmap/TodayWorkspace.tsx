@@ -37,7 +37,7 @@ export function TodayWorkspace() {
   return (
     <>
       <p className="subtle" data-testid="today-meta">
-        로드맵 <code>{roadmap.roadmapId}</code> · version {today.version} 기준 · 기준 시각 {formatKst(today.today.asOf)}{" "}
+        저장한 로드맵 기준 · {formatKst(today.today.asOf)}{" "}
         <button type="button" onClick={data.reload}>
           다시 불러오기
         </button>

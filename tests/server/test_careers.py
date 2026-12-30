@@ -99,7 +99,7 @@ class CareerTests(ServerCase):
     from server.career_model import create_call
     from io import BytesIO
     provider={'status':'completed','model':self.settings.policy['openai']['model'],'id':'test-response','usage':{'input_tokens':900,'output_tokens':200},'output':[{'type':'message','content':[{'type':'output_text','text':'{"careers":[]}'}]}]}
-    with patch('server.career_model.urlopen',return_value=BytesIO(json.dumps(provider).encode())) as http:
+    with patch('server.openai_json.urlopen',return_value=BytesIO(json.dumps(provider).encode())) as http:
         result=create_call(self.settings.policy)({'facts':[{'id':'F1','kind':'goal','text':'정치'}]})
     sent=json.loads(http.call_args.args[0].data)
     self.assertEqual(1,http.call_count);self.assertFalse(sent['store']);self.assertEqual({'effort':'none'},sent['reasoning']);self.assertEqual(1600,sent['max_output_tokens'])

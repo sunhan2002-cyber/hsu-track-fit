@@ -93,12 +93,22 @@ export async function week2Scenarios({
   const row = (page, key) => page.getByTestId("approval-items").locator(`[data-key="${key}"]`);
   const approve = (page) => page.getByRole("button", { name: /^승인하고 \d+개 저장$/ });
 
-  /** 추천에서 후보를 고르고 미리보기를 확인해 승인 화면을 연다. 이미 고른 후보는 넘기지 않는다(누르면 풀린다). */
+  /** 추천에서 후보를 고르고 넣기를 눌러 승인 화면을 연다. 이미 고른 후보는 넘기지 않는다(누르면 풀린다). */
   async function openApproval(page, ...candidates) {
+    await showAll(page);
     for (const name of candidates) await button(page, name).click();
-    await button(page, "선택 항목 미리보기").click();
-    await button(page, "미리보기 확인").click();
+    await page.getByRole("button", { name: /로드맵에 넣기$/ }).click();
     await page.getByTestId("approval-items").waitFor();
+  }
+  /** 접어 둔 추천 목록을 모두 편다. 처음에는 앞의 몇 개만 보인다. */
+  async function showAll(page) {
+    await page.getByRole("heading", { name: "비교과 추천", exact: true }).waitFor();
+    for (const more of await page.getByRole("button", { name: /개 더 보기$/ }).all()) await more.click();
+  }
+  /** 추천 화면의 졸업 잔여는 제목 줄에 개수만 보이고, 누르면 영역별로 펴진다. */
+  async function openGraduation(page) {
+    await page.getByRole("heading", { name: "졸업 잔여 요약", exact: true }).click();
+    return page.getByTestId("recommendation-graduation");
   }
   async function chooseCsv(page, buffer, name = "history.csv") {
     await page.getByLabel("이력 파일 (엑셀·PDF·CSV)", { exact: true }).setInputFiles({ name, mimeType: "text/csv", buffer });
@@ -204,7 +214,7 @@ export async function week2Scenarios({
         await course.getByLabel("과목코드", { exact: true }).fill("SYN-HIST-301");
         await course.getByLabel("과목명", { exact: true }).fill("합성 직접 입력 과목");
         await course.getByLabel("학점", { exact: true }).fill("세 학점");
-        await course.getByLabel("이수구분", { exact: true }).selectOption({ label: "교양필수" });
+        await course.getByLabel("이수구분", { exact: true }).selectOption({ label: "필수교양" });
         await course.getByRole("button", { name: "과목 이력에 추가" }).click();
         await course.getByText("표시된 칸을 고쳐 주세요.").waitFor();
         await course.getByLabel("학점", { exact: true }).fill("3");
@@ -231,7 +241,7 @@ export async function week2Scenarios({
 
       if (week2Api) {
         await step(page, "W2-P1-INPUT-SAVE-RESTORE", "확인하고 저장(이중 클릭) 1회 → 새로고침 뒤 복원 → 고른 역량이 추천 근거로 쓰임", async () => {
-          await button(page, "변경 확인").click();
+          await button(page, "저장하기").click();
           await shot(page, "w2-p1-history-confirm");
           await button(page, "확인하고 저장").evaluate((b) => (b.click(), b.click()));
           await historySaved(page, 1);
@@ -244,14 +254,14 @@ export async function week2Scenarios({
           expect(history.courses[0].recognitionStatus === "needs_review", "학생이 적은 과목이 확인 없이 인정됐습니다.", history.courses);
           expect(same(writes, ["PATCH /api/history"]), "저장 요청이 1회가 아닙니다.", writes);
           await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
-          await page.getByText("이력 기반 추정 · 발표").waitFor();
+          await page.getByText("더 연습하고 싶은 역량: 발표").waitFor();
           return { historyVersion: 1, patches: 1 };
         });
       } else {
         await step(page, "W2-P1-NOT-SAVED-NOTICE", "이력 저장이 없는 서버: 저장 단추 대신 안내하고, 벗어나기 전에 묻는다", async () => {
           await api(ctx, "GET", "/api/history", undefined, 404);
           await page.getByTestId("history-unsupported").waitFor();
-          expect((await button(page, "변경 확인").count()) === 0, "저장할 수 없는데 저장 단추가 있습니다.");
+          expect((await button(page, "저장하기").count()) === 0, "저장할 수 없는데 저장 단추가 있습니다.");
           await clickMenu(page, "추천");
           await button(page, "여기 남기").waitFor();
           await shot(page, "w2-p1-leave-dialog");
@@ -491,7 +501,7 @@ export async function week2Scenarios({
       });
       if (week2Api) {
         await step(page, "W2-P2-CSV-SAVE-RESTORE", "목표·비교과를 비운 채 승인하면 한 번에 저장·복원되고, 같은 파일은 화면이, 같은 과목은 서버가 중복으로 막는다 (서버 재조회)", async () => {
-          await button(page, "변경 확인").click();
+          await button(page, "저장하기").click();
           await button(page, "확인하고 저장").click();
           await historySaved(page, 1);
           const saved = await api(ctx, "GET", "/api/history");
@@ -540,6 +550,7 @@ export async function week2Scenarios({
           await approve(page).click();
           await button(page, "저장한 계획으로 추천 다시 받기").click();
           await page.getByText("저장한 계획으로 추천을 다시 받았습니다.").waitFor();
+          await showAll(page);
           await button(page, pick.program).waitFor();
           expect((await button(page, pick.required).count()) === 0, "계획한 필수 과목이 다시 추천됐습니다.");
           expect(writes.length === patches + 1, "승인 저장 요청이 1회가 아닙니다.", writes);
@@ -584,7 +595,7 @@ export async function week2Scenarios({
           await api(ctx, "PUT", "/api/demo/sessions/current", { studentId: "SYN-STU-01" }); // 화면에 신호가 가지 않는 전환
           const theirs = await api(ctx, "GET", "/api/history");
           const patches = writes.length;
-          await button(page, "변경 확인").click();
+          await button(page, "저장하기").click();
           await button(page, "확인하고 저장").click();
           await page.getByText(/서버의 세션으로 다시 맞췄습니다/).waitFor();
           await historySaved(page, 0);
@@ -944,7 +955,7 @@ export async function week2Scenarios({
           const need = (id) => needs.find((n) => n.ruleId === server.areas.find((a) => a.areaId === id).ruleId)?.status;
           expect(same(basis, server.basis) && need("aiCapstone") === capstone[0] && need("aiIndustry") === "부족" && courses.length === 0, "추천과 졸업 점검의 기준이나 판정이 다릅니다.", { basis, needs, courses });
           await menu(page, "추천");
-          const recommendationPanel = page.getByTestId("recommendation-graduation");
+          const recommendationPanel = await openGraduation(page);
           const recommendedCapstone = recommendationPanel.locator('[data-area="aiCapstone"]');
           const recommendedIndustry = recommendationPanel.locator('[data-area="aiIndustry"]');
           await recommendedCapstone.getByText(capstone[0], { exact: true }).waitFor();
@@ -1101,7 +1112,7 @@ export async function week2Scenarios({
         await save(page);
         await historySaved(page, 1);
         await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
-        await page.getByText("이력 기반 추정 · 발표").waitFor();
+        await page.getByText("더 연습하고 싶은 역량: 발표").waitFor();
         await button(page, pick.engineMajor).waitFor();
         const { engineStatus, courses } = await api(ctx, "GET", "/api/recommendations");
         expect(engineStatus === "ready" && (await page.getByTestId("engine-notice").count()) === 0 && (await samples(page)) === 0, "엔진이 답했는데 안내나 표본이 남았습니다.", { engineStatus });
@@ -1149,7 +1160,7 @@ export async function week2Scenarios({
         expect(before.engineStatus === "ready" && same(before.basis, check.basis), "추천과 졸업 점검의 기준이 다릅니다.", { before: before.basis, check: check.basis });
         expect(same([first.courseId, first.ruleId], [need.courseCode, need.ruleId]) && first.reason.startsWith(need.reason), "맨 앞 후보가 졸업 점검의 필수 과목과 다릅니다.", { first, need });
         expect(before.courses.every((c) => c.offering !== "confirmed"), "2026-2 자료로 2027-1 개설을 확정으로 냈습니다.", before.courses);
-        const recMajor = page.getByTestId("recommendation-graduation").locator('[data-area="major1"]');
+        const recMajor = (await openGraduation(page)).locator('[data-area="major1"]');
         await recMajor.getByText("6학점", { exact: true }).waitFor();
         await recMajor.getByText("3학점", { exact: true }).waitFor();
         await page.getByText(/^연결된 졸업 요건 · /).first().waitFor();
@@ -1169,6 +1180,8 @@ export async function week2Scenarios({
         const major = done.areas.find((a) => a.areaId === "major1");
         expect(done.missingRequirements.length === 0 && after.courses.every((c) => c.ruleId !== need.ruleId), "계획한 필수 과목이 아직 필수 후보입니다.", after.courses);
         expect(same([major.confirmed, major.remaining, major.projectedRemaining], [9, 6, 0]), "확정·예상 잔여가 기준값과 다릅니다.", major);
+        await button(page, pick.required).waitFor({ state: "detached" }); // 저장한 계획으로 추천을 다시 받은 뒤 다시 편다
+        await openGraduation(page);
         await recMajor.getByText("0학점", { exact: true }).waitFor();
         await recMajor.getByText("6학점", { exact: true }).waitFor();
         await shot(page, "w2-int02-real-engine");
@@ -1202,7 +1215,7 @@ export async function week2Scenarios({
         await page.getByRole("link", { name: "저장한 이력으로 추천 보기" }).click();
         await engineIs(page, "failed");
         const { engineStatus } = await api(ctx, "GET", "/api/recommendations");
-        await page.getByTestId("recommendation-graduation").waitFor();
+        await (await openGraduation(page)).waitFor();
         const text = await page.locator(".recommendation").innerText();
         expect(text.includes("시연 전공기초 입문 요건을 아직 충족하지 못했습니다."), "엔진 실패 후 필수 과목 근거가 없습니다.", text);
         const total = page.getByTestId("recommendation-graduation").locator('[data-area="total"]');
@@ -1237,7 +1250,62 @@ export async function week2Scenarios({
       await ctx.close();
     });
 
-  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
+  // ---------------------------------------------------------------- 과목 직접 입력과 질문 추천
+  const ownCourses = () =>
+    group("W2 과목 직접 입력", async () => {
+      const { ctx, page, writes, roadmap } = await persona("P7");
+      await step(page, "W2-OWN-COURSE", "목록에 없는 과목을 문장으로 적으면 칸이 나뉘고, 비어 있는 학점·이수구분을 설문으로 골라 로드맵에 저장한다 (가짜 모델)", async () => {
+        await startEmptyRoadmap(page, "SYN-STU-E2E-15");
+        await menu(page, "로드맵");
+        await button(page, "직접 입력").first().click();
+        await page.getByLabel("듣고 싶은 과목을 편하게 적으세요").fill("2027-1에 합성 머신러닝 실습, 김하나 교수님 02분반");
+        await button(page, "AI로 칸 채우기").click();
+        const survey = page.getByRole("form", { name: "과목 정보 확인" });
+        const filled = await Promise.all(["과목명 (필수)", "교수명", "분반"].map((name) => survey.getByLabel(name).inputValue()));
+        expect(same(filled, ["합성 머신러닝 실습", "김하나", "02"]), "적은 값이 칸에 들어가지 않았습니다.", filled);
+        await button(page, "이 과목을 로드맵에 넣기").click();
+        await survey.getByRole("alert").waitFor(); // 적지 않은 학점은 학생이 고른다
+        await survey.getByLabel("3학점", { exact: true }).check();
+        await survey.getByLabel("선택필수교양", { exact: true }).check();
+        await button(page, "이 과목을 로드맵에 넣기").click();
+        await page.getByText(/2027-1에 '합성 머신러닝 실습'을\(를\) 넣었습니다/).waitFor();
+        const dock = page.getByTestId("save-dock");
+        await page.evaluate(() => scrollTo(0, 0));
+        expect(await dock.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight + 1), "맨 위에서 저장 막대가 보이지 않습니다.");
+        await button(page, "저장하기").click();
+        await button(page, "확인하고 저장").click();
+        await dock.getByText(/저장했습니다/).waitFor();
+        const [item] = (await roadmap()).items;
+        const mine = (await api(ctx, "GET", "/api/catalog")).courses.find((course) => course.courseId === item.courseId);
+        expect(item.term === "2027-1" && mine.title === "합성 머신러닝 실습" && mine.category === "liberal_distribution" && mine.credits === 3, "적은 과목이 저장되지 않았습니다.", { item, mine });
+        await shot(page, "w2-own-course");
+        return { courseId: item.courseId, realOpenAiCalled: false };
+      });
+      await step(page, "W2-ADVICE", "원하는 것을 적으면 이유와 함께 후보를 받고, 고른 것만 확인을 거쳐 로드맵에 저장한다 (가짜 모델)", async () => {
+        await menu(page, "추천");
+        await page.getByLabel("원하는 것 적기").fill("발표를 연습할 수 있는 과목이나 활동");
+        await button(page, "AI에게 추천받기").click();
+        const result = page.getByTestId("advice-result");
+        await result.waitFor();
+        const mode = await result.getAttribute("data-mode");
+        await button(page, "AI 없이 바로 찾기").click();
+        await page.locator('[data-testid="advice-result"][data-mode="rules"]').waitFor();
+        const before = writes.length;
+        await result.getByRole("button", { name: / 담기$/ }).first().click();
+        expect(writes.length === before, "고르기만 했는데 저장 요청이 나갔습니다.", writes);
+        await page.getByRole("button", { name: "1개 로드맵에 넣기", exact: true }).click();
+        await page.getByTestId("approval-items").waitFor();
+        await approve(page).click();
+        await page.getByTestId("approval-done").waitFor();
+        const saved = await roadmap();
+        expect(mode === "ai" && saved.items.length + saved.activities.length === 2, "고른 추천이 저장되지 않았습니다.", { mode, saved });
+        await shot(page, "w2-advice");
+        return { mode, saved: saved.version, realOpenAiCalled: false };
+      });
+      await ctx.close();
+    });
+
+  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
   if (!aiAppliedRules) {
     skip("W2-P3-AI-WAIVER", AI_WAIVER, NO_AI_RULES);
     skip("W2-SEC-SELF-APPROVAL", SELF_APPROVAL, NO_AI_RULES);

@@ -235,7 +235,7 @@ async function api(context, method, endpoint, data, expected = 200) {
 const versionIs = (page, n) =>
   page.waitForFunction((v) => document.querySelector('[data-testid="check-result"]')?.dataset.version === String(v), n);
 async function save(page) {
-  await page.getByRole("button", { name: "변경 확인", exact: true }).click();
+  await page.getByRole("button", { name: "저장하기", exact: true }).click();
   await page.getByRole("button", { name: "확인하고 저장", exact: true }).click();
 }
 async function addCourse(page, courseId, term) {
@@ -244,7 +244,7 @@ async function addCourse(page, courseId, term) {
   await form.getByRole("combobox", { name: "학기", exact: true }).fill(term);
   await form.getByRole("button", { name: "편집본에 추가" }).click();
 }
-const roadmapId = (page) => page.getByTestId("roadmap-meta").locator("code").textContent();
+const roadmapId = (page) => page.getByTestId("roadmap-meta").getAttribute("data-roadmap");
 /** 같은 탭으로 돌아온 것처럼 focus·visibilitychange를 보내고, 그 때문에 생긴 세션 확인 응답을 기다린다. */
 async function returnToTab(page) {
   const checked = page.waitForResponse((r) => r.url().endsWith("/api/demo/sessions/current"), { timeout: 10000 });
@@ -578,7 +578,7 @@ async function week1Scenarios(browser) {
       for (let n = 0; n < 50 && !held; n += 1) await pA.waitForTimeout(100);
       expect(held, "B 저장 요청을 붙잡지 못했습니다.");
       await switchTo(pA2, "SYN-STU-01");
-      await pA.waitForFunction((id) => !document.querySelector('[data-testid="roadmap-meta"] code')?.textContent?.includes(id), roadmapB);
+      await pA.waitForFunction((id) => document.querySelector('[data-testid="roadmap-meta"]')?.dataset.roadmap !== id, roadmapB);
       release();
       await pA.waitForTimeout(800);
       await pA.unroute("**/api/roadmaps/*");
@@ -594,7 +594,7 @@ async function week1Scenarios(browser) {
       await ctxA.clearCookies();
       await startAs(pA2, "SYN-STU-01");
       await pA.waitForFunction((id) => {
-        const text = document.querySelector('[data-testid="roadmap-meta"] code')?.textContent;
+        const text = document.querySelector('[data-testid="roadmap-meta"]')?.dataset.roadmap;
         return Boolean(text) && !text.includes(id);
       }, facts.roadmapA);
       await versionIs(pA, 1);

@@ -44,7 +44,9 @@ export type RecommendationData = {
 };
 export type RecommendationLoader = (profile: Profile, signal: AbortSignal) => Promise<RecommendationData>;
 
-export type PlanCandidate = { kind: "major" | "general" | "program"; id: string; title: string; courseId?: string; sourceKind?: Source["kind"]; offeredTerm?: string; offering?: CourseCandidate["offering"] };
+export type PlanCandidate = { kind: "major" | "general" | "program"; id: string; title: string; courseId?: string; sourceKind?: Source["kind"]; offeredTerm?: string; offering?: CourseCandidate["offering"];
+  /** 추천 질문으로 고른 후보의 이유와 출처. 기본 추천 목록에 없는 과목일 때 승인 화면이 쓴다. */
+  reason?: string; source?: Source };
 export type PlanPreview = { studentId: string; term: string; goal: string | null; items: readonly PlanCandidate[] };
 
 type ProgramStatus = "upcoming" | "open" | "closed" | "ineligible" | "unknown";

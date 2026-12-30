@@ -255,12 +255,11 @@ async function showSamples() {
   await screen.findByRole("button", { name: pick.general });
 }
 
-/** 우영 화면에서 후보를 고르고 '미리보기 확인'까지 누른다. */
+/** 우영 화면에서 후보를 고르고 '로드맵에 넣기'를 누른다. */
 async function preview(...names: string[]) {
   if (names.some((name) => name.includes("(표본)"))) await showSamples();
   for (const name of names) await click(name);
-  await click("선택 항목 미리보기");
-  await click("미리보기 확인");
+  await click(/로드맵에 넣기$/);
   return screen.findByTestId("approval");
 }
 const items = () => screen.findByTestId("approval-items");
@@ -311,8 +310,7 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
     await preview(pick.major);
     await click("승인하고 1개 저장");
     await screen.findByTestId("approval-done");
-    await click("선택 항목 미리보기");
-    await click("미리보기 확인");
+    await click(/로드맵에 넣기$/);
     expect((await items()).textContent).toContain("저장 안 함: 2027-1 계획에 이미 있습니다.");
     expect(screen.queryByTestId("approval-stale")).toBeNull(); // 내가 방금 저장한 것은 낡은 추천이 아니다
     expect(screen.getByRole("button", { name: "승인하고 0개 저장" }).hasAttribute("disabled")).toBe(true);
@@ -405,7 +403,7 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
       return data;
     });
     expect((await screen.findByText("추천 자료를 불러오지 못했습니다")).closest("[role=alert]")!.textContent).toContain("추천 생성에 실패했습니다.");
-    expect(screen.queryByRole("button", { name: "선택 항목 미리보기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /로드맵에 넣기$/ })).toBeNull();
     fail = false;
     await click("다시 시도");
     expect((await screen.findAllByText("조건에 맞는 교과 후보가 없습니다.")).length).toBe(2); // 추천할 과목이 없는 경우
@@ -418,9 +416,8 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
     await screen.findByText("로드맵을 불러오지 못해 지금은 후보만 볼 수 있습니다");
     await showSamples();
     await click(pick.major);
-    await click("선택 항목 미리보기");
-    await click("미리보기 확인");
-    expect(screen.getByText(/서버 로드맵에는 저장되지 않았습니다/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /로드맵에 넣기$/ }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("로드맵이 있어야 고른 후보를 넣을 수 있습니다.")).toBeTruthy();
     expect(screen.queryByTestId("approval")).toBeNull();
     expect(server.patches()).toHaveLength(0);
   });
@@ -464,10 +461,10 @@ describe("저장 이력에서 추천 시작 (W2-GH-01·03)", () => {
     open(planServer({ history }));
     expect((await screen.findByTestId("history-basis")).textContent).toContain("과목 1개, 활동 2개(version 2)");
     expect(await screen.findByText(`학생 ${A.studentId} · 현재 목표 UX 리서처`)).toBeTruthy();
-    expect(await screen.findByText("이력 기반 추정 · 발표")).toBeTruthy();
+    expect(await screen.findByText(/더 연습하고 싶은 역량: 발표/)).toBeTruthy();
     expect(screen.queryByText(/합성 산악 동아리/)).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /합성 발표 대회/ })); // 저장 이력에서 뺀다
-    expect(await screen.findByText("이력 기반 추정 · 보완을 추정할 근거가 부족합니다.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/더 연습하고 싶은 역량/)).toBeNull());
   });
 
   it("이미 들은 과목을 추천에서 고르면 승인 화면에서 알린다", async () => {
@@ -702,7 +699,7 @@ describe("추천 API 연결 (W2-GH-03·W2-INT-04, 재겸 계약 week2-v1)", () =
     open(ruleServer(() => answer({ observed }), { history: tagged }));
     expect(await screen.findAllByText(/활동 · 합성 발표 대회 · 발표/)).toHaveLength(1);
     fireEvent.click(screen.getByRole("checkbox", { name: /합성 발표 대회/ }));
-    await screen.findByText("이력 기반 추정 · 보완을 추정할 근거가 부족합니다.");
+    await screen.findByRole("heading", { name: "비교과 추천" });
     expect(screen.queryByText(/활동 · 합성 발표 대회 · 발표/)).toBeNull();
   });
 });

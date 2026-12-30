@@ -38,29 +38,25 @@ it("직접 입력을 우선하고 이력이 상반되면 추정 근거를 제외
   expect(empty.every((item) => item.score === 0)).toBe(true);
 });
 
-it("필터, 출처, 목표 탐색과 승인 전후 미리보기 인계를 확인한다", async () => {
+it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴다", async () => {
   const confirm = vi.fn<(preview: PlanPreview) => void>();
   render(<Recommendations profile={profile} onConfirmPreview={confirm} client={createFakeServer({"GET /careers":()=>json(200,careerFixture("A"))}).api} />);
   await screen.findByText("현재 목표 미정", { exact: false });
   const choose = await screen.findByRole("button", { name: "서비스 기획자 목표 후보 선택" });
   expect(choose.getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(screen.getByRole("checkbox", { name: "발표" }));
   const official = screen.getByRole("heading", { name: "한성인 프레젠테이션 대회" }).closest("article")!;
-  expect(within(official).getByText("직접 입력과 일치 · 발표")).toBeTruthy();
   fireEvent.click(within(official).getByText("근거 보기"));
   expect(within(official).getByRole("link").getAttribute("href")).toMatch(/hansung\.ac\.kr/);
-
-  fireEvent.change(screen.getByLabelText("교양·비교과 역량 필터"), { target: { value: "portfolio" } });
-  expect(screen.queryByRole("heading", { name: "한성인 프레젠테이션 대회" })).toBeNull();
-  expect(screen.getByText("조건에 맞는 비교과 후보가 없습니다.")).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("교양·비교과 역량 필터"), { target: { value: "presentation" } });
+  expect(screen.queryByText("보완할 역량")).toBeNull();
+  const add = () => within(screen.getByTestId("save-dock")).getByRole("button", { name: /로드맵에 넣기$/ });
+  expect(add().hasAttribute("disabled")).toBe(true); // 고른 것이 없으면 넘길 것도 없다
   expect(screen.getByText(/과거 개설 참고/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "발표와 글쓰기 (표본) 선택" }));
   fireEvent.click(choose);
   expect(screen.getByText("현재 목표 미정", { exact: false })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "선택 항목 미리보기" }));
   expect(confirm).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "미리보기 확인" }));
+  expect(add().textContent).toBe("1개 로드맵에 넣기");
+  fireEvent.click(add());
   expect(confirm).toHaveBeenCalledExactlyOnceWith({
     term: "2027-1", studentId: "A", goal: "서비스 기획자",
     items: [expect.objectContaining({ kind: "general", courseId: "SYN-COURSE-02", offering: "past", offeredTerm: "2026-2", sourceKind: "synthetic" })],
@@ -89,23 +85,24 @@ it("연결 응답의 잔여 구분과 수치를 변경하지 않고 오류 뒤 �
   expect(screen.getByText("2027-1 · 개설 확인")).toBeTruthy();
 });
 
-it("학생 전환 시 기존 추천에서 골랐던 역량을 지운다", async () => {
+it("학생 전환 시 기존 추천에서 골랐던 후보를 지운다", async () => {
   let student = students.noGoal;
   const server = createFakeServer({
     "GET /demo/sessions/current": () => json(200, { student, scopeId: "same-owner" }),
   });
   const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/results?view=recommendations"] });
   render(<RouterProvider router={router} />);
-  fireEvent.click(await screen.findByRole("checkbox", { name: "발표" }));
-  expect(screen.getByText("직접 입력 · 발표")).toBeTruthy();
+  const choice = "발표 실습 워크숍 탐색 후보 선택";
+  fireEvent.click(await screen.findByRole("button", { name: choice }));
+  expect(screen.getByRole("button", { name: choice }).getAttribute("aria-pressed")).toBe("true");
   student = students.withGoal;
   await act(async () => fireEvent.focus(window));
   await screen.findByText(/학생 SYN-STU-02 · 현재 목표/);
-  expect((await screen.findByRole("checkbox", { name: "발표" }) as HTMLInputElement).checked).toBe(false);
+  expect((await screen.findByRole("button", { name: choice })).getAttribute("aria-pressed")).toBe("false");
   server.routes["GET /demo/sessions/current"] = sessionRequired;
   await act(async () => fireEvent.focus(window));
   expect(await screen.findByText(/세션이 만료/)).toBeTruthy();
-  expect(screen.queryByRole("checkbox", { name: "발표" })).toBeNull();
+  expect(screen.queryByRole("button", { name: choice })).toBeNull();
 });
 
 const basis = { studentId: "A", historyVersion: 2, roadmapId: "P", roadmapVersion: 1, catalogs: { official: "2" } };
@@ -174,7 +171,7 @@ it("학생 범위가 바뀐 뒤 늦게 도착한 졸업 자료를 폐기한다",
   expect(screen.queryByText("6학점")).toBeNull();
 });
 
-it("늦게 도착한 A 학생의 추천으로 B 후보와 필터를 덮어쓰지 않는다", async () => {
+it("늦게 도착한 A 학생의 추천으로 B 후보를 덮어쓰지 않는다", async () => {
   const previous = deferred<Awaited<ReturnType<RecommendationLoader>>>();
   const load = vi.fn<RecommendationLoader>((student, signal) =>
     student.studentId === "A" ? previous.promise : loadDemoRecommendations(student, signal));
@@ -187,7 +184,6 @@ it("늦게 도착한 A 학생의 추천으로 B 후보와 필터를 덮어쓰지
   await act(async () => previous.resolve({ ...old, courses: old.courses.map((course) => ({ ...course, title: "A 학생 후보" })) }));
   expect(oldSignal.aborted).toBe(true);
   expect(screen.queryByRole("heading", { name: "A 학생 후보" })).toBeNull();
-  expect((screen.getByLabelText("교양·비교과 역량 필터") as HTMLSelectElement).value).toBe("");
 });
 
 it("official application closing time is respected even when eligibility is unknown",()=>{

@@ -1,8 +1,9 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { DraftItem } from "./draft";
-import { activityKindLabel, categoryLabel, credits, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
+import { categoryText } from "./categories";
+import { activityKindLabel, credits, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
 import { offeringFor, offeringText } from "./offering";
-import type { Course } from "./roadmapApi";
+import type { Course, Track } from "./roadmapApi";
 import { planTermError } from "./terms";
 
 /** 계획 학기의 개설 확인 상태. 저장하지 않고 볼 때마다 과목 자료에서 읽는다. */
@@ -43,21 +44,22 @@ type RowProps = {
 };
 
 /** 과목 한 줄. */
-export function CourseRow({ course, ...row }: RowProps & { course: Course | undefined }) {
+export function CourseRow({ course, tracks, ...row }: RowProps & { course: Course | undefined; tracks?: readonly Track[] }) {
   const { item, name } = row;
-  const category = categoryLabel(course?.category);
+  const category = categoryText(course, tracks);
   return (
     <PlanRow {...row} columns={8}>
       <td data-label="과목">
         {item.removed ? <del>{name}</del> : name}
         {category && <span className="tag">{category}</span>}
+        {course?.custom && <span className="tag">직접 입력</span>}
         <StateTags {...row} />
       </td>
       <td data-label="학점">{course === undefined ? "미확인" : credits(course.credits)}</td>
       <td data-label="상태">{itemStatusLabel(item.status)}</td>
       <td data-label="인정 (서버)">{recognitionLabel(item.recognitionStatus)}</td>
       <td data-label="자료">
-        <SourceBadge status={course?.sourceStatus} />
+        {course?.custom ? "직접 입력" : <SourceBadge status={course?.sourceStatus} />}
       </td>
       <td data-label="개설">
         <OfferingText course={course} term={item.term} />

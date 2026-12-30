@@ -1,5 +1,5 @@
 import { skillLabels, type HistorySignal, type Skill } from "../features/recommendations/model";
-import { courseCategories, safeSourceUrl } from "../roadmap/labels";
+import { courseCategories, isTrackless, safeSourceUrl } from "../roadmap/labels";
 import { FIRST_PLAN_TERM } from "../roadmap/terms";
 
 /**
@@ -107,7 +107,7 @@ export function parseCourse(form: CourseForm): Parsed<CourseValue, CourseForm> {
     problems.category = `이수구분은 ${Object.values(courseCategories).join("·")} 중 하나로 적거나 비워 두세요.`;
   }
   if (text.trackSlot && text.trackSlot !== "1" && text.trackSlot !== "2") problems.trackSlot = "트랙은 1 또는 2로 적거나 비워 두세요.";
-  else if (text.trackSlot && text.category.startsWith("liberal")) problems.trackSlot = "교양 과목은 트랙을 비워 두세요.";
+  else if (text.trackSlot && isTrackless(text.category)) problems.trackSlot = "교양과 일반선택 과목은 트랙을 비워 두세요.";
   if (!isCode(historyStatuses, text.status)) problems.status = `상태는 ${Object.values(historyStatuses).join("·")} 중 하나로 적으세요.`;
   return result(
     {

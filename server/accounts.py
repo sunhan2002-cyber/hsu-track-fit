@@ -6,6 +6,7 @@ import re
 import secrets
 import time
 from . import db, sessions, profile_directory
+from .config import CURRENT_TERM
 from .errors import ApiError
 
 
@@ -39,7 +40,7 @@ def profile(body, student_id, username):
     lookup={t['name']:t['code'] for t in options['tracks']}
     codes=[lookup.get(name) for name in body.trackNames]
     return {'studentId':student_id,'username':username,'cohortYear':body.cohortYear,
-            'year':body.year,'term':'2026-2','collegeId':body.collegeId,
+            'year':body.year,'term':CURRENT_TERM,'collegeId':body.collegeId,
             'trackNames':body.trackNames,'trackIds':[c for c in codes if c],
             'primaryTrackCode':codes[0] if codes else None,
             'secondaryTrackCode':codes[1] if len(codes)>1 else None,

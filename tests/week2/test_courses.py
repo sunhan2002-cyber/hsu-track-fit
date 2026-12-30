@@ -54,7 +54,7 @@ class CourseTests(unittest.TestCase):
         general = self.rank(items, graduation={"areas": [{"areaId": "liberal", "status": "missing", "reason": "교양 부족"}]})
         self.assertEqual("교양 부족", general[0]["reason"])
         skill = self.rank(items, student={"desiredSkills": ["presentation"]})
-        self.assertIn("presentation", skill[0]["reason"])
+        self.assertIn("발표", skill[0]["reason"])
 
     def test_track_gaps_use_server_area_ids(self):
         items = [course("A", trackSlot=2), course("B", trackSlot=1), course("C")]

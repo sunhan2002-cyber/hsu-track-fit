@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { SaveDock } from "../components/SaveDock";
 import { UnsavedGuard } from "../components/UnsavedGuard";
 import { skillLabels } from "../features/recommendations/model";
 import { courseCategories, recognitionLabel, safeSourceUrl } from "../roadmap/labels";
@@ -148,7 +149,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         return putEntry(entries, value, same?.key);
       }, d.courses),
     }));
-    setNotice(`파일에서 고른 ${values.length}행을 편집본에 넣었습니다. 아직 저장하지 않았으니 아래에서 변경을 확인하고 저장하세요.`);
+    setNotice(`파일에서 고른 ${values.length}행을 편집본에 넣었습니다. 아직 저장하지 않았으니 화면 아래 저장하기를 누르세요.`);
   };
 
   return (
@@ -157,11 +158,6 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         <p className="notice" data-testid="history-unsupported">
           이 서버에는 이력을 저장하는 기능이 아직 없습니다. 입력과 CSV 미리보기는 해 볼 수 있지만 저장되지 않으며, 이력 없이도 추천과 로드맵은 바로 시작할 수
           있습니다.
-        </p>
-      )}
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
         </p>
       )}
       <UnsavedGuard dirty={changed.dirty} />
@@ -327,104 +323,120 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         <p className="hint">역량은 직접 고른 것만 반영합니다. 활동 이름은 관련 주제를 찾는 데 쓰고, AI 진로 추천을 누르면 이름과 요약을 AI에 보냅니다.</p>
       </section>
 
-      {conflict && (
-        <div className="error-notice" role="alert" data-testid="history-conflict">
-          <p className="error-title">다른 곳에서 이력이 먼저 수정됐습니다</p>
-          <p>
-            내 편집 기준 version {draft.baseVersion}, 서버 version {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에 그대로 남아 있습니다.
-          </p>
-          {conflict.latest && (
-            <>
-              <p>
-                서버 최신본: 과목 {conflict.latest.courses.length}개, 활동 {conflict.latest.activities.length}개, 목표 {conflict.latest.goal ?? "미정"}
-              </p>
-              <button type="button" onClick={() => applyOnLatest(conflict.latest!)}>
-                서버 최신본에 내 변경 다시 적용
-              </button>{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  const latest = conflict.latest!;
-                  guard.clearConflict();
-                  replace(latest, fromHistory(latest), `내 변경을 버리고 서버 최신본(version ${latest.version})을 불러왔습니다.`);
-                }}
-              >
-                내 변경 버리고 최신본 보기
-              </button>
-            </>
-          )}
-          {conflict.latest === null && conflict.error === null && <p role="status">서버 최신본을 불러오는 중…</p>}
-          {conflict.error !== null && <ErrorNotice title="서버 최신본을 불러오지 못했습니다" error={conflict.error} onRetry={guard.retryLatest} />}
-        </div>
-      )}
-
-      <section className="save-area" aria-label="이력 저장">
-        {!changed.dirty && !conflict && <p>저장할 변경이 없습니다.</p>}
-        {changed.dirty && !supported && <p>적은 내용은 이 화면에만 있습니다. 이 서버에서는 저장할 수 없어 화면을 벗어나면 사라집니다.</p>}
-        {changed.dirty && supported && !confirming && !conflict && (
-          <p>
-            저장하지 않은 변경이 있습니다.{" "}
-            <button type="button" onClick={() => setConfirming(true)} disabled={locked || interestProblem !== null}>
-              변경 확인
-            </button>{" "}
-            <button type="button" onClick={() => replace(saved, fromHistory(saved), "편집을 취소하고 저장된 이력으로 되돌렸습니다.")} disabled={locked}>
-              편집 취소
-            </button>
-          </p>
-        )}
-        {changed.dirty && supported && confirming && !conflict && (
-          <div className="confirm-box" data-testid="confirm-history">
-            <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
-            <ul>
-              {changed.goal && (
-                <li>
-                  목표: {saved.goal ?? "적지 않음"} → {draft.goal.trim() || "적지 않음"}
-                </li>
-              )}
-              {changed.interests && (
-                <li>
-                  관심 분야: {saved.interests.join(", ") || "없음"} → {draft.interests.join(", ") || "없음"}
-                </li>
-              )}
-              {changed.courses.added.map((entry) => (
-                <li key={entry.key}>과목 추가: {courseText(entry.value)}</li>
-              ))}
-              {changed.courses.edited.map((entry) => (
-                <li key={entry.key}>
-                  과목 수정: {entry.saved!.title} — {courseDiff(entry.saved!, entry.value).join(", ")}
-                </li>
-              ))}
-              {changed.courses.removed.map((entry) => (
-                <li key={entry.key}>과목 삭제: {courseText(entry.value)}</li>
-              ))}
-              {changed.activities.added.map((entry) => (
-                <li key={entry.key}>활동 추가: {activityText(entry.value)}</li>
-              ))}
-              {changed.activities.edited.map((entry) => (
-                <li key={entry.key}>
-                  활동 수정: {activityText(entry.saved!)} → {activityText(entry.value)}
-                </li>
-              ))}
-              {changed.activities.removed.map((entry) => (
-                <li key={entry.key}>활동 삭제: {activityText(entry.value)}</li>
-              ))}
-            </ul>
-            <button type="button" onClick={save} disabled={saving || interestProblem !== null}>
-              {saving ? "저장하는 중…" : "확인하고 저장"}
-            </button>{" "}
-            <button type="button" onClick={() => setConfirming(false)} disabled={saving}>
-              계속 편집
-            </button>
-          </div>
-        )}
-        {guard.error !== null && <ErrorNotice title="이력을 저장하지 못했습니다. 적은 내용은 그대로 있습니다" error={guard.error} />}
-        {guard.unsure && <p className="hint">저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다.</p>}
-      </section>
-
       <p>
         <Link to={paths.recommendations}>{supported ? "저장한 이력으로 추천 보기" : "이력 없이 추천 보기"}</Link>
         {changed.dirty && " — 저장하지 않은 변경은 추천에 쓰이지 않습니다."}
       </p>
+
+      <SaveDock>
+        {notice && (
+          <p className="save-notice" role="status">
+            {notice}
+          </p>
+        )}
+        {conflict && (
+          <div className="error-notice" role="alert" data-testid="history-conflict">
+            <p className="error-title">다른 곳에서 이력이 먼저 수정됐습니다</p>
+            <p>
+              내 편집 기준 version {draft.baseVersion}, 서버 version {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에 그대로 남아 있습니다.
+            </p>
+            {conflict.latest && (
+              <>
+                <p>
+                  서버 최신본: 과목 {conflict.latest.courses.length}개, 활동 {conflict.latest.activities.length}개, 목표 {conflict.latest.goal ?? "미정"}
+                </p>
+                <button type="button" onClick={() => applyOnLatest(conflict.latest!)}>
+                  서버 최신본에 내 변경 다시 적용
+                </button>{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const latest = conflict.latest!;
+                    guard.clearConflict();
+                    replace(latest, fromHistory(latest), `내 변경을 버리고 서버 최신본(version ${latest.version})을 불러왔습니다.`);
+                  }}
+                >
+                  내 변경 버리고 최신본 보기
+                </button>
+              </>
+            )}
+            {conflict.latest === null && conflict.error === null && <p role="status">서버 최신본을 불러오는 중…</p>}
+            {conflict.error !== null && <ErrorNotice title="서버 최신본을 불러오지 못했습니다" error={conflict.error} onRetry={guard.retryLatest} />}
+          </div>
+        )}
+
+        <section className="save-area" aria-label="이력 저장">
+          {!changed.dirty && !conflict && (
+            <p>
+              <span>저장할 변경이 없습니다.</span>{" "}
+              {supported && (
+                <button type="button" className="primary" disabled>
+                  저장하기
+                </button>
+              )}
+            </p>
+          )}
+          {changed.dirty && !supported && <p>적은 내용은 이 화면에만 있습니다. 이 서버에서는 저장할 수 없어 화면을 벗어나면 사라집니다.</p>}
+          {changed.dirty && supported && !confirming && !conflict && (
+            <p>
+              <span>저장하지 않은 변경이 있습니다.</span>{" "}
+              <button type="button" onClick={() => replace(saved, fromHistory(saved), "편집을 취소하고 저장된 이력으로 되돌렸습니다.")} disabled={locked}>
+                편집 취소
+              </button>{" "}
+              <button type="button" className="primary" onClick={() => setConfirming(true)} disabled={locked || interestProblem !== null}>
+                저장하기
+              </button>
+            </p>
+          )}
+          {changed.dirty && supported && confirming && !conflict && (
+            <div className="confirm-box" data-testid="confirm-history">
+              <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
+              <ul>
+                {changed.goal && (
+                  <li>
+                    목표: {saved.goal ?? "적지 않음"} → {draft.goal.trim() || "적지 않음"}
+                  </li>
+                )}
+                {changed.interests && (
+                  <li>
+                    관심 분야: {saved.interests.join(", ") || "없음"} → {draft.interests.join(", ") || "없음"}
+                  </li>
+                )}
+                {changed.courses.added.map((entry) => (
+                  <li key={entry.key}>과목 추가: {courseText(entry.value)}</li>
+                ))}
+                {changed.courses.edited.map((entry) => (
+                  <li key={entry.key}>
+                    과목 수정: {entry.saved!.title} — {courseDiff(entry.saved!, entry.value).join(", ")}
+                  </li>
+                ))}
+                {changed.courses.removed.map((entry) => (
+                  <li key={entry.key}>과목 삭제: {courseText(entry.value)}</li>
+                ))}
+                {changed.activities.added.map((entry) => (
+                  <li key={entry.key}>활동 추가: {activityText(entry.value)}</li>
+                ))}
+                {changed.activities.edited.map((entry) => (
+                  <li key={entry.key}>
+                    활동 수정: {activityText(entry.saved!)} → {activityText(entry.value)}
+                  </li>
+                ))}
+                {changed.activities.removed.map((entry) => (
+                  <li key={entry.key}>활동 삭제: {activityText(entry.value)}</li>
+                ))}
+              </ul>
+              <button type="button" className="primary" onClick={save} disabled={saving || interestProblem !== null}>
+                {saving ? "저장하는 중…" : "확인하고 저장"}
+              </button>{" "}
+              <button type="button" onClick={() => setConfirming(false)} disabled={saving}>
+                계속 편집
+              </button>
+            </div>
+          )}
+          {guard.error !== null && <ErrorNotice title="이력을 저장하지 못했습니다. 적은 내용은 그대로 있습니다" error={guard.error} />}
+          {guard.unsure && <p className="hint">저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다.</p>}
+        </section>
+      </SaveDock>
     </div>
   );
 }

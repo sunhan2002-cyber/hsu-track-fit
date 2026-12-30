@@ -75,7 +75,7 @@ type Found = Pick<ApprovalItem, "name" | "blocked" | "checks" | "reason" | "sour
 function reviewCourse({ roadmap, history, data }: ApprovalInput, candidate: PlanCandidate, course: Course | undefined, term: string): Found {
   const shown = data?.courses.find((c) => c.id === candidate.id);
   const requirement = (shown?.ruleId && data?.graduation?.find((rule) => rule.ruleId === shown.ruleId)) || null;
-  const common = { reason: shown?.reason ?? null, source: shown?.source ?? null, requirement };
+  const common = { reason: candidate.reason ?? shown?.reason ?? null, source: shown?.source ?? candidate.source ?? null, requirement };
   if (!candidate.courseId || !course) {
     return { ...common, name: candidate.title, checks: [], blocked: `과목 목록에 없는 과목이라 저장할 수 없습니다(${candidate.courseId ?? "과목코드 없음"}).` };
   }
@@ -109,8 +109,8 @@ function reviewProgram({ roadmap, profile, programs, now, history }: ApprovalInp
   else if (roadmap.activities?.some(a=>a.title===candidate.title)) blocked="이미 로드맵에 있는 비교과입니다.";
   // 추천 화면에 보인 이유를 그대로 쓴다. 역량 태그가 없는 공식 공고에 빈 "관련 역량:"을 남기지 않는다.
   const skills = program?.tags.map((tag) => skillLabels[tag]).join(" · ");
-  const reason = program?.matchReason ?? (skills ? `관련 역량: ${skills}` : null);
-  return { name: candidate.title, blocked, checks, reason, source: program?.source ?? null, requirement: null };
+  const reason = candidate.reason ?? program?.matchReason ?? (skills ? `관련 역량: ${skills}` : null);
+  return { name: candidate.title, blocked, checks, reason, source: program?.source ?? candidate.source ?? null, requirement: null };
 }
 
 /** expectedHistoryVersion은 추천 API가 알려 준 이력 version이 있을 때만 넣는다(모르는 서버는 이 칸을 거부한다). */

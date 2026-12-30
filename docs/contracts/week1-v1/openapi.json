@@ -260,6 +260,63 @@
         "title": "ActivityRecord",
         "type": "object"
       },
+      "AdviceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "focus": {
+            "default": "any",
+            "enum": [
+              "any",
+              "major",
+              "general",
+              "program"
+            ],
+            "title": "Focus",
+            "type": "string"
+          },
+          "goals": {
+            "default": [],
+            "items": {
+              "enum": [
+                "easy",
+                "no_exam",
+                "light_work",
+                "presentation",
+                "writing",
+                "research",
+                "collaboration",
+                "portfolio"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Goals",
+            "type": "array"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          },
+          "useAi": {
+            "default": true,
+            "title": "Useai",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "studentId"
+        ],
+        "title": "AdviceRequest",
+        "type": "object"
+      },
       "Allocation": {
         "properties": {
           "category": {
@@ -268,7 +325,9 @@
               "major_required",
               "major_elective",
               "liberal_required",
-              "liberal_elective"
+              "liberal_distribution",
+              "liberal_elective",
+              "free_elective"
             ],
             "title": "Category",
             "type": "string"
@@ -531,6 +590,14 @@
             },
             "title": "Rules",
             "type": "array"
+          },
+          "tracks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TrackRef"
+            },
+            "title": "Tracks",
+            "type": "array"
           }
         },
         "required": [
@@ -625,7 +692,9 @@
                   "major_required",
                   "major_elective",
                   "liberal_required",
-                  "liberal_elective"
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
                 ],
                 "type": "string"
               },
@@ -672,7 +741,38 @@
                 "type": "null"
               }
             ],
+            "description": "이 과목이 속한 내 트랙. 제1·제2트랙 모두면 null이고 trackSlots에 둘 다 온다",
             "title": "Trackslot"
+          },
+          "trackSlots": {
+            "default": [],
+            "items": {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            "title": "Trackslots",
+            "type": "array"
+          },
+          "tracks": {
+            "additionalProperties": {
+              "enum": [
+                "major_basic",
+                "major_required",
+                "major_elective",
+                "liberal_required",
+                "liberal_distribution",
+                "liberal_elective",
+                "free_elective"
+              ],
+              "type": "string"
+            },
+            "default": {},
+            "description": "트랙 코드별 이수구분. 가장 최근 목록 기준이며 트랙과 무관한 과목은 비어 있다",
+            "title": "Tracks",
+            "type": "object"
           }
         },
         "required": [
@@ -782,7 +882,9 @@
                   "major_required",
                   "major_elective",
                   "liberal_required",
-                  "liberal_elective"
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
                 ],
                 "type": "string"
               },
@@ -863,6 +965,126 @@
           "recognitionStatus"
         ],
         "title": "CourseRecord",
+        "type": "object"
+      },
+      "CustomCourseInput": {
+        "additionalProperties": false,
+        "description": "학생이 확인한 직접 입력 과목. category가 null이면 이수구분을 아직 모른다는 뜻이다.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "credits": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 30.0,
+            "multipleOf": 0.5,
+            "title": "Credits",
+            "type": "number"
+          },
+          "professor": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Professor"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "pattern": "^\\S{1,20}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "trackSlot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trackslot"
+          }
+        },
+        "required": [
+          "studentId",
+          "title",
+          "credits"
+        ],
+        "title": "CustomCourseInput",
+        "type": "object"
+      },
+      "CustomCourseText": {
+        "additionalProperties": false,
+        "properties": {
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Text",
+            "type": "string"
+          },
+          "useAi": {
+            "default": true,
+            "title": "Useai",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "studentId",
+          "text"
+        ],
+        "title": "CustomCourseText",
         "type": "object"
       },
       "Document": {
@@ -1406,7 +1628,9 @@
                   "major_required",
                   "major_elective",
                   "liberal_required",
-                  "liberal_elective"
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
                 ],
                 "type": "string"
               },
@@ -2723,6 +2947,41 @@
         ],
         "title": "Today",
         "type": "object"
+      },
+      "TrackRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "내 제1·제2트랙이면 그 번호",
+            "title": "Slot"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "slot"
+        ],
+        "title": "TrackRef",
+        "type": "object"
       }
     }
   },
@@ -2732,6 +2991,52 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/advice": {
+      "post": {
+        "operationId": "give_advice_api_advice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Give Advice"
+      }
+    },
     "/api/attempts": {
       "get": {
         "operationId": "list_attempts_api_attempts_get",
@@ -3271,6 +3576,199 @@
           }
         },
         "summary": "Play List"
+      }
+    },
+    "/api/custom-courses": {
+      "post": {
+        "operationId": "create_custom_course_api_custom_courses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomCourseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Create Custom Course"
+      }
+    },
+    "/api/custom-courses/parse": {
+      "post": {
+        "operationId": "parse_custom_course_api_custom_courses_parse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomCourseText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Parse Custom Course"
+      }
+    },
+    "/api/custom-courses/{course_id}": {
+      "delete": {
+        "operationId": "delete_custom_course_api_custom_courses__course_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Delete Custom Course"
+      },
+      "put": {
+        "operationId": "update_custom_course_api_custom_courses__course_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomCourseInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Update Custom Course"
       }
     },
     "/api/demo/sessions": {

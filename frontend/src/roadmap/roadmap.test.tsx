@@ -201,7 +201,7 @@ async function addCourse(courseId: string, term: string) {
 }
 
 async function confirmAndSave() {
-  click("변경 확인");
+  click("저장하기");
   click("확인하고 저장");
 }
 
@@ -310,7 +310,7 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     renderAt(server, "/roadmap");
     await waitFor(() => expect(plannedCredits()).toBe("6학점"));
     click(`${course01} 2027-1 삭제`);
-    click("변경 확인");
+    click("저장하기");
     doubleClick(screen.getByRole("button", { name: "확인하고 저장" }));
     expect(screen.getByRole("button", { name: "저장하는 중…" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "저장하는 중…" }));
@@ -380,12 +380,12 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     await screen.findByText("로드맵을 불러오는 중…");
     server.box.current = B; // 다른 탭에서 B로 전환
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
-    await waitFor(() => expect(screen.getByTestId("roadmap-meta").textContent).toContain(`RM-${B.studentId}`));
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.roadmap).toBe(`RM-${B.studentId}`));
     await act(async () => lateA.resolve(json(200, [server.stores[A.studentId].roadmap])));
     const table = screen.getByTestId("roadmap-items");
     expect(within(table).getByText(/진로 프로젝트 실습 \(SYN-COURSE-03\)/)).toBeTruthy();
     expect(within(table).queryByText(course01)).toBeNull();
-    expect(screen.getByTestId("roadmap-meta").textContent).toContain(`RM-${B.studentId}`);
+    expect(screen.getByTestId("roadmap-meta").dataset.roadmap).toBe(`RM-${B.studentId}`);
   });
 });
 
@@ -485,7 +485,7 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     expect(within(items()).getByText("수정 · 저장 전 (2027-1에서 바꿈)")).toBeTruthy();
     expect(patchBodies(server)).toHaveLength(0);
 
-    click("변경 확인");
+    click("저장하기");
     expect(screen.getByTestId("confirm-changes").textContent).toContain(`수정: 2027-1 · ${course01} → 2027-2 · ${course01} — 2027-2 개설 미확인`);
     click("확인하고 저장");
     await savedVersion("2");
@@ -528,7 +528,7 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     renderAt(server, "/roadmap");
     await ready();
     await addCourse("SYN-COURSE-03", "2027-1");
-    click("변경 확인");
+    click("저장하기");
     expect(screen.getByTestId("confirm-changes").textContent).toContain(`추가: 2027-1 · ${course03} — 2027-1 개설 미확인`);
     click("확인하고 저장");
     await savedVersion("2");

@@ -9,7 +9,7 @@ export const csvColumns = { 학기: "term", 과목코드: "courseCode", 과목�
 const STUDENT_COLUMN = "학생ID";
 export const csvSample = [
   Object.keys(csvColumns).join(","),
-  "2026-1,SYN-HIST-101,합성 교양 글쓰기,3,교양필수,,이수",
+  "2026-1,SYN-HIST-101,합성 교양 글쓰기,3,필수교양,,이수",
   "2026-1,SYN-HIST-201,합성 전공 기초,3,전공기초,1,이수",
   "2026-2,SYN-HIST-202,합성 전공 실습,2,,,수강 중",
 ].join("\r\n");
@@ -87,7 +87,10 @@ const codeOf = (labels: Record<string, string>, aliases: Record<string, string>,
   const found = Object.entries(labels).find(([, label]) => label.replace(/\s/g, "") === text)?.[0];
   return found ?? (isCode(aliases, text) ? aliases[text] : value.trim());
 };
-const categoryAliases = { 전기: "major_basic", 전필: "major_required", 전선: "major_elective", 교필: "liberal_required", 교선: "liberal_elective" };
+const categoryAliases = {
+  전기: "major_basic", 전필: "major_required", 전선: "major_elective", 교필: "liberal_required", 교양필수: "liberal_required",
+  선필교: "liberal_distribution", 일교: "liberal_elective", 교선: "liberal_elective", 교양선택: "liberal_elective", 일선: "free_elective",
+};
 const statusAliases = { 신청: "registered", 수강: "registered" };
 
 export function parseHistoryCsv(text: string, studentId: string, encoding: CsvFile["encoding"] = "UTF-8"): CsvFile {

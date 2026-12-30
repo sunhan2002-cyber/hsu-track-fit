@@ -159,7 +159,7 @@ function EclassImport({ studentId, onSaved, onCancel }: { studentId: string; onS
       <p>수강 중인 과목의 강의 영상, 과제, 퀴즈, 온라인 출결을 e-Class에서 읽어 옵니다. 종합정보시스템과 같은 학번·비밀번호를 쓰며, 비밀번호는 이번 조회에만 쓰고 저장하지 않습니다.</p>
       <label>e-Class 학번<input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" maxLength={40} required disabled={busy} /></label>
       <label>e-Class 비밀번호<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" maxLength={128} required disabled={busy} /></label>
-      <button type="submit" disabled={busy}>{busy ? "조회 중… 최대 1분 30초" : "e-Class 조회"}</button>
+      <button type="submit" className="primary" disabled={busy}>{busy ? "조회 중… 최대 1분 30초" : "e-Class 조회"}</button>
       {onCancel && <button type="button" disabled={busy} onClick={onCancel}>닫기</button>}
       {error && <p role="alert">{error}</p>}
     </form>

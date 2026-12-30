@@ -9,21 +9,26 @@ import { applySelection } from "./selection";
 import { useAction } from "./useAction";
 import { useResource } from "./useResource";
 
-export function CoursePicker({ courses, value, change, all = false }: {
-  courses: Course[]; value: string; change: (id: string) => void; all?: boolean;
+/** 과목이 많으므로 기록이 있는 과목(ownLabel)을 먼저 묶어 보여 준다. */
+export function CoursePicker({ courses, value, change, all = false, own = [], ownLabel = "" }: {
+  courses: Course[]; value: string; change: (id: string) => void; all?: boolean; own?: readonly string[]; ownLabel?: string;
 }) {
+  const first = courses.filter((course) => own.includes(course.courseId));
+  const others = courses.filter((course) => !own.includes(course.courseId));
+  const option = (course: Course) => <option key={course.courseId} value={course.courseId}>
+    {course.title} ({course.courseId})
+  </option>;
   const known = courses.some((course) => course.courseId === value);
   return <label className="quiz-picker">과목<select value={known ? value : ""} onChange={(event) => change(event.target.value)}>
     <option value="">{all ? "모든 과목" : "과목을 선택하세요"}</option>
-    {courses.map((course) => <option key={course.courseId} value={course.courseId}>
-      {course.title} ({course.courseId})
-    </option>)}
+    {first.length > 0 ? <><optgroup label={ownLabel}>{first.map(option)}</optgroup><optgroup label="그 밖의 과목">{others.map(option)}</optgroup></> : others.map(option)}
   </select></label>;
 }
 
 export function QuestScreen({ api }: { api: QuestApi }) {
   const [params, setParams] = useSearchParams();
   const courses = useResource(api.courses);
+  const uploaded = useResource(useCallback((signal: AbortSignal) => api.documents("", signal), [api]));
   const review = params.get("mode") !== "play";
   const courseId = params.get("courseId") ?? "";
   const documentId = params.get("documentId") ?? "";
@@ -46,9 +51,9 @@ export function QuestScreen({ api }: { api: QuestApi }) {
       <button aria-pressed={review} onClick={() => update({ mode: "", questId: "" })}>검수</button>
       <button aria-pressed={!review} onClick={() => update({ mode: "play", questId: "" })}>풀이</button>
     </div>
-    <CoursePicker courses={courses.state.value} value={courseId}
+    <CoursePicker courses={courses.state.value} value={courseId} ownLabel="자료를 올린 과목" own={(uploaded.state?.value ?? []).map((document) => document.courseId)}
       change={(id) => update({ courseId: id, documentId: "", questId: "", jobId: "" })} />
-    {!knownCourse && <Notice>과목을 선택하면 문항을 확인할 수 있습니다.</Notice>}
+    {!knownCourse && <Notice>{uploaded.state?.value?.length === 0 ? <>아직 올린 자료가 없습니다. <Link to={paths.documents}>학습 자료에서 PDF 올리기</Link></> : "과목을 선택하면 문항을 확인할 수 있습니다."}</Notice>}
     {knownCourse && (review
       ? <ReviewDocuments key={courseId} api={api} courseId={courseId} documentId={documentId}
           questId={questId} jobId={jobId} selectDocument={(id) => update({ documentId: id, questId: "", jobId: "" })}

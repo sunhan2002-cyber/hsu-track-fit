@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { isAbortError } from "../api/client";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { SaveDock } from "../components/SaveDock";
 import { UnsavedGuard } from "../components/UnsavedGuard";
 import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -27,11 +28,12 @@ import {
   type DraftItem,
   type ItemSlot,
 } from "./draft";
-import { activityKindLabel } from "./labels";
+import { activityKindLabel, formatKst } from "./labels";
+import { CustomCourseForm, customDetail } from "./CustomCourseForm";
 import { AddActivityForm, AddItemForm } from "./PlanForms";
 import { ActivityRow, CourseRow, OfferingText } from "./PlanRows";
-import type { Catalog, Roadmap } from "./roadmapApi";
-import { isTerm, termSuggestions } from "./terms";
+import type { Catalog, Course, Roadmap } from "./roadmapApi";
+import { isTerm, planTermError, termSuggestions } from "./terms";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 /**
@@ -110,7 +112,7 @@ function NoRoadmap({ onCreated }: { onCreated(): void }) {
   return (
     <div className="notice">
       <p>이 학생의 로드맵이 아직 없습니다.</p>
-      <button type="button" onClick={create} disabled={creating}>
+      <button type="button" className="primary" onClick={create} disabled={creating}>
         {creating ? "만드는 중…" : "빈 로드맵 만들기"}
       </button>
       {error !== null && <ErrorNotice title="로드맵을 만들지 못했습니다" error={error} />}
@@ -118,8 +120,13 @@ function NoRoadmap({ onCreated }: { onCreated(): void }) {
   );
 }
 
-function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalog: Catalog; student: Student }) {
+function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap; catalog: Catalog; student: Student }) {
   const roadmapApi = useRoadmapApi();
+  // 직접 적은 과목은 만들자마자 목록에 더한다. 서버 목록을 다시 받느라 편집본을 잃지 않게 한다.
+  const [courses, setCourses] = useState(loaded.courses);
+  const catalog = useMemo<Catalog>(() => ({ ...loaded, courses }), [loaded, courses]);
+  const keepCourse = (course: Course) => setCourses((list) => [course, ...list.filter((c) => c.courseId !== course.courseId)]);
+  const [writing, setWriting] = useState(false);
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState<Draft>(() => fromRoadmap(initial));
   const [confirming, setConfirming] = useState(false);
@@ -133,6 +140,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
   const courseById = useMemo(() => new Map(catalog.courses.map((c) => [c.courseId, c])), [catalog]);
   const courseName = (courseId: string) => {
     const course = courseById.get(courseId);
+    if (course?.custom) return [course.title, customDetail(course)].filter(Boolean).join(" · ");
     return course ? `${course.title} (${courseId})` : `${courseId} (목록에 없는 과목)`;
   };
   const itemName = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : courseName(item.courseId));
@@ -169,7 +177,7 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         setSaved(next);
         setDraft(fromRoadmap(next));
         setConfirming(false);
-        setNotice(`저장했습니다(version ${next.version}). 점검 결과를 새 version 기준으로 다시 불러옵니다.`);
+        setNotice(`저장했습니다(version ${next.version}). 졸업 점검도 새 계획으로 다시 불러왔습니다.`);
       },
       () => setConfirming(false),
     );
@@ -209,6 +217,12 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
   const showTerm = (term: string) => {
     if (viewTerm && viewTerm !== term) setViewTerm(term);
   };
+  const courseProblem = (courseId: string, term: string) => sameTermProblem({ kind: "course", courseId, title: null, term });
+  const addCourse = (courseId: string, term: string) => {
+    setNotice(null);
+    edit((d) => addItem(d, courseId, term));
+    showTerm(term);
+  };
   const rowProps = (item: DraftItem) => ({
     item,
     name: itemName(item),
@@ -228,16 +242,9 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
 
   return (
     <div className="roadmap-editor">
-      <p className="subtle" data-testid="roadmap-meta" data-version={saved.version}>
-        로드맵 <code>{saved.roadmapId}</code> · 저장된 version {saved.version}
-        {saved.sourceRoadmapId && <> · 원본 {saved.sourceRoadmapId}</>}
+      <p className="subtle" data-testid="roadmap-meta" data-version={saved.version} data-roadmap={saved.roadmapId}>
+        마지막 저장 {formatKst(saved.updatedAt)}
       </p>
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
-        </p>
-      )}
-
       <UnsavedGuard dirty={dirty} />
       <label className="roadmap-select">
         학기별 보기{" "}
@@ -271,25 +278,40 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
             </thead>
             <tbody>
               {visibleCourses.map((item) => (
-                <CourseRow key={item.key} {...rowProps(item)} course={courseById.get(item.courseId!)} />
+                <CourseRow key={item.key} {...rowProps(item)} course={courseById.get(item.courseId!)} tracks={catalog.tracks} />
               ))}
             </tbody>
           </table>
         )}
         <p className="hint">학점 합계와 필수과목 확인은 저장한 뒤 서버 점검 결과로 보여 줍니다.</p>
-        <AddItemForm
-          catalog={catalog}
-          terms={terms}
-          disabled={locked}
-          problem={(courseId, term) => sameTermProblem({ kind: "course", courseId, title: null, term })}
-          onAdd={(courseId, term) => {
-            edit((d) => addItem(d, courseId, term));
-            showTerm(term);
-          }}
-        />
-        <p className="hint">
-          어떤 과목을 넣을지 모르겠으면 <Link to={paths.recommendations}>추천</Link>에서 골라 넣을 수 있습니다.
-        </p>
+        <h3 className="add-heading">과목 넣기</h3>
+        <div className="year-filter" role="group" aria-label="과목 넣는 방법">
+          <button type="button" aria-pressed={!writing} onClick={() => setWriting(false)}>
+            목록에서 찾기
+          </button>
+          <button type="button" aria-pressed={writing} onClick={() => setWriting(true)}>
+            직접 입력
+          </button>
+          <Link to={paths.recommendations}>추천받기</Link>
+        </div>
+        {/* 방법을 바꿔도 적던 글이 사라지지 않게 숨기기만 한다. */}
+        <div hidden={writing}>
+          <AddItemForm catalog={catalog} terms={terms} disabled={locked} problem={courseProblem} onAdd={addCourse} onWriteOwn={() => setWriting(true)} />
+        </div>
+        <div hidden={!writing}>
+          <CustomCourseForm
+            studentId={student.studentId}
+            tracks={catalog.tracks ?? []}
+            own={courses.filter((course) => course.custom)}
+            terms={terms}
+            term={viewTerm && planTermError(viewTerm) === null ? viewTerm : terms[0]}
+            disabled={locked}
+            problem={courseProblem}
+            onSaved={keepCourse}
+            onDeleted={(courseId) => setCourses((list) => list.filter((course) => course.courseId !== courseId))}
+            onAdd={addCourse}
+          />
+        </div>
       </section>
 
       <section aria-labelledby="activities-heading">
@@ -332,113 +354,126 @@ function RoadmapEditor({ initial, catalog, student }: { initial: Roadmap; catalo
         )}
       </section>
 
-      {conflict && (
-        <div className="error-notice" role="alert" data-testid="version-conflict">
-          <p className="error-title">다른 곳에서 이 로드맵이 먼저 수정됐습니다</p>
-          <p>
-            내 편집 기준 version {draft.baseVersion}, 서버 version {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에
-            그대로 남아 있습니다. 자동으로 덮어쓰지 않습니다.
+      <GraduationSection student={student} roadmap={saved} />
+      <CheckSection roadmap={saved} catalog={catalog} dirty={dirty} />
+
+      <SaveDock>
+        {notice && (
+          <p className="save-notice" role="status">
+            {notice}
           </p>
-          {conflict.latest && (
-            <>
-              <p>서버 최신본 (version {conflict.latest.version}):</p>
-              <ul data-testid="latest-items">
-                {conflict.latest.items.length === 0 && <li>계획한 과목 없음</li>}
-                {conflict.latest.items.map((item) => (
-                  <li key={item.itemId}>
-                    {item.term} · {courseName(item.courseId)}
+        )}
+        {conflict && (
+          <div className="error-notice" role="alert" data-testid="version-conflict">
+            <p className="error-title">다른 곳에서 이 로드맵이 먼저 수정됐습니다</p>
+            <p>
+              내 편집 기준 version {draft.baseVersion}, 서버 version {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에
+              그대로 남아 있습니다. 자동으로 덮어쓰지 않습니다.
+            </p>
+            {conflict.latest && (
+              <>
+                <p>서버 최신본 (version {conflict.latest.version}):</p>
+                <ul data-testid="latest-items">
+                  {conflict.latest.items.length === 0 && <li>계획한 과목 없음</li>}
+                  {conflict.latest.items.map((item) => (
+                    <li key={item.itemId}>
+                      {item.term} · {courseName(item.courseId)}
+                    </li>
+                  ))}
+                  {conflict.latest.activities?.map((activity) => (
+                    <li key={activity.activityId}>
+                      {activity.term} · {activityKindLabel(activity.kind)} · {activity.title}
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" onClick={() => applyOnLatest(conflict.latest!)}>
+                  서버 최신본에 내 변경 다시 적용
+                </button>{" "}
+                <button type="button" onClick={() => discardForLatest(conflict.latest!)}>
+                  내 변경 버리고 최신본 보기
+                </button>
+              </>
+            )}
+            {conflict.latest === null && conflict.error === null && <p role="status">서버 최신본을 불러오는 중…</p>}
+            {conflict.error !== null && (
+              <ErrorNotice
+                title="서버 최신본을 불러오지 못했습니다"
+                error={conflict.error}
+                onRetry={guard.retryLatest}
+              />
+            )}
+          </div>
+        )}
+        <section className="save-area" aria-label="저장">
+          {!dirty && !conflict && (
+            <p>
+              <span>저장할 변경이 없습니다.</span>{" "}
+              <button type="button" className="primary" disabled>
+                저장하기
+              </button>
+            </p>
+          )}
+          {dirty && !confirming && !conflict && (
+            <p>
+              <span>저장하지 않은 변경: {countText(changed)}</span>{" "}
+              <button type="button" onClick={() => edit(() => fromRoadmap(saved))} disabled={locked}>
+                편집 취소
+              </button>{" "}
+              <button type="button" className="primary" onClick={() => setConfirming(true)} disabled={locked}>
+                저장하기
+              </button>
+            </p>
+          )}
+          {dirty && confirming && !conflict && (
+            <div className="confirm-box" data-testid="confirm-changes">
+              <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
+              <ul>
+                {changed.added.map((item) => (
+                  <li key={item.key}>
+                    추가: {item.term} · {itemName(item)}
+                    {item.courseId !== null && (
+                      <>
+                        {" "}
+                        — <OfferingText course={courseById.get(item.courseId)} term={item.term} />
+                      </>
+                    )}
                   </li>
                 ))}
-                {conflict.latest.activities?.map((activity) => (
-                  <li key={activity.activityId}>
-                    {activity.term} · {activityKindLabel(activity.kind)} · {activity.title}
+                {changed.edited.map((item) => (
+                  <li key={item.key}>
+                    수정: {item.saved!.term} · {itemName({ ...item, title: item.saved!.title })} → {item.term} · {itemName(item)}
+                    {item.courseId !== null && (
+                      <>
+                        {" "}
+                        — <OfferingText course={courseById.get(item.courseId)} term={item.term} />
+                      </>
+                    )}
+                  </li>
+                ))}
+                {changed.removed.map((item) => (
+                  <li key={item.key}>
+                    삭제: {item.term} · {itemName(item)}
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => applyOnLatest(conflict.latest!)}>
-                서버 최신본에 내 변경 다시 적용
+              <button type="button" className="primary" onClick={save} disabled={saving}>
+                {saving ? "저장하는 중…" : "확인하고 저장"}
               </button>{" "}
-              <button type="button" onClick={() => discardForLatest(conflict.latest!)}>
-                내 변경 버리고 최신본 보기
+              <button type="button" onClick={() => setConfirming(false)} disabled={saving}>
+                계속 편집
               </button>
-            </>
+            </div>
           )}
-          {conflict.latest === null && conflict.error === null && <p role="status">서버 최신본을 불러오는 중…</p>}
-          {conflict.error !== null && (
-            <ErrorNotice
-              title="서버 최신본을 불러오지 못했습니다"
-              error={conflict.error}
-              onRetry={guard.retryLatest}
-            />
+          {saveError !== null && (
+            <ErrorNotice title="저장하지 못했습니다. 편집한 내용은 그대로 있습니다" error={saveError} />
           )}
-        </div>
-      )}
-
-      <section className="save-area" aria-label="저장">
-        {!dirty && !conflict && <p>저장할 변경이 없습니다.</p>}
-        {dirty && !confirming && !conflict && (
-          <p>
-            저장하지 않은 변경: {countText(changed)}{" "}
-            <button type="button" onClick={() => setConfirming(true)} disabled={locked}>
-              변경 확인
-            </button>{" "}
-            <button type="button" onClick={() => edit(() => fromRoadmap(saved))} disabled={locked}>
-              편집 취소
-            </button>
-          </p>
-        )}
-        {dirty && confirming && !conflict && (
-          <div className="confirm-box" data-testid="confirm-changes">
-            <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
-            <ul>
-              {changed.added.map((item) => (
-                <li key={item.key}>
-                  추가: {item.term} · {itemName(item)}
-                  {item.courseId !== null && (
-                    <>
-                      {" "}
-                      — <OfferingText course={courseById.get(item.courseId)} term={item.term} />
-                    </>
-                  )}
-                </li>
-              ))}
-              {changed.edited.map((item) => (
-                <li key={item.key}>
-                  수정: {item.saved!.term} · {itemName({ ...item, title: item.saved!.title })} → {item.term} · {itemName(item)}
-                  {item.courseId !== null && (
-                    <>
-                      {" "}
-                      — <OfferingText course={courseById.get(item.courseId)} term={item.term} />
-                    </>
-                  )}
-                </li>
-              ))}
-              {changed.removed.map((item) => (
-                <li key={item.key}>
-                  삭제: {item.term} · {itemName(item)}
-                </li>
-              ))}
-            </ul>
-            <button type="button" onClick={save} disabled={saving}>
-              {saving ? "저장하는 중…" : "확인하고 저장"}
-            </button>{" "}
-            <button type="button" onClick={() => setConfirming(false)} disabled={saving}>
-              계속 편집
-            </button>
-          </div>
-        )}
-        {saveError !== null && (
-          <ErrorNotice title="저장하지 못했습니다. 편집한 내용은 그대로 있습니다" error={saveError} />
-        )}
-        {guard.unsure && (
-          <p className="hint">
-            저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다(이미 저장됐다면 version 충돌로 알려 줍니다).
-          </p>
-        )}
-      </section>
-
-      <GraduationSection student={student} roadmap={saved} />
-      <CheckSection roadmap={saved} catalog={catalog} dirty={dirty} />
+          {guard.unsure && (
+            <p className="hint">
+              저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다(이미 저장됐다면 version 충돌로 알려 줍니다).
+            </p>
+          )}
+        </section>
+      </SaveDock>
     </div>
   );
 }

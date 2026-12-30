@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, attempts, catalog, db, documents, eclass, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -103,7 +103,8 @@ def _install_error_handlers(app):
         return _respond(request, 503, "DATABASE_UNAVAILABLE", "저장소를 사용할 수 없습니다. 잠시 뒤 다시 시도하세요.")
 
 
-def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow, course_engine=None, career_model_call=None):
+def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow, course_engine=None, career_model_call=None,
+               assistant_call=None):
     """course_engine은 원광 과목 추천 엔진 자리다(docs/contracts/week2-v1). 없으면 졸업 규칙의 필수 과목만 추천한다."""
     settings = settings or Settings()
     worker = Worker(settings, model_call_factory, clock)
@@ -119,6 +120,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         db.migrate(settings.db_path)
         with db.opened(settings.db_path) as conn:
             careers.recover(conn,clock())
+            assistant.recover(conn, clock())
         worker.start()
         yield
         worker.stop()
@@ -246,6 +248,25 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def offerings(term: s.Term, scope: Scope, conn: Read, courseId: str | None = None):
         """그 학기 목록의 분반과 수업목표. 적재하지 않은 학기는 빈 배열이며 '개설 안 함'이 아니라 '미확인'이다."""
         return catalog.sections(conn, term, courseId)
+
+    # --- 직접 입력 과목: 글 → 칸으로 정리(AI 또는 규칙) → 학생 확인 → 저장 ---
+
+    @app.post("/api/custom-courses/parse")
+    def parse_custom_course(body: s.CustomCourseText, scope: Scope):
+        return custom_courses.parse(settings.db_path, scope, settings.policy, clock, body.model_dump(), kst_date(), assistant_call)
+
+    @app.post("/api/custom-courses", response_model=s.Course, status_code=201)
+    def create_custom_course(body: s.CustomCourseInput, scope: Scope, conn: Write):
+        return custom_courses.create(conn, scope, body.model_dump(), clock(), kst_date())
+
+    @app.put("/api/custom-courses/{course_id}", response_model=s.Course)
+    def update_custom_course(course_id: str, body: s.CustomCourseInput, scope: Scope, conn: Write):
+        return custom_courses.update(conn, scope, course_id, body.model_dump(), kst_date())
+
+    @app.delete("/api/custom-courses/{course_id}", status_code=204)
+    def delete_custom_course(course_id: str, scope: Scope, conn: Write):
+        custom_courses.delete(conn, scope, course_id)
+        return Response(status_code=204)
 
     @app.get('/api/school-records')
     def school_status(scope: Scope, conn: Read):
@@ -375,6 +396,10 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.post('/api/careers')
     def career_generate(body: s.CareerRequest, scope: Scope):
         return careers.generate(settings.db_path,scope,settings.policy,body,clock,career_model_call)
+
+    @app.post("/api/advice")
+    def give_advice(body: s.AdviceRequest, scope: Scope):
+        return advice.answer(settings.db_path, scope, settings.policy, clock, body.model_dump(), kst_date(), assistant_call)
 
     @app.get("/api/recommendations", response_model=s.Recommendations)
     def recommend(scope: Scope, conn: Read):

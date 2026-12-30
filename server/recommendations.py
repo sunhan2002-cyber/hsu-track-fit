@@ -48,7 +48,7 @@ def _required(requirements, courses):
         if not listed or course["category"] is None:
             continue  # 개설 근거나 이수구분이 없으면 후보로 올리지 않는다. 부족한 요건 자체는 graduation에 나온다.
         result.append({"id": f"required:{need['ruleId']}", "courseId": course["courseId"], **_listing(course, listed[-1]),
-                       "kind": "general" if course["category"].startswith("liberal") else "major",
+                       "kind": "general" if s.trackless(course["category"]) else "major",
                        "tags": [], "reason": need["reason"], "ruleId": need["ruleId"]})
     return result
 

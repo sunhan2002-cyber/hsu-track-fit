@@ -163,7 +163,7 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
       </div>
       {cancelled && (
         <p className="notice" role="status">
-          승인을 취소했습니다. 저장한 것은 없습니다. 다시 하려면 '선택 항목 미리보기'부터 누르세요.
+          승인을 취소했습니다. 저장한 것은 없습니다. 고른 후보는 그대로 있으니 '로드맵에 넣기'를 다시 누르면 됩니다.
         </p>
       )}
       {approval && plan && roadmap && (

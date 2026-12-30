@@ -9,21 +9,34 @@ from .errors import ApiError, not_found
 from .seed import write_items
 
 
-def dataset(conn):
+def dataset(conn, scope=None):
+    """scope를 주면 그 학생이 직접 적은 과목까지 넣는다. 주지 않으면 누구의 직접 입력 과목도 넣지 않는다."""
     def rows(table):
         return [json.loads(r["record_json"]) for r in conn.execute(f"SELECT record_json FROM {table} ORDER BY rowid")]
-    return {"students": rows("students"), "courses": rows("courses"), "roadmaps": [],
+    courses = [json.loads(r["record_json"]) for r in conn.execute(
+        "SELECT c.record_json FROM courses c LEFT JOIN custom_courses x USING (course_id) "
+        "WHERE x.course_id IS NULL OR (x.owner_id = ? AND x.student_id = ?) ORDER BY c.rowid",
+        (scope and scope.owner_id, scope and scope.student_id))]
+    return {"students": rows("students"), "courses": courses, "roadmaps": [],
             "rules": rows("rules"), "calendar": rows("calendar")}
 
 
 def catalog(conn, scope, on):
     student = sessions.student(conn, scope.student_id)
-    result = list_applicable_catalog(student, dataset(conn), on=on)
+    result = list_applicable_catalog(student, dataset(conn, scope), on=on)
     if student.get("catalogMode") == "school_reference":
-        result["courses"] = [c for c in result["courses"] if c["sourceStatus"] != "synthetic"]
+        result["courses"] = [c for c in result["courses"] if c["sourceStatus"] != "synthetic" or c.get("custom")]
     described = course_catalog.describe(conn, student)
-    result["courses"] = [{**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
+    result["courses"] = [{**c, **describe_custom(c)} if c.get("custom") else
+                         {**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
+    result["tracks"] = course_catalog.track_refs(student, described)
     return result
+
+
+def describe_custom(course):
+    """직접 적은 과목의 이수구분·트랙은 학생이 고른 값이다. 개설 학기와 졸업 인정은 확인되지 않은 채로 둔다."""
+    slot = course["custom"]["trackSlot"]
+    return {**course_catalog.UNDESCRIBED, "category": course["custom"]["category"], "trackSlot": slot, "trackSlots": [slot] if slot else []}
 
 
 def _load(conn, row):
@@ -90,7 +103,7 @@ def _save_activities(conn, roadmap_id, current, incoming):
 def _save(conn, scope, roadmap_id, version, items):
     plan = {"roadmapId": roadmap_id, "studentId": scope.student_id, "version": version, "items": items}
     # 도메인 검증(과목 참조·학기 형식·중복 ID)을 통과한 계획만 저장한다.
-    calculate_credits(sessions.student(conn, scope.student_id), plan, dataset(conn)["courses"])
+    calculate_credits(sessions.student(conn, scope.student_id), plan, dataset(conn, scope)["courses"])
     write_items(conn, roadmap_id, items)
 
 
@@ -153,7 +166,7 @@ def point_records(conn, scope):
 
 def evaluate(conn, scope, roadmap_id, now, max_credits=None, remaining_terms=None):
     plan = get(conn, scope, roadmap_id)
-    return evaluate_roadmap(sessions.student(conn, scope.student_id), plan, dataset(conn), now=now,
+    return evaluate_roadmap(sessions.student(conn, scope.student_id), plan, dataset(conn, scope), now=now,
                             max_credits=max_credits, point_records=point_records(conn, scope), remaining_terms=remaining_terms,
                             learning_actions=_learning_actions(conn, scope))
 

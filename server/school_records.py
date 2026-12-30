@@ -7,10 +7,13 @@ from urllib.parse import urlencode, urlsplit, urljoin, urlunsplit
 from urllib.request import Request, build_opener, HTTPCookieProcessor, HTTPRedirectHandler
 from bs4 import BeautifulSoup
 from . import db, history
+from .config import CURRENT_TERM
 from .errors import ApiError
-from .history_import import parse_tables, heading_term
+from .history_import import columns, parse_tables, heading_term
 
 INFO='https://info.hansung.ac.kr'
+# 학기별 성적 화면. 누적 화면에 최근 학기가 아직 없을 때만 본다. 구조는 공개 소스 FOR-GRAD/For-Grad-Server를 참고했다.
+TERM_GRADES='/fuz/seongjeok/seongjeok.jsp'
 POINTS='https://hsportal.hansung.ac.kr'
 
 
@@ -35,8 +38,10 @@ def client(base,deadline=None):
         with op.open(req,timeout=min(12,remaining)) as response:
             raw=response.read(4*1024*1024+1)
             if len(raw)>4*1024*1024:raise ApiError(502,'SCHOOL_SIZE','학교 응답이 너무 큽니다.')
-            encoding=response.headers.get_content_charset() or 'utf-8'
-            return raw.decode(encoding,errors='replace')
+            declared=re.search(rb'charset=["\']?([\w-]+)',raw[:2048])
+            encoding=response.headers.get_content_charset() or (declared[1].decode() if declared else 'utf-8')
+            try:return raw.decode('cp949' if encoding.lower() in ('euc-kr','ks_c_5601-1987') else encoding,errors='replace')
+            except LookupError:return raw.decode('utf-8',errors='replace')
     return get
 
 
@@ -90,10 +95,7 @@ def parse_grades(text):
         for table in card.select('table'):
             rows=[[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in table.select('tr')]
             tables.append((rows,term))
-    parsed=parse_tables(tables)
-    has_grade={(r['term'],r['courseCode']) for r in parsed['gradeRecords']}
-    for row in parsed['rows']:row['blankGrade']=(row['form']['term'],row['form']['courseCode']) not in has_grade
-    mark_registered(parsed['rows'])
+    courses=read_courses(tables)
     summary=read_summary(area)
     if not all(k in summary for k in ['earnedCredits','gpa']):
         raise ApiError(502,'SCHOOL_SUMMARY_UNAVAILABLE','누적 취득 학점과 평균평점을 읽지 못했습니다. 저장하지 않았습니다.')
@@ -104,6 +106,15 @@ def parse_grades(text):
         if key and td:
             value=re.fullmatch(r'\s*(\d+(?:\.\d+)?)\s*(?:학점|pt)\s*',td.get_text(' ',strip=True),re.I)
             if value:summary[key]=float(value[1])
+    return {'courses':courses,'summary':summary,'termSummaries':terms,'sourceUrl':INFO+'/jsp_21/student/grade/total_grade.jsp'}
+
+
+def read_courses(tables):
+    """[(행들, 학기)] → 검증된 과목. 성적이 빈 과목은 가장 최근 학기일 때만 수강 중이다."""
+    parsed=parse_tables(tables)
+    has_grade={(r['term'],r['courseCode']) for r in parsed['gradeRecords']}
+    for row in parsed['rows']:row['blankGrade']=(row['form']['term'],row['form']['courseCode']) not in has_grade
+    mark_registered(parsed['rows'])
     courses=[]
     grades={(r['term'],r['courseCode']):r['grade'] for r in parsed.get('gradeRecords',[])}
     from .schemas import HistoryCourse
@@ -112,7 +123,56 @@ def parse_grades(text):
         try:course=HistoryCourse.model_validate(value).model_dump()
         except Exception:raise ApiError(502,'SCHOOL_ROW_REVIEW','해석할 수 없는 성적 행이 있어 저장하지 않았습니다. 파일 미리보기에서 확인하세요.') from None
         courses.append({**course,'grade':grades.get((course['term'],course['courseCode']))})
-    return {'courses':courses,'summary':summary,'termSummaries':terms,'sourceUrl':INFO+'/jsp_21/student/grade/total_grade.jsp'}
+    return courses
+
+
+def parse_term_grades(text,wanted):
+    """학기별 성적 화면에서 한 학기만 읽는다. 학기 이름이 든 표 다음에 그 학기의 [이수구분, 과목코드, 교과명, 학점, 성적] 표가 온다."""
+    soup=BeautifulSoup(text,'html.parser');tables=[];terms={};term=''
+    for table in soup.select('table'):
+        if table.select_one('table'):continue
+        rows=[[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in table.select('tr')]
+        rows=[r for r in rows if any(r)]
+        named=heading_term(' '.join(c for r in rows[:2] for c in r)[:120])
+        if any(columns(r) for r in rows[:2]):
+            if term==wanted:tables.append((rows,term))
+        elif term==wanted and len(rows)>1 and all(len(r)==5 and re.fullmatch(r'\S{4,12}',r[1]) and numeric(r[3]) is not None for r in rows[1:]):
+            tables.append(([['이수구분','과목코드','교과명','학점','성적'],*rows[1:]],term))  # 머리글 이름이 달라도 칸 배치가 맞을 때만
+        elif named:
+            term=named
+            values=[numeric(c) for r in rows for c in r]
+            values=[v for v in values if v is not None][-5:]
+            if len(values)==5 and 0<=values[3]<=4.5 and values[1]<=values[0]:
+                terms[term]=dict(zip(('attemptedCredits','earnedCredits','gradePointTotal','gpa'),values))
+    return {'courses':read_courses(tables) if tables else [],'termSummaries':terms}
+
+
+def graded(course):return course['status'] in ('completed','failed')
+
+
+def latest_state(courses,term=CURRENT_TERM):
+    """최근 정규학기 성적이 실렸는지. missing이면 학교 화면에 그 학기 과목이 아예 없다는 뜻이다."""
+    mine=[c for c in courses if c['term']==term and c['status']!='cancelled']
+    done=sum(graded(c) for c in mine)
+    status='missing' if not mine else 'graded' if done==len(mine) else 'partial' if done else 'registered'
+    return {'term':term,'status':status,'graded':done,'total':len(mine)}
+
+
+def add_latest(grades,get,term=CURRENT_TERM):
+    """누적 화면에 최근 학기 성적이 다 없으면 학기별 화면에서 그 학기만 채운다. 실패해도 누적 자료는 그대로 쓴다."""
+    state={**latest_state(grades['courses'],term),'source':'cumulative'}
+    if state['status']!='graded':
+        try:extra=parse_term_grades(get(TERM_GRADES),term)
+        except Exception:extra={'courses':[],'termSummaries':{}}
+        newer=extra['courses']
+        if sum(graded(c) for c in newer)>state['graded']:
+            codes={c['courseCode'].upper() for c in newer}
+            grades['courses']=[c for c in grades['courses'] if c['term']!=term or c['courseCode'].upper() not in codes]+newer
+            if term in extra['termSummaries']:grades['termSummaries'][term]=extra['termSummaries'][term]
+            state={**latest_state(grades['courses'],term),'source':'semester'}
+            grades['summaryExcludes']=term  # 누적 학점·평점은 학교 누적 화면 값이라 이 학기가 빠져 있다
+    grades['latest']=state
+    return grades
 
 
 def parse_points(text):
@@ -178,7 +238,7 @@ def fetch(username,password,include_grades=True,include_points=True):
             logged=get('/servlet/s_gong.gong_login_ssl',{'id':username,'passwd':password,'changePass':'','return_url':'null'})
             if '/h_dae/dae_main' not in logged and 'infohaksamain' not in logged:
                 raise ApiError(401,'SCHOOL_LOGIN_FAILED','학교 로그인을 확인하지 못했습니다. 아이디·비밀번호를 확인하세요.')
-            result['grades']=parse_grades(get('/jsp_21/student/grade/total_grade.jsp?viewMode=oc'))
+            result['grades']=add_latest(parse_grades(get('/jsp_21/student/grade/total_grade.jsp?viewMode=oc')),get)
         if include_points:
             get=client(POINTS,deadline);get('/')
             login=json.loads(get('/ko/process/member/login',{'email':username,'password':password}))

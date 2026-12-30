@@ -29,18 +29,19 @@ export const recognitionLabel = (status: string | undefined) =>
     ? "저장 후 서버가 정함"
     : ({ approved: "인정됨", needs_review: "확인 전", rejected: "인정 안 됨" })[status] ?? status;
 
-/** 이수구분. 값은 선한 졸업 도메인(domain/planning/graduation.py)의 category와 같다. */
+/** 이수구분. 값은 서버 schemas.Category와 같고, 이름은 학교 시간표의 구분(교필·선필교·일교·일선)을 따른다. */
 export const courseCategories: Record<string, string> = {
   major_basic: "전공기초",
   major_required: "전공필수",
   major_elective: "전공선택",
-  liberal_required: "교양필수",
-  liberal_elective: "교양선택",
+  liberal_required: "필수교양",
+  liberal_distribution: "선택필수교양",
+  liberal_elective: "일반교양",
+  free_elective: "일반선택",
 };
 
-/** 과목 자료에 이수구분이 없으면 null. 이름으로 추측하지 않는다. */
-export const categoryLabel = (category: unknown) =>
-  typeof category === "string" && category ? (courseCategories[category] ?? category) : null;
+/** 트랙과 무관한 이수구분. 교양과 일반선택에는 트랙을 적지 않는다. */
+export const isTrackless = (category: string) => category.startsWith("liberal") || category === "free_elective";
 
 /** 과목이 아닌 계획의 종류 (재겸 계약 week2-v1). */
 export const activityKinds: Record<string, string> = { program: "비교과", external: "교외 활동" };

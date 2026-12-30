@@ -52,8 +52,11 @@ def list_all(conn, scope, course_id=None):
         "ORDER BY created_at DESC", (scope.owner_id, scope.student_id, course_id))]
 
 
-def require_course(conn, course_id):
-    if conn.execute("SELECT 1 FROM courses WHERE course_id = ?", (course_id,)).fetchone() is None:
+def require_course(conn, scope, course_id):
+    """남이 직접 적은 과목은 없는 과목으로 답한다."""
+    if conn.execute("SELECT 1 FROM courses c LEFT JOIN custom_courses x USING (course_id) WHERE c.course_id = ? "
+                    "AND (x.course_id IS NULL OR (x.owner_id = ? AND x.student_id = ?))",
+                    (course_id, scope.owner_id, scope.student_id)).fetchone() is None:
         raise ApiError(400, "UNKNOWN_COURSE", "등록되지 않은 과목입니다.")
 
 
@@ -98,7 +101,7 @@ def _queue_extraction(conn, scope, document_id, now):
 def store(conn, settings, scope, course_id, raw_name, source, now):
     policy = settings.policy["pdf"]
     filename = clean_filename(raw_name)
-    require_course(conn, course_id)
+    require_course(conn, scope, course_id)
     document_id = db.new_id()
     part, final = settings.upload_tmp_dir / f"{document_id}.part", settings.pdf_path(document_id)
     try:

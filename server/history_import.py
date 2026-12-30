@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from .errors import ApiError
+from .schemas import trackless
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 1000
@@ -24,8 +25,10 @@ ALIASES = {
 }
 CATEGORIES = {'전기': 'major_basic', '전공기초': 'major_basic', '전필': 'major_required',
               '전공필수': 'major_required', '전선': 'major_elective', '전공선택': 'major_elective',
-              '교필': 'liberal_required', '교양필수': 'liberal_required', '교선': 'liberal_elective',
-              '교양선택': 'liberal_elective'}
+              '교필': 'liberal_required', '교양필수': 'liberal_required', '필수교양': 'liberal_required',
+              '선필교': 'liberal_distribution', '선택필수교양': 'liberal_distribution',
+              '일교': 'liberal_elective', '일반교양': 'liberal_elective', '교선': 'liberal_elective',
+              '교양선택': 'liberal_elective', '일선': 'free_elective', '일반선택': 'free_elective'}
 STATUSES = {'이수': 'completed', '완료': 'completed', '수강중': 'registered', '신청': 'registered',
             '수강': 'registered', '미이수': 'failed', '취소': 'cancelled'}
 
@@ -110,7 +113,7 @@ def parse_tables(tables):
                 # Blank grades do not mean completed or registered automatically.
             category = CATEGORIES.get(compact(read('category')), '')
             track = re.fullmatch(r'(?:제)?([12])(?:트랙)?', compact(read('trackSlot')))
-            slot = track[1] if track and not category.startswith('liberal') else ''
+            slot = track[1] if track and not trackless(category) else ''
             form = {'term': term, 'courseCode': code, 'title': title, 'credits': read('credits'),
                     'category': category, 'trackSlot': slot, 'status': status}
             if grade:
@@ -121,7 +124,7 @@ def parse_tables(tables):
             if not term:
                 warnings.add('학기를 찾지 못한 행은 미리보기에서 학기를 입력하세요.')
             if read('category') and not category:
-                warnings.add('선필교·일선 등 기존 이수구분과 일대일 대응하지 않는 값은 미확인으로 두었습니다. 졸업 인정 구분을 추측하지 않습니다.')
+                warnings.add('MD전선·복전선 등 앱의 이수구분과 일대일 대응하지 않는 값은 미확인으로 두었습니다. 졸업 인정 구분을 추측하지 않습니다.')
     if not output:
         fail('과목명·교과코드(학수번호)·학점 열을 찾지 못했습니다. 학교 누적 성적 PDF는 A4·가로 방향으로 다시 인쇄해 교과코드 열이 보이게 하세요. 표가 있는 엑셀도 지원합니다. 스캔·사진 PDF는 지원하지 않습니다.')
     warnings.add('파일은 학교 인증 연동이 아닙니다. 학점·재수강·이수구분을 확인하세요. 업로드만으로 졸업 인정이 확정되지 않습니다.')
