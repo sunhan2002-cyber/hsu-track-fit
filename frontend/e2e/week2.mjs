@@ -101,7 +101,7 @@ export async function week2Scenarios({
     await page.getByTestId("approval-items").waitFor();
   }
   async function chooseCsv(page, buffer, name = "history.csv") {
-    await page.getByLabel("이력 CSV 파일", { exact: true }).setInputFiles({ name, mimeType: "text/csv", buffer });
+    await page.getByLabel("이력 파일 (엑셀·PDF·CSV)", { exact: true }).setInputFiles({ name, mimeType: "text/csv", buffer });
   }
   const sampleCsv = () => fs.readFileSync(path.join(repoRoot, CSV));
   /** 표본 파일의 오류 행을 고쳐 4행을 편집본에 넣는다(저장 전). */

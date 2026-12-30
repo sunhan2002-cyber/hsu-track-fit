@@ -70,6 +70,7 @@ type EditorProps = {
 };
 
 function HistoryEditor({ student, initial, supported, load, send }: EditorProps) {
+  const { api } = useSession();
   // 추천 화면에서 고른 진로 후보는 목표 칸에 채워 두기만 한다. 저장은 학생이 확인한 뒤에 한다.
   const location = useLocation();
   const navigate = useNavigate();
@@ -196,7 +197,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         </div>
       </section>
 
-      <CsvImport studentId={student.studentId} existing={courses.map((entry) => entry.value)} disabled={locked} syntheticOnly={student.isSynthetic} onApply={importCourses} />
+      <CsvImport key={student.studentId} client={api} studentId={student.studentId} existing={courses.map((entry) => entry.value)} disabled={locked} syntheticOnly={student.isSynthetic} onApply={importCourses} />
 
       <section aria-labelledby="courses-heading">
         <h2 id="courses-heading">수강·이수 과목</h2>

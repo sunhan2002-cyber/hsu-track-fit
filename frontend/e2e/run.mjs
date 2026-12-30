@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
 import { accountScenarios } from "./accounts.mjs";
+import { fileImportScenarios } from "./fileImport.mjs";
 import { week2Scenarios } from "./week2.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -732,6 +733,7 @@ async function main() {
     });
     meta.chrome = browser.version();
     await accountScenarios({browser,base,step,group,expect,api});
+    await fileImportScenarios({browser,base,step,group,expect,api});
     if (flows.includes("week1")) await week1Scenarios(browser);
     if (flows.includes("week2")) {
       await week2Scenarios({
