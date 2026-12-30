@@ -20,8 +20,9 @@ from datetime import datetime
 os.environ["OPENAI_API_KEY"] = "e2e-placeholder-not-a-key"
 
 from server.app import create_app  # noqa: E402
-from server import school_records  # noqa: E402
+from server import eclass, school_records  # noqa: E402
 from server.errors import ApiError  # noqa: E402
+from tests.server.eclass_pages import PAGES  # noqa: E402
 from tests.server.fakes import fake_ok, fake_careers  # noqa: E402
 
 
@@ -50,6 +51,21 @@ def fake_school(username, password, include_grades=True, include_points=True):
 
 
 school_records.fetch = fake_school
+
+
+def fake_eclass_client(base, deadline=None):
+    """e-Class에 접속하지 않고 합성 화면을 준다. 화면 해석·주간 분류는 서버 코드를 그대로 쓴다."""
+    signed_in = False
+
+    def get(path, data=None):
+        nonlocal signed_in
+        if data is not None:
+            signed_in = data["password"] == "e2e-school-pass"
+        return PAGES[path] if signed_in or path != "/" else '<form class="form-login"><input name="password"></form>'
+    return get
+
+
+eclass.client = fake_eclass_client
 
 FIXED_NOW = datetime.fromisoformat(os.environ.get("TRACKFIT_E2E_CLOCK", "2026-12-17T09:00:00+09:00"))
 if FIXED_NOW.tzinfo is None:

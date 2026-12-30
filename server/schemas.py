@@ -499,3 +499,13 @@ class SchoolApply(Request):
     studentId: Id
     expectedHistoryVersion: int = Field(ge=0)
     token: Annotated[str, Field(min_length=1,max_length=100)]
+
+
+class EclassPreview(Request):
+    username: Annotated[str, Field(min_length=1, max_length=40)]
+    password: Annotated[str, Field(min_length=1, max_length=128, repr=False)]
+
+
+class EclassApply(Request):
+    studentId: Id
+    token: Annotated[str, Field(min_length=1, max_length=100)]

@@ -28,7 +28,7 @@ export function TodayWorkspace() {
   if (!roadmap || !today) {
     return (
       <div className="notice">
-        <p>로드맵이 없어 할 일을 만들 수 없습니다.</p>
+        <p>로드맵을 만들면 졸업 계획에서 할 일도 여기에 나옵니다.</p>
         <Link to={paths.roadmap}>로드맵 만들기</Link>
       </div>
     );

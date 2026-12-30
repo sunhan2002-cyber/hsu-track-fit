@@ -66,6 +66,20 @@ export async function accountScenarios({browser,base,step,group,expect,api,shot}
      return {savedAfterConfirm:true,accountKeptOnFailure:true};
     }finally{await good.c.close();await bad.c.close();}
    });
+   await step(page,"ACCOUNT-ECLASS-WEEK","e-Class를 조회해 확인한 뒤에만 이번 주 영상·과제·퀴즈·출결로 저장한다(합성 화면, 로드맵 없음)",async()=>{
+    const look=async(pass)=>{await page.getByLabel("e-Class 학번").fill("synthetic-id");await page.getByLabel("e-Class 비밀번호").fill(pass);await page.getByRole("button",{name:"e-Class 조회",exact:true}).click();};
+    const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth<=0);
+    await page.setViewportSize({width:1280,height:900});await page.goto(base+"/today");await look("e2e-school-pass");await page.getByTestId("eclass-preview").waitFor();
+    expect((await api(ctx,"GET","/api/eclass")).status==="not_imported","확인 전에 e-Class 목록이 저장됐습니다.");
+    await page.getByRole("button",{name:"확인 후 저장",exact:true}).click();await page.getByText("e-Class 할 일을 저장했습니다.").waitFor();await page.reload();
+    const week=page.getByTestId("eclass-week");await week.waitFor();
+    const titles=await week.locator("a").allTextContents();expect(titles.join()==="과제 가,같은 제목","이번 주 목록이나 순서가 다릅니다.",{titles});
+    await week.getByText("내일 마감").waitFor();await page.getByText(/이번 주 수업: 15주차/).waitFor();await page.getByText("마감이 지난 것").click();await page.getByText("퀴즈 가").waitFor();
+    await page.screenshot({path:shot("today-eclass-1280.png"),fullPage:true});
+    await page.setViewportSize({width:390,height:844});expect(await fits(),"이번 주 할 일이 390px에서 가로로 넘칩니다.");await page.screenshot({path:shot("today-eclass-390.png"),fullPage:true});
+    await page.setViewportSize({width:1280,height:900});
+    return {titles,savedAfterConfirm:true};
+   });
    await step(page,"ACCOUNT-LOGIN-RESTORE","로그아웃은 세션을 끝내고 비밀번호 재로그인은 기존 이력을 복원한다",async()=>{
     await page.goto(base);await page.getByRole("button",{name:"로그아웃",exact:true}).click();await page.getByRole("form",{name:"로그인"}).waitFor();
     const blocked=await ctx.request.get(base+"/api/history");expect(blocked.status()===401,"로그아웃한 세션이 유효합니다.");

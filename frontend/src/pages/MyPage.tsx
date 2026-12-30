@@ -4,6 +4,7 @@ import { paths } from "../app/paths";
 import { studentChanged } from "../api/client";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { CourseTerms } from "../history/CourseTerms";
+import { GradeAverages } from "../history/GradeAverages";
 import { createHistoryApi } from "../history/historyApi";
 import { PointsPanel } from "../history/PointsPanel";
 import type { SchoolRecords } from "../history/SchoolRecordsImport";
@@ -71,6 +72,7 @@ function MyRecords({ student }: { student: Student }) {
         )}
         {summary && <p className="hint">학교 누적성적 조회 기준 · {school.checkedAt?.slice(0, 10)} 불러옴</p>}
         {school.status === "stale" && <p className="notice" role="status">학교 자료를 불러온 뒤 이력을 고쳤습니다. 누적 평점과 학점을 보려면 다시 불러오세요.</p>}
+        <GradeAverages courses={courses} summaries={current ? school.grades?.termSummaries : undefined} official={summary?.gpa} />
         {courses.length ? <CourseTerms courses={courses} summaries={current ? school.grades?.termSummaries : undefined} profileYear={year} />
           : <p className="empty-box">저장된 수강과목이 없습니다. {importLink}</p>}
       </section>
