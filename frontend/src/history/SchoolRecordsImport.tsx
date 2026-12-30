@@ -34,7 +34,7 @@ export function SchoolRecordsImport({studentId,version,disabled,onSaved}:{studen
  }
  return <section className="portal-panel school-import" aria-label="학교 성적·비교과 가져오기">
   <h2>학교 성적·비교과 가져오기</h2>
-  <p>종합정보시스템의 성적조회(누적)와 비교과 포털을 조회합니다. 학교 비밀번호는 이번 조회에만 사용하며 저장하지 않습니다. 조회만으로 이력을 바꾸지 않습니다.</p>
+  <p>종합정보시스템의 성적조회(누적)와 비교과 포털을 조회합니다. 누적 화면에 최근 학기 성적이 없으면 성적조회(현학기)도 엽니다. 학교 비밀번호는 이번 조회에만 사용하며 저장하지 않습니다. 조회만으로 이력을 바꾸지 않습니다.</p>
   <form onSubmit={fetchRecords} className="upload-form">
    <label>학교 학번<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="off" maxLength={40} required disabled={disabled||busy}/></label>
    <label>학교 비밀번호<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="off" maxLength={128} required disabled={disabled||busy}/></label>
