@@ -196,6 +196,8 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         </div>
       </section>
 
+      <CsvImport studentId={student.studentId} existing={courses.map((entry) => entry.value)} disabled={locked} syntheticOnly={student.isSynthetic} onApply={importCourses} />
+
       <section aria-labelledby="courses-heading">
         <h2 id="courses-heading">수강·이수 과목</h2>
         {draft.courses.length === 0 ? (
@@ -265,7 +267,6 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         />
       </section>
 
-      <CsvImport studentId={student.studentId} existing={courses.map((entry) => entry.value)} disabled={locked} onApply={importCourses} />
 
       <section aria-labelledby="history-activities-heading">
         <h2 id="history-activities-heading">활동·자격증·포트폴리오 (선택)</h2>
