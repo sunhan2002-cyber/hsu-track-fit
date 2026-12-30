@@ -1,19 +1,20 @@
 import { HistoryImportGuide } from "./HistoryImportGuide";
+import { api, type ApiClient } from "../api/client";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { courseCategories } from "../roadmap/labels";
 import { CourseFields } from "./HistoryForms";
 import { checkRows, CsvFileError, csvColumns, csvSample, decodeCsv, parseHistoryCsv, type CsvFile, type CsvRow, type RowCheck } from "./csv";
 import { courseKey, historyStatuses, labelOf, parseCourse, type CourseForm, type CourseValue } from "./records";
 
-type Preview = Omit<CsvFile, "rows"> & { name: string };
+type Preview = Omit<CsvFile, "rows"> & { name: string; warnings?: string[] };
 /** 고른 행. 판정이 바뀌면(예: 그 사이 같은 이력이 생김) 다시 고르게 하려고 고를 때의 판정을 함께 둔다. */
 type Selection = Record<number, RowCheck["kind"]>;
 
 const selectable = (kind: RowCheck["kind"]) => kind === "new" || kind === "update" || kind === "choose";
 
 /**
- * 이력 CSV 미리보기 (W2-GH-01). 파일은 브라우저에서만 읽는다.
- * 고른 행만 편집본으로 넘기며, 여기서는 서버에 아무것도 보내지 않는다. 취소하면 편집본도 그대로다.
+ * 과목 이력 미리보기. CSV는 브라우저, 엑셀·PDF는 일시적 서버 파서로 읽는다.
+ * 고른 행만 편집본으로 넘긴다. 미리보기 API는 저장하지 않으며 취소하면 편집본도 그대로다.
  */
 export function CsvImport({
   studentId,
@@ -21,9 +22,11 @@ export function CsvImport({
   disabled,
   onApply,
   syntheticOnly = false,
+  client = api,
 }: {
   studentId: string;
   syntheticOnly?: boolean;
+  client?: ApiClient;
   /** 지금 편집본의 과목 이력(삭제 예정 제외). 중복 확인에 쓴다. */
   existing: readonly CourseValue[];
   disabled: boolean;
@@ -34,6 +37,7 @@ export function CsvImport({
   const [selection, setSelection] = useState<Selection>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const reading = useRef(0);
   const inputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -46,6 +50,7 @@ export function CsvImport({
     setSelection({});
     setError(null);
     setNotice(message);
+    setBusy(false);
   };
 
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -54,18 +59,28 @@ export function CsvImport({
     if (!file) return;
     close(null);
     const turn = reading.current;
+    setBusy(true);
     try {
-      const { text, encoding } = decodeCsv(new Uint8Array(await file.arrayBuffer()));
+      if (file.size > 10 * 1024 * 1024) throw new CsvFileError("파일은 10MB 이하로 올려 주세요.");
+      let parsedFile: CsvFile & {warnings?: string[]};
+      if (/\.csv$/i.test(file.name)) {
+        const { text, encoding } = decodeCsv(new Uint8Array(await file.arrayBuffer()));
+        parsedFile = parseHistoryCsv(text, studentId, encoding);
+      } else {
+        const body = new FormData(); body.append("studentId",studentId); body.append("file",file);
+        parsedFile = await client.request<CsvFile & {warnings: string[]}>("/history/import-preview", {method:"POST",body,timeoutMs:35000});
+      }
       if (turn !== reading.current) return; // 읽는 사이 다른 파일을 골랐다
-      const { rows: parsed, ...rest } = parseHistoryCsv(text, studentId, encoding);
+      const { rows: parsed, ...rest } = parsedFile;
       setPreview({ ...rest, name: file.name });
       setRows(parsed);
       const checks = checkRows(parsed, existing);
       setSelection(Object.fromEntries(parsed.flatMap((row, i) => (checks[i].kind === "new" ? [[row.line, "new" as const]] : []))));
     } catch (e) {
       if (turn !== reading.current) return;
-      setError(e instanceof CsvFileError ? e.message : "파일을 읽지 못했습니다. 다시 골라 주세요.");
+      setError(e instanceof Error ? e.message : "파일을 읽지 못했습니다. 다시 골라 주세요.");
     } finally {
+      if (turn === reading.current) setBusy(false);
       input.value = ""; // 같은 파일을 고쳐서 다시 고를 수 있게 한다
     }
   };
@@ -99,19 +114,20 @@ export function CsvImport({
 
   return (
     <section aria-labelledby="csv-heading" id="history-csv-import">
-      <h2 id="csv-heading">CSV로 과목 이력 가져오기</h2>
-      <HistoryImportGuide disabled={disabled} onChooseFile={()=>fileInput.current?.click()} />
+      <h2 id="csv-heading">파일로 과목 이력 가져오기</h2>
+      <HistoryImportGuide disabled={disabled || busy} onChooseFile={()=>fileInput.current?.click()} />
       <div className="upload-form">
         <div className="field">
-          <label htmlFor={inputId}>이력 CSV 파일</label>
-          <input ref={fileInput} id={inputId} type="file" accept=".csv,text/csv" onChange={choose} disabled={disabled} aria-describedby={hintId} />
+          <label htmlFor={inputId}>이력 파일 (엑셀·PDF·CSV)</label>
+          <input ref={fileInput} id={inputId} type="file" accept=".xlsx,.xls,.pdf,.csv" onChange={choose} disabled={disabled || busy} aria-describedby={hintId} />
         </div>
         <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csvSample}`)}`} download="trackfit-history-sample.csv">
           양식 예시 받기
         </a>
         <p id={hintId} className="hint">
-          첫 줄에 {Object.keys(csvColumns).join(", ")} 열이 있어야 합니다. 파일은 이 브라우저에서만 읽고, 고른 행만 편집본에 넣습니다. {syntheticOnly ? "시연 학생에는 합성 자료만 사용하세요." : "과목 정보를 확인한 후 저장하면 선택한 내역만 서버에 저장됩니다."}
+          학교 엑셀·텍스트 PDF는 10MB, CSV는 1MB까지 지원합니다. 엑셀·PDF는 서버에서 일시적으로 분석하며 원본을 저장하거나 AI에 보내지 않습니다. CSV 양식 열: {Object.keys(csvColumns).join(", ")}. {syntheticOnly ? "시연 학생에는 합성 자료만 사용하세요." : "확인 후 저장한 과목 내역만 서버에 남습니다."}
         </p>
+        {busy && <p role="status">과목 내역을 읽는 중입니다. 아직 저장하지 않습니다.</p>}
       </div>
       {error && (
         <p className="error-notice" role="alert" data-testid="csv-error">
@@ -126,6 +142,7 @@ export function CsvImport({
       {preview && (
         <div className="confirm-box" data-testid="csv-preview">
           <h3>미리보기: {preview.name}</h3>
+          {preview.warnings?.map((warning)=><p className="hint" key={warning}>{warning}</p>)}
           <p role="status" data-testid="csv-summary">
             전체 {rows.length}행 · 가져올 수 있음 {count("new", "update", "choose")}행 · 고쳐야 함 {count("invalid")}행 · 가져올 것 없음{" "}
             {count("same", "repeat")}행. 아직 저장된 이력은 바뀌지 않았습니다.

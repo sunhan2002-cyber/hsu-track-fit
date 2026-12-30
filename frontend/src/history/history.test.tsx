@@ -281,7 +281,7 @@ function addCourse(values: Partial<Record<"학기" | "과목코드" | "과목명
 
 function chooseCsv(body: string | Uint8Array, name = "history.csv") {
   const file = new File([typeof body === "string" ? `${HEADER}\r\n${body}` : new Uint8Array(body)], name, { type: "text/csv" });
-  fireEvent.change(screen.getByLabelText("이력 CSV 파일"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("이력 파일 (엑셀·PDF·CSV)"), { target: { files: [file] } });
 }
 const csvRow = (line: number) => screen.getByTestId("csv-rows").querySelector(`tr[data-line="${line}"]`) as HTMLElement;
 const checked = (line: number) => (within(csvRow(line)).getByRole("checkbox") as HTMLInputElement).checked;
@@ -526,7 +526,7 @@ describe("내 이력 화면: CSV 가져오기 (W2-GH-01)", () => {
     const server = historyServer();
     open(server);
     await ready();
-    chooseCsv(new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 0xff]), "history.xlsx");
+    chooseCsv(new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 0xff]), "invalid.csv");
     expect((await screen.findByTestId("csv-error")).textContent).toContain("CSV로 읽을 수 없는 파일");
     chooseCsv(good);
     await screen.findByTestId("csv-preview");

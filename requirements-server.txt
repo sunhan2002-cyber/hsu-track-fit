@@ -8,22 +8,42 @@ anyio==4.16.0
     # via
     #   fastapi
     #   starlette
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
+charset-normalizer==3.5.3
+    # via pdfminer-six
 click==8.5.1
     # via uvicorn
+cryptography==51.0.1
+    # via pdfminer-six
+et-xmlfile==2.0.0
+    # via openpyxl
 fastapi==0.168.1
     # via -r requirements-server.in
 h11==0.16.0
     # via uvicorn
 idna==3.22
     # via anyio
+openpyxl==3.1.5
+    # via -r requirements-server.in
 opentelemetry-api==1.46.1
     # via fastapi
+pdfminer-six==20260107
+    # via pdfplumber
+pdfplumber==0.11.11
+    # via -r requirements-server.in
+pillow==13.0.0
+    # via pdfplumber
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
 pydantic==2.14.4
     # via fastapi
 pydantic-core==2.50.5
     # via pydantic
 pypdf==6.6.0
     # via -r requirements-pdf-engine.txt
+pypdfium2==5.16.1
+    # via pdfplumber
 python-dotenv==1.2.4
     # via -r requirements-server.in
 python-multipart==0.0.34
@@ -44,4 +64,6 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
 uvicorn==0.57.0
+    # via -r requirements-server.in
+xlrd==2.0.2
     # via -r requirements-server.in

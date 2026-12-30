@@ -17,7 +17,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import profile_directory, careers, accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import history_import, profile_directory, careers, accounts, attempts, catalog, db, documents, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -41,7 +41,7 @@ class Boundary:
             return await self.app(scope, receive, send)
         request_id = str(uuid.uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
-        limit = self.max_upload_bytes if scope["path"] == "/api/documents" else MAX_JSON_BYTES
+        limit = self.max_upload_bytes if scope["path"] in ("/api/documents", "/api/history/import-preview") else MAX_JSON_BYTES
         received, started = 0, False
 
         async def limited_receive():
@@ -107,6 +107,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     settings = settings or Settings()
     worker = Worker(settings, model_call_factory, clock)
     uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
+    parsing_history = set()  # Memory-bound parser: one active file on the 512MB deployment.
 
     @asynccontextmanager
     async def lifespan(app):
@@ -251,6 +252,24 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def replace_history(body: s.HistoryUpdate, scope: Scope, conn: Write):
         """이력 전체를 한 번에 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다."""
         return history.replace(conn, scope, body.model_dump(), clock())
+
+    @app.post("/api/history/import-preview")
+    async def history_file_preview(request: Request, scope: Scope):
+        # Transient parser only: never use the persisted quiz-document upload pipeline.
+        async with request.form(max_files=1, max_fields=1) as form:
+            if form.get('studentId') != scope.student_id:
+                raise ApiError(409, 'STUDENT_CHANGED', '학생이 바뀌었습니다. 화면을 새로 열어 주세요.')
+            file = form.get('file')
+            if not hasattr(file, 'read'):
+                raise ApiError(400, 'HISTORY_FILE_REQUIRED', '파일을 선택하세요.')
+            if parsing_history:
+                raise ApiError(429, 'HISTORY_IMPORT_BUSY', '다른 파일을 분석 중입니다. 잠시 뒤 다시 올려 주세요.')
+            parsing_history.add(scope.owner_id)
+            try:
+                data = await file.read(history_import.MAX_BYTES + 1)
+                return await run_in_threadpool(history_import.isolated_preview, data, file.filename)
+            finally:
+                parsing_history.discard(scope.owner_id)
 
     @app.get("/api/graduation", response_model=s.Graduation)
     def graduation_check(scope: Scope, conn: Read, roadmapId: str | None = None):

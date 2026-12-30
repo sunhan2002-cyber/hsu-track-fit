@@ -4,3 +4,6 @@ fastapi
 python-dotenv
 python-multipart
 uvicorn
+openpyxl
+xlrd
+pdfplumber
