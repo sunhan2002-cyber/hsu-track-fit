@@ -131,6 +131,10 @@ class CurrentTermTests(unittest.TestCase):
             self.assertIn(part, text)
         for private in ("홍길동", "0000000"):
             self.assertNotIn(private, text + result["notice"])
+        # 열 이름도 칸 순서도 모르는 표는 칸의 글자 종류만 남겨, 값을 보지 않고 고칠 수 있게 한다.
+        odd, _ = find("<table>" + cells("가", "나", "다", "라", "마") + cells("홍길동", "V024201", "합성 모바일", "A+ (97)", "3.0") + "</table>")
+        self.assertIn("표 1개 [?|?|?|?|?(2행) 예 가|A999999|가|등급(99)|9.9]", odd["checked"][-1])
+        self.assertEqual(["", "등급", "등급", "A", "A99A999"], list(map(school_term.shape, ("", "Ａ＋", "b0", "P", "B02A123"))))
         plain, _ = find("<a href='x.jsp'>수업평가 기말조사 참여하기</a><p>수업평가 기말조사에 참여한 학생만 성적을 조회할 수 있습니다.</p>")
         self.assertIn("참여한 학생만", plain["notice"])
 

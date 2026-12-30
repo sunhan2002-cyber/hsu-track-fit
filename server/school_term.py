@@ -285,8 +285,16 @@ def menus(text):
     return pages, list(dict.fromkeys(names))
 
 
+def shape(cell):
+    """값 대신 글자 종류만 남긴다. 'V024201'은 'A999999', 'A+'와 'B0'는 모두 '등급', 한글은 길이와 관계없이 '가'다."""
+    text = compact(unicodedata.normalize("NFKC", cell)).upper()
+    mark = re.match(r"[ABCD][+0-](?![A-Z0-9])", text)
+    rest = re.sub(r"[^\W\d_A-Z]+", "가", text[mark.end() if mark else 0:])
+    return (("등급" if mark else "") + re.sub(r"\d", "9", re.sub("[A-Z]", "A", rest)))[:12]
+
+
 def outline(page, path):
-    """고칠 때 쓸 화면 구조. 표 머리글 낱말과 파일·입력 이름만 남기고 값은 적지 않는다."""
+    """고칠 때 쓸 화면 구조. 표 머리글 낱말과 파일·입력 이름, 칸의 글자 종류만 남기고 값은 적지 않는다."""
     parts = []
     terms = list(dict.fromkeys(terms_in(" ".join(page.words))))
     if terms:
@@ -295,9 +303,11 @@ def outline(page, path):
     for lines in map(grid, page.tables):
         width = max(map(len, lines), default=0)
         names = [label(cell) if WORDS.fullmatch(label(cell)) else "?" for cell in (lines[0] if lines else [])[:16]]
-        if width >= 3 and any(name != "?" for name in names):
-            shapes.append("|".join(names) + f"({len(lines)}행)")
-    parts.append(f"표 {len(page.tables)}개" + ("".join(f" [{shape}]" for shape in shapes[:5])))
+        row = next((line for line in lines[1:] if any(code_of(cell, False) for cell in line)), None)
+        if width >= 3 and (row or any(name != "?" for name in names)):
+            row = row or (lines[1] if len(lines) > 1 else [])
+            shapes.append("|".join(names) + f"({len(lines)}행)" + (" 예 " + "|".join(map(shape, row[:16])) if row else ""))
+    parts.append(f"표 {len(page.tables)}개" + "".join(f" [{text}]" for text in shapes[:5]))
     links = [name for name in dict.fromkeys(map(file_name, CALLS.findall(" ".join(page.scripts)))) if name != file_name(path)]
     if links:
         parts.append("연결 " + ", ".join(links[:8]))
