@@ -263,7 +263,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             for token,entry in list(school_previews.items()):
                 if entry['expires']<now or entry['owner']==scope.owner_id:school_previews.pop(token,None)
             token=db.new_id()
-            school_previews[token]={'owner':scope.owner_id,'student':scope.student_id,'expires':time.monotonic()+600,'payload':payload}
+            school_previews[token]={'owner':scope.owner_id,'student':scope.student_id,'scope':scope.scope_id,'expires':time.monotonic()+600,'payload':payload}
             return {'token':token,**payload}
         finally:
             school_busy.discard(scope.owner_id)
@@ -273,7 +273,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         import time
         sessions.expect_student(scope,body.studentId)
         entry=school_previews.get(body.token)
-        if not entry or entry['owner']!=scope.owner_id or entry['student']!=scope.student_id or entry['expires']<time.monotonic():
+        if not entry or entry['owner']!=scope.owner_id or entry['student']!=scope.student_id or entry['scope']!=scope.scope_id or entry['expires']<time.monotonic():
             raise ApiError(409,'SCHOOL_PREVIEW_EXPIRED','미리보기가 만료됐습니다. 다시 조회하세요.')
         result=school_records.apply(conn,scope,entry['payload'],body.expectedHistoryVersion,clock())
         school_previews.pop(body.token,None)
@@ -282,7 +282,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.delete('/api/school-records/preview/{token}',status_code=204)
     def cancel_school_preview(token: str, scope: Scope):
         entry=school_previews.get(token)
-        if entry and entry['owner']==scope.owner_id and entry['student']==scope.student_id:
+        if entry and entry['owner']==scope.owner_id and entry['student']==scope.student_id and entry['scope']==scope.scope_id:
             school_previews.pop(token,None)
         return Response(status_code=204)
 
