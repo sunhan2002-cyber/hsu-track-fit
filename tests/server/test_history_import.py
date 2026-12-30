@@ -99,3 +99,8 @@ class HistoryImportTests(ServerCase):
                                    ['2026-10','합성','SYN-X',3,'이수','F']]),'x.xlsx')
         self.assertEqual('2026-10',parsed['rows'][0]['form']['term'])
         self.assertEqual('',parsed['rows'][0]['form']['status'])
+
+    def test_missing_code_is_shown_for_correction_instead_of_silently_dropped(self):
+        parsed=preview(spreadsheet([['과목명','과목코드','학점','성적'],['합성 과목',None,3,'P']]),'x.xlsx')
+        self.assertEqual(1,len(parsed['rows']))
+        self.assertEqual('',parsed['rows'][0]['form']['courseCode'])

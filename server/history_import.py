@@ -83,7 +83,9 @@ def parse_tables(tables):
                 at = mapping.get(key)
                 return cells[at] if at is not None and at < len(cells) else ''
             code, title = compact(read('courseCode')), read('title')
-            if not code or not title or any(x in code for x in ('합계', '평균', '소계')):
+            if (not code and not title) or any(x in code for x in ('합계', '평균', '소계', '총계')):
+                continue
+            if not code and any(x in title for x in ('합계', '평균', '소계', '총계', '신청학점')):
                 continue
             if len(output) >= MAX_ROWS:
                 fail('한 번에 1,000과목까지 가져올 수 있습니다. 학기별로 나누어 주세요.')
