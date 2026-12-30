@@ -1,6 +1,7 @@
 """Read-only school connectors. Credentials/cookies/HTML live in memory for one preview only."""
 import http.cookiejar
 import json
+import math
 import re
 import time
 from urllib.parse import urlencode, urlsplit, urljoin, urlunsplit
@@ -135,6 +136,29 @@ def latest_state(courses,term=CURRENT_TERM):
     return {'term':term,'status':status,'graded':done,'total':len(mine)}
 
 
+# 한성대 「시험 및 성적평가」의 등급별 평점. 화면의 terms.ts와 같은 표다.
+GRADE_POINTS={'A+':4.5,'A0':4,'B+':3.5,'B0':3,'C+':2.5,'C0':2,'D+':1.5,'D0':1,'F':0}
+
+
+def average(courses):
+    """평점 합 ÷ 신청 학점. 둘째 자리 아래는 버린다. P처럼 평점이 없는 과목은 빼고, 모르는 등급이 있으면 계산하지 않는다."""
+    counted=[c for c in courses if graded(c) and c['grade'] not in ('P','PASS','S','NP','N','U')];credits=sum(c['credits'] for c in counted)
+    if not credits or any(c['grade'] not in GRADE_POINTS for c in counted):return None
+    return math.floor(sum(GRADE_POINTS[c['grade']]*c['credits'] for c in counted)/credits*100+1e-6)/100
+
+
+def with_latest(grades,term):
+    """누적값에 빠진 최근 학기를 더한 계산값. 재수강이 있거나 같은 산식이 학교 누적 평점과 맞지 않으면 평점은 비운다."""
+    summary=grades['summary'];code=lambda c:c['courseCode'].upper()  # noqa: E731
+    old=[c for c in grades['courses'] if c['term']!=term];new=[c for c in grades['courses'] if c['term']==term and graded(c)]
+    passed={code(c) for c in old if c['status']=='completed'}
+    result={'term':term,'earnedCredits':summary['earnedCredits']+sum(c['credits'] for c in new if c['status']=='completed' and code(c) not in passed)}
+    if 'attemptedCredits' in summary:result['attemptedCredits']=summary['attemptedCredits']+sum(c['credits'] for c in new)
+    known=average(old)
+    same=known is not None and abs(known-summary['gpa'])<0.005 and not {code(c) for c in old}&{code(c) for c in new}
+    return {**result,'gpa':average(old+new) if same else None}
+
+
 def add_latest(grades,get,term=CURRENT_TERM):
     """누적 화면에 최근 학기 성적이 다 없으면 성적조회(현학기) 화면에서 그 학기만 채운다. 실패해도 누적 자료는 그대로 쓴다."""
     state={**latest_state(grades['courses'],term),'source':'cumulative'}
@@ -147,7 +171,7 @@ def add_latest(grades,get,term=CURRENT_TERM):
             codes={c['courseCode'].upper() for c in newer}
             grades['courses']=[c for c in grades['courses'] if c['term']!=term or c['courseCode'].upper() not in codes]+newer
             state={**latest_state(grades['courses'],term),'source':'semester','assumed':found['assumed']}
-            grades['summaryExcludes']=term  # 누적 학점·평점은 학교 누적 화면 값이라 이 학기가 빠져 있다
+            if state['graded']:grades.update(summaryExcludes=term,combined=with_latest(grades,term))
         elif not newer:
             state.update(notice=found['notice'],checked=found['checked'])
     grades['latest']=state
@@ -246,6 +270,8 @@ def view(conn,scope):
     if not saved:return {'studentId':scope.student_id,'status':'not_imported','grades':None,'points':None,'checkedAt':None}
     mine={course_key(c):c for c in history._stored(conn,scope)['courses']}
     stale=any(not matches(mine.get(course_key(c),{}),c) for c in saved.get('grades',{}).get('courses',[]))
+    if saved.get('grades',{}).get('summaryExcludes') and 'combined' not in saved['grades']:  # 이 계산이 생기기 전에 저장한 자료
+        saved={**saved,'grades':{**saved['grades'],'combined':with_latest(saved['grades'],saved['grades']['summaryExcludes'])}}
     return {**saved,'studentId':scope.student_id,'status':'stale' if stale else 'ready'}
 
 

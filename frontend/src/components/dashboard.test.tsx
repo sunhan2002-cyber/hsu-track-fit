@@ -38,6 +38,13 @@ it("school GPA, earned credits and recognized points appear without substituting
  expect(screen.getByTestId("school-gpa").textContent).toContain("3.67 / 4.50");
  expect(screen.getByRole("img",{name:"비교과 포인트: 850, 학교 졸업 인정 · 누적 2300pt"})).toBeTruthy();
 });
+it("a term missing from the cumulative page is added and explained", async()=>{
+ home(null,{status:"ready",checkedAt:"2026-12-30",grades:{summary:{earnedCredits:99,gpa:3.67,requiredCredits:130},combined:{term:"2026-2",earnedCredits:117,gpa:3.71}}});
+ expect(await screen.findByRole("img",{name:"취득 학점: 117, 학교 누적성적에 2026-2 더함"})).toBeTruthy();
+ expect(screen.getByTestId("school-gpa").textContent).toContain("3.71 / 4.50");
+ expect(screen.getByTestId("school-remaining").textContent).toContain("130학점 중 13학점 남음");
+ expect(screen.getByTestId("school-latest").textContent).toContain("평균평점 3.67)에 2026학년도 2학기 성적을 더해");
+});
 it("stale school values are not displayed as current",async()=>{
  home(null,{status:"stale",grades:{summary:{earnedCredits:999,gpa:4.5}}});
  expect(await screen.findByText(/학교 조회 후 이력이 수정/)).toBeTruthy();
