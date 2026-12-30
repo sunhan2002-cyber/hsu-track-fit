@@ -5,6 +5,7 @@ import { preview } from "vite";
 
 const ROUTES = [
   "/",
+  "/mypage",
   "/history",
   "/recommendations",
   "/roadmap",

@@ -38,7 +38,7 @@ export function SignupSchoolStep({ studentId, onDone }: { studentId: string; onD
         <p>추천에서는 이미 이수했거나 수강 중인 과목을 제외합니다.</p>
         <p className="signup-actions">
           <button type="button" className="primary" onClick={onDone}>시작하기</button>
-          <Link to={paths.history}>수강·이수 과목 확인</Link>
+          <Link to={paths.mypage}>학년·학기별 수강과목 보기</Link>
         </p>
       </div>
     );

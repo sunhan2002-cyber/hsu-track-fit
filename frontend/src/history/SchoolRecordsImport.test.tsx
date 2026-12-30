@@ -10,7 +10,7 @@ it('학교 조회는 미리보기만 하고 비밀번호를 지우며 확인 후
  fireEvent.change(screen.getByLabelText('학교 학번'),{target:{value:'synthetic-student'}});fireEvent.change(screen.getByLabelText('학교 비밀번호'),{target:{value:'synthetic-password'}});
  fireEvent.click(screen.getByRole('button',{name:'학교 자료 조회'}));await screen.findByTestId('school-preview');
  expect(request).toHaveBeenCalledTimes(1);expect(saved).not.toHaveBeenCalled();expect((screen.getByLabelText('학교 비밀번호')as HTMLInputElement).value).toBe('');
- expect(screen.getByTestId('school-preview').textContent).toContain('2026-S');
+ expect(screen.getByTestId('school-preview').textContent).toContain('2026학년도 하계 계절학기');
  fireEvent.click(screen.getByRole('button',{name:'확인 후 학교 자료 저장'}));await waitFor(()=>expect(saved).toHaveBeenCalledOnce());
  expect(request.mock.calls[1][1].body).toEqual({studentId:'SYN-STU-01',expectedHistoryVersion:2,token:'preview-test'});
 });
