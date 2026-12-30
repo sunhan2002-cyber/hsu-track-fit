@@ -732,7 +732,7 @@ async function main() {
       ...(chromePath ? { executablePath: chromePath } : { channel: "chrome" }),
     });
     meta.chrome = browser.version();
-    await accountScenarios({browser,base,step,group,expect,api});
+    await accountScenarios({browser,base,step,group,expect,api,shot:(name)=>path.join(outDir,name)});
     await fileImportScenarios({browser,base,step,group,expect,api});
     if (flows.includes("week1")) await week1Scenarios(browser);
     if (flows.includes("week2")) {

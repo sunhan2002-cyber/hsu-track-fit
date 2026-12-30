@@ -65,6 +65,17 @@ class CourseTests(unittest.TestCase):
         self.assertEqual("first-track-gap", rows[0]["reason"])
         self.assertTrue(all(r["ruleId"] is None for r in rows[1:]))
 
+    def test_own_track_courses_survive_the_top_30_cut(self):
+        general = [course(f"GEN{i:04}", category="liberal_elective", objectives="") for i in range(40)]
+        rows = self.rank([*general, course("V021003", trackSlot=1, objectives="")])
+        self.assertEqual("V021003", rows[0]["courseId"])
+        self.assertIn("선택한 트랙", rows[0]["reason"])
+        self.assertEqual(30, len(rows))
+        # 학생이 밝힌 역량과 맞는 과목은 여전히 트랙보다 먼저다.
+        rows = self.rank([course("GEN1", category="liberal_elective"), course("V021003", trackSlot=1, objectives="")],
+                         student={"desiredSkills": ["presentation"]})
+        self.assertEqual("GEN1", rows[0]["courseId"])
+
     def test_saved_goal_changes_rank_without_model(self):
         items = [course("A", objectives="글쓰기를 연습한다"), course("B", objectives="발표와 토론을 연습한다")]
         self.assertEqual("A", self.rank(items)[0]["courseId"])

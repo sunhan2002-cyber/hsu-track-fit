@@ -12,7 +12,9 @@ def normalized(text):return re.sub(r'[\W_]+','',str(text)).casefold()
 
 def keywords(text):
     return {w.casefold() for w in re.findall(r'[가-힣A-Za-z]{2,}',text)
-            if w not in {'학년도','한성대학교','학교','프로그램','비교과','온라인','참여','활동','이수','학교에서','포인트','지급','기록','최종','지급일','확정','증거가','아닙니다','수료','역량','습득의'}}
+            if w not in {'학년도','한성대학교','학교','프로그램','비교과','온라인','참여','활동','이수','학교에서','포인트','지급','기록','최종','지급일','확정','증거가','아닙니다','수료','역량','습득의',
+                         # 공고 제목마다 붙는 시기·일반어는 활동과 주제가 같다는 근거가 아니다.
+                         '학기','학년','겨울방학','여름방학','활용'}}
 
 def tags(text):return [s for s,words in SKILLS.items() if any(w.casefold() in text.casefold() for w in words)]
 

@@ -116,7 +116,8 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
         related=sorted(experience_tags.intersection(tags))
         retry=code.upper() in failed_codes or normalize(course['title']) in failed_titles
         reason = need["reason"] if need else (
-            area["reason"] if area else "역량 연습: " + ", ".join(matched) if matched else "탐색 후보")
+            area["reason"] if area else "역량 연습: " + ", ".join(matched) if matched else
+            "선택한 트랙의 과목" if course.get("trackSlot") else "탐색 후보")
         if retry:reason='미이수 과목 이력과 연결 · 재수강 또는 대체 이수 가능 여부를 확인하세요.'
         elif related and not matched and not need:
             reason='이수 과목의 수업목표·참여 활동과 관련된 주제 탐색: '+', '.join(related)+' · 역량 습득을 단정하지 않습니다.'
@@ -129,7 +130,8 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
                      "title": course["title"], "kind": "general" if course["category"].startswith("liberal") else "major",
                      "term": offering["term"], "offering": status, "tags": tags, "reason": reason,
                      "source": source, "ruleId": need.get("ruleId") if need else area.get("ruleId") if area else None}
-        priority = (not bool(need),not retry,not bool(area),-len(matched),-len(related),course["courseId"])
+        # 근거가 같으면 학생의 트랙 과목이 먼저다. 과목코드순으로만 자르면 GEN…이 상위 30개를 채워 전공이 사라진다.
+        priority = (not bool(need),not retry,not bool(area),-len(matched),-len(related),not course.get("trackSlot"),course["courseId"])
         result.append((priority, candidate))
     # Unique catalog course IDs; sections are represented by one stable offering.
     unique = {}

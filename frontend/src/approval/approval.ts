@@ -107,7 +107,9 @@ function reviewProgram({ roadmap, profile, programs, now, history }: ApprovalInp
   else if (status === "ineligible") blocked = "신청 대상이 아닌 프로그램입니다.";
   else if (program && history?.activities.some(a=>a.type==='program' && (a.url ? a.url===program.source.url : a.title.replace(/\s/g,'')===program.title.replace(/\s/g,'')))) blocked="이미 참여 이력에 있는 프로그램입니다.";
   else if (roadmap.activities?.some(a=>a.title===candidate.title)) blocked="이미 로드맵에 있는 비교과입니다.";
-  const reason = program ? `관련 역량: ${program.tags.map((tag) => skillLabels[tag]).join(" · ")}` : null;
+  // 추천 화면에 보인 이유를 그대로 쓴다. 역량 태그가 없는 공식 공고에 빈 "관련 역량:"을 남기지 않는다.
+  const skills = program?.tags.map((tag) => skillLabels[tag]).join(" · ");
+  const reason = program?.matchReason ?? (skills ? `관련 역량: ${skills}` : null);
   return { name: candidate.title, blocked, checks, reason, source: program?.source ?? null, requirement: null };
 }
 

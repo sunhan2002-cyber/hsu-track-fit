@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { AccountPanel, LogoutButton } from "../session/AccountPanel";
+import { SignupSchoolStep } from "../session/SignupSchoolStep";
 import { demoMode } from "../session/demoMode";
 import { AcademicDashboard } from "../components/AcademicDashboard";
 import { Link } from "react-router";
@@ -27,6 +29,17 @@ export function HomePage() {
   const demo = demoMode();
   const active = state.status === "active" && (!state.student.isSynthetic || demo);
 
+  // 방금 가입한 계정에만 학교 자료 불러오기 단계를 보여 준다. 새로고침하거나 다른 계정이면 바로 홈이다.
+  const [signedUp, setSignedUp] = useState<string | null>(null);
+  if (active && state.status === "active" && state.student.studentId === signedUp) {
+    return (
+      <section aria-labelledby="page-title" className="home-page signup-import">
+        <h1 id="page-title" className="sr-only">회원가입</h1>
+        <SignupSchoolStep studentId={signedUp} onDone={() => setSignedUp(null)} />
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="page-title" className={active ? "home-page" : "login-page"}>
       <h1 id="page-title" className="sr-only">시작하기</h1>
@@ -51,7 +64,7 @@ export function HomePage() {
               세션이 만료되었거나 끝났습니다. 계정에 다시 로그인하세요.
             </p>
           )}
-          {demo ? <StudentPicker mode="start" /> : <AccountPanel />}
+          {demo ? <StudentPicker mode="start" /> : <AccountPanel onRegistered={setSignedUp} />}
         </>
       )}
 

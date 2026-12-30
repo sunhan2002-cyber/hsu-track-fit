@@ -20,7 +20,31 @@ from datetime import datetime
 os.environ["OPENAI_API_KEY"] = "e2e-placeholder-not-a-key"
 
 from server.app import create_app  # noqa: E402
+from server import school_records  # noqa: E402
+from server.errors import ApiError  # noqa: E402
 from tests.server.fakes import fake_ok, fake_careers  # noqa: E402
+
+
+def fake_school(username, password, include_grades=True, include_points=True):
+    """학교 서버에 접속하지 않는 합성 조회 결과. 실제 학교 로그인·화면 해석을 확인한 근거가 아니다."""
+    if password != "e2e-school-pass":
+        raise ApiError(401, "SCHOOL_LOGIN_FAILED", "학교 로그인을 확인하지 못했습니다. 아이디·비밀번호를 확인하세요.")
+    row = lambda term, code, title, status, grade: {"term": term, "courseCode": code, "title": title, "credits": 3.0,  # noqa: E731
+                                                    "category": "major_elective", "trackSlot": None, "status": status, "grade": grade}
+    result = {}
+    if include_grades:
+        result["grades"] = {"courses": [row("2026-1", "SYN-SCH-1", "합성 이수 과목", "completed", "A+"),
+                                        row("2026-1", "SYN-SCH-2", "합성 미이수 과목", "failed", "F"),
+                                        row("2026-2", "SYN-SCH-3", "합성 수강 과목", "registered", None)],
+                            "summary": {"earnedCredits": 3.0, "gpa": 2.25}, "sourceUrl": school_records.INFO}
+    if include_points:
+        result["points"] = {"totalPoints": 120.0, "recognizedPoints": 100.0, "sourceUrl": school_records.POINTS, "historyPages": 1,
+                            "historyComplete": True, "activities": [{"type": "program", "title": "합성 비교과 특강", "term": None,
+                            "url": school_records.POINTS + "/ko/program/all/view/1", "summary": "합성 지급 기록", "skill": None, "level": None}]}
+    return result
+
+
+school_records.fetch = fake_school
 
 FIXED_NOW = datetime.fromisoformat(os.environ.get("TRACKFIT_E2E_CLOCK", "2026-12-17T09:00:00+09:00"))
 if FIXED_NOW.tzinfo is None:
