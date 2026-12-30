@@ -29,7 +29,7 @@ def catalog(conn, scope, on):
     described = course_catalog.describe(conn, student)
     result["courses"] = [{**c, **describe_custom(c)} if c.get("custom") else
                          {**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
-    result["tracks"] = course_catalog.track_refs(student, described)
+    result["tracks"] = course_catalog.track_refs(student, result["courses"])
     return result
 
 

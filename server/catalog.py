@@ -191,10 +191,10 @@ def describe(conn, student):
 UNDESCRIBED = {"category": None, "trackSlot": None, "trackSlots": [], "tracks": {}, "offerings": []}
 
 
-def track_refs(student, described):
-    """과목 목록에 나온 트랙의 이름. 내 트랙을 먼저 둔다."""
+def track_refs(student, courses):
+    """이 학생에게 보이는 과목에 나온 트랙의 이름. 내 트랙을 먼저 둔다."""
     mine, names = slots(student), course_facts.track_names()
-    codes = {code for info in described.values() for code in info["tracks"]} | set(mine)
+    codes = {code for course in courses for code in course["tracks"]} | set(mine)
     return sorted(({"code": code, "name": names.get(code, code), "slot": mine.get(code)} for code in codes),
                   key=lambda t: (t["slot"] or 9, t["name"]))
 

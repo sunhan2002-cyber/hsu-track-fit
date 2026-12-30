@@ -59,6 +59,7 @@ class CourseApiTests(ServerCase):
         self.assertTrue(all(c["source"]["kind"] != "synthetic" for c in result["courses"]))
         listed = self.ok(client.get("/api/catalog"))
         self.assertEqual(["TEST-101"], [c["courseId"] for c in listed["courses"]])
+        self.assertEqual({"V021", "V022"}, {track["code"] for track in listed["tracks"]})  # 보이지 않는 합성 과목의 트랙은 고를 수 없다
         graduation = self.ok(client.get("/api/graduation"))
         self.assertNotIn("demo", graduation["rulesVersion"])
         self.assertIsNone(next(a for a in graduation["areas"] if a["areaId"] == "total")["remaining"])
