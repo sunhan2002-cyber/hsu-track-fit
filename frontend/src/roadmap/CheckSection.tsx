@@ -34,7 +34,7 @@ export function CheckSection({ roadmap, catalog, dirty = false, heading = "점�
   return (
     <section className="check-section" aria-labelledby="check-heading">
       <h2 id="check-heading">
-        {heading} <small>(저장된 version {roadmap.version} 기준)</small>
+        {heading} <small>(저장본 {roadmap.version} 기준)</small>
       </h2>
       {dirty && <p className="hint">저장하지 않은 변경은 아직 점검에 반영되지 않았습니다. 저장하면 다시 점검합니다.</p>}
       <CheckOptionsForm options={options} onApply={setOptions} />
@@ -93,7 +93,7 @@ function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap:
     <div className="check-view" data-testid="check-result" data-version={result.version}>
       {result.version !== roadmap.version && (
         <p className="notice" role="status">
-          서버의 로드맵이 version {result.version}입니다(화면은 version {roadmap.version}). 다른 곳에서 수정됐을 수 있으니 다시 불러오세요.
+          서버의 로드맵은 저장본 {result.version}입니다(화면은 저장본 {roadmap.version}). 다른 곳에서 수정됐을 수 있으니 다시 불러오세요.
         </p>
       )}
       <p className="hint">
@@ -120,7 +120,7 @@ function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap:
                 <strong>{issueStatusLabel(issue.status)}</strong> {issueMessage(issue)} <SourceBadge status={issue.sourceStatus} />
               </p>
               <p className="subtle">
-                {ruleText(issue.ruleId)} · <code>{issue.code}</code>
+                {ruleText(issue.ruleId)}
                 {issue.itemIds.length > 0 && <> · 관련 항목: {issue.itemIds.map(itemText).join(", ")}</>}
               </p>
             </li>
@@ -180,7 +180,7 @@ export function ProgressView({ progress, catalog }: { progress: Progress; catalo
         </dd>
       </dl>
       <p className="hint">
-        승인된 기록만 합산합니다. 예정(planned)·미확인 기록은 포함하지 않습니다.
+        승인된 기록만 합산합니다. 예정이거나 확인되지 않은 기록은 포함하지 않습니다.
         {targets.some((rule) => rule.sourceStatus === "synthetic") && " 목표는 시연용 합성 규칙이며 공식 기준이 아닙니다."}
       </p>
     </div>

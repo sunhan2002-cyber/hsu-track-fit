@@ -38,8 +38,8 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
   return (
     <div data-testid="graduation" data-status={graduation.status}>
       <p className="hint">
-        저장된 이력 version {basis.historyVersion}
-        {basis.roadmapVersion === null ? "만으로 점검했습니다(로드맵 없음)." : `과 로드맵 version ${basis.roadmapVersion} 기준입니다.`} 점검에 쓴 학적: {profileText(student)}.
+        이력 저장본 {basis.historyVersion}
+        {basis.roadmapVersion === null ? "만으로 점검했습니다(로드맵 없음)." : `과 로드맵 저장본 ${basis.roadmapVersion} 기준입니다.`} 점검에 쓴 학적: {profileText(student)}.
         {areas.some((area) => area.sourceStatus === "synthetic") && " '합성' 규칙은 시연용이며 실제 졸업 요건이 아닙니다."}
       </p>
       {graduation.status === "modeled_requirements_met" && (

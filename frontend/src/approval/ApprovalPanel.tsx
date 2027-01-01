@@ -94,7 +94,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
       <>
         {roadmap.version !== basis.version && (
           <p className="notice" role="status" data-testid="approval-stale">
-            추천을 고르는 동안 로드맵이 version {basis.version}에서 {roadmap.version}(으)로 바뀌었습니다. 최신본과 다시 비교했으니 아래 내용을 확인하세요.
+            추천을 고르는 동안 로드맵이 저장본 {basis.version}에서 {roadmap.version}(으)로 바뀌었습니다. 최신본과 다시 비교했으니 아래 내용을 확인하세요.
           </p>
         )}
         {preview.goal && preview.goal !== profile.goal && (
@@ -126,7 +126,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
           <div className="error-notice" role="alert" data-testid="approval-conflict">
             <p className="error-title">승인하는 사이 로드맵이 바뀌어 저장하지 않았습니다</p>
             <p>
-              비교한 version {roadmap.version}, 서버 version {guard.conflict.currentVersion ?? "확인 중"}. 최신본과 다시 비교한 뒤 다시 승인해 주세요.
+              비교한 저장본 {roadmap.version}, 서버 저장본 {guard.conflict.currentVersion ?? "확인 중"}. 최신본과 다시 비교한 뒤 다시 승인해 주세요.
             </p>
             <button type="button" onClick={recheck}>
               최신본과 다시 비교
@@ -265,7 +265,7 @@ function DiffTable({ roadmap, catalog, adding }: { roadmap: Roadmap; catalog: Ca
       <thead>
         <tr>
           <th scope="col">학기</th>
-          <th scope="col">변경 전 (version {roadmap.version})</th>
+          <th scope="col">변경 전 (저장본 {roadmap.version})</th>
           <th scope="col">승인하면 추가</th>
         </tr>
       </thead>
@@ -290,7 +290,7 @@ function DiffTable({ roadmap, catalog, adding }: { roadmap: Roadmap; catalog: Ca
 function Done({ version, added, onReload }: { version: number; added: ApprovalItem[]; onReload(): void }) {
   return (
     <div role="status" className="approval-done" data-testid="approval-done" data-version={version}>
-      <p>승인한 {added.length}개를 로드맵에 저장했습니다(version {version}).</p>
+      <p>승인한 {added.length}개를 로드맵에 저장했습니다(저장본 {version}).</p>
       <ul>
         {added.map((item) => (
           <li key={item.key}>

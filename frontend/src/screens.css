@@ -159,6 +159,7 @@
   .when { font-size: 14px; white-space: nowrap; }
   [data-today="true"] .when { color: var(--coral); }
   .action-card { display: grid; gap: 4px; }
+  .action-card > .button { justify-self: start; margin-top: 4px; }
   .more-lists { display: flex; flex-wrap: wrap; gap: 0 24px; }
   .more-lists details[open] { flex: 1 0 100%; }
   .eclass-courses { border-top: 1px solid var(--line); }

@@ -4,7 +4,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { Icon } from "../components/Icon";
 import { useSessionResource } from "../session/SessionProvider";
 import { CheckSection } from "./CheckSection";
-import { actionKindLabel, formatKst, safeSourceUrl, SourceBadge } from "./labels";
+import { actionKindLabel, formatKst, issueMessage, safeSourceUrl, SourceBadge } from "./labels";
 import type { Action, Today } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
 
@@ -56,7 +56,7 @@ export function TodayWorkspace() {
         </header>
         {today.version !== roadmap.version && (
           <p className="notice" role="status">
-            할 일은 version {today.version}, 로드맵 목록은 version {roadmap.version}입니다. 다시 불러오세요.
+            할 일은 저장본 {today.version}, 로드맵 목록은 저장본 {roadmap.version} 기준입니다. 다시 불러오세요.
           </p>
         )}
         <ActionLists today={today.today} />
@@ -95,30 +95,50 @@ export function ActionLists({ today }: { today: Today }) {
   );
 }
 
+/** 문구와 출처가 같은 계획 점검은 한 줄로 묶는다. 어떤 규칙인지는 아래 '계획 문제'에 하나씩 나온다. 순서는 서버가 준 그대로다. */
+function joinSame(actions: Action[]) {
+  const rows: { action: Action; count: number }[] = [];
+  for (const action of actions) {
+    const same = rows.find(
+      ({ action: first }) =>
+        action.kind === "plan_check" &&
+        first.kind === "plan_check" &&
+        first.reason === action.reason &&
+        first.status === action.status &&
+        first.sourceStatus === action.sourceStatus &&
+        first.sourceUrl === action.sourceUrl,
+    );
+    if (same) same.count += 1;
+    else rows.push({ action, count: 1 });
+  }
+  return rows;
+}
+
 function ActionList({ actions, empty, testId }: { actions: Action[]; empty: string; testId: string }) {
   if (actions.length === 0) return <p data-testid={`${testId}-empty`}>{empty}</p>;
   return (
     <ul className="todo-rows" data-testid={testId}>
-      {actions.map((action) => (
+      {joinSame(actions).map(({ action, count }) => (
         <li key={action.actionId}>
-          <ActionCard action={action} />
+          <ActionCard action={action} count={count} />
         </li>
       ))}
     </ul>
   );
 }
 
-function ActionCard({ action, testId }: { action: Action; testId?: string }) {
+function ActionCard({ action, count = 1, testId }: { action: Action; count?: number; testId?: string }) {
   const due = formatKst(action.dueAt);
   const from = formatKst(action.availableFrom);
   const url = safeSourceUrl(action.sourceUrl);
   return (
     <article className="action-card" data-testid={testId} data-action-id={action.actionId} data-kind={action.kind}>
       <p>
-        <span className="tag">{actionKindLabel(action.kind)}</span> <b>{action.reason}</b> <SourceBadge status={action.sourceStatus} />
-        {action.status === "needs_review" && <span className="tag">확인 필요</span>}
+        <span className="tag">{actionKindLabel(action.kind)}</span> <b>{issueMessage({ code: action.reason, message: action.reason })}</b> <SourceBadge status={action.sourceStatus} />
+        {action.status === "needs_review" && <> <span className="tag">확인 필요</span></>}
       </p>
       <p className="sub">
+        {count > 1 && `같은 점검 ${count}개 · `}
         {due ? `마감 ${due}` : "기한 없음"}
         {from && ` · 시작 ${from}`}
         {" · "}

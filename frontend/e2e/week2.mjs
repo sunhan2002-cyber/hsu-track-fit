@@ -754,7 +754,7 @@ export async function week2Scenarios({
         expect((await roadmap()).version === 3, "409인데 서버 version이 바뀌었습니다.");
         await shot(page, "w2-p3-conflict");
         await button(page, "최신본과 다시 비교").click();
-        await page.getByTestId("approval-diff").getByText("변경 전 (version 3)").waitFor();
+        await page.getByTestId("approval-diff").getByText("변경 전 (저장본 3)").waitFor();
         expect((await roadmap()).version === 3, "다시 비교만 했는데 저장됐습니다.");
         await approve(page).click();
         await page.getByTestId("approval-done").waitFor();
@@ -853,7 +853,7 @@ export async function week2Scenarios({
         await page.getByTestId("approval-conflict").waitFor();
         expect((await roadmap()).version === 2, "409인데 저장됐습니다.");
         await button(page, "최신본과 다시 비교").click();
-        await page.getByTestId("approval-diff").getByText("변경 전 (version 2)").waitFor();
+        await page.getByTestId("approval-diff").getByText("변경 전 (저장본 2)").waitFor();
         expect((await roadmap()).version === 2, "다시 비교만 했는데 저장됐습니다.");
         const sent = writes.length;
         await approve(page).evaluate((b) => (b.click(), b.click()));
