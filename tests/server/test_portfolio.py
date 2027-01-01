@@ -101,9 +101,9 @@ class WrittenByHandTests(PortfolioCase):
 
 class SchoolRecordTests(PortfolioCase, RealAccountCase):
     """학교 자료를 불러온 계정."""
-    def school(self, courses=COURSES, awards=AWARDS, terms=None, version=0):
+    def school(self, courses=COURSES, awards=AWARDS, terms=None, version=0, elsewhere=0):
         activities = school_records.point_activities([(a["url"].removeprefix(school_records.POINTS), {"title": a["title"], "date": a["date"]}) for a in awards])
-        earned = sum(c["credits"] for c in courses if c["status"] == "completed")
+        earned = sum(c["credits"] for c in courses if c["status"] == "completed") + elsewhere
         fetched = {"grades": {"courses": deepcopy(courses), "sourceUrl": school_records.INFO, "termSummaries": terms or {},
                               "summary": {"earnedCredits": earned, "attemptedCredits": earned, "gpa": 3.77, "requiredCredits": 130.0, "requiredPoints": 800.0}},
                    "points": {"totalPoints": 300.0, "recognizedPoints": 200.0, "sourceUrl": school_records.POINTS, "historyPages": 1, "historyComplete": True, "awards": deepcopy(awards), "activities": activities}}
@@ -112,14 +112,14 @@ class SchoolRecordTests(PortfolioCase, RealAccountCase):
             self.ok(self.client.post("/api/school-records/apply", json={"token": preview["token"], "expectedHistoryVersion": version, "studentId": self.me()["studentId"]}))
 
     def test_grades_come_only_when_the_student_asks(self):
-        self.school(terms={"2025-2": {"gpa": 3.25}})
+        self.school([*COURSES, grade("2025-S", "GEN9003", "합성 계절 수업", "liberal_elective")], terms={"2025-2": {"gpa": 3.25}}, elsewhere=2)
         sheet = self.sheet()
-        self.assertEqual((True, 19, None), tuple(sheet[k] for k in ("fromSchool", "earnedCredits", "gpa")))
+        self.assertEqual((True, 24, None), tuple(sheet[k] for k in ("fromSchool", "earnedCredits", "gpa")))
         self.assertEqual({None}, {t["gpa"] for t in sheet["terms"]} | {c["grade"] for c in sheet["courses"]})
         sheet = self.sheet(grades=True)
         self.assertEqual((3.77, {"A0"}), (sheet["gpa"], {c["grade"] for c in sheet["courses"]}))
-        self.assertEqual({"2024-1": 4.0, "2024-2": 4.0, "2025-1": 4.0, "2025-2": 3.25, "2026-1": 4.0, "2026-2": 4.0}, {t["term"]: t["gpa"] for t in sheet["terms"]})  # 학교가 적은 학기 평점을 먼저 쓴다.
-        self.assertEqual(({"웹공학트랙", "빅데이터트랙"}, True), ({t["name"] for t in sheet["student"]["tracks"]}, all(t["skills"] for t in sheet["student"]["tracks"])))
+        self.assertEqual({"2024-1": 4.0, "2024-2": 4.0, "2025-1": 4.0, "2025-S": None, "2025-2": 3.25, "2026-1": 4.0, "2026-2": 4.0}, {t["term"]: t["gpa"] for t in sheet["terms"]})  # 학교가 적은 학기 평점을 먼저 쓴다.
+        self.assertEqual((["웹공학트랙", "빅데이터트랙"], True), ([t["name"] for t in sheet["student"]["tracks"]], all(t["skills"] for t in sheet["student"]["tracks"])))
 
     def test_a_failed_course_lowers_the_average_but_is_not_listed(self):
         self.school([*COURSES, {**grade("2026-2", "V024909", "합성 놓친 과목", "major_elective", 1.0), "status": "failed", "grade": "F"}, {**grade("2026-1", "V024908", "합성 듣는 과목", "major_elective"), "status": "registered", "grade": None}])

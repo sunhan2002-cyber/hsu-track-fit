@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { AskProvider } from "../ask/AskProvider";
 import { PastAsks } from "../ask/PastAsks";
@@ -118,10 +118,18 @@ function Rail({ labEnabled }: Props) {
 /** 지금 메뉴 묶음 안의 화면들. 한 화면뿐인 묶음에서는 보이지 않는다. */
 function Tabs() {
   const { pathname } = useLocation();
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const current = strip.current?.querySelector("[aria-current]")?.getBoundingClientRect();
+    if (!current) return;
+    // 휴대폰에서 탭이 한 줄을 넘으면 지금 화면의 이름이 잘리지 않게 가운데로 민다.
+    const { left, width } = strip.current!.getBoundingClientRect();
+    strip.current!.scrollLeft += current.left + current.width / 2 - (left + width / 2);
+  }, [pathname]);
   const group = navGroupOf(pathname);
   if (!group || group.pages.length < 2) return null;
   return (
-    <nav aria-label={`${group.label} 안의 화면`} className="tabs">
+    <nav ref={strip} aria-label={`${group.label} 안의 화면`} className="tabs">
       {group.pages.map((page) => (
         <NavLink key={page.to} to={page.to} end>
           {page.label}

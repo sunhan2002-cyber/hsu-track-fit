@@ -401,7 +401,7 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
     line-height: 1.5;
     color: #000;
 
-    :is(.skip-link, .rail, .tabs, .plan, .page-head, .no-print, button, .button), .sheet > footer { display: none !important; }
+    :is(.skip-link, .rail, .tabs, .plan, .page-head, .error-notice, .no-print, button, .button), .sheet > footer { display: none !important; }
     .sheet { display: block; min-height: 0; padding: 0; border-radius: 0; }
     .sheet > * { max-width: none; }
     .page { display: block; }

@@ -32,7 +32,7 @@ const pick = {
   engineGeneral: "시연 발표와 토론 담기",
 };
 /** 화면 이름이 들어 있는 주요 메뉴와 그 안의 탭. 탭이 없으면 메뉴를 누르자마자 그 화면이다. */
-const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "학기 돌아보기": ["내 기록", "학기 돌아보기"], "로드맵": ["로드맵"] };
+const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "학기 돌아보기": ["내 기록", "학기 돌아보기"], "포트폴리오": ["내 기록", "포트폴리오"], "로드맵": ["로드맵"] };
 const REQUIRED = "major:required:SYN-BASIC-REGULAR";
 /** 합성 표본이 아니라 서버가 그 학생에게 실제로 준 후보(졸업 규칙이 고른 필수 과목)로 확인하는 승인 (W2-GH-03). */
 const REAL = {
@@ -1411,7 +1411,7 @@ export async function week2Scenarios({
 
   // ---------------------------------------------------------------- 여러 계획과 상담 자료
   const manyPlans = () =>
-    group("W2 여러 계획과 상담 자료", async () => {
+    group("W2 여러 계획, 상담 자료와 포트폴리오", async () => {
       const { ctx, page, writes, roadmap } = await persona("P9", { permissions: ["clipboard-read", "clipboard-write"] });
       const fits = async (width, height) => {
         const before = page.viewportSize();
@@ -1477,6 +1477,56 @@ export async function week2Scenarios({
         await page.emulateMedia({ media: null });
         expect(same(visible, { blanks: true, mine: true, dropped: false, menu: 0, buttons: 0 }) && paper.over <= 0, "종이에 나올 것과 나오지 않을 것이 다르거나 가로로 넘칩니다.", { visible, over: paper.over });
         return { questions: await list.locator("li").count(), dropped, realOpenAiCalled: false };
+      });
+      await step(page, "W2-PORTFOLIO", "이수한 과목과 활동이 그래프와 목록으로 모이고, 고른 경험과 글이 새로고침 뒤에도 남으며, 이름은 종이와 복사에만 나오고 저장되지 않는다", async () => {
+        await menu(page, "포트폴리오");
+        await page.getByText("아직 내 이력에 이수한 과목이나 활동이 없습니다.", { exact: false }).waitFor();
+        const course = { term: "2026-1", courseCode: "SYN-LIBERAL", title: "합성 교양", credits: 3, category: "liberal_elective", trackSlot: null, status: "completed" };
+        const contest = { type: "contest", title: "합성 경진대회", term: "2026-1", url: null, summary: null, skill: "presentation", level: "demonstrated" };
+        await api(ctx, "PATCH", "/api/history", { studentId: "SYN-STU-01", expectedVersion: 0, goal: "합성 서비스 기획", interests: [], courses: [course, { ...course, courseCode: "SYN-FAIL", title: "합성 놓친 과목", status: "failed" }], activities: [contest] });
+        await page.reload();
+        const before = writes.length;
+        await button(page, "소개 쓰기").click();
+        await page.getByLabel("나를 소개하는 글").fill("기획을 좋아합니다.");
+        await button(page, "소개 저장").click();
+        await button(page, "경험 더하기").click();
+        const pickRecord = page.getByLabel("어떤 경험인가요?");
+        await pickRecord.selectOption(await pickRecord.locator("option", { hasText: "합성 경진대회" }).getAttribute("value"));
+        await page.getByLabel("한 일과 배운 것").fill("발표를 맡았습니다.");
+        await button(page, "경험 넣기").click();
+        await page.getByTestId("portfolio-entries").getByText("발표를 맡았습니다.").waitFor();
+        await page.reload();
+        await page.getByTestId("portfolio-entries").getByText("발표를 맡았습니다.").waitFor();
+        expect(same(writes.slice(before), ["PUT /api/portfolio", "PUT /api/portfolio"]), "글 말고 다른 것을 저장했습니다.", writes.slice(before));
+        await page.getByLabel("이름", { exact: true }).fill("합성 이름");
+        await button(page, "글로 복사").click();
+        await page.getByText(/^글로 복사했습니다/).waitFor();
+        const text = await page.evaluate(() => navigator.clipboard.readText());
+        expect(text.startsWith("합성 이름\n") && ["기획을 좋아합니다.", "발표를 맡았습니다.", "- 1학년 1학기 3학점: 합성 교양", "활동: 합성 경진대회"].every((part) => text.includes(part)) && !text.includes("합성 놓친 과목"), "복사한 글이 화면과 다릅니다.", text);
+        const stored = await api(ctx, "GET", "/api/portfolio?grades=true");
+        expect(!JSON.stringify(stored).includes("합성 이름") && stored.gpa === null, "이름이 저장됐거나 학교 기록이 없는데 성적이 왔습니다.", stored);
+        await page.emulateMedia({ media: "print" });
+        const paper = await fits(688, 1000); // A4에서 여백을 뺀 너비
+        const visible = {
+          name: await page.getByRole("heading", { name: "합성 이름" }).isVisible(),
+          bars: await page.getByRole("list", { name: "학기마다 이수한 학점" }).isVisible(),
+          form: await page.getByLabel("이름", { exact: true }).isVisible(),
+          menu: await page.getByRole("navigation").count(),
+          buttons: await page.getByRole("button").count(),
+        };
+        await shot(page, "w2-portfolio-paper");
+        await paper.back();
+        await page.emulateMedia({ media: null });
+        expect(same(visible, { name: true, bars: true, form: false, menu: 0, buttons: 0 }) && paper.over <= 0, "종이에 나올 것과 나오지 않을 것이 다르거나 가로로 넘칩니다.", { visible, over: paper.over });
+        const phone = await fits(360, 780);
+        await page.reload();
+        await page.getByTestId("portfolio-entries").waitFor();
+        const kept = await page.getByLabel("이름", { exact: true }).inputValue();
+        const tab = await page.getByRole("link", { name: "포트폴리오", exact: true }).boundingBox();
+        await shot(page, "w2-portfolio-360");
+        await phone.back();
+        expect(kept === "" && phone.over <= 0 && tab.x >= 0 && tab.x + tab.width <= 360, "새로고침 뒤에도 이름이 남았거나, 360px에서 가로로 넘치거나 지금 화면의 탭이 잘립니다.", { kept, over: phone.over, tab });
+        return { terms: stored.terms, skills: stored.skills.map(({ skill }) => skill) };
       });
       await step(page, "W2-PLANS-DELETE", "대표 계획을 지우겠다고 확인하면 그 안만 지워지고 남은 안이 대표가 된다", async () => {
         await menu(page, "로드맵");

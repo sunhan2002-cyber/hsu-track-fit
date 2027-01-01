@@ -32,6 +32,7 @@ def test_credits_are_counted_by_term_in_the_order_they_were_taken():
 def test_only_finished_courses_count_but_every_attended_term_moves_the_year():
     taken = [course("2024-1", status="failed"), course("2024-2"), course("2025-1", status="cancelled"), course("2025-2"), course("2025-2", status="failed"), course("2026-1", status="registered")]
     assert [(row["term"], row["year"], row["major"]) for row in terms(taken)] == [("2024-2", 1, 3), ("2025-2", 2, 3)]
+    assert [(row["term"], row["year"]) for row in terms([course("2024-1"), course("2024-2", status="cancelled"), course("2025-1")])] == [("2024-1", 1), ("2025-1", 1)]
     assert terms([]) == []
     assert [row["year"] for row in terms([course("2024-S")])] == [1]
 
