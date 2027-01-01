@@ -119,23 +119,35 @@ def _course_candidates(rows, states):
     return candidates
 
 
-def _course_check(rule, candidates):
-    def matches(code, allocation):
-        _, category, slot = allocation
-        return (("courseCode" not in rule or code == rule["courseCode"])
-                and ("trackSlot" not in rule or slot == rule["trackSlot"])
-                and ("categories" not in rule or category in rule["categories"]))
+def _matches(rule, code, allocation, *, unknown=False):
+    """unknown=True also accepts a missing category or track: the course might belong to this requirement."""
+    _, category, slot = allocation
+    return (("courseCode" not in rule or code == rule["courseCode"])
+            and ("trackSlot" not in rule or slot == rule["trackSlot"] or (unknown and slot is None))
+            and ("categories" not in rule or category in rule["categories"] or (unknown and category is None)))
 
+
+def _course_check(rule, candidates):
     contributions = []
     for code, allocations in candidates.items():
         values = {
-            (1 if rule["metric"] == "course" else entry[0]) if matches(code, entry) else 0
+            (1 if rule["metric"] == "course" else entry[0]) if _matches(rule, code, entry) else 0
             for entry in allocations
         }
         if len(values) > 1:
             return None
         contributions.append(values.pop())
     return sum(contributions)
+
+
+def _unplaced(rule, completed):
+    """Credits whose category or track is unknown. They are neither zero nor part of this requirement yet."""
+    if rule["metric"] not in {"course", "credits"}:
+        return 0
+    return sum(1 if rule["metric"] == "course" else max(entry[0] for entry in allocations)
+               for code, allocations in completed.items()
+               if not any(_matches(rule, code, entry) for entry in allocations)
+               and any(_matches(rule, code, entry, unknown=True) for entry in allocations))
 
 
 def _credits_summary(rule, completed, future):
@@ -207,6 +219,10 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
     }
     if confirmed is None:
         result["reason"] = "같은 과목의 승인 학점 또는 이수구분이 충돌합니다."
+    elif confirmed < minimum and (unplaced := _unplaced(rule, completed)):
+        unit = "과목" if metric == "course" else "학점"
+        result["reason"] = (f"이수구분이나 트랙을 정하지 못한 이수 과목이 {float(unplaced):g}{unit} 더 있어 "
+                            "남은 양을 정하지 않았습니다.")
     elif minimum == 0 or ledger in ledger_complete:
         remaining = max(0, minimum - confirmed)
         if waived:
@@ -217,6 +233,9 @@ def _evaluate_area(area, rules, profile, ledger_complete, completed, future, poi
             reason = "확정 이수·증빙으로 기준을 충족했습니다."
         else:
             reason = f'{rule.get("courseTitle") or rule["label"]} 요건을 아직 충족하지 못했습니다.'
+            # 공식 표가 같은 합계에 넣었지만 사람마다 인정 여부를 확인해야 하는 이수구분. 학점에 더하지 않고 말로만 알린다.
+            if rule.get("reviewCategories") and _course_check({**rule, "categories": rule["reviewCategories"]}, completed):
+                reason += f' {rule["reviewNote"]}'
         result.update(
             remaining=float(remaining),
             projectedRemaining=None if projected is None else float(max(0, minimum - projected)),

@@ -1,12 +1,19 @@
 """Official program listing metadata and explainable, local matching (no LLM calls)."""
 import json
+import logging
 import re
+import threading
 from pathlib import Path
 from bs4 import BeautifulSoup
 from trackfit_courses.engine import SKILLS
+from . import db
+from .config import KST
+from .school_records import POINTS as HOST, client
 
+log=logging.getLogger('trackfit.programs')
 TARGET=Path(__file__).resolve().parents[1]/'data/academic/program-catalog-official.json'
-HOST='https://hsportal.hansung.ac.kr'
+LISTING='/ko/program/all'
+MAX_PAGES=10  # 2027-01-01에는 한 쪽에 11개가 모두 있었다.
 
 def normalized(text):return re.sub(r'[\W_]+','',str(text)).casefold()
 
@@ -36,8 +43,51 @@ def parse_listing(text,checked_on):
     if not programs:raise ValueError('Official program cards not found')
     return list(programs.values())
 
-def recommend(mine,planned=()):
-    raw=json.loads(TARGET.read_text(encoding='utf-8'));programs=raw['programs']
+def fetch(checked_on):
+    """로그인 없이 보는 공개 목록의 모든 쪽. 학생 정보를 보내거나 읽지 않는다."""
+    get,programs,page,last=client(HOST),{},1,1
+    while page<=min(last,MAX_PAGES):
+        text=get(LISTING if page==1 else f'{LISTING}/list/0/{page}')
+        programs.update({p['id']:p for p in parse_listing(text,checked_on)})
+        last=max([int(a['data-page']) for a in BeautifulSoup(text,'html.parser').select('a[data-page]') if a['data-page'].isdigit()],default=1)
+        page+=1
+    return list(programs.values())
+
+class Refresher:
+    """공고 목록을 하루에 한 번 새로 읽는다. 학교가 답하지 않으면 있던 목록을 그대로 쓰고 한 시간 뒤에 다시 읽는다."""
+    def __init__(self,db_path,clock,source):
+        self.db_path,self.clock,self.source,self.stopped=db_path,clock,source,threading.Event()
+        self.thread=threading.Thread(target=self._loop,daemon=True)
+
+    def _loop(self):
+        while True:
+            try:self.refresh()
+            except Exception as error:log.warning('program listing refresh failed: %s',type(error).__name__)
+            if self.stopped.wait(3600):return
+
+    def refresh(self):
+        today=self.clock().astimezone(KST).date().isoformat()
+        with db.opened(self.db_path) as conn:
+            if conn.execute('SELECT 1 FROM program_listing WHERE checked_on>=?',(today,)).fetchone():return
+        programs=json.dumps(self.source(today),ensure_ascii=False)
+        with db.opened(self.db_path) as conn,db.transaction(conn):
+            conn.execute('INSERT INTO program_listing VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET '
+                         'checked_on=excluded.checked_on,programs_json=excluded.programs_json',(today,programs))
+
+    def stop(self):
+        self.stopped.set()
+        if self.thread.is_alive():self.thread.join(timeout=2)
+
+def bundled():return json.loads(TARGET.read_text(encoding='utf-8'))['programs']
+
+def listing(conn):
+    """마지막으로 새로 읽은 목록. 저장소에 담긴 목록이 더 최근이면 그것을 쓴다."""
+    row=conn.execute('SELECT * FROM program_listing').fetchone();packed=bundled()
+    newer=row and row['checked_on']>=max((p['source']['checkedOn'] for p in packed),default='')
+    return json.loads(row['programs_json']) if newer else packed
+
+def recommend(mine,planned=(),programs=None):
+    programs=bundled() if programs is None else programs
     participated={a.get('url') for a in mine['activities'] if a.get('type')=='program' and a.get('url')}
     named={normalized(a['title']) for a in mine['activities'] if a.get('type')=='program' and not a.get('url')}
     planned_names={normalized(a['title']) for a in planned}

@@ -59,10 +59,18 @@ class ObjectiveIndex:
         return json.loads(json.dumps(self.entries[key]))
 
 
-def area_id(course):
+def area_ids(course):
+    """이 과목이 채울 수 있는 졸업 영역. 제1·제2트랙에 모두 속하면 두 영역 모두다."""
     if (course.get("category") or "").startswith("liberal"):
-        return "liberal"
-    return {1: "major1", 2: "major2"}.get(course.get("trackSlot"))
+        return ["liberal"]
+    return [f"major{slot}" for slot in ([course["trackSlot"]] if course.get("trackSlot") else course.get("trackSlots") or [])]
+
+
+def shortage(area):
+    """졸업 영역이 얼마나 남았는지. 숫자가 확인되지 않았으면 졸업 점검의 이유를 그대로 쓴다."""
+    if area.get("minimum") is None or area.get("remaining") is None:
+        return area["reason"]
+    return f"{area['label']} {area['minimum']:g}학점 가운데 {area['remaining']:g}학점이 남았습니다."
 
 
 def recommend(*, student, history, graduation, courses, required, term="2027-1", index=None):
@@ -86,8 +94,9 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
     normalize=lambda text:re.sub(r'[\W_]+','',text).casefold()
     failed_codes={c['courseCode'].upper() for c in history.get('courses',[]) if c['status']=='failed'}
     failed_titles={normalize(c['title']) for c in history.get('courses',[]) if c['status']=='failed'}
+    # 계획한 과목까지 더해 이미 다 채우는 영역은 부족하다고 하지 않는다.
     gaps = {a.get("areaId"): a for a in graduation.get("areas", [])
-            if a.get("status") == "missing"}
+            if a.get("status") == "missing" and a.get("projectedRemaining") != 0}
     result = []
     for course in sorted(courses, key=lambda c: c["courseId"]):
         code = course.get("courseCode", course["courseId"])
@@ -112,16 +121,21 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
             status = "unverified"
         tags = sorted({e["tag"] for e in index.index(course)["evidence"]})
         need = needs.get(course["courseId"])
-        area = gaps.get(area_id(course))
+        area = next((gaps[name] for name in area_ids(course) if name in gaps), None)
         matched = sorted(targets.intersection(tags))
         related=sorted(experience_tags.intersection(tags))
         retry=code.upper() in failed_codes or normalize(course['title']) in failed_titles
-        reason = need["reason"] if need else (
-            area["reason"] if area else "역량 연습: " + ", ".join(SKILL_LABELS[t] for t in matched) if matched else
-            "선택한 트랙의 과목" if course.get("trackSlot") or course.get("trackSlots") else "탐색 후보")
-        if retry:reason='미이수 과목 이력과 연결 · 재수강 또는 대체 이수 가능 여부를 확인하세요.'
-        elif related and not matched and not need:
-            reason='이수 과목의 수업목표·참여 활동과 관련된 주제 탐색: '+', '.join(SKILL_LABELS[t] for t in related)+' · 역량 습득을 단정하지 않습니다.'
+        practice = "역량 연습: " + ", ".join(SKILL_LABELS[t] for t in matched)
+        explore = '이수 과목의 수업목표·참여 활동과 관련된 주제 탐색: ' + ', '.join(SKILL_LABELS[t] for t in related) + ' · 역량 습득을 단정하지 않습니다.'
+        if retry:
+            reason = '미이수 과목 이력과 연결 · 재수강 또는 대체 이수 가능 여부를 확인하세요.'
+        elif need or area:
+            reason = need["reason"] if need else shortage(area)
+            if matched:
+                reason += " · " + practice
+        else:
+            reason = practice if matched else explore if related else (
+                "선택한 트랙의 과목" if course.get("trackSlot") or course.get("trackSlots") else "탐색 후보")
         if uncertain:
             reason += " · 수강 조건 확인 필요"
         source = {"label": offering["term"] + " 과목 목록",

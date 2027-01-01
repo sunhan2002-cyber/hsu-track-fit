@@ -16,7 +16,9 @@ def create_course_engine(db_path, index_path=None):
                 if original['courseId'] in cache:return cache[original['courseId']]
                 course = dict(original)
                 offerings = course.get("offerings", [])
-                latest = max((o["term"] for o in offerings), default=None)
+                # 이미 들은 과목은 courses 표에서 와서 개설 학기가 붙어 있지 않다.
+                latest = max((o["term"] for o in offerings), default=None) or conn.execute(
+                    "SELECT max(term) FROM offerings WHERE course_id = ? AND listed = 1", (course["courseId"],)).fetchone()[0]
                 rows = catalog.sections(conn, latest, course["courseId"]) if latest else []
                 course["objectives"] = "\n".join(sorted({r["objective"] for r in rows if r.get("objective")}))
                 cache[course['courseId']]=course

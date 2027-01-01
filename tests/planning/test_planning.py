@@ -347,6 +347,24 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(progress["status"], "needs_review")
         self.assertIsNone(progress["targetPoints"])
 
+    def test_school_target_replaces_the_loaded_rule(self):
+        points = [{"recordId": "P", "points": 200, "status": "approved"}]
+        progress = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, remaining_terms=2,
+                                    point_records=points, target_points=600)["progress"]
+        self.assertEqual((600, 200, 400, 200), tuple(progress[k] for k in ("targetPoints", "approvedPoints", "remainingPoints", "averagePerTerm")))
+
+    def test_requirement_issues_lead_the_checks_and_the_week(self):
+        issue = {"code": "REQUIRED_COURSE_MISSING", "ruleId": "R-REQUIRED", "sourceStatus": "verified", "itemIds": [], "severity": "warning",
+                 "status": "action_required", "message": "합성 트랙 전공필수 9학점이 남았습니다.", "sourceUrl": "https://example.org/rule"}
+        before = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW)
+        result = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, requirement_issues=[issue])
+        self.assertEqual([issue, *before["checks"]["issues"]], result["checks"]["issues"])
+        self.assertEqual(before["checks"]["assessmentStatus"], result["checks"]["assessmentStatus"])
+        shown = [result["today"]["topAction"], *result["today"]["nextActions"]]
+        self.assertIn((issue["message"], issue["sourceUrl"]), [(a["reason"], a["sourceUrl"]) for a in shown if a])
+        unclear = evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, requirement_issues=[{**issue, "status": "needs_review"}])
+        self.assertEqual("needs_review", unclear["checks"]["assessmentStatus"])
+
     def test_calendar_unknown_course_rejected(self):
         self.data["calendar"][0]["courseId"] = "missing"
         with self.assertRaises(PlanningError) as ctx:
@@ -400,7 +418,7 @@ class PlanningTests(unittest.TestCase):
             self.assertEqual(ctx.exception.code, "INVALID_INPUT")
 
     def test_each_optional_array_rejects_wrong_container_independently(self):
-        for field in ("point_records", "learning_actions"):
+        for field in ("point_records", "learning_actions", "requirement_issues"):
             for value in ({}, {"unexpected": 1}, "", False, 0, ()):
                 with self.subTest(field=field, value=value), self.assertRaises(PlanningError) as ctx:
                     evaluate_roadmap(self.profile, self.plan, self.data, now=NOW, **{field: value})

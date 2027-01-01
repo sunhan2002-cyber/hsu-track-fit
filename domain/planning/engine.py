@@ -330,24 +330,35 @@ def rank_actions(*, now, actions):
 
 
 def evaluate_roadmap(profile, plan, data, *, now, max_credits=None,
-                     point_records=None, remaining_terms=None, learning_actions=None):
-    """Server-facing composition; explicit inputs, no mutation, no inferred consent."""
+                     point_records=None, remaining_terms=None, learning_actions=None,
+                     target_points=None, requirement_issues=None):
+    """Server-facing composition; explicit inputs, no mutation, no inferred consent.
+
+    target_points is the student's own target printed by the school; without it the
+    loaded rules decide. requirement_issues are gaps the graduation check already found.
+    """
     point_records = [] if point_records is None else point_records
     learning_actions = [] if learning_actions is None else learning_actions
+    requirement_issues = [] if requirement_issues is None else deepcopy(requirement_issues)
     require(isinstance(point_records, list), "point_records: array required")
     require(isinstance(learning_actions, list), "learning_actions: array required")
+    require(isinstance(requirement_issues, list), "requirement_issues: array required")
     now = instant(now)
     catalog = list_applicable_catalog(profile, data, on=now.date().isoformat())
     checks = check_plan(profile, plan, data, on=now.date().isoformat(), max_credits=max_credits)
+    checks["issues"] = [*requirement_issues, *checks["issues"]]
+    if any(issue["status"] == "needs_review" for issue in requirement_issues):
+        checks["assessmentStatus"] = "needs_review"
     # Catalog already excludes definite mismatches. Any unresolved target can
     # still change this student's requirement, so never declare it met yet.
     targets = [r for r in catalog["rules"] if r["kind"] == "points_target"]
     target = targets[0]["parameters"]["targetPoints"] if len(targets) == 1 and targets[0]["applicabilityStatus"] == "applies" else None
+    target = target if target_points is None else target_points
     actions = [e for e in catalog["calendar"] if e["applicabilityStatus"] == "applies"] + deepcopy(learning_actions)
     for issue in checks["issues"]:
         actions.append({"actionId": f"check:{issue['ruleId']}:{issue['code']}:{','.join(issue['itemIds'])}",
                         "kind": "plan_check", "reason": issue["message"], "sourceStatus": issue["sourceStatus"] if issue["status"] != "needs_review" else "needs_review",
-                        "sourceUrl": next((r.get("sourceUrl") for r in catalog["rules"] if r["ruleId"] == issue["ruleId"]), None)})
+                        "sourceUrl": issue.get("sourceUrl") or next((r.get("sourceUrl") for r in catalog["rules"] if r["ruleId"] == issue["ruleId"]), None)})
     return {"studentId": profile["studentId"], "roadmapId": plan["roadmapId"], "version": plan["version"],
             "checks": checks, "progress": calculate_progress(target_points=target, point_records=point_records, remaining_terms=remaining_terms),
             "today": rank_actions(now=now, actions=actions)}

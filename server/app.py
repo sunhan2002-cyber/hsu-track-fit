@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, graduation, history, quests, recommendations, roadmaps, schemas as s, sessions
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, graduation, history, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -104,10 +104,12 @@ def _install_error_handlers(app):
 
 
 def create_app(settings=None, model_call_factory=create_model_call, clock=db.utcnow, course_engine=None, career_model_call=None,
-               assistant_call=None):
-    """course_engine은 원광 과목 추천 엔진 자리다(docs/contracts/week2-v1). 없으면 졸업 규칙의 필수 과목만 추천한다."""
+               assistant_call=None, program_fetch=None):
+    """course_engine은 원광 과목 추천 엔진 자리다(docs/contracts/week2-v1). 없으면 졸업 규칙의 필수 과목만 추천한다.
+    program_fetch(오늘 날짜)는 비교과 공고를 새로 읽는 함수다. 없으면 저장된 목록만 쓴다."""
     settings = settings or Settings()
     worker = Worker(settings, model_call_factory, clock)
+    refresher = program_fetch and program_catalog.Refresher(settings.db_path, clock, program_fetch)
     uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
     school_previews, school_busy, school_last = {}, set(), {}
     eclass_previews, eclass_busy, eclass_last = {}, set(), {}
@@ -122,7 +124,11 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             careers.recover(conn,clock())
             assistant.recover(conn, clock())
         worker.start()
+        if refresher:
+            refresher.thread.start()
         yield
+        if refresher:
+            refresher.stop()
         worker.stop()
 
     app = FastAPI(title="트랙 fit API", version="week1-v1", lifespan=lifespan, docs_url="/api/docs", redoc_url=None,
@@ -230,6 +236,11 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.get("/api/students/me", response_model=s.Student)
     def me(scope: Scope, conn: Read):
         return sessions.student(conn, scope.student_id)
+
+    @app.patch("/api/students/me", response_model=s.Student)
+    def update_me(body: s.AcademicProfile, scope: Scope, conn: Write):
+        """졸업 규칙을 고르는 데 쓰는 학적 값과, 두 트랙에 모두 속하는 과목을 어느 트랙으로 셀지."""
+        return accounts.update_academics(conn, scope, body)
 
     # --- 학사·로드맵 ---
 
@@ -428,7 +439,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.post("/api/roadmaps/{roadmap_id}/checks", response_model=s.Checks)
     def check_roadmap(roadmap_id: str, body: s.CheckRequest, scope: Scope, conn: Read):
-        return roadmaps.evaluate(conn, scope, roadmap_id, clock(), body.maxCredits, body.remainingTerms)
+        return graduation.check(conn, scope, roadmap_id, clock(), body.maxCredits, body.remainingTerms)
 
     @app.get("/api/today", response_model=s.Today)
     def today(scope: Scope, conn: Read, roadmapId: str | None = None):
@@ -437,7 +448,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             if not (existing := roadmaps.list_all(conn, scope)):
                 raise not_found("ROADMAP")
             roadmapId = existing[0]["roadmapId"]
-        return roadmaps.evaluate(conn, scope, roadmapId, clock())
+        return graduation.check(conn, scope, roadmapId, clock())
 
     # --- 문서·작업 ---
 
@@ -560,7 +571,8 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 def connected_app():
     """실행용 앱. 원광 과목 추천 엔진을 연결한다. 검사는 create_app에 가짜 엔진이나 None을 넣는다."""
     settings = Settings()
-    return create_app(settings, course_engine=create_course_engine(settings.db_path, settings.data_dir / "course-objectives.json"))
+    return create_app(settings, course_engine=create_course_engine(settings.db_path, settings.data_dir / "course-objectives.json"),
+                      program_fetch=program_catalog.fetch if settings.program_refresh else None)
 
 
 app = connected_app()

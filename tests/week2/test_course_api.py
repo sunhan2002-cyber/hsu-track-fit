@@ -40,6 +40,22 @@ class CourseApiTests(ServerCase):
         self.assertEqual("ready", result["engineStatus"])
         self.assertEqual({"major", "general"}, {c["kind"] for c in result["courses"]})
 
+    def test_objectives_of_completed_courses_explain_a_related_course(self):
+        from server import db, catalog
+        from tests.server.test_catalog import official
+        from tests.server.test_history import change
+        row = official()["offerings"][0]
+        rows = [{**row, "objective": "발표와 토론을 연습한다."}, {**row, "courseCode": "TEST-102", "title": "다음 과목", "objective": "자료를 만들어 발표한다."}]
+        with db.opened(self.settings.db_path) as conn, db.transaction(conn):
+            catalog.load(conn, catalog.parse(official(offerings=rows)), self.clock())
+        client = self.session("SYN-STU-02")
+        reason = lambda: next(c["reason"] for c in self.ok(client.get("/api/recommendations"))["courses"] if c["courseId"] == "TEST-102")
+        self.assertNotIn("이수 과목의 수업목표", reason())
+        self.ok(client.patch("/api/history", json=change(courses=[{
+            "term": "2026-2", "courseCode": "TEST-101", "title": row["title"], "credits": 3, "category": "major_required",
+            "trackSlot": 1, "status": "completed"}])))
+        self.assertIn("이수 과목의 수업목표·참여 활동과 관련된 주제 탐색: 발표", reason())
+
     def test_school_reference_uses_school_tracks_without_synthetic_courses(self):
         import json
         from server import db, catalog, seed

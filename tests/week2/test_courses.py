@@ -65,6 +65,18 @@ class CourseTests(unittest.TestCase):
         self.assertEqual("first-track-gap", rows[0]["reason"])
         self.assertTrue(all(r["ruleId"] is None for r in rows[1:]))
 
+    def test_a_course_of_both_tracks_fills_whichever_is_short(self):
+        gap = {"areaId": "major2", "status": "missing", "label": "제2트랙 전공 전체 학점", "minimum": 39.0, "remaining": 33.0,
+               "reason": "졸업 점검의 이유", "ruleId": "R2"}
+        rows = self.rank([course("A"), course("B", trackSlots=[1, 2])], graduation={"areas": [gap]})
+        self.assertEqual(("B", "R2", "제2트랙 전공 전체 학점 39학점 가운데 33학점이 남았습니다."),
+                         tuple(rows[0][k] for k in ("courseId", "ruleId", "reason")))
+        rows = self.rank([course("B", trackSlots=[1, 2])], graduation={"areas": [gap]}, student={"desiredSkills": ["presentation"]})
+        self.assertIn("33학점이 남았습니다. · 역량 연습: 발표", rows[0]["reason"])
+        # 이미 계획한 과목으로 다 채우는 영역은 부족하다고 하지 않는다.
+        rows = self.rank([course("B", trackSlots=[1, 2])], graduation={"areas": [{**gap, "projectedRemaining": 0}]})
+        self.assertEqual((None, "선택한 트랙의 과목"), (rows[0]["ruleId"], rows[0]["reason"]))
+
     def test_own_track_courses_survive_the_top_30_cut(self):
         general = [course(f"GEN{i:04}", category="liberal_elective", objectives="") for i in range(40)]
         rows = self.rank([*general, course("V021003", trackSlot=1, objectives="")])

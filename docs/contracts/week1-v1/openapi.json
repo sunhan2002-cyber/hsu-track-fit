@@ -1,6 +1,101 @@
 {
   "components": {
     "schemas": {
+      "AcademicProfile": {
+        "additionalProperties": false,
+        "description": "졸업 규칙을 고르는 값. 학생이 직접 고르며 null은 모른다는 뜻이다. 네 값과 트랙 선택을 모두 보내 한 번에 바꾼다.",
+        "properties": {
+          "admissionType": {
+            "anyOf": [
+              {
+                "enum": [
+                  "freshman",
+                  "transfer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admissiontype"
+          },
+          "cohortYear": {
+            "anyOf": [
+              {
+                "maximum": 2030.0,
+                "minimum": 1990.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohortyear"
+          },
+          "courseTracks": {
+            "description": "제1트랙 1, 제2트랙 2, 내 트랙 과목이 아님 0. 빠진 과목은 아직 모른다.",
+            "maxProperties": 300,
+            "patternProperties": {
+              "^\\S{1,40}$": {
+                "enum": [
+                  0,
+                  1,
+                  2
+                ],
+                "type": "integer"
+              }
+            },
+            "title": "Coursetracks",
+            "type": "object"
+          },
+          "exceptionStatus": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "approved_substitution"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exceptionstatus"
+          },
+          "graduationMonth": {
+            "anyOf": [
+              {
+                "description": "졸업 예정 연월(YYYYMM). 2월이나 8월이다.",
+                "maximum": 209908.0,
+                "minimum": 202602.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduationmonth"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "cohortYear",
+          "admissionType",
+          "exceptionStatus",
+          "graduationMonth",
+          "courseTracks"
+        ],
+        "title": "AcademicProfile",
+        "type": "object"
+      },
       "AccountLogin": {
         "additionalProperties": false,
         "properties": {
@@ -1357,7 +1452,7 @@
         "type": "object"
       },
       "Graduation": {
-        "description": "basis 밖은 domain/planning/graduation.py의 evaluate_student_graduation 결과 그대로다.",
+        "description": "basis와 trackChoices 밖은 domain/planning/graduation.py의 결과다. 실제 학생의 총학점·포인트는 학교 화면 값을,\n전공필수 누락은 최근 시간표의 구분을 서버가 더한다.",
         "properties": {
           "areas": {
             "items": {
@@ -1392,6 +1487,14 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "trackChoices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TrackChoice"
+            },
+            "title": "Trackchoices",
+            "type": "array"
           }
         },
         "required": [
@@ -2946,6 +3049,98 @@
           "today"
         ],
         "title": "Today",
+        "type": "object"
+      },
+      "TrackChoice": {
+        "description": "제1·제2트랙 가운데 어디로 셀지 자료만으로 정해지지 않는 전공 과목. 학생이 PATCH /api/students/me의 courseTracks로 고른다.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "courseCode": {
+            "title": "Coursecode",
+            "type": "string"
+          },
+          "courseTitle": {
+            "title": "Coursetitle",
+            "type": "string"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "enum": [
+                  0,
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학생이 고른 값. 아직 고르지 않았으면 null",
+            "title": "Slot"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "registered",
+              "planned",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestedSlot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "과목코드로 미루어 본 트랙. 학생이 저장하기 전에는 계산에 쓰지 않는다.",
+            "title": "Suggestedslot"
+          }
+        },
+        "required": [
+          "courseCode",
+          "courseTitle",
+          "credits",
+          "category",
+          "status",
+          "slot",
+          "suggestedSlot"
+        ],
+        "title": "TrackChoice",
         "type": "object"
       },
       "TrackRef": {
@@ -5558,6 +5753,53 @@
           }
         },
         "summary": "Me"
+      },
+      "patch": {
+        "description": "졸업 규칙을 고르는 데 쓰는 학적 값과, 두 트랙에 모두 속하는 과목을 어느 트랙으로 셀지.",
+        "operationId": "update_me_api_students_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademicProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Student"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Update Me"
       }
     },
     "/api/today": {

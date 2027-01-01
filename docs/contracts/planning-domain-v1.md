@@ -39,13 +39,13 @@ CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 
 | `check_plan(profile,plan,data,on=...,max_credits=None)` | 조회와 같은 적용일, 학생 부담 한도 | ruleId/sourceStatus/itemIds/status를 포함한 issues, credits, coverage, graduationDecision |
 | `calculate_progress(target_points=...,point_records=...,remaining_terms=...)` | 목표 또는 null, 승인/예정 기록 배열, 남은 학기 정수 또는 null | 승인합계, 미달량, 올림 평균 또는 null, 상태 |
 | `rank_actions(now=...,actions=...)` | 시간대 있는 ISO 시각 또는 datetime, 중복 없는 actionId 배열 | topAction 한 개 또는 null, nextActions, laterActions, excludedActionIds |
-| `evaluate_roadmap(profile,plan,data,now=...,max_credits=None,point_records=None,remaining_terms=None,learning_actions=None)` | 위 입력을 조합 | studentId/roadmapId/version, checks/progress/today. 입력 변경 없음 |
+| `evaluate_roadmap(profile,plan,data,now=...,max_credits=None,point_records=None,remaining_terms=None,learning_actions=None,target_points=None,requirement_issues=None)` | 위 입력을 조합. `target_points`는 학교가 적어 준 본인 목표라 규칙의 목표 대신 쓴다. `requirement_issues`는 졸업 점검이 찾은 부족으로 `checks.issues` 맨 앞에 넣고 할 일에도 올린다 | studentId/roadmapId/version, checks/progress/today. 입력 변경 없음 |
 | `build_seed(fixture,academic)` | isSynthetic=true fixture와 합성 규칙·일정 | planning-seed-1; 학생·과목·계획·규칙·일정만 포함 |
 | `apply_seed(bundle,upsert)` | bundle과 backend upsert callback | 테이블별 처리 건수. 예외를 삼키지 않고 전파 |
 
 `PlanningError.code`: INVALID_INPUT, DUPLICATE_ID, UNKNOWN_COURSE, PROFILE_MISMATCH. 서버가 오류 응답 규격·상태코드에 매핑한다. 잘못된 요청을 성공값으로 바꾸지 않는다.
 
-calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과목 ID를 실제 참조해야 한다. 형식이 잘못된 enum/참조 값은 INVALID_INPUT, 형식은 맞지만 없는 과목 ID는 UNKNOWN_COURSE다. evaluate_roadmap의 point_records와 learning_actions는 None일 때만 빈 배열로 취급한다. 빈 객체·문자열·불리언은 배열로 바꾸지 않고 거부한다.
+calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과목 ID를 실제 참조해야 한다. 형식이 잘못된 enum/참조 값은 INVALID_INPUT, 형식은 맞지만 없는 과목 ID는 UNKNOWN_COURSE다. evaluate_roadmap의 point_records, learning_actions, requirement_issues는 None일 때만 빈 배열로 취급한다. 빈 객체·문자열·불리언은 배열로 바꾸지 않고 거부한다.
 
 ## 데이터의 뜻과 계산 경계
 
