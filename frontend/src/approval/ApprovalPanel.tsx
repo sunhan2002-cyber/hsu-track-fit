@@ -152,14 +152,14 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
             </button>
           </p>
         )}
-        <p>
-          <button type="button" onClick={approve} disabled={locked || adding.length === 0}>
+        <div className="buttons">
+          <button type="button" className="primary" onClick={approve} disabled={locked || adding.length === 0}>
             {guard.saving ? "저장하는 중…" : `승인하고 ${adding.length}개 저장`}
-          </button>{" "}
+          </button>
           <button type="button" onClick={onClose} disabled={guard.saving}>
             승인 취소
           </button>
-        </p>
+        </div>
       </>
     );
   };
@@ -167,7 +167,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
   return (
     <section className="confirm-box approval" aria-labelledby="approval-heading" data-testid="approval">
       <h2 id="approval-heading" ref={heading} tabIndex={-1}>
-        로드맵에 넣기 전 확인
+        {done ? "로드맵에 넣었어요" : "로드맵에 넣기 전 확인"}
       </h2>
       {body()}
     </section>
@@ -176,7 +176,7 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
 
 function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]; terms: string[]; disabled: boolean; onChoose(key: string, choice: Choice): void }) {
   return (
-    <table className="data-table" data-testid="approval-items">
+    <table className="row-table" data-testid="approval-items">
       <thead>
         <tr>
           <th scope="col">넣기</th>
@@ -189,7 +189,7 @@ function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]
       <tbody>
         {items.map((item) => (
           <tr key={item.key} data-key={item.key} data-blocked={item.blocked !== null}>
-            <td data-label="넣기">
+            <td className="row-pick">
               <input
                 type="checkbox"
                 aria-label={`${item.name} 넣기`}
@@ -198,11 +198,10 @@ function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]
                 onChange={(e) => onChoose(item.key, { excluded: !e.target.checked })}
               />
             </td>
-            <td data-label="후보">
-              {item.name}
-              <span className="tag">{kindLabels[item.kind]}</span>
+            <td className="row-name">
+              {item.name} <span className="tag">{kindLabels[item.kind]}</span>
             </td>
-            <td data-label="학기">
+            <td className="row-edit">
               <select value={item.term} aria-label={`${item.name} 학기`} disabled={disabled} onChange={(e) => onChoose(item.key, { term: e.target.value })}>
                 {[...new Set([item.term, ...terms])].sort().map((term) => (
                   <option key={term} value={term}>
@@ -211,7 +210,7 @@ function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]
                 ))}
               </select>
             </td>
-            <td data-label="추천 이유·출처">
+            <td className="row-note">
               {item.reason ?? "추천 이유 자료가 없습니다."}
               {item.requirement && (
                 <p className="subtle">
@@ -220,7 +219,7 @@ function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]
               )}
               {item.source && <SourceText source={item.source} />}
             </td>
-            <td data-label="확인할 조건">
+            <td className="row-note">
               {item.blocked && <p className="field-error">저장 안 함: {item.blocked}</p>}
               {item.checks.length > 0 && (
                 <ul className="problem-list">
@@ -290,7 +289,7 @@ function DiffTable({ roadmap, catalog, adding }: { roadmap: Roadmap; catalog: Ca
 
 function Done({ version, added, onReload }: { version: number; added: ApprovalItem[]; onReload(): void }) {
   return (
-    <div role="status" data-testid="approval-done" data-version={version}>
+    <div role="status" className="approval-done" data-testid="approval-done" data-version={version}>
       <p>승인한 {added.length}개를 로드맵에 저장했습니다(version {version}).</p>
       <ul>
         {added.map((item) => (
@@ -299,10 +298,14 @@ function Done({ version, added, onReload }: { version: number; added: ApprovalIt
           </li>
         ))}
       </ul>
-      <Link to={paths.roadmap}>로드맵에서 점검 결과 보기</Link>{" "}
-      <button type="button" onClick={onReload}>
-        저장한 계획으로 추천 다시 받기
-      </button>
+      <div className="buttons">
+        <Link className="button primary" to={paths.roadmap}>
+          로드맵에서 점검 결과 보기
+        </Link>
+        <button type="button" onClick={onReload}>
+          저장한 계획으로 추천 다시 받기
+        </button>
+      </div>
     </div>
   );
 }

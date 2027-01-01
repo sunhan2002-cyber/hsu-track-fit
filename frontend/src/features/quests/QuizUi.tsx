@@ -38,7 +38,7 @@ export function Feedback({ attempt, onSource }: { attempt: Attempt; onSource: (p
     <p className="quiz-verdict" role="status">{attempt.isCorrect ? "정답입니다." : "오답입니다."}</p>
     <p>내 답 · {attempt.options.find((option) => option.optionId === attempt.selectedOptionId)?.text}</p>
     <p>정답 · {attempt.options.find((option) => option.optionId === attempt.correctOptionId)?.text}</p>
-    <p>{attempt.feedback}</p>
+    <p className="say">{attempt.feedback}</p>
     {attempt.sources.map((source, index) => <blockquote key={index}>
       <p>{source.quote}</p>
       <button type="button" onClick={() => onSource(source.pageNumber)}>{source.pageNumber}쪽 본문 보기</button>

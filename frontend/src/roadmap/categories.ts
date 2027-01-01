@@ -32,3 +32,7 @@ export function categoryText(course: Course | undefined, tracks: readonly Track[
   const text = kinds.map(label).join("·");
   return tracks.some((track) => track.slot) ? `다른 트랙 ${text}` : text;
 }
+
+/** 직접 적은 과목의 교수·분반. 적지 않았으면 null. */
+export const customDetail = (course: Course | undefined) =>
+  [course?.custom?.professor && `${course.custom.professor} 교수`, course?.custom?.section && `${course.custom.section}분반`].filter(Boolean).join(" · ") || null;

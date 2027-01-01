@@ -1,10 +1,10 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { DraftItem } from "./draft";
-import { categoryText } from "./categories";
+import { categoryText, customDetail } from "./categories";
 import { activityKindLabel, credits, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
 import { offeringFor, offeringText } from "./offering";
 import type { Course, Track } from "./roadmapApi";
-import { planTermError } from "./terms";
+import { planTermError, termName } from "./terms";
 
 /** 계획 학기의 개설 확인 상태. 저장하지 않고 볼 때마다 과목 자료에서 읽는다. */
 export function OfferingText({ course, term }: { course: Course | undefined; term: string }) {
@@ -25,10 +25,40 @@ export function OfferingText({ course, term }: { course: Course | undefined; ter
   );
 }
 
+/** 한 학기의 과목 카드. 학점은 담아 둔 과목을 더한 값이고, 졸업 인정은 저장한 뒤 서버 점검으로 확인한다. */
+export function TermCard({ term, amount, empty, disabled, onAdd, children }: {
+  term: string;
+  amount: string;
+  /** 담은 과목이 하나도 없는지. */
+  empty: boolean;
+  disabled: boolean;
+  /** 이 학기에 과목을 더 넣을 때. 계획할 수 없는 지난 학기면 넘기지 않는다. */
+  onAdd?(): void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className="term" aria-labelledby={id} data-term={term}>
+      <header>
+        <h3 id={id}>{termName(term)}</h3>
+        <span>{amount}</span>
+      </header>
+      {empty && <p className="sub">아직 정한 과목이 없어요.</p>}
+      <ul>{children}</ul>
+      {onAdd && (
+        <button type="button" className="bare" disabled={disabled} onClick={onAdd} aria-label={`${termName(term)} 과목 추가`}>
+          과목 추가
+        </button>
+      )}
+    </section>
+  );
+}
+
 export type Change = { term: string; title?: string };
 
 type RowProps = {
   item: DraftItem;
+  /** 단추 이름에 쓰는 이름. 과목은 과목코드까지 적는다. */
   name: string;
   /** 학기 입력 후보. */
   terms: string[];
@@ -45,39 +75,29 @@ type RowProps = {
 
 /** 과목 한 줄. */
 export function CourseRow({ course, tracks, ...row }: RowProps & { course: Course | undefined; tracks?: readonly Track[] }) {
-  const { item, name } = row;
-  const category = categoryText(course, tracks);
+  const { item } = row;
+  const facts = [
+    course?.custom ? "직접 입력" : item.courseId,
+    course ? credits(course.credits) : "목록에 없는 과목",
+    categoryText(course, tracks),
+    customDetail(course),
+    item.status !== "planned" && itemStatusLabel(item.status),
+    (item.recognitionStatus === "approved" || item.recognitionStatus === "rejected") && recognitionLabel(item.recognitionStatus),
+  ].filter(Boolean);
   return (
-    <PlanRow {...row} columns={8}>
-      <td data-label="과목">
-        {item.removed ? <del>{name}</del> : name}
-        {category && <span className="tag">{category}</span>}
-        {course?.custom && <span className="tag">직접 입력</span>}
-        <StateTags {...row} />
-      </td>
-      <td data-label="학점">{course === undefined ? "미확인" : credits(course.credits)}</td>
-      <td data-label="상태">{itemStatusLabel(item.status)}</td>
-      <td data-label="인정 (서버)">{recognitionLabel(item.recognitionStatus)}</td>
-      <td data-label="자료">
-        {course?.custom ? "직접 입력" : <SourceBadge status={course?.sourceStatus} />}
-      </td>
-      <td data-label="개설">
-        <OfferingText course={course} term={item.term} />
-      </td>
+    <PlanRow {...row} title={course?.title ?? item.courseId!}>
+      {facts.join(" · ")} · <OfferingText course={course} term={item.term} />
+      {/* 개설이 미확인이라고 이미 적은 과목에는 같은 뜻의 '미확인' 표시를 다시 붙이지 않는다. */}
+      {!course?.custom && course?.sourceStatus !== "verified" && !(course?.sourceStatus === "needs_review" && !offeringFor(course, item.term).confirmed) && <> <SourceBadge status={course?.sourceStatus} /></>}
     </PlanRow>
   );
 }
 
 /** 비교과·교외 활동 한 줄. */
 export function ActivityRow(row: RowProps) {
-  const { item, name } = row;
   return (
-    <PlanRow {...row} columns={4}>
-      <td data-label="종류">{activityKindLabel(item.kind)}</td>
-      <td data-label="활동">
-        {item.removed ? <del>{name}</del> : name}
-        <StateTags {...row} />
-      </td>
+    <PlanRow {...row} title={row.name}>
+      {termName(row.item.term)} · {activityKindLabel(row.item.kind)}
     </PlanRow>
   );
 }
@@ -88,6 +108,7 @@ const rowState = (item: DraftItem) => {
   return item.term !== item.saved.term || item.title !== item.saved.title ? "edited" : "saved";
 };
 
+/** 저장된 값에서 무엇이 바뀌었는지 짧게 알린다. */
 function StateTags({ item, repeated }: Pick<RowProps, "item" | "repeated">) {
   const state = rowState(item);
   return (
@@ -106,62 +127,57 @@ function savedText(item: DraftItem) {
   return item.title === item.saved.title ? item.saved.term : `${item.saved.term} · ${item.saved.title}`;
 }
 
-function PlanRow({ item, name, terms, locked, problem, onEdit, onUndo, onRemove, onRestore, columns, children }: RowProps & { columns: number; children: ReactNode }) {
+function PlanRow({ item, name, title, terms, locked, problem, repeated, onEdit, onUndo, onRemove, onRestore, children }: RowProps & { title: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const state = rowState(item);
   const label = `${name} ${item.term}`;
   return (
-    <>
-      <tr data-state={state} data-course-id={item.courseId ?? undefined}>
-        <td data-label="학기">{item.term}</td>
-        {children}
-        <td>
-          <div className="row-actions">
-            {item.removed ? (
-              <button type="button" onClick={onRestore} disabled={locked} aria-label={`${label} 삭제 취소`}>
-                삭제 취소
+    <li data-state={state} data-course-id={item.courseId ?? undefined}>
+      <div className="row-text">
+        <b>{item.removed ? <del>{title}</del> : title}</b>
+        <small>{children}</small>
+        <StateTags item={item} repeated={repeated} />
+      </div>
+      <div className="row-actions">
+        {item.removed ? (
+          <button type="button" className="small" onClick={onRestore} disabled={locked} aria-label={`${label} 삭제 취소`}>
+            삭제 취소
+          </button>
+        ) : (
+          <>
+            {/* 이수했거나 신청한 과목의 학기는 계획이 아니므로 여기서 고치지 않는다. */}
+            {item.status === "planned" && !editing && (
+              <button type="button" className="small" onClick={() => setEditing(true)} disabled={locked} aria-label={`${label} 수정`}>
+                수정
               </button>
-            ) : (
-              <>
-                {/* 이수했거나 신청한 과목의 학기는 계획이 아니므로 여기서 고치지 않는다. */}
-                {item.status === "planned" && !editing && (
-                  <button type="button" onClick={() => setEditing(true)} disabled={locked} aria-label={`${label} 수정`}>
-                    수정
-                  </button>
-                )}
-                {state === "edited" && (
-                  <button type="button" onClick={onUndo} disabled={locked} aria-label={`${label} 수정 취소`}>
-                    수정 취소
-                  </button>
-                )}
-                <button type="button" onClick={onRemove} disabled={locked} aria-label={`${label} 삭제`}>
-                  삭제
-                </button>
-              </>
             )}
-          </div>
-        </td>
-      </tr>
+            {state === "edited" && (
+              <button type="button" className="small" onClick={onUndo} disabled={locked} aria-label={`${label} 수정 취소`}>
+                수정 취소
+              </button>
+            )}
+            <button type="button" className="small" onClick={onRemove} disabled={locked} aria-label={`${label} 삭제`}>
+              삭제
+            </button>
+          </>
+        )}
+      </div>
       {editing && !item.removed && (
-        <tr data-state="editing">
-          <td colSpan={columns}>
-            <EditForm
-              label={label}
-              term={item.term}
-              title={item.title}
-              terms={terms}
-              disabled={locked}
-              problem={problem}
-              onApply={(change) => {
-                onEdit(change);
-                setEditing(false);
-              }}
-              onClose={() => setEditing(false)}
-            />
-          </td>
-        </tr>
+        <EditForm
+          label={label}
+          term={item.term}
+          title={item.title}
+          terms={terms}
+          disabled={locked}
+          problem={problem}
+          onApply={(change) => {
+            onEdit(change);
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
       )}
-    </>
+    </li>
   );
 }
 
@@ -199,7 +215,7 @@ function EditForm({ label, term, title, terms, disabled, problem, onApply, onClo
       <button type="submit" disabled={disabled}>
         편집본에 반영
       </button>
-      <button type="button" onClick={onClose}>
+      <button type="button" className="bare" onClick={onClose}>
         닫기
       </button>
       {error && (

@@ -1,12 +1,11 @@
-/*
- * 실행골격용 최소 스타일. 공통 디자인(버튼·카드·색·간격)은 김우영(W1R2-WY-01)이 정한다.
- * 과한 라운딩·발광 효과는 쓰지 않는다(공통 기준).
- */
+/* 모든 화면이 함께 쓰는 바탕. 로그인·회원가입은 entrance.css, 들어간 뒤의 화면은 campus.css가 정한다. */
 :root {
-  color: #1a1a1a;
-  background: #ffffff;
-  font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  line-height: 1.5;
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #26374b;
+  background: #f3f5f8;
+  font-synthesis: none;
 }
 
 * {
@@ -14,16 +13,43 @@
 }
 
 body {
+  min-width: 320px;
   margin: 0;
 }
 
-a {
-  color: #0b4fa8;
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
-:focus-visible {
-  outline: 3px solid #0b4fa8;
-  outline-offset: 2px;
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* 요청 ID·작업 ID 같은 긴 값이 좁은 화면을 넘지 않게 한다. */
+code {
+  overflow-wrap: anywhere;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip-link {
@@ -32,512 +58,17 @@ a {
 }
 
 .skip-link:focus {
+  z-index: 60;
   left: 8px;
   top: 8px;
   padding: 8px 12px;
-  background: #ffffff;
   border: 1px solid #1a1a1a;
-  z-index: 10;
+  background: #fff;
 }
 
-.app-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #d0d0d0;
-}
-
-.brand {
-  font-weight: 700;
-  font-size: 1.125rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.nav-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nav-list a,
-.lab-nav a {
-  display: inline-block;
-  padding: 4px 0;
-}
-
-.nav-list a.active,
-.lab-nav a.active {
-  font-weight: 700;
-  text-decoration-thickness: 2px;
-}
-
-.lab-nav {
-  margin-left: auto;
-}
-
-.lab-nav a {
-  color: #6b3fa0;
-}
-
-.dev-banner {
-  margin: 0;
-  padding: 8px 16px;
-  background: #fff6d6;
-  border-bottom: 1px solid #e6d28a;
-  font-size: 0.875rem;
-}
-
-main {
-  max-width: 960px;
-  padding: 16px;
-}
-
-main:focus {
-  outline: none;
-}
-
-.meta {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
-  padding: 12px;
-  border: 1px solid #d0d0d0;
-}
-
-.meta dt {
-  font-weight: 700;
-}
-
-.meta dd {
-  margin: 0;
-}
-
-.lab {
-  border-top: 4px solid #6b3fa0;
-  padding-top: 8px;
-}
-
+/* 틀까지 실패했을 때의 오류 화면 */
 .standalone-error {
-  padding: 16px;
-}
-
-@media (max-width: 480px) {
-  .meta {
-    grid-template-columns: 1fr;
-  }
-
-  .lab-nav {
-    margin-left: 0;
-  }
-}
-
-/* --- 세션·오류 표시 (W1R2-GH-02) --- */
-
-.session-badge {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.session-badge a {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 1px solid #8a8a8a;
-  color: inherit;
-  text-decoration: none;
-}
-
-.error-notice {
-  margin: 12px 0;
-  padding: 12px;
-  border: 1px solid #b3261e;
-  background: #fdeceb;
-}
-
-.error-notice p {
-  margin: 0 0 6px;
-}
-
-.error-title {
-  font-weight: 700;
-}
-
-.error-meta {
-  font-size: 0.875rem;
-  color: #4a4a4a;
-}
-
-.notice {
-  padding: 8px 12px;
-  border-left: 4px solid #0b4fa8;
-  background: #eef4fc;
-}
-
-.latest-term > p {
-  margin: 0;
-}
-
-.latest-term > p + p,
-.latest-term > details {
-  margin-top: 8px;
-}
-
-.latest-term > details {
-  font-size: 0.8125rem;
-}
-
-.latest-term > details summary {
-  cursor: pointer;
-  color: #205b99;
-}
-
-.latest-term > details ul {
-  margin: 0;
-  padding-left: 18px;
-  overflow-wrap: anywhere;
-}
-
-.hint {
-  color: #4a4a4a;
-  font-size: 0.9375rem;
-}
-
-.student-picker fieldset {
-  margin: 16px 0;
-  padding: 12px;
-  border: 1px solid #d0d0d0;
-}
-
-.student-picker legend {
-  font-weight: 700;
-}
-
-.student-options {
-  margin: 8px 0 12px;
-  padding: 0;
-  list-style: none;
-}
-
-.student-options li {
-  padding: 4px 0;
-}
-
-.student-options input {
-  margin-right: 8px;
-}
-
-button {
-  font: inherit;
-  padding: 6px 14px;
-}
-
-.policy ul {
-  padding-left: 20px;
-}
-
-/* --- 로드맵·점검·이번 주 할 일 (W1R2-GH-03·04) --- */
-
-.subtle {
-  color: #4a4a4a;
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-}
-
-.source-badge,
-.tag {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 0 6px;
-  border: 1px solid #8a8a8a;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.source-synthetic {
-  border-color: #6b3fa0;
-  color: #4b2a73;
-}
-
-.source-needs_review {
-  border-color: #9a6700;
-  color: #6b4700;
-}
-
-.source-verified {
-  border-color: #1f6f43;
-  color: #1f6f43;
-}
-
-.data-table {
-  display: block;
-  max-width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
-}
-
-.data-table th,
-.data-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid #d0d0d0;
-  text-align: left;
-  vertical-align: top;
-}
-
-.data-table td {
-  overflow-wrap: anywhere;
-}
-
-.data-table tr[data-state="removed"] td {
-  color: #6b6b6b;
-}
-
-/* main을 붙여 portal.css의 짝수 줄 배경보다 앞서게 한다. */
-main .data-table tbody tr[data-state="new"] td,
-main .data-table tbody tr[data-state="edited"] td {
-  background: #f3f8ee;
-}
-
-.add-item,
-.check-options,
-.upload-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 16px;
-  margin: 12px 0;
-}
-
-.add-item label,
-.check-options label,
-.upload-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  /* flex 항목의 기본 최소 폭(내용 폭)을 풀어, 긴 과목 이름이 있어도 좁은 화면 폭까지 줄어들게 한다(GH-REV-01). */
-  min-width: 0;
-  max-width: 100%;
-}
-
-.add-item .hint,
-.add-item .field-error,
-.upload-form .hint,
-.upload-form .field-error {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.add-item select,
-.add-item input,
-.check-options input,
-.upload-form select,
-.upload-form input {
-  font: inherit;
-  padding: 4px 6px;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.field-error {
-  color: #b3261e;
-}
-
-.save-area,
-.confirm-box,
-.check-section {
-  margin: 16px 0;
-}
-
-.confirm-box {
-  padding: 12px;
-  border: 1px solid #0b4fa8;
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
-  margin: 8px 0;
-}
-
-.facts dt {
-  font-weight: 700;
-}
-
-.facts dd {
-  margin: 0;
-}
-
-.issue-list,
-.action-list {
-  padding-left: 20px;
-}
-
-.issue-list p,
-.action-card p {
-  margin: 2px 0;
-}
-
-.action-card {
-  padding: 8px 0;
-}
-
-.data-table th {
-  white-space: nowrap;
-}
-
-/* 좁은 화면: 표 대신 항목별로 쌓는다. 열 이름은 data-label로 붙인다. */
-@media (max-width: 640px) {
-  .data-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .data-table,
-  .data-table tbody,
-  .data-table tr,
-  .data-table td {
-    display: block;
-  }
-
-  .data-table tr {
-    padding: 8px 0;
-    border-bottom: 1px solid #d0d0d0;
-  }
-
-  .data-table td {
-    padding: 2px 0;
-    border: 0;
-  }
-
-  .data-table td[data-label]::before {
-    content: attr(data-label);
-    display: inline-block;
-    min-width: 6em;
-    margin-right: 0.5em;
-    font-weight: 700;
-  }
-}
-
-/* 학습 자료 (W1R2-GH-05) */
-.upload-form input[type="file"] {
-  padding: 2px 0;
-}
-
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: center;
-}
-
-.failure {
-  color: #b3261e;
-}
-
-.watch-problem {
-  margin: 4px 0;
-  color: #b3261e;
-}
-
-.watch-problem p {
-  margin: 0 0 4px;
-}
-
-.document-panel {
-  margin: 24px 0;
-  padding: 12px;
-  border: 1px solid #d0d0d0;
-}
-
-.page-list {
-  margin: 12px 0;
-  padding: 8px 12px;
-  border: 1px solid #d0d0d0;
-}
-
-.page-list ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.page-list li {
-  padding: 4px 0;
-}
-
-.page-text {
-  max-height: 16em;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  padding: 8px;
-  background: #f6f6f6;
-}
-
-/* 요청 ID·작업 ID 같은 긴 값이 좁은 화면을 넘지 않게 한다. */
-code {
-  overflow-wrap: anywhere;
-}
-
-/* 내 이력·추천 승인 (W2-GH-01·03) */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.field .field-error {
-  flex-basis: auto;
-  max-width: 18em;
-}
-
-.data-table td[data-label="학기"],
-.data-table td[data-label="학점"],
-.data-table button {
-  white-space: nowrap;
-}
-
-.history-editor td p,
-.approval td p {
-  margin: 4px 0;
-}
-
-.problem-list {
-  margin: 4px 0;
-  padding-left: 18px;
-}
-
-.confirm-box .data-table {
-  margin-bottom: 12px;
-}
-
-.history-signals {
-  margin: 16px 0;
-  padding: 12px;
-  border: 1px solid #d0d0d0;
-}
-
-.history-signals label {
-  display: block;
-  padding: 4px 0;
-}
-
-.graduation-table td {
-  word-break: keep-all;
-}
-.graduation-table td:not(:first-child, :last-child) {
-  white-space: nowrap;
-}
-.graduation-table td p {
-  margin: 4px 0;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 20px;
 }

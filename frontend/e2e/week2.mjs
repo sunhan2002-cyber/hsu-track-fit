@@ -24,13 +24,15 @@ const FIFTEEN = `학기,과목코드,과목명,학점,이수구분,트랙,상태
 2026-1,SYN-LIBERAL,합성 교양,3,교양선택,,이수
 `;
 const pick = {
-  major: "자료구조 기초 (표본) 선택",
-  general: "발표와 글쓰기 (표본) 선택",
-  program: "발표 실습 워크숍 탐색 후보 선택",
-  required: "시연 전공기초 입문 선택", // 서버 졸업 규칙이 고른 필수 과목
-  engineMajor: "시연 데이터 분석 실습 선택", // 대역 엔진(stand_in)이 서버 과목 목록에서 돌려준 과목
-  engineGeneral: "시연 발표와 토론 선택",
+  major: "자료구조 기초 (표본) 담기",
+  general: "발표와 글쓰기 (표본) 담기",
+  program: "발표 실습 워크숍 담기",
+  required: "시연 전공기초 입문 담기", // 서버 졸업 규칙이 고른 필수 과목
+  engineMajor: "시연 데이터 분석 실습 담기", // 대역 엔진(stand_in)이 서버 과목 목록에서 돌려준 과목
+  engineGeneral: "시연 발표와 토론 담기",
 };
+/** 화면 이름이 들어 있는 주요 메뉴와 그 안의 탭. 탭이 없으면 메뉴를 누르자마자 그 화면이다. */
+const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "로드맵": ["로드맵"] };
 const REQUIRED = "major:required:SYN-BASIC-REGULAR";
 /** 합성 표본이 아니라 서버가 그 학생에게 실제로 준 후보(졸업 규칙이 고른 필수 과목)로 확인하는 승인 (W2-GH-03). */
 const REAL = {
@@ -82,7 +84,11 @@ export async function week2Scenarios({
 
   const shot = (page, name) => page.screenshot({ path: path.join(outDir, `${name}.png`), fullPage: true });
   const button = (page, name) => page.getByRole("button", { name, exact: true });
-  const clickMenu = (page, name) => page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name, exact: true }).click();
+  async function clickMenu(page, name) {
+    const [group, tab] = places[name];
+    await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: group, exact: true }).click();
+    if (tab) await page.getByRole("navigation", { name: `${group} 안의 화면` }).getByRole("link", { name: tab, exact: true }).click();
+  }
   /** 메뉴로 옮겨 가고 그 화면의 제목이 나올 때까지 기다린다. 바로 찾으면 이전 화면의 글자를 잡을 수 있다. */
   async function menu(page, name) {
     await clickMenu(page, name);
@@ -330,8 +336,7 @@ export async function week2Scenarios({
         await page.goto(`${base}/roadmap?term=2027-1`);
         await page.reload();
         await versionIs(page, 3);
-        const rows = page.getByTestId("roadmap-items").locator("tbody tr");
-        const offering = await rows.locator("[data-offering]").evaluateAll((spans) => spans.map((s) => `${s.dataset.offering}|${s.textContent}`));
+        const offering = await page.getByTestId("roadmap-items").locator("[data-offering]").evaluateAll((spans) => spans.map((s) => `${s.dataset.offering}|${s.textContent}`));
         expect(offering.length === 2 && offering.every((o) => o === "unverified|2027-1 개설 미확인"), "개설 표시가 기대와 다릅니다.", offering);
         expect((await page.getByLabel("학기별 보기").inputValue()) === "2027-1", "학기 보기가 유지되지 않았습니다.");
         await shot(page, "w2-p1-restored");
@@ -444,7 +449,7 @@ export async function week2Scenarios({
         const again = await persona("P1-again", { storageState });
         await again.page.goto(`${base}/roadmap?term=2027-1`);
         await versionIs(again.page, before[0][0].version);
-        const offering = await again.page.getByTestId("roadmap-items").locator("tbody [data-offering]").allTextContents();
+        const offering = await again.page.getByTestId("roadmap-items").locator("[data-offering]").allTextContents();
         expect(offering.length === 2 && offering.every((text) => text === "2027-1 개설 미확인"), "다시 접속한 뒤 과목이나 개설 표시가 다릅니다.", offering);
         if (week2Api) {
           for (const title of ["발표 실습 워크숍", "합성 교외 공모전"]) await again.page.getByTestId("roadmap-activities").getByText(title, { exact: true }).waitFor();
@@ -1134,7 +1139,7 @@ export async function week2Scenarios({
         const added = plan(saved).filter((item) => !plan(before).includes(item));
         expect(same(added, ["SYN-LIBERAL-11@2027-1", "SYN-MAJOR-11@2027-1"]) && writes.length === sent + 1, "승인한 과목이 한 번만 저장되지 않았습니다.", { added, writes });
         expect(same(saved.activities.map((a) => `${a.title}@${a.term}`), ["발표 실습 워크숍@2027-1"]), "승인한 비교과가 다릅니다.", saved.activities);
-        const offering = await page.getByTestId("roadmap-items").locator("tbody [data-offering]").allTextContents();
+        const offering = await page.getByTestId("roadmap-items").locator("[data-offering]").allTextContents();
         const unknown = "2027-1 개설 미확인"; // 처음부터 있던 계획은 개설 자료가 없고, 엔진이 준 2개는 2026-2에 열렸다
         expect(same(offering.sort(), [...plan(before).map(() => unknown), `${unknown} (2026-2 개설 참고)`, `${unknown} (2026-2 개설 참고)`]), "개설 표시가 다릅니다.", offering);
         return { engine, studentId: saved.studentId, candidates: courses.map((c) => ({ courseId: c.courseId, kind: c.kind, offering: c.offering, reason: c.reason })), added, activities: 1, cancelWrites: 0, approvePatches: 1 };
@@ -1163,9 +1168,11 @@ export async function week2Scenarios({
         const recMajor = (await openGraduation(page)).locator('[data-area="major1"]');
         await recMajor.getByText("6학점", { exact: true }).waitFor();
         await recMajor.getByText("3학점", { exact: true }).waitFor();
-        await page.getByText(/^연결된 졸업 요건 · /).first().waitFor();
-        await page.getByRole("button", { name: "강의계획서 수업목표 보기", exact: true }).first().click();
-        const syllabus = page.getByLabel("분반별 수업목표").first();
+        const required = page.locator(".recommendation article").filter({ has: page.getByRole("heading", { name: first.title, exact: true }) });
+        await required.getByText("근거 보기", { exact: true }).click();
+        await required.getByText(/^연결된 졸업 요건 · /).waitFor();
+        await required.getByRole("button", { name: "강의계획서 수업목표 보기", exact: true }).click();
+        const syllabus = required.getByLabel("분반별 수업목표");
         await syllabus.waitFor();
         const sections = await api(ctx, "GET", `/api/offerings?term=${encodeURIComponent(first.term)}&courseId=${encodeURIComponent(first.courseId)}`);
         const objective = sections.find((section) => section.objective)?.objective;
@@ -1257,7 +1264,6 @@ export async function week2Scenarios({
       await step(page, "W2-OWN-COURSE", "목록에 없는 과목을 문장으로 적으면 칸이 나뉘고, 비어 있는 학점·이수구분을 설문으로 골라 로드맵에 저장한다 (가짜 모델)", async () => {
         await startEmptyRoadmap(page, "SYN-STU-E2E-15");
         await menu(page, "로드맵");
-        await button(page, "직접 입력").first().click();
         await page.getByLabel("듣고 싶은 과목을 편하게 적으세요").fill("2027-1에 합성 머신러닝 실습, 김하나 교수님 02분반");
         await button(page, "AI로 칸 채우기").click();
         const survey = page.getByRole("form", { name: "과목 정보 확인" });
@@ -1284,12 +1290,14 @@ export async function week2Scenarios({
       await step(page, "W2-ADVICE", "원하는 것을 적으면 이유와 함께 후보를 받고, 고른 것만 확인을 거쳐 로드맵에 저장한다 (가짜 모델)", async () => {
         await menu(page, "추천");
         await page.getByLabel("원하는 것 적기").fill("발표를 연습할 수 있는 과목이나 활동");
-        await button(page, "AI에게 추천받기").click();
-        const result = page.getByTestId("advice-result");
-        await result.waitFor();
-        const mode = await result.getAttribute("data-mode");
+        await button(page, "AI에게 물어보기").click();
+        await page.getByTestId("advice-result").waitFor();
+        const mode = await page.getByTestId("advice-result").getAttribute("data-mode");
+        await button(page, "조건 고르기").click();
+        await page.getByLabel("발표를 키우는 과목", { exact: true }).check();
         await button(page, "AI 없이 바로 찾기").click();
-        await page.locator('[data-testid="advice-result"][data-mode="rules"]').waitFor();
+        const result = page.locator('[data-testid="advice-result"][data-mode="rules"]');
+        await result.waitFor();
         const before = writes.length;
         await result.getByRole("button", { name: / 담기$/ }).first().click();
         expect(writes.length === before, "고르기만 했는데 저장 요청이 나갔습니다.", writes);

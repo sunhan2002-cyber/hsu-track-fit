@@ -42,7 +42,7 @@ it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴
   const confirm = vi.fn<(preview: PlanPreview) => void>();
   render(<Recommendations profile={profile} onConfirmPreview={confirm} client={createFakeServer({"GET /careers":()=>json(200,careerFixture("A"))}).api} />);
   await screen.findByText("현재 목표 미정", { exact: false });
-  const choose = await screen.findByRole("button", { name: "서비스 기획자 목표 후보 선택" });
+  const choose = await screen.findByRole("button", { name: "서비스 기획자 목표로 담기" });
   expect(choose.getAttribute("aria-pressed")).toBe("false");
   const official = screen.getByRole("heading", { name: "한성인 프레젠테이션 대회" }).closest("article")!;
   fireEvent.click(within(official).getByText("근거 보기"));
@@ -51,7 +51,7 @@ it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴
   const add = () => within(screen.getByTestId("save-dock")).getByRole("button", { name: /로드맵에 넣기$/ });
   expect(add().hasAttribute("disabled")).toBe(true); // 고른 것이 없으면 넘길 것도 없다
   expect(screen.getByText(/과거 개설 참고/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "발표와 글쓰기 (표본) 선택" }));
+  fireEvent.click(screen.getByRole("button", { name: "발표와 글쓰기 (표본) 담기" }));
   fireEvent.click(choose);
   expect(screen.getByText("현재 목표 미정", { exact: false })).toBeTruthy();
   expect(confirm).not.toHaveBeenCalled();
@@ -82,7 +82,7 @@ it("연결 응답의 잔여 구분과 수치를 변경하지 않고 오류 뒤 �
   expect(screen.getByText(/미충족.*잔여 3학점/)).toBeTruthy();
   expect(screen.getByText(/2026-2.*과거 개설 참고/)).toBeTruthy();
   expect(screen.getByText(/2027-1.*개설 미확인/)).toBeTruthy();
-  expect(screen.getByText("2027-1 · 개설 확인")).toBeTruthy();
+  expect(screen.getByText(/ · 2027-1 · 개설 확인$/)).toBeTruthy();
 });
 
 it("학생 전환 시 기존 추천에서 골랐던 후보를 지운다", async () => {
@@ -92,7 +92,7 @@ it("학생 전환 시 기존 추천에서 골랐던 후보를 지운다", async 
   });
   const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/results?view=recommendations"] });
   render(<RouterProvider router={router} />);
-  const choice = "발표 실습 워크숍 탐색 후보 선택";
+  const choice = /^발표 실습 워크숍 담/; // 담기 전에는 '담기', 담은 뒤에는 '담았어요'
   fireEvent.click(await screen.findByRole("button", { name: choice }));
   expect(screen.getByRole("button", { name: choice }).getAttribute("aria-pressed")).toBe("true");
   student = students.withGoal;

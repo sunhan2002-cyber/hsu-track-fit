@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { createAppRouter } from "./app/router";
 import "./styles.css";
-import "./features/quests/quiz.css";
-import "./portal.css";
+import "./entrance.css";
+import "./campus.css";
+import "./screens.css";
 
 const container = document.getElementById("root");
 if (!container) {

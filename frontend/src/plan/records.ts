@@ -1,0 +1,99 @@
+import { studentChanged, type ApiClient } from "../api/client";
+import type { History } from "../history/historyApi";
+import type { SchoolRecords } from "../history/SchoolRecordsImport";
+import { totalsOf } from "../history/schoolTotals";
+import type { Catalog, Graduation, GraduationArea, Roadmap, RoadmapApi } from "../roadmap/roadmapApi";
+import type { Student } from "../session/sessionApi";
+
+/** '내 계획' 패널이 쓰는 저장된 기록. 하나를 못 불러와도 나머지는 보여 주므로 못 불러온 것은 null이다. */
+export type PlanRecords = { school: SchoolRecords | null; graduation: Graduation | null; roadmap: Roadmap | null; history: History | null };
+
+export async function loadRecords(api: ApiClient, roadmapApi: RoadmapApi, signal: AbortSignal, student: Student): Promise<PlanRecords> {
+  const [graduation, roadmaps, history, school] = await Promise.allSettled([
+    roadmapApi.graduation(null, signal),
+    roadmapApi.list(signal),
+    api.request<History>("/history", { signal }),
+    api.request<SchoolRecords>("/school-records", { signal }),
+  ]);
+  const value = <T>(result: PromiseSettledResult<T>) => (result.status === "fulfilled" ? result.value : null);
+  const records = { school: value(school), graduation: value(graduation), roadmap: value(roadmaps)?.[0] ?? null, history: value(history) };
+  // 다른 탭이 학생을 바꿨으면 다른 학생의 기록이 올 수 있다. 하나라도 섞였으면 아무것도 보여 주지 않는다.
+  const basis = records.graduation?.basis as { studentId?: string } | undefined;
+  const owners = [records.school?.studentId, basis?.studentId, records.roadmap?.studentId, records.history?.studentId];
+  if (owners.some((owner) => owner && owner !== student.studentId)) throw studentChanged();
+  return records;
+}
+
+/** 확인된 값과 기준. 확인되지 않은 값은 0이 아니라 null이다. */
+export type Progress = { label: string; value: number | null; minimum: number | null; unit: string };
+export type PlanTerm = { term: string; credits: number; names: string[] };
+export type PlanSummary = {
+  /** 확정 취득 학점. 수강 중이거나 계획한 학점은 넣지 않는다. */
+  earned: number | null;
+  required: number | null;
+  /** 취득 학점을 어디에서 읽었는지. */
+  basis: string;
+  studying: number;
+  planned: number;
+  /** 과목 자료가 없어 학점을 더하지 못한 계획 수. */
+  unknown: number;
+  parts: Progress[];
+  missing: { code: string; title: string }[];
+  terms: PlanTerm[];
+  /** 학교 자료를 불러온 뒤 이력을 고쳐 학교 값을 쓰지 않는 상태. */
+  stale: boolean;
+};
+
+const known = (area: GraduationArea | undefined) => area !== undefined && area.confirmed !== null && area.minimum !== null && area.remaining !== null;
+
+export function summarize({ school, graduation, roadmap, history }: PlanRecords, catalog: Catalog | null): PlanSummary {
+  // 졸업 점검이 지금 이력으로 계산한 것일 때만 쓴다.
+  const aligned = graduation && history && graduation.basis.historyVersion === history.version;
+  const areas = aligned ? graduation.areas : [];
+  const area = (id: string) => areas.find((found) => found.areaId === id);
+  const total = area("total");
+  const current = school?.status === "ready" ? school : null;
+  const grades = current?.grades ? totalsOf(current.grades) : null;
+  const latest = current?.grades?.combined?.term;
+  const completed = history?.courses.filter((course) => course.status === "completed") ?? [];
+  const entered = completed.length ? [...new Map(completed.map((course) => [course.courseCode.toUpperCase(), course.credits])).values()].reduce((a, b) => a + b, 0) : null;
+  const [earned, basis] = grades
+    ? [grades.earnedCredits, latest ? `학교 누적성적에 ${latest}를 더한 값` : "학교 누적성적 기준"]
+    : known(total)
+      ? [total!.confirmed, "인정이 확인된 학점"]
+      : entered !== null
+        ? [entered, "입력한 이력 합계 · 졸업 인정은 따로 확인"]
+        : [null, history ? "내 이력에 이수 과목이 아직 없습니다." : "이수 기록을 확인하지 못했습니다."];
+
+  const courses = new Map(catalog?.courses.map((course) => [course.courseId, course]));
+  const items = roadmap?.items.filter((item) => item.status === "planned") ?? [];
+  const terms = [...new Set([...items, ...(roadmap?.activities ?? [])].map(({ term }) => term))].sort().map((term) => {
+    const mine = items.filter((item) => item.term === term);
+    return {
+      term,
+      credits: mine.reduce((sum, item) => sum + (courses.get(item.courseId)?.credits ?? 0), 0),
+      names: [...mine.map((item) => courses.get(item.courseId)?.title ?? item.courseId), ...(roadmap?.activities ?? []).filter((activity) => activity.term === term).map(({ title }) => title)],
+    };
+  });
+  const points = area("points");
+  const part = (label: string, found: GraduationArea | undefined): Progress =>
+    ({ label, unit: "학점", value: known(found) ? found!.confirmed : null, minimum: known(found) ? found!.minimum : null });
+  return {
+    earned,
+    required: grades?.requiredCredits ?? (known(total) ? total!.minimum : null),
+    basis,
+    studying: history?.courses.filter((course) => course.status === "registered").reduce((sum, course) => sum + course.credits, 0) ?? 0,
+    planned: terms.reduce((sum, term) => sum + term.credits, 0),
+    unknown: items.filter((item) => !courses.has(item.courseId)).length,
+    parts: [
+      part("제1트랙", area("major1")),
+      part("제2트랙", area("major2")),
+      part("교양", area("liberal")),
+      // 누적 포인트가 아니라 학교가 졸업 기준으로 인정한 포인트만 쓴다.
+      { label: "비교과", unit: "점", value: current?.points?.recognizedPoints ?? (known(points) ? points!.confirmed : null), minimum: grades?.requiredPoints ?? (known(points) ? points!.minimum : null) },
+    ],
+    missing: (aligned ? graduation.missingRequirements : []).map(({ courseCode, courseTitle }) => ({ code: courseCode, title: courseTitle ?? courseCode })),
+    terms,
+    stale: school?.status === "stale",
+  };
+}

@@ -661,7 +661,7 @@ describe("내 이력 화면: 저장 실패·충돌·학생 전환 (W2-GH-01)", (
     const shown: string[] = [];
     const watch = new MutationObserver(() => {
       const student = document.body.textContent!.includes(`비워 두면 가상 학생의 기본 목표(${B.goal})`) ? B.studentId : A.studentId;
-      const goal = (document.querySelector('[data-testid="history"] input') as HTMLInputElement | null)?.value;
+      const goal = (document.querySelector('[data-testid="history"] [aria-describedby="goal-hint"]') as HTMLInputElement | null)?.value;
       if (goal !== undefined) shown.push(`${student}:${goal}`);
     });
     watch.observe(document.body, { childList: true, subtree: true });

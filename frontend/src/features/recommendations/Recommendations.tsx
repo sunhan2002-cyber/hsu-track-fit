@@ -1,20 +1,20 @@
-import { AiCareers } from "./AiCareers";
-import { AdviceBox } from "./AdviceBox";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { isApiError, STUDENT_CHANGED, type ApiClient } from "../../api/client";
 import { ErrorNotice } from "../../components/ErrorNotice";
 import { SaveDock } from "../../components/SaveDock";
+import { usePicks } from "../../plan/PlanProvider";
 import { useSession } from "../../session/SessionProvider";
 import { useResource } from "../quests/useResource";
+import { AiCareers } from "./AiCareers";
+import { CandidateRow } from "./CandidateRow";
+import { CourseSyllabus } from "./CourseSyllabus";
 import { loadDemoRecommendations, programs } from "./data";
-import {
-  evidenceUrl, observedGaps, recommendPrograms, skillLabels, type CourseCandidate, type PlanCandidate, type PlanPreview,
-  type Profile, type RecommendationData, type RecommendationLoader, type Skill, type Source,
-} from "./model";
 import { loadGraduationPanel, type GraduationPanel } from "./graduation";
 import { GraduationAreas, RelatedGraduationArea } from "./GraduationAreas";
-import { CourseSyllabus } from "./CourseSyllabus";
-import "./recommendations.css";
+import {
+  evidenceUrl, observedGaps, recommendPrograms, skillLabels, type CourseCandidate, type PlanPreview,
+  type Profile, type RecommendationData, type RecommendationLoader, type Skill, type Source,
+} from "./model";
 
 const skillNames = (tags: readonly Skill[]) => tags.map((tag) => skillLabels[tag]).join(" · ");
 const historyTypes = { course: "수업", activity: "활동", portfolio: "포트폴리오" };
@@ -36,8 +36,9 @@ export function RecommendationEntry() {
   return profile && <Recommendations profile={profile} />;
 }
 
-export function Recommendations({ profile, load = loadDemoRecommendations, onConfirmPreview, client, roadmapVersion, refreshRevision, onScopeMismatch }: {
-  profile: Profile; load?: RecommendationLoader; onConfirmPreview?: (preview: PlanPreview) => void;
+/** 저장한 이력으로 고른 기본 추천. 질문과 답(src/ask)과 달리 묻지 않아도 늘 보인다. notice는 과목 추천을 만들지 못한 이유처럼 먼저 알릴 말이다. */
+export function Recommendations({ profile, load = loadDemoRecommendations, notice, onConfirmPreview, client, roadmapVersion, refreshRevision, onScopeMismatch }: {
+  profile: Profile; load?: RecommendationLoader; notice?: ReactNode; onConfirmPreview?: (preview: PlanPreview) => void;
   client?: ApiClient; roadmapVersion?: number | null; refreshRevision?: number; onScopeMismatch?: () => void;
 }) {
   const fetchData = useCallback(async (signal: AbortSignal) => {
@@ -52,8 +53,13 @@ export function Recommendations({ profile, load = loadDemoRecommendations, onCon
     }
   }, [client, load, profile, refreshRevision, onScopeMismatch]);
   const data = useResource(fetchData);
-  return <section className="recommendation quiz-stack" aria-label="학습·진로 추천">
-    <header><h2>학습·진로 추천</h2><p>학생 {profile.studentId} · 현재 목표 {profile.goal || "미정"}</p></header>
+  return <section className="recommendation" aria-labelledby="recommendation-title">
+    <header className="section-head">
+      <h2 id="recommendation-title">내 이력으로 고른 기본 추천</h2>
+      {/* 실제 계정의 내부 번호는 학생에게 뜻이 없어 적지 않는다. 가상 학생은 지금 누구인지 알 수 있게 적는다. */}
+      <p className="sub">{profile.studentId.startsWith("SYN-") && `학생 ${profile.studentId} · `}현재 목표 {profile.goal || "미정"}</p>
+    </header>
+    {notice}
     {!data.state ? <p role="status">추천 자료를 불러오고 있습니다…</p>
       : !data.state.value ? <ErrorNotice title="추천 자료를 불러오지 못했습니다" error={data.state.error} onRetry={data.retry} />
       : <RecommendationContent client={client} profile={profile} data={data.state.value.data} panel={roadmapVersion !== undefined && data.state.value.data.basis?.roadmapVersion !== undefined && data.state.value.data.basis.roadmapVersion !== roadmapVersion ? { status: "mismatch" } : data.state.value.panel} retry={data.retry} onConfirmPreview={onConfirmPreview} />}
@@ -65,76 +71,62 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
   client?: ApiClient; panel?: GraduationPanel; retry: () => void;
 }) {
   const [exploration, setExploration] = useState<Skill[]>([]);
-  const [selected, setSelected] = useState<PlanCandidate[]>([]);
-  const [goal, setGoal] = useState<string>();
+  const { items: selected, goal, has, toggle, setGoal, clear } = usePicks();
   const wanted = [...observedGaps(data.observed)];
   const effectiveGoal = goal ?? profile.goal;
   const chosen = selected.length > 0 || goal !== undefined;
-
   const visiblePrograms = recommendPrograms(data.programs ?? programs, profile, [], data.observed, exploration, Date.now());
 
-  function toggle(item: PlanCandidate) {
-    setSelected((previous) => previous.some((choice) => choice.id === item.id && choice.kind === item.kind)
-      ? previous.filter((choice) => choice.id !== item.id || choice.kind !== item.kind)
-      : [...previous, item]);
-  }
-  function isChosen(kind: PlanCandidate["kind"], id: string) {
-    return selected.some((item) => item.id === id && item.kind === kind);
-  }
-
   return <>
-    {data.kind === "synthetic" && !data.basis && <p className="quiz-notice">교과 추천은 합성 표본입니다. 공식 비교과는 출처를 제공하며 신청 일정은 확인이 필요합니다.</p>}
-    {client && <AdviceBox client={client} studentId={profile.studentId} isChosen={isChosen} onToggle={toggle} onStale={retry} />}
-
-    <AiCareers key={`${profile.studentId}:${data.basis?.historyVersion ?? "unknown"}`} client={client} studentId={profile.studentId} historyVersion={data.basis?.historyVersion} selectedTitle={goal} onSkills={setExploration} onStale={retry} onSelect={title=>{setGoal(title);}} />
-    {goal && <p role="status">고른 목표 · {goal}</p>}
-
-    <h3 className="default-heading">내 이력으로 고른 기본 추천</h3>
-    {data.historyNotice && <p className="notice" role="note">{data.historyNotice}</p>}
-    {!!data.observed.length && <details className="history-evidence"><summary>추천에 쓴 활동 {data.observed.length}개{wanted.length > 0 && ` · 더 연습하고 싶은 역량: ${skillNames(wanted)}`}</summary>
+    {data.kind === "synthetic" && !data.basis && <p className="notice" role="note">교과 추천은 합성 표본입니다. 공식 비교과는 출처를 제공하며 신청 일정은 확인이 필요합니다.</p>}
+    {data.historyNotice && <p className="sub" role="note">{data.historyNotice}</p>}
+    {!!data.observed.length && <details><summary>추천에 쓴 활동 {data.observed.length}개{wanted.length > 0 && ` · 더 연습하고 싶은 역량: ${skillNames(wanted)}`}</summary>
       <ul>{data.observed.map((item, index) => <li key={index}>
         {historyTypes[item.type]} · {item.label} · {skillLabels[item.tag]} · {item.level === "demonstrated" ? "활용 경험" : "추가 연습 필요"}
       </li>)}</ul></details>}
     {(["major", "general"] as const).map((kind) => {
       const courses = data.courses.filter((course) => course.kind === kind);
-      return <section className="quiz-card quiz-stack" key={kind}>
-        <h3>{kind === "major" ? "전공 추천" : "교양·일반선택 추천"}</h3>
+      return <section key={kind} aria-labelledby={`pick-${kind}`}>
+        <h3 id={`pick-${kind}`}>{kind === "major" ? "전공 추천" : "교양·일반선택 추천"}</h3>
         {!courses.length && <p role="status">조건에 맞는 교과 후보가 없습니다.</p>}
-        <FirstFew label={kind === "major" ? "전공" : "교양·일반선택"} items={courses.map((course) => <article className="quiz-card quiz-stack" key={course.id}>
-          <h4>{course.title}</h4><p className="facts-line">{course.courseId}</p><p className="facts-line">{course.term} · {course.source.kind === "synthetic" ? "합성 · " : ""}{offeringLabels[displayOffering(course)]}</p>
-          <p>{course.reason}</p><p>{skillNames(course.tags)}</p><Evidence source={course.source} />
-          <RelatedGraduationArea ruleId={course.ruleId} panel={panel} />
-          {client && <CourseSyllabus client={client} studentId={profile.studentId} courseId={course.courseId} term={course.term} />}
-          <button type="button" aria-pressed={isChosen(kind, course.id)} onClick={() => toggle({
+        <FirstFew label={kind === "major" ? "전공" : "교양·일반선택"} items={courses.map((course) => <CandidateRow key={course.id}
+          title={course.title} line={`${course.courseId} · ${course.term} · ${course.source.kind === "synthetic" ? "합성 · " : ""}${offeringLabels[displayOffering(course)]}`}
+          chosen={has(kind, course.id)} onToggle={() => toggle({
             kind, id: course.id, title: course.title, courseId: course.courseId, sourceKind: course.source.kind,
             offeredTerm: course.term, offering: displayOffering(course),
-          })}>{course.title} 선택</button>
-        </article>)} />
+          })}>
+          <p>{course.reason}</p>
+          <Evidence source={course.source} tags={course.tags}>
+            <RelatedGraduationArea ruleId={course.ruleId} panel={panel} />
+            {client && <CourseSyllabus client={client} studentId={profile.studentId} courseId={course.courseId} term={course.term} />}
+          </Evidence>
+        </CandidateRow>)} />
       </section>;
     })}
 
-    <section className="quiz-card quiz-stack">
-      <h3>비교과 추천</h3>
-      {data.programNotice && <p className="hint">{data.programNotice}</p>}
+    <section aria-labelledby="pick-program">
+      <h3 id="pick-program">비교과 추천</h3>
+      {data.programNotice && <p className="sub">{data.programNotice}</p>}
       {!visiblePrograms.length && <p role="status">조건에 맞는 비교과 후보가 없습니다.</p>}
-      <FirstFew label="비교과" items={visiblePrograms.map(({ program, status, estimated, related, score }) =>
-        <article className="quiz-card quiz-stack" key={program.id}>
-          <h4>{program.title}</h4><p>{program.organizer} · {program.source.kind === "synthetic" ? "합성 시연" : "공식 안내"}</p>
-          <p>{statuses[status]}{program.application && <> · <time dateTime={program.application.opensAt}>{formatDate(program.application.opensAt)}</time>
-            {" ~ "}<time dateTime={program.application.closesAt}>{formatDate(program.application.closesAt)}</time></>}</p>
+      <FirstFew label="비교과" items={visiblePrograms.map(({ program, status, estimated, related, score }) => <CandidateRow key={program.id}
+        title={program.title} line={<>{program.organizer} · {program.source.kind === "synthetic" ? "합성 시연" : "공식 안내"} · {statuses[status]}{program.application && <>
+          {" · "}<time dateTime={program.application.opensAt}>{formatDate(program.application.opensAt)}</time>
+          {" ~ "}<time dateTime={program.application.closesAt}>{formatDate(program.application.closesAt)}</time></>}</>}
+        disabled={status === "closed" || status === "ineligible"} chosen={has("program", program.id)}
+        onToggle={() => toggle({ kind: "program", id: program.id, title: program.title, sourceKind: program.source.kind })}>
+        {estimated.length > 0 && <p>이력에서 추정 · {skillNames(estimated)}</p>}
+        {related.length > 0 && <p>관심·트랙·목표와 연결 · {skillNames(related)}</p>}
+        {program.matchReason && <p>{program.matchReason}</p>}
+        {!score && !program.matchReason && <p>개인화 근거가 부족합니다.</p>}
+        <Evidence source={program.source} tags={program.tags}>
           <p>대상 · {program.eligibility === "all" ? "전체" : program.eligibility === "unknown" ? "공고에서 확인" : program.eligibility.trackIds.join(", ")}</p>
-          <p>{skillNames(program.tags)}</p>
-          {estimated.length > 0 && <p>이력에서 추정 · {skillNames(estimated)}</p>}
-          {related.length > 0 && <p>관심·트랙·목표와 연결 · {skillNames(related)}</p>}
-          {program.matchReason && <p>{program.matchReason}</p>}
-          {!score && <p>개인화 근거가 부족합니다.</p>}
-          <Evidence source={program.source} />
-          <button type="button" aria-pressed={isChosen("program", program.id)} disabled={status === "closed" || status === "ineligible"}
-            onClick={() => toggle({ kind: "program", id: program.id, title: program.title, sourceKind: program.source.kind })}>{program.title} 탐색 후보 선택</button>
-        </article>)} />
+        </Evidence>
+      </CandidateRow>)} />
     </section>
 
-    <details className="quiz-card graduation-summary" open={panel?.status !== "ready"}><summary><h3>졸업 잔여 요약</h3>{panel?.status === "ready" && ` · ${countAreas(panel.areas)}`}</summary>
+    <AiCareers key={`${profile.studentId}:${data.basis?.historyVersion ?? "unknown"}`} client={client} studentId={profile.studentId} historyVersion={data.basis?.historyVersion} selectedTitle={goal} onSkills={setExploration} onStale={retry} onSelect={(title) => setGoal(title === goal ? undefined : title)} />
+
+    <details className="graduation-summary" open={panel?.status !== "ready"}><summary><h3>졸업 잔여 요약</h3>{panel?.status === "ready" && <span> {countAreas(panel.areas)}</span>}</summary>
       {panel ? <GraduationAreas panel={panel} retry={retry} /> : data.graduation === null ? <p>졸업 잔여 자료를 확인할 수 없습니다.</p>
         : data.graduation.length === 0 ? <p>표시할 잔여 영역이 없습니다.</p> : <ul>{data.graduation.map((rule) => <li key={rule.ruleId}>
           <strong>{rule.area}</strong> · {rule.status} · {rule.remainingCredits === null ? "잔여 수량 미제공" : `잔여 ${rule.remainingCredits}학점`}
@@ -143,17 +135,15 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
     </details>
 
     <SaveDock>
-      <section className="save-area" aria-label="고른 후보">
-        <p>
-          <span>{!onConfirmPreview ? "로드맵이 있어야 고른 후보를 넣을 수 있습니다."
-            : chosen ? `고른 항목 ${selected.length}개${goal ? ` · 목표 ${goal}` : ""}`
-            : "마음에 드는 과목이나 비교과를 고르면 여기에서 로드맵에 넣을 수 있습니다."}</span>{" "}
-          {chosen && <button type="button" onClick={() => { setSelected([]); setGoal(undefined); }}>모두 빼기</button>}{" "}
-          <button type="button" className="primary" disabled={!chosen || !onConfirmPreview}
-            onClick={() => onConfirmPreview?.({ studentId: profile.studentId, term: demoTerm, goal: effectiveGoal, items: selected })}>
-            {selected.length ? `${selected.length}개 로드맵에 넣기` : "로드맵에 넣기"}</button>
-        </p>
-      </section>
+      <p className="dock-note">{!onConfirmPreview ? "로드맵이 있어야 담은 후보를 넣을 수 있습니다."
+        : chosen ? `담은 항목 ${selected.length}개${goal ? ` · 목표 ${goal}` : ""}`
+        : "마음에 드는 과목이나 비교과를 담으면 여기에서 로드맵에 넣을 수 있습니다."}</p>
+      <div className="dock-actions">
+        <button type="button" className="primary" disabled={!chosen || !onConfirmPreview}
+          onClick={() => onConfirmPreview?.({ studentId: profile.studentId, term: demoTerm, goal: effectiveGoal, items: selected })}>
+          {selected.length ? `${selected.length}개 로드맵에 넣기` : "로드맵에 넣기"}</button>
+        {chosen && <button type="button" onClick={clear}>모두 빼기</button>}
+      </div>
     </SaveDock>
   </>;
 }
@@ -167,19 +157,21 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" }).format(new Date(value));
 }
 
-function Evidence({ source }: { source: Source }) {
+function Evidence({ source, tags = [], children }: { source: Source; tags?: readonly Skill[]; children?: ReactNode }) {
   const url = evidenceUrl(source);
   return <details><summary>근거 보기</summary>
     <p>{source.label} · 확인 {source.checkedOn}</p>
-    {url && <a href={url} target="_blank" rel="noreferrer">출처 열기 (새 탭)</a>}
+    {tags.length > 0 && <p>관련 역량 · {skillNames(tags)}</p>}
+    {url && <p><a href={url} target="_blank" rel="noreferrer">출처 열기 (새 탭)</a></p>}
+    {children}
   </details>;
 }
 
 /** 긴 목록은 앞의 몇 개만 보여 준다. 순서가 추천 순서라 앞쪽이 먼저 볼 후보다. */
-function FirstFew({ label, items, count = 6 }: { label: string; items: ReactNode[]; count?: number }) {
+function FirstFew({ label, items, count = 4 }: { label: string; items: ReactNode[]; count?: number }) {
   const [all, setAll] = useState(false);
   return <>
-    <div className="recommendation-grid">{all ? items : items.slice(0, count)}</div>
+    <div className="pick-list">{all ? items : items.slice(0, count)}</div>
     {items.length > count && <button type="button" className="more-button" aria-expanded={all} onClick={() => setAll((open) => !open)}>
       {all ? `${label} 접기` : `${label} ${items.length - count}개 더 보기`}</button>}
   </>;

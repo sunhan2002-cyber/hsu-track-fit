@@ -1,9 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { HomePage } from "../pages/HomePage";
+import { buildRoutes } from "../app/router";
 import { apiError, createFakeServer, json, sessionRequired, students } from "../test/fakeServer";
-import { SessionProvider } from "./SessionProvider";
 
 afterEach(cleanup);
 beforeEach(() => sessionStorage.clear());
@@ -31,7 +30,8 @@ function open(school: () => Response) {
     "GET /history": () => json(200, { studentId: student.studentId, version, goal: null, interests: [], activities: [], courses: version ? preview.grades.courses : [] }),
     "GET /students/me": () => json(200, student), "GET /school-records": none, "GET /graduation": none, "GET /roadmaps": none, "GET /recommendations": none, "POST /graduation/check": none,
   });
-  render(<MemoryRouter><SessionProvider api={server.api}><HomePage /></SessionProvider></MemoryRouter>);
+  // 가입하면 로그인 틀에서 안쪽 틀로 바뀐다. 그래도 학교 자료 단계가 이어져야 하므로 앱 전체를 그린다.
+  render(<RouterProvider router={createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }))} />);
   return server;
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } });
@@ -57,14 +57,14 @@ it("가입 요청에는 학교 계정을 보내지 않고, 확인한 뒤에만 �
   fireEvent.click(screen.getByRole("button", { name: "확인 후 학교 자료 저장" }));
   await screen.findByText(/이수 1과목 · 수강 중 1과목/);
   fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
-  await screen.findByText("나의 학업 현황");
+  await screen.findByTestId("ask-home");
 });
 it("학교 조회가 실패해도 가입은 유지되고 건너뛰어 시작할 수 있다", async () => {
   const server = open(() => apiError(401, "SCHOOL_LOGIN_FAILED", "학교 로그인을 확인하지 못했습니다."));
   await signUp(); lookUp();
   expect((await screen.findByRole("alert")).textContent).toContain("학교 로그인");
   fireEvent.click(screen.getByRole("button", { name: "나중에 하기" }));
-  await screen.findByText("나의 학업 현황");
+  await screen.findByTestId("ask-home");
   expect(server.count("POST", "/school-records/apply")).toBe(0);
 });
 it("로그인할 때는 학교 불러오기 단계를 보여 주지 않는다", async () => {
@@ -72,6 +72,6 @@ it("로그인할 때는 학교 불러오기 단계를 보여 주지 않는다", 
   await screen.findByRole("form", { name: "로그인" });
   type("아이디", "user1"); type("비밀번호", "app-only-password");
   fireEvent.submit(screen.getByRole("form", { name: "로그인" }));
-  await screen.findByText("나의 학업 현황");
+  await screen.findByTestId("ask-home");
   expect(screen.queryByText("학교 성적과 비교과를 불러올까요?")).toBeNull();
 });

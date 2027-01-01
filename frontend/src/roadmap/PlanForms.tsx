@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { categoryText, kindsOf, MINE, UNKNOWN, type TrackScope } from "./categories";
 import { activityKinds, courseCategories, credits } from "./labels";
 import { TermInput } from "./PlanRows";
@@ -14,14 +14,20 @@ export function AddItemForm({
   catalog,
   terms,
   disabled,
+  initialTerm = "",
+  focused = false,
   problem,
   onAdd,
   onWriteOwn,
 }: CommonProps & {
   catalog: Catalog;
+  /** 학기 카드에서 열었을 때의 학기. */
+  initialTerm?: string;
+  /** 열자마자 과목 검색 칸으로 옮길지. */
+  focused?: boolean;
   problem(courseId: string, term: string): string | null;
   onAdd(courseId: string, term: string): void;
-  /** 목록에 없는 과목을 직접 적는 화면으로 바꾼다. */
+  /** 목록에 없는 과목을 직접 적는 칸으로 옮긴다. */
   onWriteOwn?(): void;
 }) {
   const tracks = catalog.tracks ?? [];
@@ -30,9 +36,15 @@ export function AddItemForm({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [scope, setScope] = useState<TrackScope>(mine.length > 0 ? MINE : "");
-  const [term, setTerm] = useState("");
+  const [term, setTerm] = useState(initialTerm);
   const [error, setError] = useState<string | null>(null);
   const hintId = useId();
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    search.current?.focus({ preventScroll: true });
+    search.current?.scrollIntoView?.({ block: "center" });
+  }, [focused]);
 
   const wanted = plain(query);
   const found = catalog.courses
@@ -61,7 +73,7 @@ export function AddItemForm({
       <div className="course-discovery">
         <label>
           과목 검색
-          <input type="search" value={query} disabled={disabled} placeholder="과목명 또는 과목코드" onChange={(e) => choose(() => setQuery(e.target.value))} />
+          <input ref={search} type="search" value={query} disabled={disabled} placeholder="과목명 또는 과목코드" onChange={(e) => choose(() => setQuery(e.target.value))} />
         </label>
         <label>
           이수구분
@@ -124,9 +136,8 @@ export function AddItemForm({
             {" "}
             찾는 과목이 없으면{" "}
             <button type="button" className="link-button" onClick={onWriteOwn}>
-              직접 입력
+              과목을 직접 적으세요.
             </button>
-            하세요.
           </>
         )}
       </p>

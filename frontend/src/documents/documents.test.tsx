@@ -189,8 +189,8 @@ async function upload(courseId: string, file: File) {
   fireEvent.click(uploadButton());
 }
 
-const row = (filename: string) => screen.getByText(filename, { selector: "td" }).closest("tr") as HTMLTableRowElement;
-const findRow = async (filename: string) => (await screen.findByText(filename, { selector: "td" })).closest("tr") as HTMLTableRowElement;
+const row = (filename: string) => screen.getByText(filename, { selector: "b" }).closest("li") as HTMLLIElement;
+const findRow = async (filename: string) => (await screen.findByText(filename, { selector: "b" })).closest("li") as HTMLLIElement;
 const statusOf = (filename: string) => row(filename).dataset.status;
 const uploads = (server: Server) => server.calls.filter((c) => c.method === "POST" && c.path === "/documents");
 const sleep = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -219,13 +219,13 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     expect((uploadButton() as HTMLButtonElement).disabled).toBe(true);
 
     await waitFor(() => expect(statusOf("testing.pdf")).toBe("ready"));
-    expect(within(row("testing.pdf")).getByText("소프트웨어 검증 실습 (SYN-COURSE-02)")).toBeTruthy();
+    expect(within(row("testing.pdf")).getByText(/^소프트웨어 검증 실습/)).toBeTruthy();
 
     await waitFor(() => expect((uploadButton() as HTMLButtonElement).disabled).toBe(false));
     await upload("SYN-COURSE-01", pdf("structures-scan.pdf"));
     await waitFor(() => expect(statusOf("structures-scan.pdf")).toBe("failed"));
     const failed = row("structures-scan.pdf");
-    expect(within(failed).getByText("자료구조 학습 실습 (SYN-COURSE-01)")).toBeTruthy();
+    expect(within(failed).getByText(/^자료구조 학습 실습/)).toBeTruthy();
     expect(failed.textContent).toContain("이미지(스캔)로 된 PDF");
     expect(within(failed).getByText("OCR_REQUIRED")).toBeTruthy();
     expect(within(failed).queryByRole("button", { name: /다시 시도/ })).toBeNull();
@@ -391,7 +391,7 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     const late = { jobId, documentId, stage: "extract", status: "succeeded", errorCode: null, questIds: [], createdAt: "2026-12-16T03:00:00+00:00", finishedAt: "2026-12-16T03:00:01+00:00" };
     await act(async () => server.held.resolve(json(200, late))); // A 자료의 진짜 완료 응답이 늦게 도착
     await sleep(50);
-    expect(screen.queryByText("a-material.pdf", { selector: "td" })).toBeNull();
+    expect(screen.queryByText("a-material.pdf", { selector: "b" })).toBeNull();
     expect(statusOf("b-notes.pdf")).toBe("ready");
     expect(server.count("GET", "/documents")).toBe(listCalls); // 늦은 응답이 B의 목록을 다시 불러오게 하지도 않는다
     expect(server.calls.filter((c) => c.path.startsWith("/jobs/")).length).toBe(1);
@@ -406,7 +406,7 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     await findRow("a-material.pdf");
     server.box.current = B; // 다른 탭에서 B로 전환. 이 탭에는 visibilitychange가 오지 않은 경우
     await findRow("b-notes.pdf");
-    expect(screen.queryByText("a-material.pdf", { selector: "td" })).toBeNull();
+    expect(screen.queryByText("a-material.pdf", { selector: "b" })).toBeNull();
     expect(screen.getByText("화면의 학생과 서버의 현재 학생이 달라, 서버의 현재 학생으로 다시 맞췄습니다.")).toBeTruthy();
     const polls = server.calls.filter((c) => c.path.startsWith("/jobs/")).length;
     await sleep(60);
@@ -508,6 +508,6 @@ describe("학습 자료 업로드·작업 상태 (W1-FIX-GH-03)", () => {
     renderDocuments(server, `/documents?documentId=${other.documentId}`);
     expect(await screen.findByTestId("linked-missing")).toBeTruthy();
     expect(screen.queryByTestId("document-panel")).toBeNull();
-    expect(screen.queryByText("other.pdf", { selector: "td" })).toBeNull();
+    expect(screen.queryByText("other.pdf", { selector: "b" })).toBeNull();
   });
 });

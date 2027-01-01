@@ -61,8 +61,7 @@ function open(parse: Handler = () => json(200, parsed())) {
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const survey = () => within(screen.getByRole("form", { name: "과목 정보 확인" }));
 async function write(text: string) {
-  fireEvent.click(await screen.findByRole("button", { name: "직접 입력", pressed: false }));
-  fireEvent.change(screen.getByLabelText("듣고 싶은 과목을 편하게 적으세요"), { target: { value: text } });
+  fireEvent.change(await screen.findByLabelText("듣고 싶은 과목을 편하게 적으세요"), { target: { value: text } });
   click("AI로 칸 채우기");
   await screen.findByRole("form", { name: "과목 정보 확인" });
 }
@@ -101,7 +100,7 @@ describe("과목 직접 입력", () => {
     click("머신러닝 실습 내 과목에서 지우기");
     await screen.findByText(/내 과목에서 지웠습니다/);
     expect(screen.getByTestId("save-dock").textContent).toContain("저장할 변경이 없습니다");
-    expect(screen.queryByTestId("roadmap-items")).toBeNull();
+    expect(screen.getByTestId("roadmap-items").querySelectorAll("[data-course-id]")).toHaveLength(0);
   });
 
   it("앱에 같은 과목이 있으면 새로 만들지 않고 그 과목을 넣을 수 있다", async () => {
@@ -114,8 +113,7 @@ describe("과목 직접 입력", () => {
 
   it("칸 나누기에 실패하면 이유를 알리고 적은 글을 남긴다", async () => {
     open(() => apiError(500, "INTERNAL_ERROR", "서버 오류"));
-    fireEvent.click(await screen.findByRole("button", { name: "직접 입력", pressed: false }));
-    const text = screen.getByLabelText("듣고 싶은 과목을 편하게 적으세요") as HTMLTextAreaElement;
+    const text = (await screen.findByLabelText("듣고 싶은 과목을 편하게 적으세요")) as HTMLTextAreaElement;
     fireEvent.change(text, { target: { value: "머신러닝 실습" } });
     click("AI로 칸 채우기");
     expect((await screen.findByRole("alert")).textContent).toContain("직접 입력을 끝내지 못했습니다");

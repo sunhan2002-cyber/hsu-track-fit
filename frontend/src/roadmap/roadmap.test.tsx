@@ -383,8 +383,7 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.roadmap).toBe(`RM-${B.studentId}`));
     await act(async () => lateA.resolve(json(200, [server.stores[A.studentId].roadmap])));
     const table = screen.getByTestId("roadmap-items");
-    expect(within(table).getByText(/진로 프로젝트 실습 \(SYN-COURSE-03\)/)).toBeTruthy();
-    expect(within(table).queryByText(course01)).toBeNull();
+    expect([...table.querySelectorAll<HTMLElement>("[data-course-id]")].map((item) => item.dataset.courseId)).toEqual(["SYN-COURSE-03", "SYN-COURSE-04"]); // A의 SYN-COURSE-01은 없다
     expect(screen.getByTestId("roadmap-meta").dataset.roadmap).toBe(`RM-${B.studentId}`);
   });
 });
@@ -606,17 +605,17 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     const server = roadmapServer();
     const router = renderAt(server, "/roadmap");
     await ready();
-    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" })); // 편집이 없으면 바로 옮긴다
+    fireEvent.click(screen.getByRole("link", { name: "이번 주" })); // 편집이 없으면 바로 옮긴다
     await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
     fireEvent.click(screen.getByRole("link", { name: "로드맵" }));
     await ready();
     await addCourse("SYN-COURSE-03", "2027-2");
-    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" }));
+    fireEvent.click(screen.getByRole("link", { name: "이번 주" }));
     expect(await screen.findByRole("alertdialog", { name: "저장하지 않은 변경" })).toBeTruthy();
     click("여기 남기");
     expect(router.state.location.pathname).toBe("/roadmap");
     expect(screen.getByText("새 항목 · 저장 전")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" }));
+    fireEvent.click(screen.getByRole("link", { name: "이번 주" }));
     fireEvent.click(await screen.findByRole("button", { name: "변경을 버리고 이동" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
     expect(patchBodies(server)).toHaveLength(0);
@@ -718,7 +717,7 @@ describe("졸업 점검 (W2-GH-02, 재겸 계약 week2-v1)", () => {
     const server = roadmapServer();
     renderAt(server, "/roadmap");
     await waitFor(() => expect(plannedCredits()).toBe("6학점"));
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "졸업 점검" })).toBeNull());
+    await waitFor(() => expect(within(screen.getByRole("main")).queryByRole("heading", { name: "졸업 점검" })).toBeNull());
     expect(server.count("GET", `/graduation?roadmapId=RM-${A.studentId}`)).toBe(1);
   });
 

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, expect, it } from "vitest";
 import { CourseTerms } from "./CourseTerms";
 import { PointsPanel } from "./PointsPanel";
+import { GpaLine, termAverages } from "./GpaLine";
 import { GradeAverages } from "./GradeAverages";
 import { gradeAverage, groupByTerm } from "./terms";
 
@@ -51,4 +52,14 @@ it("학년·학기별 평균을 보여 주고 학교 누적 평점과 다르면 
   expect(screen.getByText(/학교 누적 평점과 일치합니다/)).toBeTruthy();
   rerender(<GradeAverages courses={list} official={3.1} />);
   expect(screen.getByText(/학교 누적 평점 3.10와 다르니 참고용/)).toBeTruthy();
+});
+it("학기별 성적 그래프는 성적이 다 나온 정규학기만 그리고, 학교가 0.00으로 적은 P 학기는 평점으로 보지 않는다", () => {
+  const list = [course("2025-1", "completed", "B0"), course("2025-S"), course("2025-2", "completed", "P"), course("2026-1"), course("2026-2", "registered", null)];
+  const points = termAverages(list, { "2025-1": { gpa: 3.1, earnedCredits: 3 }, "2025-2": { gpa: 0, earnedCredits: 3 } });
+  expect(points).toEqual([{ term: "2025-1", year: 1, average: 3.1 }, { term: "2026-1", year: 2, average: 4.5 }]);
+  const { container, rerender } = render(<GpaLine points={points} />);
+  const rows = within(screen.getByRole("list", { name: "학기별 평균평점" })).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual(["1학년 1학기3.101-1", "2학년 1학기4.502-1"]);
+  rerender(<GpaLine points={points.slice(1)} />);
+  expect(container.innerHTML).toBe(""); // 학기가 하나뿐이면 추이가 없다
 });

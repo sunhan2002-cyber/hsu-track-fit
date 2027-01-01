@@ -1,3 +1,5 @@
+import type { IconName } from "../components/Icon";
+
 /**
  * 앱 경로 목록. 다른 화면·공통 client(GH-02)·E2E(GH-09)가 이 값을 함께 쓴다.
  * 경로 문자열을 각 파일에 직접 쓰지 않는다.
@@ -17,15 +19,25 @@ export const paths = {
   labInput: "/lab/input",
 } as const;
 
-/** 주요 메뉴에 보이는 본 흐름 경로 (실험 경로 제외). */
-export const mainNav = [
-  { to: paths.home, label: "시작" },
-  { to: paths.mypage, label: "마이페이지" },
-  { to: paths.history, label: "내 이력" },
-  { to: paths.recommendations, label: "추천" },
-  { to: paths.roadmap, label: "로드맵" },
-  { to: paths.today, label: "이번 주 할 일" },
-  { to: paths.documents, label: "학습 자료" },
-  { to: paths.quests, label: "문항 검수·풀이" },
-  { to: paths.results, label: "결과·기록" },
-] as const;
+export type NavPage = { to: string; label: string };
+export type NavGroup = { label: string; icon: IconName; pages: readonly [NavPage, ...NavPage[]] };
+
+/** 주요 메뉴 다섯 묶음(실험 경로 제외). 메뉴는 묶음의 첫 화면을 열고, 묶음 안의 다른 화면은 본문 위 탭으로 옮겨 다닌다. */
+export const mainNav: readonly NavGroup[] = [
+  { label: "물어보기", icon: "chat", pages: [{ to: paths.home, label: "물어보기" }, { to: paths.recommendations, label: "추천" }] },
+  { label: "로드맵", icon: "route", pages: [{ to: paths.roadmap, label: "로드맵" }] },
+  { label: "이번 주", icon: "week", pages: [{ to: paths.today, label: "이번 주 할 일" }] },
+  {
+    label: "공부",
+    icon: "book",
+    pages: [
+      { to: paths.documents, label: "학습 자료" },
+      { to: paths.quests, label: "문항 검수·풀이" },
+      { to: paths.results, label: "결과·기록" },
+    ],
+  },
+  { label: "내 기록", icon: "user", pages: [{ to: paths.mypage, label: "마이페이지" }, { to: paths.history, label: "내 이력" }] },
+];
+
+/** 이 주소가 들어 있는 메뉴 묶음. 실험·없는 주소면 undefined. */
+export const navGroupOf = (pathname: string) => mainNav.find((group) => group.pages.some((page) => page.to === pathname));
