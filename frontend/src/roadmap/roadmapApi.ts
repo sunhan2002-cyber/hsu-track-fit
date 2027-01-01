@@ -74,8 +74,8 @@ export type RoadmapItem = {
   recognitionStatus: string;
 };
 
-/** 비교과(program)·교외 활동(external) 계획 (재겸 계약 week2-v1). */
-export type RoadmapActivity = { activityId: string; kind: string; title: string; term: string };
+/** 비교과(program)·교외 활동(external) 계획 (재겸 계약 week2-v1). points는 비교과를 마치면 받을 예정 포인트이며 모르면 비어 있다. */
+export type RoadmapActivity = { activityId: string; kind: string; title: string; term: string; points?: number | null };
 
 export type Roadmap = {
   roadmapId: string;
@@ -98,7 +98,7 @@ export type Roadmap = {
 export type ItemInput = { itemId?: string; courseId: string; term: string; kind: string; status: string };
 
 /** PATCH에 보내는 활동. 새 활동은 activityId 없이 보낸다. */
-export type ActivityInput = { activityId?: string; kind: string; title: string; term: string };
+export type ActivityInput = { activityId?: string; kind: string; title: string; term: string; points?: number };
 
 /**
  * PATCH 본문. activities는 서버가 지원할 때만 넣는다. 빠지면 서버가 지금 활동을 그대로 둔다.
@@ -115,13 +115,13 @@ export type RoadmapChange = {
 
 /** 새 계획안. items와 activities가 빠지면 copyFrom 계획의 것을 복사하고, copyFrom도 없으면 빈 계획이다. */
 export type NewPlan = { studentId: string; name?: string; copyFrom?: string; items?: ItemInput[]; activities?: ActivityInput[]; reason?: string };
-/** 저장한 계획 하나를 같은 기준으로 점검한 값. projected는 들은 과목에 이 계획을 더한 학점이다. */
+/** 저장한 계획 하나를 같은 기준으로 점검한 값. projected는 지금까지의 학점이나 포인트에 이 계획을 더한 값이다. */
 export type ComparedPlan = {
   roadmap: Roadmap;
   plannedCredits: number;
   plannedCreditsByTerm: Record<string, number>;
   issues: { message: string; status: string }[];
-  areas: { areaId: string; label: string; minimum: number | null; projected: number | null }[];
+  areas: { areaId: string; label: string; metric: string | null; minimum: number | null; projected: number | null }[];
 };
 
 /** 저장본 하나의 내용 전체. 되돌릴 때는 이 내용을 편집본에 올리고 새 저장본으로 저장한다. */
@@ -252,6 +252,9 @@ export type Progress = {
   targetPoints: number | null;
   approvedPoints: number;
   remainingPoints: number | null;
+  /** 계획한 비교과의 예정 포인트 합계와, 계획대로 모두 받았을 때 남는 양. 인정된 포인트와 섞지 않는다. */
+  plannedPoints: number;
+  projectedRemainingPoints: number | null;
   remainingTerms: number | null;
   averagePerTerm: number | null;
   status: string;
@@ -288,8 +291,8 @@ export type TodayResult = { studentId: string; roadmapId: string; version: numbe
 
 /** 저장하지 않은 편집본의 과목. itemId에는 화면의 키를 넣어 결과가 어느 줄인지 안다. */
 export type CheckItem = { itemId: string; courseId: string; term: string; kind: string; status: string };
-/** items가 없으면 저장본을 점검한다. */
-export type CheckOptions = { remainingTerms?: number; items?: CheckItem[] };
+/** items가 없으면 저장본을 점검한다. activities는 편집본의 활동이며 예정 포인트를 더하는 데 쓴다. */
+export type CheckOptions = { remainingTerms?: number; items?: CheckItem[]; activities?: ActivityInput[] };
 
 function invalid(what: string): ApiError {
   return new ApiError("invalid_response", null, "INVALID_RESPONSE", `서버의 ${what} 응답 형식이 계약과 다릅니다.`, null);

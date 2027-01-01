@@ -59,7 +59,7 @@ function open(path: string, { student = member, save }: { student?: Student; sav
         issues: [{ code: "REQUIRED_COURSE_MISSING", ruleId: "CATALOG-REQUIRED-1", sourceStatus: "needs_review", itemIds: [], status: "needs_review", severity: "warning", message: "합성 가트랙 전공필수가 빠졌습니다." }],
         credits: { plannedCredits: 0, plannedCreditsByTerm: {}, earnedCredits: 0, issues: [] }, assessmentStatus: "needs_review", coverage: "loaded_rules_only", graduationDecision: "not_evaluated",
       },
-      progress: { targetPoints: 800, approvedPoints: 200, remainingPoints: 600, remainingTerms: null, averagePerTerm: null, status: "needs_review", sourceStatus: "verified" },
+      progress: { targetPoints: 800, approvedPoints: 200, remainingPoints: 600, plannedPoints: 0, projectedRemainingPoints: 600, remainingTerms: null, averagePerTerm: null, status: "needs_review", sourceStatus: "verified" },
     }),
   });
   render(<RouterProvider router={createMemoryRouter(buildRoutes({ api: server.api, labEnabled: false }), { initialEntries: [path] })} />);

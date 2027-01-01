@@ -6,6 +6,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { programs } from "../features/recommendations/data";
 import { evidenceUrl, type PlanPreview, type Profile, type Source } from "../features/recommendations/model";
 import type { History } from "../history/historyApi";
+import { activityName, expected } from "../roadmap/labels";
 import type { Catalog, Roadmap } from "../roadmap/roadmapApi";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
 import { useConfirmScope, useSessionResource } from "../session/SessionProvider";
@@ -206,7 +207,7 @@ function ItemTable({ items, terms, disabled, onChoose }: { items: ApprovalItem[]
               />
             </td>
             <td className="row-name">
-              {item.name} <span className="tag">{kindLabels[item.kind]}</span>
+              {item.name} <span className="tag">{kindLabels[item.kind]}</span> {item.points && <span className="tag">{expected(item.points)}</span>}
             </td>
             <td className="row-edit">
               <select value={item.term} aria-label={`${item.name} 학기`} disabled={disabled} onChange={(e) => onChoose(item.key, { term: e.target.value })}>
@@ -265,7 +266,7 @@ function DiffTable({ roadmap, catalog, adding }: { roadmap: Roadmap; catalog: Ca
   if (terms.length === 0) return <p data-testid="approval-diff">승인해도 바뀌는 계획이 없습니다.</p>;
   const before = (term: string) => [
     ...roadmap.items.filter((i) => i.term === term).map((i) => catalog.courses.find((c) => c.courseId === i.courseId)?.title ?? i.courseId),
-    ...(roadmap.activities ?? []).filter((a) => a.term === term).map((a) => a.title),
+    ...(roadmap.activities ?? []).filter((a) => a.term === term).map((a) => activityName(a.title, a.points)),
   ];
   return (
     <table className="data-table" data-testid="approval-diff">
@@ -284,7 +285,7 @@ function DiffTable({ roadmap, catalog, adding }: { roadmap: Roadmap; catalog: Ca
             <td data-label="승인하면 추가">
               {adding
                 .filter((item) => item.term === term)
-                .map((item) => item.name)
+                .map((item) => activityName(item.name, item.points))
                 .join(", ")}
             </td>
           </tr>

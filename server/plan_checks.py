@@ -15,14 +15,14 @@ MAX_FIXED = 10  # 수정안을 한 번에 만들어 주는 문제 수. 앞의 �
 MAX_COMPARED = 3
 
 
-def _draft(saved, items):
-    """편집본을 저장본과 견주어 인정 상태를 채운다. itemId는 화면이 정한 값이며 새 항목의 것도 그대로 돌려준다."""
+def _draft(saved, items, activities):
+    """편집본을 저장본과 견주어 인정 상태를 채운다. itemId는 화면이 정한 값이며 새 항목의 것도 그대로 돌려준다. 활동을 보내지 않으면 저장된 활동이다."""
     known, result = {i["itemId"]: i for i in saved["items"]}, []
     for n, item in enumerate(items):
         old = known.get(item["itemId"])
         same = old and all(old[key] == item[key] for key in ("courseId", "term", "kind", "status"))
         result.append({**item, "itemId": item["itemId"] or f"new:{n}", "recognitionStatus": old["recognitionStatus"] if same else "needs_review"})
-    return {**saved, "items": result}
+    return {**saved, "items": result, "activities": saved["activities"] if activities is None else activities}
 
 
 class _Checker:
@@ -179,21 +179,22 @@ def compare(conn, scope, ids, now):
         checked, issues, credits = summarize(case, plan, now)
         rows.append({"roadmap": plan, "plannedCredits": credits["plannedCredits"], "plannedCreditsByTerm": credits["plannedCreditsByTerm"],
                      "issues": [{"message": issue["message"], "status": issue["status"]} for issue in issues],
-                     "areas": [{key: area[key] for key in ("areaId", "label", "minimum", "projected")} for area in checked["areas"] if area["metric"] == "credits"]})
+                     "areas": [{key: area[key] for key in ("areaId", "label", "metric", "minimum", "projected")} for area in checked["areas"] if area["metric"] in ("credits", "points")]})
     return {"studentId": scope.student_id, "plans": rows}
 
 
-def check(conn, scope, roadmap_id, now, max_credits=UNSET, remaining_terms=None, items=None, fixes=True):
+def check(conn, scope, roadmap_id, now, max_credits=UNSET, remaining_terms=None, items=None, activities=None, fixes=True):
     """로드맵 점검과 할 일. items를 주면 저장본 대신 그 편집본을 점검하고, max_credits를 주지 않으면 저장해 둔 학생의 상한을 쓴다."""
     saved = roadmaps.get(conn, scope, roadmap_id)
     checker = _Checker(graduation.Case(conn, scope), now, saved["maxCredits"] if max_credits is UNSET else max_credits)
-    plan = saved if items is None else _draft(saved, items)
+    plan = saved if items is None else _draft(saved, items, activities)
     if unknown := {i["courseId"] for i in plan["items"]} - set(checker.case.courses):
         raise ApiError(400, "UNKNOWN_COURSE", "과목 목록에 없는 과목이 있습니다.", {"courseIds": sorted(unknown)})
     calculate_credits(checker.student, plan, checker.dataset(plan)["courses"])  # 학기 형식과 중복 ID를 저장할 때와 같은 규칙으로 거른다.
     checked, extra, required, facts = checker.check(plan, full=True)
     points = next((a for a in checked["areas"] if a["areaId"] == "points" and a["sourceStatus"] == "verified" and a["remaining"] is not None), None)
     records = roadmaps.point_records(conn, scope) if points is None else [{"recordId": "recognized-points", "points": points["confirmed"], "status": "approved"}]
+    records.append({"recordId": "planned-points", "points": checker.case.planned_points(plan), "status": "planned"})
     result = evaluate_roadmap(checker.student, plan, checker.dataset(plan), now=now, max_credits=checker.own, point_records=records, remaining_terms=remaining_terms,
                               learning_actions=roadmaps.learning_actions(conn, scope), target_points=points and points["minimum"], requirement_issues=extra)
     if points is not None:  # 학교가 적어 준 본인 기준과 인정 포인트를 앱의 규칙 대신 쓴다.

@@ -6,6 +6,7 @@
 import re
 
 from .fixes import josa
+from .mentions import mention
 
 WAYS = {"presentation": "발표", "collaboration": "팀 활동", "writing": "글쓰기", "research": "자료 조사", "portfolio": "포트폴리오",
         "assignment": "과제", "exam": "시험"}
@@ -47,9 +48,9 @@ def course_ways(tags, evaluation):
 def gather(reflections):
     """소감을 수업 방식, 과목 이름, 주제로 모은다. 과목마다 다르게 적어 서로 맞서는 것은 쓰지 않는다.
 
-    reflections는 [{"title", "feeling", "liked", "disliked", "words"}]이고 words는 더 배우고 싶은 주제에서 찾을 낱말이다.
+    reflections는 [{"title", "feeling", "liked", "disliked", "words"}]이고 words는 더 배우고 싶은 주제에서 나온 {찾을 낱말: 학생이 적은 낱말}이다.
     """
-    ways, names, words = {}, {}, []
+    ways, names, words = {}, {}, {}
     for row in reflections:
         for weight, key in ((1, "liked"), (-1, "disliked")):
             for way in row[key]:
@@ -57,7 +58,7 @@ def gather(reflections):
         if row["feeling"] != "neutral":
             for stem in stems(row["title"]):
                 names.setdefault(stem, []).append((1 if row["feeling"] == "good" else -1, row["title"]))
-        words += row["words"]
+        words.update({word: said for word, said in row["words"].items() if word == said or word not in words})
 
     def settled(found):
         """한쪽으로 기운 것만 남긴다 {이름: (무게, [과목])}."""
@@ -68,13 +69,17 @@ def gather(reflections):
                 weight = 1 if total > 0 else -1
                 result[key] = weight, list(dict.fromkeys(title for vote, title in votes if vote == weight))
         return result
-    return {"ways": settled(ways), "names": settled(names), "words": list(dict.fromkeys(words))}
+    return {"ways": settled(ways), "names": settled(names), "words": words}
 
 
-def _found(text, words):
-    """글에 있는 첫 낱말을 그 글에 적힌 대로 준다. 없으면 None이다."""
-    plain = text.casefold()
-    return next((text[at:at + len(word)] for word in words if (at := plain.find(word)) >= 0), None)
+def _topic(title, objective, words):
+    """더 배우고 싶은 주제에 맞는 근거 하나. 적은 낱말은 과목 이름과 수업목표에서, 비슷한 낱말은 뜻이 넓어 과목 이름에서만 찾는다."""
+    own = [word for word, said in words.items() if word == said]
+    for weight, text, where in ((2, title, "과목 이름"), (1, objective or "", "수업목표")):
+        if found := next(filter(None, (mention(text, word) for word in own)), None):
+            return [{"weight": weight, "text": f"더 배우고 싶은 '{found}'({where})"}]
+    near = next(((found, said) for word, said in words.items() if word != said and (found := mention(title, word))), None)
+    return [{"weight": 1, "text": f"더 배우고 싶은 {josa(_quoted([near[1]]), '과', '와')} 가까운 '{near[0]}'(과목 이름)"}] if near else []
 
 
 def _quoted(titles):
@@ -83,18 +88,15 @@ def _quoted(titles):
 
 def notes(course, felt):
     """이 과목의 자리를 바꾸는 소감 [{"weight", "text"}]. course는 {"title", "objective", "tags", "evaluation"}, felt는 gather의 결과다."""
-    title, found = course["title"], []
-    if word := _found(title, felt["words"]):
-        found.append({"weight": 2, "text": f"더 배우고 싶은 '{word}'(과목 이름)"})
-    elif word := _found(course["objective"] or "", felt["words"]):
-        found.append({"weight": 1, "text": f"더 배우고 싶은 '{word}'(수업목표)"})
+    title = course["title"]
+    found = _topic(title, course["objective"], felt["words"])
     for way, share in course_ways(course["tags"], course["evaluation"]).items():
         weight, titles = felt["ways"].get(way, (0, ()))
         if weight:
             found.append({"weight": weight, "text": f"{_quoted(titles)}에서 {'잘 맞은' if weight > 0 else '힘들었던'} {WAYS[way]}({share})"})
     mine = stems(title)
     for stem, (weight, titles) in felt["names"].items():
-        if any(name.startswith(stem) for name in mine) or (len(stem) > 2 and stem in title.casefold()):
+        if any(name.startswith(stem) for name in mine) or (len(stem) > 2 and mention(title, stem)):
             other = josa(_quoted(titles), "과", "와")
             found.append({"weight": weight, "text": f"잘 맞은 {other} 이어지는 과목" if weight > 0 else f"맞지 않았던 {other} 비슷한 과목"})
             break  # 이름이 여러 낱말로 같아도 한 번만 센다.

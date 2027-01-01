@@ -100,6 +100,10 @@ export function safeSourceUrl(value: unknown): string | null {
 }
 
 export const points = (value: number) => `${value.toLocaleString("ko-KR")}pt`;
+/** 비교과를 마치면 받을 포인트. 학교가 인정한 포인트와 헷갈리지 않게 늘 '예정'을 붙인다. 모르면 null. */
+export const expected = (value: number | null | undefined) => (value ? `예정 ${points(value)}` : null);
+/** 활동 이름. 예정 포인트를 알면 함께 적는다. */
+export const activityName = (title: string, value: number | null | undefined) => (value ? `${title} (${expected(value)})` : title);
 export const credits = (value: number) => `${value}학점`;
 
 const plainFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" });

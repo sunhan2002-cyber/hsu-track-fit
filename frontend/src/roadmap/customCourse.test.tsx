@@ -32,7 +32,7 @@ function open(parse: Handler = () => json(200, parsed())) {
   const own: Course[] = [];
   const checks = { studentId: A.studentId, roadmapId: "RM", version: 1,
     checks: { roadmapId: "RM", version: 1, issues: [], credits: { plannedCredits: 0, plannedCreditsByTerm: {}, earnedCredits: 0, issues: [] }, assessmentStatus: "checked", coverage: "loaded_rules_only", graduationDecision: "not_evaluated" },
-    progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" } };
+    progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, plannedPoints: 0, projectedRemainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" } };
   const server = createFakeServer({
     "GET /demo/sessions/current": () => json(200, { student: A, scopeId: "scope-1" }),
     "GET /catalog": () => json(200, { courses: [...listed, ...own], rules: [], calendar: [], tracks }),

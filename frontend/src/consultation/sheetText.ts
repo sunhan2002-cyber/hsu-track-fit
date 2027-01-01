@@ -1,5 +1,5 @@
 import { compareTerms } from "../history/terms";
-import { activityKindLabel, areaAmount, courseCategories, credits, issueStatusLabel, issueText, itemStatusLabel, plainDay } from "../roadmap/labels";
+import { activityKindLabel, activityName, areaAmount, courseCategories, credits, issueStatusLabel, issueText, itemStatusLabel, plainDay } from "../roadmap/labels";
 import { termName } from "../roadmap/terms";
 import type { Sheet, SheetArea, SheetCourse, TakenCourse } from "./consultationApi";
 
@@ -39,7 +39,7 @@ export function planRows({ plan }: Sheet): { term: string; credits: string; text
   return (plan?.terms ?? []).map(({ term, credits: amount, courses, activities }) => ({
     term: termName(term),
     credits: credits(amount),
-    text: [...courses.map((course) => courseText(course)), ...activities.map(({ kind, title }) => `${activityKindLabel(kind)}: ${title}`)].join(", "),
+    text: [...courses.map((course) => courseText(course)), ...activities.map(({ kind, title, points }) => `${activityKindLabel(kind)}: ${activityName(title, points)}`)].join(", "),
   }));
 }
 

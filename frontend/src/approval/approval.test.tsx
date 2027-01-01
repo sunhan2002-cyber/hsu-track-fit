@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
+import { loadDemoRecommendations, programs as samplePrograms } from "../features/recommendations/data";
 import type { PlanCandidate, Program, RecommendationData, RecommendationLoader } from "../features/recommendations/model";
 import type { History } from "../history/historyApi";
 import type { Catalog, Course, Roadmap, RoadmapChange } from "../roadmap/roadmapApi";
@@ -165,6 +166,17 @@ describe("승인 전 확인 (W2-GH-03)", () => {
     const unknown = review([program], { roadmap, programs: [{ ...workshop, application: null }] }).items[0];
     expect(unknown.blocked).toBeNull();
     expect(unknown.checks.join(" ")).toContain("신청 일정과 대상이 확인되지 않았습니다");
+  });
+
+  it("공고에 적힌 포인트는 예정으로 함께 넣고, 적혀 있지 않으면 지어내지 않는다", () => {
+    const roadmap = roadmapOf(A.studentId, 3, [], []);
+    const known = review([program], { roadmap, programs: [{ ...workshop, points: 20 }] });
+    expect(toRoadmapChange(known.draft).activities).toEqual([{ kind: "program", title: "발표 실습 워크숍", term: "2027-1", points: 20 }]);
+    expect(known.items[0].points).toBe(20);
+    expect(known.items[0].checks.join(" ")).toContain("예정 포인트는 공고에 적힌 값입니다. 졸업에 얼마나 인정되는지는 학교가 정합니다.");
+    const silent = review([program], { roadmap, programs: [{ ...workshop, points: null }] });
+    expect(silent.items[0].points).toBeNull();
+    expect(silent.items[0].checks.join(" ")).not.toContain("예정 포인트");
   });
 });
 
@@ -460,6 +472,25 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
     await screen.findByTestId("approval-done");
     expect(server.patches()).toHaveLength(1);
     expect(server.patches()[0].activities).toEqual([{ kind: "program", title: "발표 실습 워크숍", term: "2027-1" }]);
+  });
+
+  it("비교과 카드와 승인 화면에 공고의 포인트를 예정으로 보이고, 승인하면 그대로 저장한다", async () => {
+    const server = planServer({ activities: [{ activityId: "A1", kind: "program", title: "합성 독서 모임", term: "2027-1", points: 10 }] });
+    open(server, async (profile, signal) => ({
+      ...(await loadDemoRecommendations(profile, signal)),
+      programs: samplePrograms.map((found) => (found.id === "SYN-SPEECH-LAB" ? { ...found, points: 20 } : found)),
+    }));
+    const card = (await screen.findByRole("button", { name: pick.program })).closest("article")!;
+    expect(card.textContent).toContain("예정 20pt");
+    await preview(pick.program);
+    expect((await items()).textContent).toContain("예정 20pt");
+    expect(screen.getByTestId("approval-diff").textContent).toContain("진로 프로젝트 실습, 합성 독서 모임 (예정 10pt)발표 실습 워크숍 (예정 20pt)");
+    await click("승인하고 1개 저장");
+    await screen.findByTestId("approval-done");
+    expect(server.patches()[0].activities).toEqual([
+      { activityId: "A1", kind: "program", title: "합성 독서 모임", term: "2027-1", points: 10 },
+      { kind: "program", title: "발표 실습 워크숍", term: "2027-1", points: 20 },
+    ]);
   });
 });
 

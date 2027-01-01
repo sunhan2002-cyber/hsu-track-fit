@@ -29,7 +29,7 @@
 | `PATCH /api/roadmaps/{id}` | `activities`(빠지면 지금 활동 유지), `expectedHistoryVersion`(선택), `reason`(선택, 저장본 이력에 남길 바꾼 이유) 추가. 과목과 활동은 한 번에 저장되고 version도 하나다 |
 | `GET /api/roadmaps/{id}/versions` | 저장본 이력 `[{version, savedAt, reason, items, activities}]`. 최근 것부터 30개까지 남긴다. 되돌리기 전용 요청은 없다. 화면이 예전 내용을 편집본에 올리고 `PATCH`로 새 저장본을 만든다 |
 | `PATCH /api/roadmaps/{id}/settings` | 이름 `name`, 대표 지정 `isMain: true`, 학생이 정한 학기당 최대 학점 `maxCredits`(`null`이면 정하지 않음) 가운데 **보낸 칸만** 바꾼다. 계획의 내용이 아니므로 version은 그대로다. 예전의 `PUT /api/roadmaps/{id}/limit`을 대신한다 |
-| `POST /api/roadmaps/{id}/checks` | `items`(저장하지 않은 편집본)를 보내면 저장본 대신 그 계획을 점검한다. 문제마다 `key`, `fixes[]`, `fixedWith`를, `checks.limits`에 학점 상한과 출처를 더했다. `maxCredits`가 빠지면 저장해 둔 값을 쓴다. **아무것도 저장하지 않는다** |
+| `POST /api/roadmaps/{id}/checks` | `items`와 `activities`(저장하지 않은 편집본)를 보내면 저장본 대신 그 계획을 점검한다. 문제마다 `key`, `fixes[]`, `fixedWith`를, `checks.limits`에 학점 상한과 출처를 더했다. `maxCredits`가 빠지면 저장해 둔 값을 쓴다. **아무것도 저장하지 않는다** |
 | `POST /api/roadmaps/{id}/fixes/explanation` | `key`가 가리키는 문제의 수정안을 서버가 다시 만들어 설명한다. AI에는 문제의 종류와 수정안에 나온 과목 이름·학기·학점만 보내고, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. 편집본을 점검했으면 같은 `items`를 보낸다 |
 | `GET /api/consultation?roadmapId=&grades=` | 상담 자료 한 장: 목표, 계획, 이수 현황, 졸업 영역, 확인할 질문 `questions[{id, text, why}]`, 자료 기준일 `sources[{label, date, url}]`, 상담 안내 `counsel`. `roadmapId`를 생략하면 대표 계획이고, 계획이 없으면 `plan: null`. 성적과 평균평점은 `grades=true`일 때만 온다. **아무것도 저장하지 않는다** |
 | `PUT /api/consultation/notes` | 자료에서 뺀 질문 `hidden[]`과 직접 적은 질문 `own[]`(10개까지)을 보낸 값으로 모두 바꾼다 |
@@ -47,6 +47,7 @@
 - **트랙 조합의 학점:** 졸업 점검과 같은 기준(`graduation-w2.json`)과 같은 이수구분을 쓰므로 지금 조합의 숫자는 `GET /api/graduation`과 같다. 한 과목은 한 트랙에만 세고, 두 트랙에 모두 있는 과목은 학점이 더 모자란 쪽에 센다. `status`는 `open`(따로 붙은 조건 없음)·`conditional`(확인할 조건 있음)·`blocked`(안내에 안 된다고 적힌 조합)이며 선발이나 승인을 뜻하지 않는다.
 - **트랙을 바꾼 뒤의 이력:** 이력에 적힌 제1·제2트랙 번호는 고치지 않는다. 학생 정보의 `slotTracks`가 그 번호가 가리키던 트랙을 기억하고, 학교 자료를 다시 불러와 그 번호의 과목이 새 트랙에 더 많이 속하게 되면 새 트랙으로 읽는다.
 - **비교과 준비량:** 학교 자료를 불러온 학생은 `checks`의 `progress`가 학교가 적어 준 목표와 졸업 인정 포인트를 쓰고 `progress.sourceStatus: "verified"`가 붙는다. 시연용 규칙과 일정은 실제 교과를 쓰는 학생에게 나가지 않는다.
+- **예정 포인트:** 계획한 비교과(`kind: "program"`)에는 마치면 받을 포인트 `points`(1~1000, 모르면 `null`)를 둔다. 추천 카드의 값은 공개 공고 카드에 적힌 숫자이고 학생이 고칠 수 있다. 학교가 인정한 포인트가 아니므로 졸업 점검에서는 포인트 영역의 `projected`에만, `checks`의 `progress`에서는 `plannedPoints`와 `projectedRemainingPoints`에만 더한다. `confirmed`, `remaining`, 학기당 평균은 그대로다. 참여 기록에 이미 있는 프로그램과 지난 학기의 계획은 더하지 않는다. 편집본을 점검할 때는 `items`와 함께 `activities`를 보낸다.
 - **추천 응답의 졸업 요건:** `graduation[]`에 `metric`, `remaining`(확정 잔여), `projectedRemaining`(계획까지 이수한다고 볼 때의 잔여), `sourceStatus`를 더했다. `ruleId`로 맞추면 같은 시점의 `GET /api/graduation`과 값이 같다. `metric`이 `credits`가 아니면(과목·포인트·증빙) `remainingCredits`는 `null`이므로 단위에 맞게 `remaining`을 쓴다. 합성 규칙은 `source.kind: "synthetic"`, `url: null`로 나온다.
 - **과목 후보의 사실:** `courses[]`의 과목명·학기·`offering`·`source`는 엔진이 아니라 서버 과목 목록에서 채운다. 2026-2 목록은 `past`이고, 확인 전(`needs_review`) 목록은 출처 이름에 "(확인 필요)"가 붙는다. 실제 학생에게는 합성 과목을 주지 않는다.
 - **과목 소감과 추천 순서:** 소감은 같은 묶음 안의 순서만 바꾼다. 전공필수, 재수강, 부족한 영역, 목표와 관심에 맞는 역량의 과목이 먼저라는 규칙과 졸업 점검의 숫자는 그대로다. 후보마다 `notes[{effect, text}]`에 어느 소감 때문에 앞이나 뒤로 갔는지 적는다. 쓰는 것은 잘 맞았는지(`feeling`, 이름이 이어지는 과목), 잘 맞은 방식과 힘들었던 방식(`liked`·`disliked`, 수업목표와 강의계획서의 평가 비율), 더 배우고 싶은 주제(`topic`)다. 메모(`note`)는 쓰지 않으며, 소감은 AI에 보내지 않는다. 규칙은 `domain/planning/reflections.py`에 있다.

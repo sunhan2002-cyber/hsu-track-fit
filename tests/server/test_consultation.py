@@ -19,7 +19,7 @@ class PlanSheetTests(PlanCheckCase):
 
     def test_one_page_holds_the_plan_the_gaps_and_what_to_ask(self):
         self.ok(self.client.patch(self.url, json={"expectedVersion": 1, "items": [*without(BASICS), *items("V024003@2027-1", "V020002@2027-1")],
-                                                  "activities": [{"kind": "program", "title": "합성 프로그램", "term": "2027-1"}]}))
+                                                  "activities": [{"kind": "program", "title": "합성 프로그램", "term": "2027-1", "points": 10}]}))
         before = self.dump()
         sheet = self.sheet()
         self.assertEqual(before, self.dump())  # 보는 것만으로 저장되는 것은 없다.
@@ -31,7 +31,7 @@ class PlanSheetTests(PlanCheckCase):
         terms = {t["term"]: t for t in sheet["plan"]["terms"]}
         self.assertEqual(sheet["plan"]["plannedCredits"], sum(t["credits"] for t in terms.values()))
         self.assertEqual(sorted(terms), [t["term"] for t in sheet["plan"]["terms"]])
-        self.assertEqual(([{"title": "데이터베이스설계", "credits": 3.0, "category": "major_required", "trackSlot": 2}], [{"kind": "program", "title": "합성 프로그램"}]),
+        self.assertEqual(([{"title": "데이터베이스설계", "credits": 3.0, "category": "major_required", "trackSlot": 2}], [{"kind": "program", "title": "합성 프로그램", "points": 10}]),
                          ([c for c in terms["2028-2"]["courses"] if c["trackSlot"] == 2], terms["2027-1"]["activities"]))
 
         graduation = self.ok(self.client.get("/api/graduation"))["areas"]  # 점검 화면과 같은 값이다.

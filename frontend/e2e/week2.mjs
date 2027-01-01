@@ -323,12 +323,16 @@ export async function week2Scenarios({
         return { button: label, version: 3, items: plan(saved), patches: 1 };
       });
       if (week2Api) {
-        await step(page, "W2-P1-PROGRAM-SAVED", "승인한 비교과도 같은 저장에 들어가 로드맵 화면에 보인다", async () => {
+        await step(page, "W2-P1-PROGRAM-SAVED", "승인한 비교과와 공고의 포인트도 같은 저장에 들어가 로드맵 화면에 예정으로 보인다", async () => {
           const { activities } = await roadmap();
-          expect(activities.length === 1 && activities[0].title === "발표 실습 워크숍" && activities[0].term === "2027-1", "비교과 계획이 다릅니다.", activities);
+          expect(activities.length === 1 && activities[0].title === "발표 실습 워크숍" && activities[0].term === "2027-1" && activities[0].points === 20, "비교과 계획이 다릅니다.", activities);
           await menu(page, "로드맵");
-          await page.getByTestId("roadmap-activities").getByText("발표 실습 워크숍").waitFor();
-          return { activities: activities.map((a) => `${a.kind}:${a.title}@${a.term}`) };
+          await page.getByTestId("roadmap-activities").getByText("2027년 1학기 · 비교과 · 예정 20pt").waitFor();
+          const progress = page.getByTestId("progress");
+          await progress.getByText("계획대로 받으면 남는 양").waitFor();
+          const shown = (await progress.innerText()).replace(/\s+/g, " ");
+          expect(shown.includes("승인된 기록 합계 0pt") && shown.includes("계획한 비교과의 예정 포인트 20pt"), "예정 포인트가 인정된 포인트와 나뉘지 않았습니다.", shown);
+          return { activities: activities.map((a) => `${a.kind}:${a.title}@${a.term}:${a.points}pt`), progress: shown };
         });
       } else {
         skip("W2-P1-PROGRAM-SAVED", "승인한 비교과를 2027-1 계획에 저장", NO_API);

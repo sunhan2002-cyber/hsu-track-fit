@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { categoryText, kindsOf, MINE, UNKNOWN, type TrackScope } from "./categories";
 import { activityKinds, courseCategories, credits } from "./labels";
 import { curriculumText } from "./offering";
-import { TermInput } from "./PlanRows";
+import { PointsInput, pointsOf, TermInput } from "./PlanRows";
 import type { Catalog } from "./roadmapApi";
 import { FIRST_PLAN_TERM, planTermError } from "./terms";
 
@@ -160,11 +160,12 @@ export function AddActivityForm({
   onAdd,
 }: CommonProps & {
   problem(kind: string, title: string, term: string): string | null;
-  onAdd(kind: string, title: string, term: string): void;
+  onAdd(kind: string, title: string, term: string, points: number | null): void;
 }) {
   const [kind, setKind] = useState("program");
   const [title, setTitle] = useState("");
   const [term, setTerm] = useState("");
+  const [points, setPoints] = useState("");
   const [error, setError] = useState<string | null>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -172,8 +173,9 @@ export function AddActivityForm({
     const found = (name ? null : "활동 이름을 입력하세요.") ?? planTermError(term) ?? problem(kind, name, term.trim());
     setError(found);
     if (found) return;
-    onAdd(kind, name, term.trim());
+    onAdd(kind, name, term.trim(), kind === "program" ? pointsOf(points) : null);
     setTitle("");
+    setPoints("");
   };
   return (
     <form className="add-item" onSubmit={submit} aria-label="활동 추가">
@@ -192,9 +194,11 @@ export function AddActivityForm({
         <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={disabled} maxLength={200} />
       </label>
       <TermInput label="학기" value={term} onChange={setTerm} terms={terms} disabled={disabled} />
+      {kind === "program" && <PointsInput value={points} onChange={setPoints} disabled={disabled} />}
       <button type="submit" disabled={disabled}>
         편집본에 활동 추가
       </button>
+      {kind === "program" && <p className="hint">예정 포인트에는 학교 공고에 적힌 값을 적습니다. 모르면 비워 두세요. 추천에서 넣은 비교과에는 공고의 값이 들어갑니다.</p>}
       {error && (
         <p className="field-error" role="alert">
           {error}

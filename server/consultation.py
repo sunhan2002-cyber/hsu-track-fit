@@ -115,7 +115,7 @@ def _plan(case, plan, credits):
             category, slot = case.allocation(course, item["status"])
             term(item["term"])["courses"].append({"title": course["title"], "credits": course["credits"], "category": category, "trackSlot": slot})
     for activity in plan["activities"]:
-        term(activity["term"])["activities"].append({"kind": activity["kind"], "title": activity["title"]})
+        term(activity["term"])["activities"].append({key: activity[key] for key in ("kind", "title", "points")})
     return {**{key: plan[key] for key in ("roadmapId", "name", "isMain", "version", "updatedAt")}, "plannedCredits": credits["plannedCredits"],
             "terms": [terms[name] for name in sorted(terms)]}
 

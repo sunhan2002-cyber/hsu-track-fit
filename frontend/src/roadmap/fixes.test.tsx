@@ -99,7 +99,7 @@ function planServer(overrides: Record<string, Handler> = {}, find: (rows: readon
           assessmentStatus: "checked", coverage: "loaded_rules_only", graduationDecision: "not_evaluated",
           limits: { own: store.roadmap.maxCredits, school: 18, extra: 3, sourceTitle: "학업이수가이드", sourceUrl: "https://www.hansung.ac.kr/guide" },
         },
-        progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" },
+        progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, plannedPoints: 0, projectedRemainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" },
       });
     },
     ...overrides,
@@ -135,6 +135,7 @@ describe("계획 문제와 수정안", () => {
         { itemId: "I2", courseId: "C-PICK", term: "2027-2", kind: "course", status: "planned" },
         { itemId: "I3", courseId: "C-FREE", term: "2028-2", kind: "course", status: "planned" },
       ],
+      activities: [],
     });
     expect(screen.getByTestId("issues").textContent).toContain("제1트랙 전공필수가 모자랍니다.");
     expect(within(screen.getByTestId("issues")).getByRole("link", { name: "공식 안내 열기" }).getAttribute("href")).toBe("https://www.hansung.ac.kr/curriculum");

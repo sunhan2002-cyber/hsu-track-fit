@@ -5,7 +5,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { useAcademicsKey, useSessionResource } from "../session/SessionProvider";
 import { useLatest } from "../session/useLatest";
 import { changeText } from "./draft";
-import { credits, issueStatusLabel, issueText } from "./labels";
+import { areaAmount, credits, issueStatusLabel, issueText } from "./labels";
 import { planLink } from "./PlanPicker";
 import type { ComparedPlan, Roadmap } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
@@ -77,7 +77,7 @@ export function PlanComparison({ plans, selected, main, nameOf, working, onMain 
         </ul>
       </details>
     )],
-    ...areas.filter(differs).map(({ areaId, label, minimum }): CompareRow<ComparedPlan> => [label, (value) => <p>{amount(projected(value, areaId), minimum!)}</p>]),
+    ...areas.filter(differs).map((area): CompareRow<ComparedPlan> => [area.label, (value) => <p>{amount(projected(value, area.areaId), area)}</p>]),
     ["대표와 다른 점", ({ roadmap }) => <p>{roadmap === main ? "기준" : changeText(contents(main), contents(roadmap), nameOf)}</p>],
     ["고르기", ({ roadmap }) => (
       <>
@@ -125,21 +125,21 @@ export function PlanComparison({ plans, selected, main, nameOf, working, onMain 
           <CompareTable columns={columns} rows={rows} testId="plan-table" />
           {same.length > 0 && (
             <details>
-              <summary>모든 안이 같은 학점 {same.length}개</summary>
+              <summary>모든 안이 같은 졸업 기준 {same.length}개</summary>
               <ul className="combo-courses">
-                {same.map(({ areaId, label, minimum }) => (
-                  <li key={areaId}>
-                    {label} {amount(projected(columns[0]!.value, areaId), minimum!)}
+                {same.map((area) => (
+                  <li key={area.areaId}>
+                    {area.label} {amount(area.projected, area)}
                   </li>
                 ))}
               </ul>
             </details>
           )}
-          <p className="hint">마지막으로 저장한 계획으로 비교합니다. 영역별 학점은 들은 과목에 각 안의 계획을 더한 값이며 졸업 판정이 아닙니다.</p>
+          <p className="hint">마지막으로 저장한 계획으로 비교합니다. 졸업 기준마다 적은 학점과 포인트는 지금까지의 값에 각 안의 계획을 더한 것이며 졸업 판정이 아닙니다.</p>
         </>
       )}
     </div>
   );
 }
 
-const amount = (value: number | null, minimum: number) => (value === null ? "확인 필요" : `${value} / ${credits(minimum)}`);
+const amount = (value: number | null, { minimum, metric }: ComparedPlan["areas"][number]) => (value === null ? "확인 필요" : `${value} / ${areaAmount(minimum, metric)}`);

@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import type { DraftItem } from "./draft";
+import { isEdited, type DraftItem } from "./draft";
 import { categoryText, customDetail } from "./categories";
-import { activityKindLabel, credits, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
+import { activityKindLabel, credits, expected, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
 import { offeringFor, offeringText } from "./offering";
 import type { Course, Track } from "./roadmapApi";
 import { planTermError, termName } from "./terms";
@@ -56,7 +56,7 @@ export function TermCard({ term, amount, over, empty, disabled, onAdd, children 
   );
 }
 
-export type Change = { term: string; title?: string };
+export type Change = { term: string; title?: string; points?: number | null };
 
 type RowProps = {
   item: DraftItem;
@@ -103,7 +103,7 @@ export function CourseRow({ course, tracks, ...row }: RowProps & { course: Cours
 export function ActivityRow(row: RowProps) {
   return (
     <PlanRow {...row} title={row.name}>
-      {termName(row.item.term)} · {activityKindLabel(row.item.kind)}
+      {[termName(row.item.term), activityKindLabel(row.item.kind), expected(row.item.points)].filter(Boolean).join(" · ")}
     </PlanRow>
   );
 }
@@ -111,7 +111,7 @@ export function ActivityRow(row: RowProps) {
 const rowState = (item: DraftItem) => {
   if (item.removed) return "removed";
   if (!item.saved) return "new";
-  return item.term !== item.saved.term || item.title !== item.saved.title ? "edited" : "saved";
+  return isEdited(item) ? "edited" : "saved";
 };
 
 /** 저장된 값에서 무엇이 바뀌었는지 짧게 알린다. */
@@ -128,10 +128,10 @@ function StateTags({ item, repeated, offTerm }: Pick<RowProps, "item" | "repeate
   );
 }
 
-/** 바뀐 값만 적는다. 이름이 바뀌었으면 이름도 함께 적는다. */
-function savedText(item: DraftItem) {
-  if (!item.saved) return "";
-  return item.title === item.saved.title ? item.saved.term : `${item.saved.term} · ${item.saved.title}`;
+/** 저장된 학기. 이름이나 예정 포인트가 바뀌었으면 그것도 함께 적는다. */
+function savedText({ saved, title, points }: DraftItem) {
+  if (!saved) return "";
+  return [saved.term, title !== saved.title && saved.title, points !== saved.points && (expected(saved.points) ?? "예정 포인트 없음")].filter(Boolean).join(" · ");
 }
 
 function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, children }: RowProps & { title: string; children: ReactNode }) {
@@ -172,8 +172,7 @@ function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm,
       {editing && !item.removed && (
         <EditForm
           label={label}
-          term={item.term}
-          title={item.title}
+          item={item}
           terms={terms}
           disabled={locked}
           problem={problem}
@@ -190,8 +189,7 @@ function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm,
 
 type EditProps = {
   label: string;
-  term: string;
-  title: string | null;
+  item: DraftItem;
   terms: string[];
   disabled: boolean;
   problem(change: Change): string | null;
@@ -199,13 +197,14 @@ type EditProps = {
   onClose(): void;
 };
 
-function EditForm({ label, term, title, terms, disabled, problem, onApply, onClose }: EditProps) {
+function EditForm({ label, item: { kind, term, title, points }, terms, disabled, problem, onApply, onClose }: EditProps) {
   const [nextTerm, setNextTerm] = useState(term);
   const [nextTitle, setNextTitle] = useState(title ?? "");
+  const [nextPoints, setNextPoints] = useState(String(points ?? ""));
   const [error, setError] = useState<string | null>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const change: Change = title === null ? { term: nextTerm.trim() } : { term: nextTerm.trim(), title: nextTitle.trim() };
+    const change: Change = title === null ? { term: nextTerm.trim() } : { term: nextTerm.trim(), title: nextTitle.trim(), points: pointsOf(nextPoints) };
     const found = (change.title === "" ? "활동 이름을 입력하세요." : null) ?? planTermError(change.term) ?? problem(change);
     if (found) return setError(found);
     onApply(change);
@@ -219,6 +218,7 @@ function EditForm({ label, term, title, terms, disabled, problem, onApply, onClo
         </label>
       )}
       <TermInput label="새 학기" value={nextTerm} onChange={setNextTerm} terms={terms} disabled={disabled} />
+      {kind === "program" && <PointsInput value={nextPoints} onChange={setNextPoints} disabled={disabled} />}
       <button type="submit" disabled={disabled}>
         편집본에 반영
       </button>
@@ -231,6 +231,19 @@ function EditForm({ label, term, title, terms, disabled, problem, onApply, onClo
         </p>
       )}
     </form>
+  );
+}
+
+/** 예정 포인트 칸의 값. 비워 두면 모른다는 뜻이다. */
+export const pointsOf = (value: string) => (value.trim() === "" ? null : Number(value));
+
+/** 비교과를 마치면 받을 예정 포인트. 범위는 서버와 같다. */
+export function PointsInput({ value, onChange, disabled }: { value: string; onChange(value: string): void; disabled: boolean }) {
+  return (
+    <label>
+      예정 포인트 (선택)
+      <input type="number" inputMode="numeric" min={1} max={1000} step={1} placeholder="예: 20" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
+    </label>
   );
 }
 

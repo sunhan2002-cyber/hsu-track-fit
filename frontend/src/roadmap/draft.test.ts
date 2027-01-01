@@ -4,6 +4,7 @@ import {
   addItem,
   applyFix,
   changes,
+  changeText,
   compareVersions,
   editItem,
   findSame,
@@ -221,11 +222,29 @@ describe("저장본 이력", () => {
   it("두 저장본의 차이를 넣음, 옮김, 뺌으로 나눈다. 번호만 달라진 같은 과목은 차이로 세지 않는다", () => {
     const older = version(1, [["I1", "SYN-COURSE-01", "2027-1"], ["I2", "SYN-COURSE-02", "2027-1"], ["I3", "SYN-COURSE-03", "2027-1"]]);
     const newer = version(2, [["I8", "SYN-COURSE-01", "2027-1"], ["I2", "SYN-COURSE-02", "2028-1"], ["I4", "SYN-COURSE-04", "2027-1"]]);
-    const { added, moved, removed } = compareVersions(older, newer);
+    const { added, edited, removed } = compareVersions(older, newer);
     expect(added.map((item) => item.courseId)).toEqual(["SYN-COURSE-04"]);
-    expect(moved.map(({ item, from }) => [item.courseId, from, item.term])).toEqual([["SYN-COURSE-02", "2027-1", "2028-1"]]);
+    expect(edited.map(({ item, old }) => [item.courseId, old.term, item.term])).toEqual([["SYN-COURSE-02", "2027-1", "2028-1"]]);
     expect(removed.map((item) => item.courseId)).toEqual(["SYN-COURSE-03"]);
-    expect(compareVersions(older, older)).toEqual({ added: [], moved: [], removed: [] });
+    expect(compareVersions(older, older)).toEqual({ added: [], edited: [], removed: [] });
+  });
+
+  it("활동의 이름, 학기, 예정 포인트 가운데 무엇이 바뀌었는지 따로 적는다", () => {
+    const activity = (activityId: string, title: string, term: string, points?: number | null) => ({ activityId, kind: "program", title, term, points });
+    const text = (older: RoadmapVersion["activities"], newer: RoadmapVersion["activities"]) => changeText(version(1, [], older), version(2, [], newer), String);
+    const before = activity("A1", "공모전", "2027-1", 20);
+    expect(text([before], [{ ...before, points: 50 }])).toBe("공모전 예정 포인트 20pt에서 50pt로");
+    expect(text([before], [{ ...before, points: null }])).toBe("공모전 예정 포인트 지움");
+    expect(text([activity("A1", "공모전", "2027-1")], [before])).toBe("공모전 예정 포인트 20pt 적음"); // 예전 저장본에는 포인트 칸이 없다
+    expect(text([before], [activity("A1", "해커톤", "2027-2", 30)])).toBe("공모전의 이름을 '해커톤'(으)로 바꿈, 해커톤 옮김(2027년 1학기에서 2027년 2학기로), 해커톤 예정 포인트 20pt에서 30pt로");
+    expect(text([before], [{ ...before, activityId: "A9" }])).toBe("과목과 학기는 그대로입니다.");
+  });
+
+  it("예전 저장본으로 되돌리면 그때의 예정 포인트가 돌아온다", () => {
+    const now = { activityId: "A1", kind: "program", title: "공모전", term: "2027-1", points: 50 };
+    const latest: Roadmap = { ...roadmap(3, []), activities: [now] };
+    const { draft } = toVersion(latest, version(1, [], [{ ...now, points: 20 }, { ...now, activityId: "A2", title: "해커톤", points: 30 }]), known);
+    expect(toActivities(draft)).toEqual([{ ...now, points: 20 }, { kind: "program", title: "해커톤", term: "2027-1", points: 30 }]);
   });
 });
 

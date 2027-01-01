@@ -115,7 +115,7 @@ def evaluate(conn, scope, engine, on):
     programs=sorted(program_catalog.recommend(wanted,plan['activities'] if plan else [],listing),key=lambda p:(-p['relevanceScore'],p['id']))
     if synthetic:
         programs.append({'id':'SYN-SPEECH-LAB','title':'발표 실습 워크숍','organizer':'합성 시연 기관','eligibility':'all',
-                         'tags':['presentation','collaboration'],'application':{'opensAt':'2026-12-24T09:00:00+09:00','closesAt':'2027-01-04T18:00:00+09:00'},
+                         'tags':['presentation','collaboration'],'points':20,'application':{'opensAt':'2026-12-24T09:00:00+09:00','closesAt':'2027-01-04T18:00:00+09:00'},
                          'source':{'kind':'synthetic','label':'트랙 fit 합성 검증 표본','checkedOn':'2026-12-24'}})
     return {"basis": checked["basis"], "engineStatus": engine_status,
             "programs":programs,"programNotice":f"{checked_on}에 읽은 공식 비교과 공고입니다. 참여·계획에 이미 있는 프로그램을 제외하며, 신청 대상은 공고에서 확인하세요.",

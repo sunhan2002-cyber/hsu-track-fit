@@ -13,13 +13,22 @@ RELATED = {"코딩": ("프로그래밍", "소프트웨어"), "개발": ("프로�
            "마케팅": ("브랜드", "광고", "소비자"), "창업": ("스타트업", "비즈니스"), "심리": ("마음", "상담"), "운동": ("스포츠", "건강", "체육")}
 
 
-def words(text):
-    """적은 말에서 찾을 낱말. 조사와 흔한 말을 빼고 비슷한 말을 더한다."""
-    found = []
+SAME = {"인공지능": "ai", "ai": "인공지능", "영어": "english"}  # 비슷한 말이 아니라 같은 말
+
+
+def said(text):
+    """적은 말에서 찾을 낱말과, 그 낱말을 찾게 한 말 {찾을 낱말: 적은 낱말}. 조사와 흔한 말을 빼고 비슷한 말을 더한다."""
+    found = {}
     for word in re.findall(r"[가-힣]{2,}|[A-Za-z][A-Za-z+#]{1,}", text or ""):
         plain = PARTICLE.sub("", word) if len(word) > 2 else word
         if len(plain) >= 2 and plain not in STOP and word not in STOP:
-            found.append(plain.casefold())
+            found.setdefault(plain.casefold(), plain.casefold())
     for word in list(found):
-        found += [r.casefold() for key, related in RELATED.items() if key in word for r in related]
-    return list(dict.fromkeys(found))
+        for other in (r.casefold() for key, related in RELATED.items() if key in word for r in related):
+            found.setdefault(other, other if SAME.get(word) == other else word)
+    return found
+
+
+def words(text):
+    """적은 말에서 찾을 낱말만."""
+    return list(said(text))

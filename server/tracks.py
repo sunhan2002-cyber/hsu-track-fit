@@ -10,6 +10,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from domain.planning.mentions import mention
 from domain.planning.tracks import check_pair, combine, home_of, load_facts, minimums
 
 from . import accounts, assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, reflections, roadmaps, school_records, sessions, topics
@@ -263,7 +264,7 @@ def _evidence(track, rows, wanted):
     texts = {"name": [track["name"]], "jobs": track["jobs"], "skills": track["skills"], "courses": [row["title"] for row in rows]}
     found = {}
     for word, weight in wanted.items():
-        hits = {part: [text for text in texts[part] if word in text.casefold()] for part in SECTIONS}
+        hits = {part: [text for text in texts[part] if mention(text, word)] for part in SECTIONS}
         where = next((part for part in SECTIONS if hits[part]), None)
         if where:
             found[word] = {"strength": weight * (STRENGTH[where] + .2 * min(sum(map(len, hits.values())), 5)), "where": where, "hits": hits}

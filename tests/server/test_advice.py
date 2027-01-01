@@ -2,7 +2,7 @@
 import json
 from unittest.mock import patch
 
-from server import advice, course_facts
+from server import advice, course_facts, program_catalog, roadmaps, topics, tracks
 from tests.server.fakes import fake_assistant
 from tests.server.support import STUDENT_2, ServerCase
 from tests.server.test_history import change
@@ -109,6 +109,26 @@ class AdviceTests(ServerCase):
 
 
 class WordTests(ServerCase):
+    def test_a_word_inside_another_word_brings_no_course_program_or_track(self):
+        titles = {"SYN-BASIC-01": "합성 캡스톤디자인", "SYN-MAJOR-11": "합성 디자인론"}
+        listed = [{**program_catalog.bundled()[0], "id": f"HSU-ECO-{n}", "title": title, "application": None, "tags": []} for n, title in enumerate(titles.values())]
+        client, real = self.session(STUDENT_2), roadmaps.catalog
+
+        def renamed(*args):
+            found = real(*args)
+            return {**found, "courses": [{**c, "title": titles.get(c["courseId"], c["title"])} for c in found["courses"]]}
+        with patch("server.roadmaps.catalog", renamed), patch("server.program_catalog.listing", return_value=listed), patch(
+                "server.catalog.objectives", return_value={"SYN-BASIC-01": "캡스톤디자인으로 작품을 만든다."}):
+            picks = self.ok(client.post("/api/advice", json={"studentId": STUDENT_2, "text": "디자인", "useAi": False}))["picks"]
+        self.assertEqual({"합성 디자인론"}, {p[p["type"]]["title"] for p in picks})
+        self.assertEqual({"course", "program"}, {p["type"] for p in picks})
+        mine = {"goal": "디자인", "interests": [], "courses": [], "activities": []}
+        self.assertEqual([0, 100], [p["relevanceScore"] for p in program_catalog.recommend(mine, programs=listed)])
+        mine = {**mine, "goal": None, "activities": [{"type": "contest", "title": "디자인 대회"}]}
+        self.assertEqual([0, 5], [p["relevanceScore"] for p in program_catalog.recommend(mine, programs=listed)])
+        found = [tracks._evidence({"name": "합성 트랙", "jobs": [], "skills": []}, [{"title": title}], {"디자인": 1}) for title in titles.values()]
+        self.assertEqual([set(), {"디자인"}], [set(words) for words in found])
+
     def test_words_and_conditions(self):
         self.assertIn("프로그래밍", advice.words("코딩을 배우고 싶어요"))
         self.assertEqual(["데이터", "통계", "분석"], advice.words("데이터 관련 과목 추천해줘"))
@@ -116,6 +136,9 @@ class WordTests(ServerCase):
         self.assertEqual(["presentation"], advice.said_goals("발표 실력을 키우고 싶어요"))
         self.assertEqual(["easy"], advice.said_goals("학점 따기 수월한 과목"))
         self.assertEqual([], advice.words("다음 학기에 어떤 과목을 들으면 좋을까요?"))
+        # 비슷한 말은 무엇 때문에 찾는지 함께 알고, 같은 말은 적은 말과 같게 본다.
+        self.assertEqual({"디자인": "디자인", "인공지능": "인공지능", "ux": "디자인", "ui": "디자인", "시각": "디자인", "ai": "ai", "머신러닝": "인공지능", "딥러닝": "인공지능",
+                          "기계학습": "인공지능"}, topics.said("디자인과 인공지능"))
         areas = {"교양 추천해줘": "general", "전공 말고 교양": "general", "교양 과목은 빼고": "any", "교양이나 비교과": "any", "비교과 활동 추천": "program", "데이터": "any"}
         self.assertEqual(areas, {text: advice.said_area(text) for text in areas})
         self.assertIsNone(advice.evaluation_text(None))

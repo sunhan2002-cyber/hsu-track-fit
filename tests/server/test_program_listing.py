@@ -11,9 +11,9 @@ from tests.server.fakes import fake_ok
 from tests.server.support import ServerCase
 
 
-def page(*ids, pages=1):
+def page(*ids, pages=1, label=""):
     cards = "".join(
-        f'<li data-module="eco" data-role="item"><a data-idx="{i}" href="/ko/program/all/view/{i}"><b class="title">합성 공고 {i}</b></a>'
+        f'<li data-module="eco" data-role="item"><a data-idx="{i}" href="/ko/program/all/view/{i}">{label}<b class="title">합성 공고 {i}</b></a>'
         '<span class="institution">합성 부서</span><div class="date_layer"><span class="date_title">신청</span>'
         '<time datetime="2027-01-02T09:00:00+09:00"></time><time datetime="2027-01-20T18:00:00+09:00"></time></div></li>' for i in ids)
     return cards + "".join(f'<a href="#" data-page="{n}">{n}</a>' for n in range(1, pages + 1))
@@ -34,6 +34,18 @@ class FetchTests(ServerCase):
         self.assertEqual([f"HSU-ECO-{i}" for i in (1, 2, 3, 4)], [p["id"] for p in found])
         self.assertEqual({"2027-01-02"}, {p["source"]["checkedOn"] for p in found})
         self.assertEqual("2027-01-20T18:00:00+09:00", found[0]["application"]["closesAt"])
+
+    def test_points_are_read_only_when_the_card_shows_one_number(self):
+        for written, points in (("10", 10), (" 50 ", 50), ("1000", 1000), ("", None), ("5~50", None), ("0", None), ("1001", None), ("미정", None)):
+            with self.subTest(written=written):
+                card = page(1, label=f'<label class="OPEN"><b class="lh_38">D-8</b><i class="point">p</i>{written}</label>')
+                self.assertEqual(points, program_catalog.parse_listing(card, "2027-01-02")[0]["points"])
+        self.assertIsNone(program_catalog.parse_listing(page(1, label='<label class="CLOSED"><b>마감</b></label>'), "2027-01-02")[0]["points"])  # 표시가 없는 공고
+
+    def test_the_bundled_list_holds_the_points_on_the_notices(self):
+        points = [p["points"] for p in program_catalog.bundled()]
+        self.assertTrue(any(points))
+        self.assertTrue(all(p is None or 1 <= p <= 1000 for p in points))
 
     def test_a_page_without_programs_is_a_failure_not_an_empty_list(self):
         with patch.object(program_catalog, "client", lambda host: lambda path: "<p>점검 중</p>"), self.assertRaises(ValueError):

@@ -9,7 +9,7 @@ from trackfit_courses.engine import ObjectiveIndex
 
 from . import catalog, course_facts, db, history, sessions
 from .errors import ApiError
-from .topics import words
+from .topics import said
 
 COURSE = ("term", "courseCode", "title", "credits", "category", "trackSlot", "status")
 
@@ -64,7 +64,7 @@ def save(conn, scope, change, now):
 
 def notes(conn, told, courses):
     """과목마다 소감에서 나온 근거 {과목코드: [{"weight", "text"}]}. courses는 courseId와 title이 있는 과목이다."""
-    felt = rules.gather([{**row, "words": words(row["topic"])} for row in told])
+    felt = rules.gather([{**row, "words": said(row["topic"])} for row in told])
     if not any(felt.values()):
         return {}
     objectives, index, found = catalog.objectives(conn), ObjectiveIndex(), {}

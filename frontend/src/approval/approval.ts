@@ -16,6 +16,8 @@ export type ApprovalItem = {
   kind: PlanCandidate["kind"];
   /** 저장될 이름. 과목은 추천 문구가 아니라 과목 목록의 이름이다. */
   name: string;
+  /** 비교과 공고에 적힌 예정 포인트. 모르거나 과목이면 null. */
+  points: number | null;
   term: string;
   included: boolean;
   /** 저장할 수 없는 이유. 있으면 승인 대상에서 빠진다. */
@@ -63,19 +65,19 @@ export function reviewPreview(input: ApprovalInput): { items: ApprovalItem[]; dr
     // 앞에서 고른 후보까지 넣은 편집본과 견줘, 이미 있는 계획과 두 번 고른 과목을 함께 거른다.
     const blocked = found.blocked ?? planTermError(term) ?? (findSame(draft, slot) ? `${term} 계획에 이미 있습니다.` : null);
     if (included && !blocked) {
-      draft = slot.courseId === null ? addActivity(draft, slot.kind, found.name, term) : addItem(draft, slot.courseId, term);
+      draft = slot.courseId === null ? addActivity(draft, slot.kind, found.name, term, found.points) : addItem(draft, slot.courseId, term);
     }
     return { key, kind: candidate.kind, term, included, ...found, blocked };
   });
   return { items, draft };
 }
 
-type Found = Pick<ApprovalItem, "name" | "blocked" | "checks" | "reason" | "source" | "requirement">;
+type Found = Pick<ApprovalItem, "name" | "points" | "blocked" | "checks" | "reason" | "source" | "requirement">;
 
 function reviewCourse({ roadmap, history, data }: ApprovalInput, candidate: PlanCandidate, course: Course | undefined, term: string): Found {
   const shown = data?.courses.find((c) => c.id === candidate.id);
   const requirement = (shown?.ruleId && data?.graduation?.find((rule) => rule.ruleId === shown.ruleId)) || null;
-  const common = { reason: candidate.reason ?? shown?.reason ?? null, source: shown?.source ?? candidate.source ?? null, requirement };
+  const common = { points: null, reason: candidate.reason ?? shown?.reason ?? null, source: shown?.source ?? candidate.source ?? null, requirement };
   if (!candidate.courseId || !course) {
     return { ...common, name: candidate.title, checks: [], blocked: `과목 목록에 없는 과목이라 저장할 수 없습니다(${candidate.courseId ?? "과목코드 없음"}).` };
   }
@@ -101,6 +103,8 @@ function reviewProgram({ roadmap, profile, programs, now, history }: ApprovalInp
   if (status === "unknown") checks.push("신청 일정과 대상이 확인되지 않았습니다. 공식 안내에서 확인하세요.");
   if (status === "upcoming" || status === "open") checks.push("신청은 이 서비스가 아니라 주관 기관에서 합니다.");
   if ((program?.source.kind ?? candidate.sourceKind) === "synthetic") checks.push("합성 표본입니다. 실제 프로그램이 아닙니다.");
+  const points = program?.points ?? null;
+  if (points !== null) checks.push("예정 포인트는 공고에 적힌 값입니다. 졸업에 얼마나 인정되는지는 학교가 정합니다.");
   let blocked: string | null = null;
   if (roadmap.activities === undefined) blocked = "이 서버는 아직 비교과 계획을 저장하지 못합니다.";
   else if (status === "closed") blocked = "모집이 끝난 프로그램입니다.";
@@ -110,7 +114,7 @@ function reviewProgram({ roadmap, profile, programs, now, history }: ApprovalInp
   // 추천 화면에 보인 이유를 그대로 쓴다. 역량 태그가 없는 공식 공고에 빈 "관련 역량:"을 남기지 않는다.
   const skills = program?.tags.map((tag) => skillLabels[tag]).join(" · ");
   const reason = candidate.reason ?? program?.matchReason ?? (skills ? `관련 역량: ${skills}` : null);
-  return { name: candidate.title, blocked, checks, reason, source: program?.source ?? candidate.source ?? null, requirement: null };
+  return { name: candidate.title, points, blocked, checks, reason, source: program?.source ?? candidate.source ?? null, requirement: null };
 }
 
 /** expectedHistoryVersion은 추천 API가 알려 준 이력 version이 있을 때만 넣는다(모르는 서버는 이 칸을 거부한다). */

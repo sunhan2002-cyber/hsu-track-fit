@@ -131,6 +131,14 @@ export function ProgressView({ progress, catalog }: { progress: Progress; catalo
         <dd>{points(progress.approvedPoints)}</dd>
         <dt>남은 양</dt>
         <dd>{progress.remainingPoints === null ? "계산 보류" : points(progress.remainingPoints)}</dd>
+        {progress.plannedPoints > 0 && (
+          <>
+            <dt>계획한 비교과의 예정 포인트</dt>
+            <dd>{points(progress.plannedPoints)}</dd>
+            <dt>계획대로 받으면 남는 양</dt>
+            <dd>{progress.projectedRemainingPoints === null ? "계산 보류" : points(progress.projectedRemainingPoints)}</dd>
+          </>
+        )}
         <dt>남은 학기</dt>
         <dd>{progress.remainingTerms === null ? "입력하지 않음" : `${progress.remainingTerms}학기`}</dd>
         <dt>학기당 필요량</dt>
@@ -144,8 +152,11 @@ export function ProgressView({ progress, catalog }: { progress: Progress; catalo
       </dl>
       <p className="hint">
         {progress.sourceStatus === "verified"
-          ? "학교 누적성적 화면의 기준과 학교가 졸업 기준으로 인정한 포인트입니다. 예정인 비교과는 넣지 않았습니다."
+          ? "학교 누적성적 화면의 기준과 학교가 졸업 기준으로 인정한 포인트입니다."
           : "승인된 기록만 합산합니다. 예정이거나 확인되지 않은 기록은 포함하지 않습니다."}
+        {progress.plannedPoints > 0
+          ? " 예정 포인트는 공고에 적혀 있거나 내가 적은 값이라 남은 양과 학기당 필요량에서 빼지 않았습니다. 졸업에 얼마나 인정되는지는 학교가 정합니다."
+          : " 계획한 비교과에 예정 포인트를 적으면 계획대로 받았을 때 남는 양도 보여 줍니다."}
         {source === "synthetic" && " 목표는 시연용 합성 규칙이며 공식 기준이 아닙니다."}
       </p>
     </div>

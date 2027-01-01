@@ -32,7 +32,7 @@ const sheet: Sheet = {
     roadmapId: "P1", name: "1안", isMain: true, version: 3, updatedAt: "2027-01-01T23:30:00+09:00", plannedCredits: 5,
     terms: [
       { term: "2027-1", credits: 3, courses: [{ title: "합성 데이터", credits: 3, category: "major_required", trackSlot: 1 }], activities: [] },
-      { term: "2027-2", credits: 2, courses: [{ title: "합성 글쓰기", credits: 2, category: "liberal_required", trackSlot: null }], activities: [{ kind: "program", title: "합성 발표 모임" }] },
+      { term: "2027-2", credits: 2, courses: [{ title: "합성 글쓰기", credits: 2, category: "liberal_required", trackSlot: null }], activities: [{ kind: "program", title: "합성 발표 모임", points: 20 }, { kind: "external", title: "합성 공모전", points: null }] },
     ],
   },
   record: {
@@ -123,7 +123,7 @@ describe("상담 자료 한 장", () => {
     expect(screen.getByRole("heading", { name: "대표 계획 '1안'" })).toBeTruthy();
     expect([...screen.getByTestId("consult-plan").querySelectorAll("tr")].map(({ textContent }) => textContent)).toEqual([
       "2027년 1학기 3학점합성 데이터 (1트랙 전공필수, 3학점)",
-      "2027년 2학기 2학점합성 글쓰기 (필수교양, 2학점), 비교과: 합성 발표 모임",
+      "2027년 2학기 2학점합성 글쓰기 (필수교양, 2학점), 비교과: 합성 발표 모임 (예정 20pt), 교외 활동: 합성 공모전",
     ]);
     expect(screen.getByText("필수 과목이 빠졌습니다.", { exact: false }).textContent).toBe("조치 필요 필수 과목이 빠졌습니다.");
     expect([...screen.getByTestId("consult-record").querySelectorAll("tr")].map(({ textContent }) => textContent)).toEqual([
@@ -312,7 +312,7 @@ describe("인쇄와 복사", () => {
       "- 제1트랙 전공기초: 기준 3학점, 확인된 이수 3학점, 계획까지 3학점, 모자람 없음",
       "- 비교과 포인트: 기준 800pt, 확인된 이수 확인 필요, 계획까지 확인 필요, 모자람 확인 필요",
       "- 학과에서 확인할 항목: 졸업인증", "",
-      "■ 대표 계획 '1안' 5학점", "- 2027년 1학기 3학점: 합성 데이터 (1트랙 전공필수, 3학점)", "- 2027년 2학기 2학점: 합성 글쓰기 (필수교양, 2학점), 비교과: 합성 발표 모임", "",
+      "■ 대표 계획 '1안' 5학점", "- 2027년 1학기 3학점: 합성 데이터 (1트랙 전공필수, 3학점)", "- 2027년 2학기 2학점: 합성 글쓰기 (필수교양, 2학점), 비교과: 합성 발표 모임 (예정 20pt), 교외 활동: 합성 공모전", "",
       "■ 계획에서 확인할 문제", "- [조치 필요] 필수 과목이 빠졌습니다.", "",
       "■ 이수 과목", "- 2026년 1학기 3학점: 합성 입문 (1트랙 전공기초, 3학점)", "- 2026년 2학기 0학점: 합성 통계 (3학점, 신청)", "- 활동: 합성 봉사", "",
       "■ 자료 기준일", "- 이수 내역: 학교 성적 화면 (2026-12-30)", "- 시간표: 2026년 2학기 (2026-12-27)", "",

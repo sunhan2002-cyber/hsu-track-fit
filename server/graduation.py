@@ -101,21 +101,24 @@ def _complete(ledger, courses):
     return [name for name in ledger["complete"] if name != "courses" or not missing]
 
 
+_PLANNED_POINTS = "계획한 비교과의 예정 포인트는 예상에만 더했습니다. 졸업에 얼마나 인정되는지는 학교가 정합니다. "
+
+
 def _passed(courses):
     return {c["courseCode"].upper(): c["credits"] for c in courses if c["status"] == "completed" and c["recognitionStatus"] == "approved"}
 
 
-def _apply_school_totals(areas, school, passed, upcoming, unearned=0):
+def _apply_school_totals(areas, school, passed, upcoming, unearned=0, planned=0):
     """학교 누적성적 화면에 적힌 이 학생의 기준과 값을 그대로 쓴다. 학번별 규칙을 추측하지 않는다.
 
-    unearned는 한 학기 전을 볼 때 취득학점에서 빼는 그 학기의 학점이다.
+    unearned는 한 학기 전을 볼 때 취득학점에서 빼는 그 학기의 학점이고, planned는 계획한 비교과로 받을 예정 포인트다.
     """
     summary = school["grades"]["summary"]
     combined = school["grades"].get("combined")
     earned = (combined or summary).get("earnedCredits")
     added = sum(value for code, value in upcoming.items() if code not in passed)
     for area_id, label, metric, required, confirmed, later in (
-            ("points", "비교과 졸업 인정 포인트", "points", summary.get("requiredPoints"), (school.get("points") or {}).get("recognizedPoints"), 0),
+            ("points", "비교과 졸업 인정 포인트", "points", summary.get("requiredPoints"), (school.get("points") or {}).get("recognizedPoints"), planned),
             ("total", "총 졸업학점", "credits", summary.get("requiredCredits"), earned and earned - unearned, added)):
         if required is None or confirmed is None:
             continue
@@ -129,6 +132,7 @@ def _apply_school_totals(areas, school, passed, upcoming, unearned=0):
                     sourceStatus="verified", metric=metric,
                     reason="학교 누적성적 화면의 개인별 참고 기준과 조회값입니다. "
                            + (f"누적 화면에 아직 없는 {combined['term']} 취득 학점을 더했습니다. " if combined and area_id == "total" else "")
+                           + (_PLANNED_POINTS if planned and area_id == "points" else "")
                            + "최종 졸업 판정은 졸업(가)사정 결과로 확인하세요.",
                     sources=[school["grades"]["sourceUrl"]])
 
@@ -194,16 +198,23 @@ class Case:
             return course["custom"]["category"], course["custom"]["trackSlot"]
         return self.tracks.plan(course, status)
 
+    def planned_points(self, plan):
+        """계획한 비교과로 받을 예정 포인트. 참여 기록에 있는 프로그램은 이미 인정 포인트에 들어 있을 수 있고 지난 학기의 계획은 결과를 모르므로 세지 않는다."""
+        joined = {course_facts.plain(a["title"]) for a in self.mine["activities"] if a["type"] == "program"}
+        return sum(a["points"] or 0 for a in plan["activities"]
+                   if a["term"] >= FIRST_PLAN_TERM and course_facts.plain(a["title"]) not in joined) if plan else 0
+
     def graduation(self, plan):
         """plan이 None이면 이력만 점검한다."""
         self.tracks.choices = dict(self.asked)
-        plans = self._plans(plan) if plan else []
+        plans, planned = self._plans(plan) if plan else [], self.planned_points(plan)
         result = evaluate_student_graduation(
             {key: self.student.get(key) for key in PROFILE}, courses=self.taken, plans=plans,
-            points=self.points, evidence=self.evidence, ledger_complete=list(self.complete), synthetic=self.demo)
+            points=[*self.points, {"recordId": "planned-points", "points": planned, "status": "planned"}], evidence=self.evidence,
+            ledger_complete=list(self.complete), synthetic=self.demo)
         if self.school["status"] == "ready" and self.school.get("grades"):
             upcoming = {c["courseCode"].upper(): c["credits"] for c in [*self.taken, *plans] if c["status"] in ("registered", "planned")}
-            _apply_school_totals(result["areas"], self.school, self.passed, upcoming, self.unearned)
+            _apply_school_totals(result["areas"], self.school, self.passed, upcoming, self.unearned, planned)
             result["status"] = "needs_review"  # A cumulative reference page is not a final graduation decision.
         if not self.demo:
             result["missingRequirements"] += self._unlisted_required(result["areas"], plan)

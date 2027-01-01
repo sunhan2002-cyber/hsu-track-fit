@@ -78,7 +78,7 @@ function plansServer(count = 2, overrides: Record<string, Handler> = {}) {
             issues: [], credits: { plannedCredits: 0, plannedCreditsByTerm: {}, earnedCredits: 0, issues: [] },
             assessmentStatus: "checked", coverage: "loaded_rules_only", graduationDecision: "not_evaluated",
           },
-          progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" },
+          progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, plannedPoints: 0, projectedRemainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" },
         }),
       ...overrides,
     } satisfies Record<string, Handler>);
@@ -260,16 +260,17 @@ describe("계획을 여러 안으로 두기", () => {
 });
 
 describe("계획을 나란히 비교하기", () => {
-  const areas = (major: number, liberal: number | null) => [
-    { areaId: "major1", label: "제1트랙", minimum: 39, projected: major },
-    { areaId: "liberal", label: "교양", minimum: 35, projected: liberal },
-    { areaId: "points", label: "비교과", minimum: null, projected: 100 },
+  const areas = (major: number, liberal: number | null, points = 250) => [
+    { areaId: "major1", label: "제1트랙", metric: "credits", minimum: 39, projected: major },
+    { areaId: "liberal", label: "교양", metric: "credits", minimum: 35, projected: liberal },
+    { areaId: "major3", label: "연계전공", metric: "credits", minimum: null, projected: 3 },
+    { areaId: "points", label: "비교과", metric: "points", minimum: 800, projected: points },
   ];
   const compared = (server: ReturnType<typeof plansServer>): ComparedPlan[] => {
     const [first, second] = ["P1", "P2"].map((id) => server.store.plans.find(({ roadmapId }) => roadmapId === id)!);
     return [
       { roadmap: first!, plannedCredits: 6, plannedCreditsByTerm: { "2027-1": 3, "2027-2": 3 }, issues: [], areas: areas(21, null) },
-      { roadmap: second!, plannedCredits: 3, plannedCreditsByTerm: { "2027-1": 3 }, issues: [{ message: "필수 과목이 빠졌습니다.", status: "action_required" }], areas: areas(18, null) },
+      { roadmap: second!, plannedCredits: 3, plannedCreditsByTerm: { "2027-1": 3 }, issues: [{ message: "필수 과목이 빠졌습니다.", status: "action_required" }], areas: areas(18, null, 200) },
     ];
   };
   const cell = (row: string, id: string) => within(screen.getByRole("row", { name: new RegExp(`^${row}`) })).getAllByRole("cell").find((found) => found.dataset.column === id)!;
@@ -281,15 +282,16 @@ describe("계획을 나란히 비교하기", () => {
     expect(server.calls.some(({ path }) => path.startsWith("/roadmaps/comparison"))).toBe(false); // 펼칠 때만 계산한다
     click("나란히 비교");
     const table = await screen.findByTestId("plan-table");
-    expect(within(table).getAllByRole("rowheader").map((row) => row.textContent)).toEqual(["계획 학점", "확인할 문제", "제1트랙", "대표와 다른 점", "고르기"]);
+    expect(within(table).getAllByRole("rowheader").map((row) => row.textContent)).toEqual(["계획 학점", "확인할 문제", "제1트랙", "비교과", "대표와 다른 점", "고르기"]);
     expect(cell("계획 학점", "P1").textContent).toBe("6학점2027-1 3학점2027-2 3학점");
     expect(cell("계획 학점", "P2").textContent).toBe("3학점2027-1 3학점2027-2 0학점");
     expect(cell("확인할 문제", "P1").textContent).toBe("없음");
     expect(cell("확인할 문제", "P2").textContent).toContain("필수 과목이 빠졌습니다.");
     expect([cell("제1트랙", "P1"), cell("제1트랙", "P2")].map(({ textContent }) => textContent)).toEqual(["21 / 39학점", "18 / 39학점"]);
+    expect([cell("비교과", "P1"), cell("비교과", "P2")].map(({ textContent }) => textContent)).toEqual(["250 / 800pt", "200 / 800pt"]);
     expect(cell("대표와 다른 점", "P1").textContent).toBe("기준");
     expect(cell("대표와 다른 점", "P2").textContent).toBe("웹 실습 옮김(2027년 2학기에서 2027년 1학기로), 데이터 실습 뺌");
-    expect(screen.getByText("모든 안이 같은 학점 1개").closest("details")!.textContent).toContain("교양 확인 필요"); // 모르는 값을 0으로 적지 않는다
+    expect(screen.getByText("모든 안이 같은 졸업 기준 1개").closest("details")!.textContent).toContain("교양 확인 필요"); // 모르는 값을 0으로 적지 않는다
     expect(screen.getByText(/졸업 판정이 아닙니다/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("link", { name: "웹 중심 열기" }));

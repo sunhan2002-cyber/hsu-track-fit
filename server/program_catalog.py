@@ -5,6 +5,7 @@ import re
 import threading
 from pathlib import Path
 from bs4 import BeautifulSoup
+from domain.planning.mentions import mention
 from domain.planning.tracks import load_facts
 from trackfit_courses.engine import SKILLS
 from . import db
@@ -38,8 +39,10 @@ def parse_listing(text,checked_on):
             if label and '신청' in label.text and len(dates)==2:
                 application={'opensAt':dates[0]['datetime'],'closesAt':dates[1]['datetime']}
         name=title.get_text(' ',strip=True)[:200];org=card.select_one('.institution')
+        # 카드의 'p10'은 마치면 받는 포인트다. 숫자 하나로 적히지 않은 것은 읽지 않고 비워 둔다.
+        mark=card.select_one('label i.point');amount=''.join(str(text) for text in mark.next_siblings if isinstance(text,str)).strip() if mark else ''
         programs[pid]={'id':pid,'title':name,'organizer':org.get_text(' ',strip=True) if org else '한성대학교',
-                       'eligibility':'unknown','tags':tags(name),'application':application,
+                       'eligibility':'unknown','tags':tags(name),'application':application,'points':int(amount) if re.fullmatch(r'[1-9]\d{0,2}|1000',amount) else None,
                        'source':{'kind':'official','label':'한성대학교 비교과 공식 공고','url':url,'checkedOn':checked_on}}
     if not programs:raise ValueError('Official program cards not found')
     return list(programs.values())
@@ -113,8 +116,8 @@ def recommend(mine,planned=(),programs=None):
     requested={a.get('skill') for a in mine['activities'] if a.get('level')=='needs-practice'}
     for source in programs:
         if source['source']['url'] in participated or normalized(source['title']) in named|planned_names:continue
-        matched_goal=sorted(w for w in keywords(goal) if w in source['title'].casefold())
-        matched_activity=sorted(w for w in keywords(activity_text) if w in source['title'].casefold())
+        matched_goal=sorted(w for w in keywords(goal) if mention(source['title'],w))
+        matched_activity=sorted(w for w in keywords(activity_text) if mention(source['title'],w))
         goal_tags=set(tags(goal));history_tags=set(tags(activity_text))
         matched=set(source['tags'])&(requested|goal_tags|history_tags)
         score=100*len(matched_goal)+20*len(set(source['tags'])&requested)+5*len(matched_activity)+len(matched)

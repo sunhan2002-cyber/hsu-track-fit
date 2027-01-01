@@ -105,6 +105,14 @@ def test_pending_points_and_partial_ledgers_are_not_a_verdict(example):
     assert result["status"] == "needs_review" and not result["missingRequirements"]
 
 
+def test_planned_points_move_only_the_outlook(example):
+    keys = ("confirmed", "remaining", "projected", "projectedRemaining", "status")
+    for planned, expected in ((60, (100, 100, 160, 40, "missing")), (500, (100, 100, 600, 0, "missing"))):  # 계획만으로는 충족이 아니다.
+        plan = {"recordId": "SYN-POINT-PLAN", "points": planned, "status": "planned"}
+        row = area(evaluate({**example, "points": [*example["points"], plan]}), "points")
+        assert tuple(row[key] for key in keys) == expected
+
+
 def test_explicit_zero_requirement_does_not_need_an_evidence_ledger(example):
     example["ledger_complete"] = ["courses", "points"]
     example["profile"]["graduationMonth"] = 202801
