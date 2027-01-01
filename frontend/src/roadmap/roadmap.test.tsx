@@ -344,7 +344,7 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     expect(screen.getByTestId("average-per-term").textContent).toBe("계산할 수 없음 (남은 학기 0)");
     const checkCalls = server.calls.filter((c) => c.method === "POST" && c.path.endsWith("/checks"));
     expect(checkCalls.at(-1)!.body).toEqual({ remainingTerms: 0 });
-    expect(screen.getByText(/승인된 기록만 합산합니다. 예정\(planned\)/)).toBeTruthy();
+    expect(screen.getByText(/승인된 기록만 합산합니다. 예정이거나 확인되지 않은 기록은/)).toBeTruthy();
   });
 
   it("목표가 확정되지 않으면(needs_review, targetPoints=null) 충족으로 표시하지 않는다", async () => {
