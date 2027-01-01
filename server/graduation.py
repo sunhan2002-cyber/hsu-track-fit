@@ -1,6 +1,4 @@
 """졸업 점검(W2-JG-03). 서버가 확인한 자료만 골라 선한 도메인에 넘긴다. 졸업 규칙은 여기서 계산하지 않는다."""
-import re
-
 from domain.planning.graduation import evaluate_student_graduation
 
 from . import school_records, catalog, course_facts, history, roadmaps, schemas, sessions
@@ -9,25 +7,37 @@ PROFILE = ("cohortYear", "collegeId", "programPath", "admissionType", "exception
            "primaryTrackCode", "secondaryTrackCode")
 
 
-def plain(title):
-    return re.sub(r"[\W_]+", "", title).casefold()
-
-
-class _Tracks:
+class Tracks:
     """전공 과목의 이수구분과 트랙. 학교 성적표의 값 → 과목 목록에서 하나로 정해지는 값 → 학생이 고른 값 순서로 쓴다.
 
     두 트랙에 모두 속하거나 목록에 없는 과목은 학생이 고를 때까지 모르는 것(None)으로 둔다. 학생이 '내 트랙 과목이 아님'을 고르면 0이다.
     """
 
-    def __init__(self, student, described):
+    def __init__(self, student, described, courses=()):
         self.mine, self.described = catalog.slots(student), described
         self.chosen = {code.upper(): slot for code, slot in (student.get("courseTracks") or {}).items()}
         self.choices = {}
+        self.recorded = self._recorded(student, courses)
+
+    def listed(self, code, title):
+        """이 과목이 속한 {트랙: 이수구분}. 시간표에 없는 과목은 공식 교육과정 표에서 찾는다."""
+        return self.described.get(code, catalog.UNDESCRIBED)["tracks"] or course_facts.curriculum_tracks(code, title)
+
+    def _recorded(self, student, courses):
+        """이력에 적힌 제1·제2가 가리키는 트랙 {1: 코드, 2: 코드}.
+
+        앱에서 트랙을 바꾸면 이미 적힌 번호는 바꾸기 전 트랙(slotTracks)을 가리킨다. 학교가 새 트랙으로 다시 계산한 성적을
+        불러오면 그 번호의 과목이 새 트랙에 더 많이 속하게 되므로, 그때부터 새 트랙으로 읽는다.
+        """
+        now = {slot: code for code, slot in self.mine.items()}
+        before = {int(slot): code for slot, code in (student.get("slotTracks") or {}).items()}
+        rows = {slot: [self.listed(c["courseCode"], c["title"]) for c in courses if c["trackSlot"] == slot] for slot in before}
+        newer = {slot for slot, code in before.items() if slot in now and sum(now[slot] in r for r in rows[slot]) > sum(code in r for r in rows[slot])}
+        return {**now, **{slot: code for slot, code in before.items() if slot not in newer}}
 
     def resolve(self, code, title, credits, status, category=None, slot=None):
-        info = self.described.get(code, catalog.UNDESCRIBED)
-        listed = {self.mine[track]: kind for track, kind in info["tracks"].items() if track in self.mine}  # {1: 전공선택, 2: 전공필수}
-        category = category or info["category"]
+        listed = {self.mine[track]: kind for track, kind in self.listed(code, title).items() if track in self.mine}  # {1: 전공선택, 2: 전공필수}
+        category = category or self.described.get(code, catalog.UNDESCRIBED)["category"]
         if slot or len(self.mine) < 2 or (schemas.trackless(category) if category else not listed):
             return category, slot
         fits = [found for found, kind in listed.items() if kind == category] or list(listed)
@@ -36,7 +46,7 @@ class _Tracks:
         if not listed and category in ("major_basic", "major_required"):
             fits = by_code
         if len(fits) == 1:
-            return category, fits[0]
+            return category or listed.get(fits[0]), fits[0]
         slot = self.chosen.get(code.upper())
         self.choices.setdefault(code.upper(), {
             "courseCode": code, "courseTitle": title, "credits": credits, "category": category, "status": status, "slot": slot,
@@ -44,12 +54,23 @@ class _Tracks:
             "suggestedSlot": by_code[0] if len(by_code) == 1 and not listed else None})
         return category or listed.get(slot), slot
 
+    def place(self, course):
+        """이력 한 줄의 (이수구분, 트랙). 바꾸기 전 트랙으로 들은 과목은 지금 트랙의 과목일 때만 전공으로 본다."""
+        code, title, slot, track = course["courseCode"], course["title"], course["trackSlot"], self.recorded.get(course["trackSlot"])
+        if track is None:
+            return self.resolve(code, title, course["credits"], course["status"], course["category"], slot)
+        if track in self.mine:
+            return self.resolve(code, title, course["credits"], course["status"], course["category"], self.mine[track])
+        if not set(self.listed(code, title)) & set(self.mine):
+            return course["category"], 0
+        category, slot = self.resolve(code, title, course["credits"], course["status"])
+        return category or course["category"], slot
+
     def taken(self, course):
         """이력의 한 줄에 빠진 이수구분과 트랙을 채운다. 저장된 이력은 바꾸지 않는다."""
         if course["recognitionStatus"] != "approved":
             return course
-        category, slot = self.resolve(course["courseCode"], course["title"], course["credits"], course["status"],
-                                      course["category"], course["trackSlot"])
+        category, slot = self.place(course)
         return {**course, "category": category, "trackSlot": slot}
 
 
@@ -115,7 +136,7 @@ def _unlisted_required(student, areas, described, courses, mine, plan):
         return []  # 실제 학생의 이력이 비어 있으면 아직 안 불러온 것이다. 이미 들은 과목을 빠졌다고 하지 않는다.
     taken = [c for c in mine["courses"] if c["status"] in ("completed", "registered")]
     codes = {c["courseCode"].upper() for c in taken} | {i["courseId"].upper() for i in (plan or {"items": []})["items"]}
-    titles = {plain(c["title"]) for c in taken}
+    titles = {course_facts.plain(c["title"]) for c in taken}
     by_area, names, result = {a["areaId"]: a for a in areas}, course_facts.track_names(), []
     for track, slot in catalog.slots(student).items():
         area = by_area.get(f"majorRequired{slot}")
@@ -124,7 +145,7 @@ def _unlisted_required(student, areas, described, courses, mine, plan):
         for code, info in described.items():
             course = courses.get(code)
             if (course is None or course["sourceStatus"] == "synthetic" or info["tracks"].get(track) != "major_required"
-                    or code.upper() in codes or plain(course["title"]) in titles):
+                    or code.upper() in codes or course_facts.plain(course["title"]) in titles):
                 continue
             listed = info["offerings"][-1]
             result.append({
@@ -158,7 +179,7 @@ def evaluate(conn, scope, roadmap_id=None):
             complete.add("courses")
     demo = student.get("isSynthetic") is True and student.get("programPath") == "demo_dual"
     described = catalog.describe(conn, student)
-    tracks = _Tracks(student, described)
+    tracks = Tracks(student, described, mine["courses"])
     taken = mine["courses"] if demo else [tracks.taken(c) for c in mine["courses"]]
     plans = _plans(student, plan, courses, tracks) if plan else []
     result = evaluate_student_graduation(

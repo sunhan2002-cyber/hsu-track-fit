@@ -155,6 +155,21 @@ class AdviceRequest(Request):
     useAi: bool = True
 
 
+class TrackSearch(Request):
+    """조합 추천. 그대로 둘 트랙만 코드로 보내고, 찾아 달라는 쪽은 null로 둔다."""
+    studentId: Id
+    text: Annotated[str, Field(max_length=300)] = ""
+    primaryTrackCode: Id | None = None
+    secondaryTrackCode: Id | None = None
+    useAi: bool = True
+
+
+class TrackChange(Request):
+    studentId: Id
+    primaryTrackCode: Id
+    secondaryTrackCode: Id
+
+
 class HistoryCourse(Request):
     term: Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")]
     courseCode: CourseCode
