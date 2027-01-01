@@ -582,7 +582,7 @@ class Consultation(BaseModel):
     interests: list[str]
     student: dict[str, Any] = Field(description="{isSynthetic, year, term, cohortYear, graduationMonth, tracks}. 앱이 모르는 이름과 학번은 없다.")
     plan: dict[str, Any] | None = Field(description="학기별 과목과 활동 {name, isMain, version, updatedAt, plannedCredits, terms}. 계획이 없으면 null")
-    record: dict[str, Any] = Field(description="{earnedCredits, fromSchool, gpa, courses, activities}. gpa와 과목의 grade는 grades=true일 때만 채운다.")
+    record: dict[str, Any] = Field(description="{earnedCredits, fromSchool, unconfirmedCredits, gpa, courses, activities}. gpa와 과목의 grade는 grades=true일 때만 채운다. unconfirmedCredits는 학교 기록으로 확인하지 못해 areas에 세지 않은 학점이다.")
     areas: list[dict[str, Any]]
     issues: list[dict[str, str]]
     questions: list[ConsultationQuestion]

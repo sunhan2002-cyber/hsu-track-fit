@@ -120,14 +120,15 @@ def _plan(case, plan, credits):
             "terms": [terms[name] for name in sorted(terms)]}
 
 
-def _record(case, with_grades):
-    """지금까지 들은 과목과 활동. 학교 성적을 불러온 그대로면 취득 학점은 학교 화면의 값이다."""
+def _record(case, with_grades, pending):
+    """지금까지 들은 과목과 활동. 학교 성적을 불러온 그대로면 취득 학점은 학교 화면의 값이다. pending은 학교 기록으로 확인하지 못해 점검에서 세지 않은 과목이다."""
     school = case.school["grades"] if case.school["status"] == "ready" else None
     total = school and (school.get("combined") or school["summary"])
     taken = [c for c in case.taken if c["status"] != "cancelled"]
     done = {c["courseCode"].upper(): c["credits"] for c in taken if c["status"] == "completed"}
     grades = {(c["term"], c["courseCode"].upper()): c["grade"] for c in school["courses"]} if school and with_grades else {}
     return {"earnedCredits": total["earnedCredits"] if school else sum(done.values()), "fromSchool": bool(school), "gpa": total["gpa"] if grades else None,
+            "unconfirmedCredits": sum(done.get(code.upper(), 0) for code in pending),
             "courses": [{**{key: c[key] for key in ("term", "title", "credits", "category", "trackSlot", "status")},
                          "grade": grades.get((c["term"], c["courseCode"].upper()))} for c in sorted(taken, key=lambda c: (c["term"], c["title"]))],
             "activities": [{"title": a["title"], "term": a["term"]} for a in case.mine["activities"]]}
@@ -188,7 +189,7 @@ def sheet(conn, scope, now, roadmap_id=None, with_grades=False):
     return {"studentId": scope.student_id, "asOf": db.iso(now), "goal": goal, "interests": case.mine["interests"],
             "student": {"isSynthetic": case.synthetic, **{key: student.get(key) for key in ("year", "term", "cohortYear", "graduationMonth")},
                         "tracks": [names.get(code, code) for code, _ in sorted(catalog.slots(student).items(), key=lambda pair: pair[1])]},
-            "plan": plan and _plan(case, plan, credits), "record": _record(case, with_grades),
+            "plan": plan and _plan(case, plan, credits), "record": _record(case, with_grades, checked["pendingRecognitionCourseCodes"]),
             "areas": [{key: area[key] for key in AREA_KEYS} for area in checked["areas"]],
             "issues": [{"message": issue["message"], "status": issue["status"]} for issue in issues],
             "questions": _questions(case, plan, checked, issues, goal), "notes": notes(conn, scope),

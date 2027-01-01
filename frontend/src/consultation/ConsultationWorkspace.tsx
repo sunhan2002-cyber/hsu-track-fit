@@ -12,7 +12,7 @@ import { useAction } from "../session/useAction";
 import { useLatest } from "../session/useLatest";
 import { createConsultationApi, MAX_OWN, MAX_QUESTION, type ConsultationApi, type Ideas, type Notes, type Sheet } from "./consultationApi";
 import { CounselSection } from "./CounselSection";
-import { aboutRows, counted, earnedText, lacking, planRows, planTitle, recordRows, sheetText, SHOWN_ISSUES, sourceDate, unjudged } from "./sheetText";
+import { aboutRows, counted, earnedText, lacking, planRows, planTitle, recordRows, sheetText, SHOWN_ISSUES, sourceDate, unconfirmedText, unjudged } from "./sheetText";
 
 /**
  * 상담에 가져갈 한 장. 화면에 보이는 그대로 인쇄하고, 고르는 칸과 단추는 종이에 나오지 않는다.
@@ -77,6 +77,7 @@ function ConsultationSheet({ sheet, api, ready, grades, onGrades, children }: Sh
   const text = sheetText(sheet, questions, withCourses);
   const copy = () => navigator.clipboard.writeText(text).then(() => setCopied("done"), () => setCopied("failed"));
   const open = unjudged(sheet);
+  const unconfirmed = unconfirmedText(sheet);
 
   return (
     <>
@@ -155,7 +156,9 @@ function ConsultationSheet({ sheet, api, ready, grades, onGrades, children }: Sh
 
       <section aria-labelledby="consult-areas">
         <h2 id="consult-areas">현재 이수와 모자란 요건</h2>
-        <p>{earnedText(sheet)}</p>
+        <p>
+          {earnedText(sheet)} {unconfirmed && <small className="sub">{unconfirmed}</small>}
+        </p>
         {counted(sheet).length > 0 && (
           <table className="data-table consult-areas" data-testid="consult-areas">
             <thead>

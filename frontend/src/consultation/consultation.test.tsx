@@ -36,7 +36,7 @@ const sheet: Sheet = {
     ],
   },
   record: {
-    earnedCredits: 21, fromSchool: true, gpa: null,
+    earnedCredits: 21, fromSchool: true, unconfirmedCredits: 0, gpa: null,
     courses: [
       { term: "2026-1", title: "합성 입문", credits: 3, category: "major_basic", trackSlot: 1, status: "completed", grade: null },
       { term: "2026-2", title: "합성 통계", credits: 3, category: null, trackSlot: null, status: "registered", grade: null },
@@ -143,8 +143,8 @@ describe("상담 자료 한 장", () => {
     expect(screen.queryByRole("checkbox", { name: /성적도 넣기|이수 과목 넣기/ })).toBeNull();
     expect(screen.getByText("앱에 적은 이수 내역이 없습니다.")).toBeTruthy(); // 0학점을 취득했다고 적지 않는다
     cleanup();
-    await open({ value: { ...sheet, record: { ...sheet.record, fromSchool: false } } });
-    expect(screen.getByText("취득 21학점(적은 이력을 더한 값)")).toBeTruthy();
+    await open({ value: { ...sheet, record: { ...sheet.record, fromSchool: false, unconfirmedCredits: 18 } } });
+    expect(screen.getByText(/취득 21학점/).textContent).toBe("취득 21학점(적은 이력을 더한 값) 이 가운데 18학점은 학교 기록으로 확인하지 못해 아래 학점에 넣지 않았습니다.");
     expect(screen.queryByRole("checkbox", { name: /성적도 넣기/ })).toBeNull();
   });
 
@@ -321,6 +321,10 @@ describe("인쇄와 복사", () => {
     const bare = sheetText({ ...sheet, plan: null, issues: [], goal: null, interests: [], student: { isSynthetic: false, year: null, term: null, cohortYear: null, graduationMonth: null, tracks: [] } }, [], false);
     expect(bare).toContain("트랙: 아직 고르지 않음\n학년과 학기: 확인 필요\n적용 학번: 확인 필요\n졸업 예정: 확인 필요\n목표: 아직 적지 않음\n\n■ 현재 이수");
     expect(bare).not.toMatch(/확인할 질문|대표 계획|이수 과목|계획에서 확인할 문제/);
+    const summer = { ...sheet.record.courses[0]!, title: "합성 계절 과목", term: "2026-S" };
+    const typed = sheetText({ ...sheet, record: { ...sheet.record, fromSchool: false, unconfirmedCredits: 18, courses: [...sheet.record.courses, summer] } }, [], true);
+    expect(typed).toContain("\n취득 21학점(적은 이력을 더한 값). 이 가운데 18학점은 학교 기록으로 확인하지 못해 아래 학점에 넣지 않았습니다.\n");
+    expect(typed.match(/- 2026년 .*?학기/g)).toEqual(["- 2026년 1학기", "- 2026년 하계 계절학기", "- 2026년 2학기"]);
     const many = sheetText({ ...sheet, issues: Array.from({ length: 11 }, (_, index) => ({ message: `문제 ${index}`, status: "needs_review" })) }, [], false);
     expect(many).toContain("- [확인 필요] 문제 7\n- 이 밖에 3개\n");
   });

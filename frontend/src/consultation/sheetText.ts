@@ -1,3 +1,4 @@
+import { compareTerms } from "../history/terms";
 import { activityKindLabel, areaAmount, courseCategories, credits, issueStatusLabel, issueText, itemStatusLabel, plainDay } from "../roadmap/labels";
 import { termName } from "../roadmap/terms";
 import type { Sheet, SheetArea, SheetCourse, TakenCourse } from "./consultationApi";
@@ -45,7 +46,7 @@ export function planRows({ plan }: Sheet): { term: string; credits: string; text
 const takenText = (course: TakenCourse) => courseText(course, course.status === "completed" ? null : itemStatusLabel(course.status), course.grade);
 /** 들은 과목을 학기별로. 학점은 이수한 과목만 더한다. */
 export function recordRows({ record }: Sheet): { term: string; credits: string; text: string }[] {
-  return [...new Set(record.courses.map(({ term }) => term))].map((term) => {
+  return [...new Set(record.courses.map(({ term }) => term))].sort(compareTerms).map((term) => {
     const mine = record.courses.filter((course) => course.term === term);
     return {
       term: termName(term),
@@ -60,6 +61,10 @@ export function earnedText({ record: { courses, earnedCredits, fromSchool, gpa }
   return `취득 ${credits(earnedCredits)}(${fromSchool ? "학교 성적 화면의 값" : "적은 이력을 더한 값"})${gpa === null ? "" : `, 평균평점 ${gpa.toFixed(2)}`}`;
 }
 
+/** 직접 적은 과목처럼 취득 학점에는 있는데 졸업 영역에는 없는 학점. 표의 숫자가 작은 까닭을 알린다. */
+export const unconfirmedText = ({ record: { unconfirmedCredits } }: Sheet) =>
+  unconfirmedCredits > 0 ? `이 가운데 ${credits(unconfirmedCredits)}은 학교 기록으로 확인하지 못해 아래 학점에 넣지 않았습니다.` : null;
+
 export const sourceDate = (date: string | null) => (date === null ? "날짜 없음" : plainDay(date));
 
 /** 메일이나 메신저에 붙여 넣을 글. */
@@ -68,13 +73,14 @@ export function sheetText(sheet: Sheet, questions: readonly string[], withCourse
   const part = (title: string, lines: readonly string[]) => (lines.length > 0 ? [`■ ${title}`, ...lines, ""] : []);
   const rows = (list: readonly { term: string; credits: string; text: string }[]) => list.map(({ term, credits: amount, text }) => `- ${term} ${amount}: ${text}`);
   const open = unjudged(sheet);
+  const unconfirmed = unconfirmedText(sheet);
   return [
     `상담 자료 (${plainDay(sheet.asOf)})`,
     ...aboutRows(sheet).map(([label, value]) => `${label}: ${value}`),
     "",
     ...part("확인할 질문", questions.map((question, index) => `${index + 1}. ${question}`)),
     ...part("현재 이수와 모자란 요건", [
-      earnedText(sheet),
+      earnedText(sheet) + (unconfirmed ? `. ${unconfirmed}` : ""),
       ...counted(sheet).map((area) => `- ${area.label}: 기준 ${areaAmount(area.minimum, area.metric)}, 확인된 이수 ${areaAmount(area.confirmed, area.metric)}, 계획까지 ${areaAmount(area.projected, area.metric)}, 모자람 ${lacking(area)}`),
       ...(open.length > 0 ? [`- 학과에서 확인할 항목: ${open.join(", ")}`] : []),
     ]),
