@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
+import type { Counsel } from "../consultation/consultationApi";
 import type { Student } from "../session/sessionApi";
 import { apiError, createFakeServer, doubleClick, json, type Handler } from "../test/fakeServer";
 import type { Check, Combo, Directory, Found, Side, Suggestion } from "./tracksApi";
@@ -15,6 +16,12 @@ const member: Student = {
   studentId: "ACC-TEST", cohortYear: 2024, collegeId: "합성대학", trackIds: ["X001", "X002"], trackNames: ["합성 가트랙", "합성 나트랙"], goal: null, isSynthetic: false, programPath: "regular_dual",
 };
 const condition: Check = { id: "QUOTA", level: "condition", trackCode: "X003", message: "합성 다학과는 성적순으로 선발합니다.", sourceTitle: "합성 안내", sourceUrl: "https://example.ac.kr/select" };
+
+const notice: Counsel["notices"][number] = { title: "합성 트랙 상담", organizer: "합성 센터", url: "https://example.ac.kr/program/1", status: "open", opensAt: "2027-01-02T09:00:00+09:00", closesAt: "2027-01-08T18:00:00+09:00" };
+const counsel: Counsel = {
+  checkedOn: "2027-01-02", title: "합성 팀상담", message: "1학년이 상담받는 제도입니다.", sourceTitle: "합성 제도 안내", sourceUrl: "https://example.ac.kr/guide", office: "합성 상담센터", officeUrl: "https://example.ac.kr/office",
+  phone: "00-000-0000", place: "합성관 1호", listUrl: "https://example.ac.kr/programs", listedOn: "2027-01-01", notices: [notice],
+};
 
 const side = (code: string, completed: number): Side => ({
   ...track(code), college: "합성대학", jobs: ["합성 직무 1", "합성 직무 2", "합성 직무 3", "합성 직무 4", `${NAMES[code]} 직무 5`], skills: ["합성 역량"], certificates: [],
@@ -40,7 +47,7 @@ const suggestion = (second: string, extra: Partial<Suggestion> = {}): Suggestion
   aiReason: null, reasons: [{ label: "진로", text: `${NAMES[second]} 기획자` }], completed: 9, remaining: 69, ...extra,
 });
 
-function open(path = "/tracks", { student = member, find, save }: { student?: Student; find?: (body: Record<string, unknown>) => Response; save?: Handler } = {}) {
+function open(path = "/tracks", { student = member, find, save, notices = counsel.notices }: { student?: Student; find?: (body: Record<string, unknown>) => Response; save?: Handler; notices?: Counsel["notices"] } = {}) {
   let me = student;
   const held = () => (me.trackIds ?? []).filter((code) => NAMES[code]);
   const routes: Record<string, Handler> = {
@@ -54,6 +61,7 @@ function open(path = "/tracks", { student = member, find, save }: { student?: St
       studentId: me.studentId, checkedOn: "2027-01-01", held: held().map(track), homeUnit: held().length ? "합성학부" : null, college: "합성대학", canChange: !me.isSynthetic,
       notes: [{ message: "합성 안내 문장입니다.", sourceTitle: "합성 공고", sourceUrl: "https://example.ac.kr/notice" }],
       tracks: Object.keys(NAMES).map((code) => ({ ...track(code), college: code === "X003" ? "합성 다대학" : "합성대학" })),
+      counsel: { ...counsel, notices },
     } satisfies Directory),
     "POST /tracks/recommendations": (request) => (find ?? (() => json(200, {
       studentId: me.studentId, mode: "rules", notice: null, remainingToday: 5, summary: "적은 내용의 낱말이 있는 조합을 골랐습니다.", current: suggestion("X002"), picks: [suggestion("X003"), suggestion("X004")],
@@ -77,7 +85,7 @@ function open(path = "/tracks", { student = member, find, save }: { student?: St
 }
 const table = () => screen.findByTestId("combo-table");
 const columns = async () => within(await table()).getAllByRole("columnheader").slice(1).map((cell) => cell.textContent);
-const cell = async (row: string, combo: string) => (await table()).querySelector(`tr:has(th[scope="row"]):nth-child(${(await rows()).indexOf(row) + 1}) td[data-combo="${combo}"]`)!.textContent;
+const cell = async (row: string, combo: string) => (await table()).querySelector(`tr:has(th[scope="row"]):nth-child(${(await rows()).indexOf(row) + 1}) td[data-column="${combo}"]`)!.textContent;
 const rows = async () => within(await table()).getAllByRole("rowheader").map((head) => head.textContent);
 const write = async (text: string) => fireEvent.change(await screen.findByLabelText("관심 분야나 하고 싶은 일"), { target: { value: text } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -264,4 +272,32 @@ it("트랙 자료를 읽지 못하면 알리고 다시 시도한다", async () =
   server.routes["GET /tracks"] = () => apiError(500, "INTERNAL_ERROR", "서버 오류");
   await screen.findByText("트랙 자료를 불러오지 못했습니다");
   expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
+});
+
+it("트랙 상담의 제도와 공고를 알리고, 아직 트랙을 고르지 않았으면 조합을 찾기 전에 권한다", async () => {
+  const order = () => screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+  open();
+  const section = await screen.findByTestId("counsel");
+  expect(section.textContent).toContain("합성 팀상담은 1학년이 상담받는 제도입니다. 합성 제도 안내");
+  expect(within(section).getByRole("listitem").textContent).toBe("합성 트랙 상담합성 센터 · 신청 2027-01-02 09:00부터 2027-01-08 18:00까지신청 받는 중");
+  expect(within(section).getByRole("link", { name: "합성 트랙 상담" }).getAttribute("href")).toBe(notice.url);
+  expect(section.textContent).toContain("문의 합성 상담센터 00-000-0000 · 합성관 1호");
+  expect(within(section).getByRole("link", { name: "상담에 가져갈 자료 만들기" }).getAttribute("href")).toBe("/consultation");
+  expect(order().indexOf("트랙을 바꾸기 전에 상담받기")).toBeGreaterThan(order().indexOf("관심 분야로 찾기"));
+  cleanup();
+
+  open("/tracks", { student: { ...member, trackIds: [], trackNames: [], programPath: null } });
+  await screen.findByTestId("counsel");
+  expect(order().indexOf("트랙을 정하기 전에 상담받기")).toBe(order().indexOf("관심 분야로 찾기") - 1);
+});
+
+it("받고 있는 상담 공고가 없으면 신청할 수 있는 것처럼 적지 않는다", async () => {
+  open("/tracks", { notices: [{ ...notice, status: "closed", closesAt: "2026-12-10T23:59:00+09:00" }] });
+  const section = await screen.findByTestId("counsel");
+  expect(section.textContent).toContain("2027-01-01에 확인한 비교과 목록에는 지금 신청할 수 있는 트랙 상담 공고가 없습니다. 마지막 공고는 합성 트랙 상담이고 2026-12-10 23:59에 마감했습니다.");
+  expect(within(section).queryByRole("listitem")).toBeNull();
+  cleanup();
+
+  open("/tracks", { notices: [{ ...notice, status: "unknown", opensAt: null, closesAt: null }] });
+  expect(within(await screen.findByTestId("counsel")).getByRole("listitem").textContent).toBe("합성 트랙 상담합성 센터 · 신청 기간은 공고에서 확인하세요.기간 확인 필요");
 });

@@ -18,6 +18,7 @@
 "changeRule": {"level": "info", "source": "system", "message": "트랙 변경은 3~7학기 재학생이 정해진 기간에 신청합니다. 2027학년도 1학기 트랙변경 공지는 2027-01-01까지 올라오지 않았습니다."},
 "convertRule": {"source": "system", "message": "트랙을 바꾸면 이미 들은 트랙 전공학점은 일반선택 학점으로 바뀝니다."},
 "sharedRule": {"source": "shared", "message": "같은 과목을 두 트랙에 겹쳐 인정받을 수 없습니다. 두 트랙이 서로 인정하는 과목은 어느 트랙으로 셀지 신청할 수 있습니다."},
+"counsel": {"checkedOn": "2027-01-02", "title": "트랙 팀상담", "message": "1학년이 고르려는 트랙의 교수에게 집단이나 개별로 대학생활과 전공 선택을 상담받는 제도입니다.", "sourceTitle": "학생선택형 평생지도교수제", "sourceUrl": "https://www.hansung.ac.kr/css/7594/subview.do", "office": "학생성공·전공설계센터", "officeUrl": "https://www.hansung.ac.kr/sites/css/index.do", "phone": "02-760-4216, 4287", "place": "상상관 508호, 진리관 303호"},
 "motherTracks": {"O020": ["P013"], "O030": ["R012"], "O070": ["R012"], "O040": ["T022"], "O050": ["T012", "T011", "T013", "T030", "T026"], "O060": ["Y030", "Y040"]},
 "motherRule": {"level": "blocked", "source": "selection", "message": "글로벌인재대학 학과와 그 바탕이 된 트랙은 함께 고를 수 없습니다."},
 "tracks": [

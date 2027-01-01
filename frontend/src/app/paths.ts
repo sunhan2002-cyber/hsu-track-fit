@@ -11,6 +11,7 @@ export const paths = {
   recommendations: "/recommendations",
   roadmap: "/roadmap",
   tracks: "/tracks",
+  consultation: "/consultation",
   today: "/today",
   documents: "/documents",
   quests: "/quests",
@@ -26,7 +27,7 @@ export type NavGroup = { label: string; icon: IconName; pages: readonly [NavPage
 /** 주요 메뉴 다섯 묶음(실험 경로 제외). 메뉴는 묶음의 첫 화면을 열고, 묶음 안의 다른 화면은 본문 위 탭으로 옮겨 다닌다. */
 export const mainNav: readonly NavGroup[] = [
   { label: "물어보기", icon: "chat", pages: [{ to: paths.home, label: "물어보기" }, { to: paths.recommendations, label: "추천" }] },
-  { label: "로드맵", icon: "route", pages: [{ to: paths.roadmap, label: "로드맵" }, { to: paths.tracks, label: "트랙 조합" }] },
+  { label: "로드맵", icon: "route", pages: [{ to: paths.roadmap, label: "로드맵" }, { to: paths.tracks, label: "트랙 조합" }, { to: paths.consultation, label: "상담 자료" }] },
   { label: "이번 주", icon: "week", pages: [{ to: paths.today, label: "이번 주 할 일" }] },
   {
     label: "공부",

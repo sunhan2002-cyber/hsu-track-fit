@@ -4,14 +4,12 @@ import { canEditAcademics } from "../session/academics";
 import { useAcademicsKey, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
 import { AcademicsForm } from "./AcademicsForm";
-import { safeSourceUrl, SourceBadge } from "./labels";
+import { areaAmount, safeSourceUrl, SourceBadge } from "./labels";
 import type { Graduation, GraduationArea, Roadmap } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 const statusLabels: Record<string, string> = { met: "충족", missing: "부족", needs_review: "확인 필요" };
 const exceptionLabels: Record<string, string> = { standard: "예외 없음", approved_substitution: "대체인정 승인" };
-const units: Record<string, string> = { credits: "학점", points: "pt", course: "과목", evidence: "건" };
-const amount = (value: number | null, metric: string | null) => (value === null ? "확인 필요" : `${value}${units[metric ?? ""] ?? ""}`);
 
 const NO_CHOICES: NonNullable<Graduation["trackChoices"]> = [];
 
@@ -82,11 +80,11 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
               <td className="row-edit">
                 <strong>{statusLabels[area.status] ?? area.status}</strong>
               </td>
-              <td data-label="기준">{amount(area.minimum, area.metric)}</td>
-              <td data-label="확정">{amount(area.confirmed, area.metric)}</td>
-              <td data-label="확정 잔여">{amount(area.remaining, area.metric)}</td>
-              <td data-label="계획 포함 예상">{amount(area.projected, area.metric)}</td>
-              <td data-label="예상 잔여">{amount(area.projectedRemaining, area.metric)}</td>
+              <td data-label="기준">{areaAmount(area.minimum, area.metric)}</td>
+              <td data-label="확정">{areaAmount(area.confirmed, area.metric)}</td>
+              <td data-label="확정 잔여">{areaAmount(area.remaining, area.metric)}</td>
+              <td data-label="계획 포함 예상">{areaAmount(area.projected, area.metric)}</td>
+              <td data-label="예상 잔여">{areaAmount(area.projectedRemaining, area.metric)}</td>
               <td className="row-note">
                 {area.reason}
                 <RuleSource area={area} />

@@ -26,6 +26,7 @@ describe("앱 경로 (W1R2-GH-01)", () => {
     ["/recommendations", "추천"],
     ["/roadmap", "로드맵"],
     ["/tracks", "트랙 조합"],
+    ["/consultation", "상담 자료"],
     ["/today", "이번 주 할 일"],
     ["/documents", "학습 자료"],
     ["/quests", "문항 검수·풀이"],

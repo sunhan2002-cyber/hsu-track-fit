@@ -4,12 +4,12 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { Icon } from "../components/Icon";
 import { useSessionResource } from "../session/SessionProvider";
 import { CheckSection } from "./CheckSection";
-import { actionKindLabel, formatKst, issueMessage, safeSourceUrl, SourceBadge } from "./labels";
+import { actionKindLabel, formatKst, issueMessage, mainName, safeSourceUrl, SourceBadge } from "./labels";
 import type { Action, Today } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 /**
- * 이번 주 할 일 (W1R2-GH-04 / W1-FIX-GH-02). 가장 최근에 저장한 로드맵 기준.
+ * 이번 주 할 일 (W1R2-GH-04 / W1-FIX-GH-02). 저장한 대표 로드맵 기준.
  * 행동 순서는 서버(선한 rank_actions)가 정한다. topAction만 첫 행동으로, next·later는 따로 보여 준다.
  */
 export function TodayWorkspace() {
@@ -18,14 +18,14 @@ export function TodayWorkspace() {
     const [catalog, roadmaps] = await Promise.all([roadmapApi.catalog(signal), roadmapApi.list(signal)]);
     const roadmap = roadmaps[0] ?? null;
     const today = roadmap ? await roadmapApi.today(roadmap.roadmapId, signal) : null;
-    return { catalog, roadmap, today };
+    return { catalog, roadmap, today, main: mainName(roadmaps) };
   });
 
   if (data.status === "idle" || data.status === "loading") return <p role="status">이번 주 할 일을 불러오는 중…</p>;
   if (data.status === "error") {
     return <ErrorNotice title="이번 주 할 일을 불러오지 못했습니다" error={data.error} onRetry={data.reload} />;
   }
-  const { catalog, roadmap, today } = data.value;
+  const { catalog, roadmap, today, main } = data.value;
   if (!roadmap || !today) {
     return (
       <div className="notice">
@@ -46,7 +46,7 @@ export function TodayWorkspace() {
           <div>
             <h2 id="plan-actions">로드맵에서 할 일</h2>
             <p className="sub" data-testid="today-meta">
-              저장한 로드맵 기준 · {formatKst(today.today.asOf)}
+              {main ? `대표 계획 '${main}'` : "저장한 로드맵"} 기준 · {formatKst(today.today.asOf)}
             </p>
           </div>
           <button type="button" onClick={data.reload}>

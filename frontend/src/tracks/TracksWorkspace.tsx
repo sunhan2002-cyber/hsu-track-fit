@@ -1,23 +1,18 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router";
+import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useHeadline } from "../components/Page";
-import { useAcademicsKey, useSession, useSessionResource, type ResourceState } from "../session/SessionProvider";
+import { CounselSection } from "../consultation/CounselSection";
+import { useAcademicsKey, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
+import { useLatest } from "../session/useLatest";
 import { CompareCombos } from "./CompareCombos";
 import { FindCombos } from "./FindCombos";
 import { createTracksApi, MAX_COMBOS, type Directory, type TracksApi } from "./tracksApi";
 
 /** 비교에 담은 조합. 주소(?combo=…)에 남겨 새로고침하거나 뒤로 가도 그대로다. */
 export type Basket = { chosen: readonly string[]; full: boolean; has(combo: string): boolean; toggle(combo: string): void; replace(combos: readonly string[]): void };
-
-/** 다시 불러오는 동안에도 화면이 비지 않게 마지막으로 받은 값을 보여 준다. */
-export function useLatest<T>(state: ResourceState<T>): T | null {
-  const [kept, setKept] = useState<T | null>(null);
-  const value = state.status === "ready" ? state.value : kept;
-  if (value !== kept) setKept(value);
-  return value;
-}
 
 /** 받침에 맞는 조사를 붙인다. */
 const josa = (word: string, closed: string, open: string) => {
@@ -37,14 +32,24 @@ export function TracksWorkspace({ student }: { student: Student }) {
 }
 
 function Combos({ student, directory, tracksApi }: { student: Student; directory: Directory; tracksApi: TracksApi }) {
-  const { held, notes, checkedOn } = directory;
+  const { held, notes, checkedOn, counsel } = directory;
   const [first, second] = held;
   useHeadline(first && second ? `지금 조합은 ${josa(first.name, "과", "와")} ${josa(second.name, "이에요", "예요")}` : "나에게 맞는 트랙을 찾아볼까요?");
   const basket = useBasket(directory);
+  const counselling = (
+    <CounselSection title={second ? "트랙을 바꾸기 전에 상담받기" : "트랙을 정하기 전에 상담받기"} counsel={counsel}>
+      <Link className="button" to={paths.consultation}>
+        상담에 가져갈 자료 만들기
+      </Link>
+    </CounselSection>
+  );
   return (
     <>
+      {/* 아직 정하지 않았으면 조합을 찾기 전에 상담부터 권한다. */}
+      {!second && counselling}
       <FindCombos directory={directory} tracksApi={tracksApi} basket={basket} />
       <CompareCombos student={student} directory={directory} tracksApi={tracksApi} basket={basket} />
+      {second && counselling}
       <section aria-labelledby="track-notes">
         <h2 id="track-notes">트랙을 고르기 전에 알아 둘 점</h2>
         <ul className="track-notes">

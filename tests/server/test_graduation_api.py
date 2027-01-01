@@ -126,12 +126,15 @@ class GraduationTests(PlanCase):
         self.assertEqual((3, None), (areas["total"]["confirmed"], areas["total"]["remaining"]))
         self.assertEqual(["SYN-HIST-101"], result["pendingRecognitionCourseCodes"])
 
-    def test_unclear_plan_items_are_not_projected(self):
+    def test_unclear_plan_items_count_only_toward_the_total(self):
         client = self.session(STUDENT_2)
         self.import_all(client)
-        base = self.graduation(client)[1]["total"]["projected"]
-        plan = self.ok(self.save(client, self.plan(client), [{**BASIC, "courseId": c} for c in ("SYN-MAJOR-31", COURSE_1)]))
-        self.assertEqual(base, self.graduation(client)[1]["total"]["projected"])  # 두 트랙 공통, 이수구분 자료 없음
+        plan = self.ok(self.save(client, self.plan(client), []))
+        before = self.graduation(client)[1]
+        plan = self.ok(self.save(client, plan, [{**BASIC, "courseId": c} for c in ("SYN-MAJOR-31", COURSE_1)]))
+        after = self.graduation(client)[1]  # 두 트랙 공통, 이수구분 자료 없음
+        self.assertEqual({"total": 6}, {name: after[name]["projected"] - area["projected"] for name, area in before.items()
+                                        if area["projected"] != after[name]["projected"]})
         self.ok(self.save(client, plan, [{**BASIC, "courseId": "SYN-LIBERAL-11"}]))
         self.assertEqual(3, self.graduation(client)[1]["liberal"]["projected"])
 

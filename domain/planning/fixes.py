@@ -37,7 +37,7 @@ def term_name(term):
     return f"{term[:4]}년 {term[-1]}학기"
 
 
-def _with(name, closed, opened):
+def josa(name, closed, opened):
     """이름 뒤에 조사를 붙인다. 괄호 같은 기호를 빼고 마지막 글자의 받침을 보며, 숫자와 영문자는 읽는 소리로 정한다."""
     last = re.sub(r"[\W_]", "", name)[-1:]
     batchim = (ord(last) - 0xAC00) % 28 if "가" <= last <= "힣" else last.upper() in tuple("013678LMNR")
@@ -106,7 +106,7 @@ def term_issues(items, facts, cohort=None):
             totals.setdefault(item["term"], {}).setdefault(item["courseId"], item["itemId"])
         if item["status"] == "planned" and fact["curriculum"] and int(item["term"][-1]) not in fact["opens"]:
             add("OFFERING_MISMATCH", "HSU-CURRICULUM-TERM", [item["itemId"]], "needs_review",
-                f"{_with(fact['title'], '은', '는')} 공식 교육과정에 {curriculum_name(fact['curriculum'])} 과목으로 올라 있는데 {term_name(item['term'])}에 담았습니다. "
+                f"{josa(fact['title'], '은', '는')} 공식 교육과정에 {curriculum_name(fact['curriculum'])} 과목으로 올라 있는데 {term_name(item['term'])}에 담았습니다. "
                 "그 학기에 열리지 않을 수 있습니다.", fact["sourceUrl"])
     rule = school_limit(cohort)
     for term, courses in sorted(totals.items()):
@@ -157,7 +157,7 @@ class _Board:
         item = next(i for i in self.items if i["itemId"] == item_id)
         before, item["term"] = item["term"], term
         self._record("move", item["courseId"], item_id, before, term,
-                     f"{_with(self.facts[item['courseId']]['title'], '을', '를')} {term_name(before)}에서 {term_name(term)}로 옮기기")
+                     f"{josa(self.facts[item['courseId']]['title'], '을', '를')} {term_name(before)}에서 {term_name(term)}로 옮기기")
 
     def remove(self, item_id):
         item = next(i for i in self.items if i["itemId"] == item_id)
@@ -243,7 +243,8 @@ def _required_title(board, moved):
     if len(added) == 1:
         what = f"{term_name(added[0]['to'])}에 {board.facts[added[0]['courseId']]['title']} 넣"
     else:
-        what = f"{LABELS[board.facts[added[0]['courseId']]['kind']]} {len(added)}과목을 학기별로 넣"
+        fact = board.facts[added[0]["courseId"]]
+        what = f"{fact['trackName'] + ' ' if fact.get('trackName') else ''}{LABELS[fact['kind']]} {len(added)}과목을 학기별로 넣"
     moves = [c for c in board.changes if c["op"] == "move"]
     if moves:
         return what + f"고 {moves[0]['title'] if len(moves) == 1 else f'다른 {len(moves)}과목'} 옮기기"
@@ -264,7 +265,7 @@ def _overloaded(need, board, timeline):
     options = []
     if moved:
         moves = moved.changes
-        options.append((f"{_with(moves[0]['title'], '을', '를')} {term_name(moves[0]['to'])}로 옮기기" if len(moves) == 1 else f"{len(moves)}과목을 다른 학기로 옮기기", moved, []))
+        options.append((f"{josa(moves[0]['title'], '을', '를')} {term_name(moves[0]['to'])}로 옮기기" if len(moves) == 1 else f"{len(moves)}과목을 다른 학기로 옮기기", moved, []))
     if removed:
         names = [change["title"] for change in removed.changes]
         options.append((f"{names[0]} 빼기" if len(names) == 1 else f"{len(names)}과목 빼기", removed, []))

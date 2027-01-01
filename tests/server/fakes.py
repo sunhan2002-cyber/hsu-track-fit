@@ -101,6 +101,8 @@ def fake_assistant(name, payload):
     elif name == "plan_fixes":
         body = {"summary": "두 안은 듣는 학기에서 갈립니다.", "options": [
             {"id": option["id"], "text": f"검증용 설명입니다. {option['credits'][0]}으로 바뀝니다."} for option in payload["options"]]}
+    elif name == "consult_questions":
+        body = {"questions": ["검증용 질문입니다. 대학원에 가려면 무엇을 준비해야 하나요?", "졸업까지 99학점이 더 필요한가요?"]}  # 자료에 없는 숫자를 일부러 넣는다.
     else:
         body = {"summary": "요청과 가까운 후보를 골랐습니다.", "picks": [
             {"id": row.split("|")[0], "reason": f"검증용 이유: {row.split('|')[1]}"} for row in payload["rows"][:2]] + [{"id": "C999", "reason": "없는 후보"}]}

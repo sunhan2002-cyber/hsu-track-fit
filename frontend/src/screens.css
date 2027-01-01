@@ -90,7 +90,10 @@
   .approval-done ul { display: grid; gap: 4px; padding-left: 18px; list-style: disc; }
 
   /* 로드맵 */
-  .roadmap-select { display: grid; gap: 6px; font-weight: 700; }
+  .plan-picker .chips small { margin-left: 8px; padding-left: 8px; border-left: 1px solid currentColor; font-size: 13px; line-height: 1.2; }
+  .plan-about { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+  .plan-about > p { flex: 1 1 280px; }
+  .plan-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .inline-field select { min-height: 44px; }
   :is(.ahead, .term-grid) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .term { display: flex; flex-direction: column; min-width: 0; padding: 22px 22px 16px; border-radius: 24px; background: var(--soft); }
@@ -124,7 +127,7 @@
   .ledger [data-now] { font-weight: 700; }
   .course-discovery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1 0 100%; gap: 14px; }
   .course-discovery label { display: grid; align-content: start; gap: 6px; font-weight: 700; }
-  .add-item > .course-choice { flex: 1 0 100%; }
+  .add-item > :is(.course-choice, .wide) { flex: 1 0 100%; }
   .custom-course { gap: 12px; }
   .course-survey { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; border-radius: 24px; background: var(--soft); }
   .course-survey h3 { font-size: 18px; }
@@ -175,7 +178,6 @@
 
   /* 트랙 조합 */
   .combo-search { align-items: start; }
-  .combo-search > .wide { flex: 1 0 100%; }
   .combo-search > .buttons { flex: 1 0 100%; }
   .combo-result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .combo-reasons { display: grid; gap: 3px; }
@@ -184,17 +186,17 @@
   .combo-chosen { display: flex; flex-wrap: wrap; gap: 8px; }
   .combo-chosen li { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: var(--soft); font-size: 14px; }
   .combo-chosen button { flex: none; }
-  .combo-compare { container-type: inline-size; }
-  .combo-compare table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
-  .combo-compare :is(th, td) { padding: 16px 18px 16px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  .combo-compare :is(th, td):last-child { padding-right: 0; }
-  .combo-compare thead th { vertical-align: bottom; font-size: 15px; line-height: 1.5; }
-  .combo-compare thead span:not(.tag) { display: block; }
-  .combo-compare thead th:first-child { width: 104px; }
-  .combo-compare tbody th { font-size: 13px; color: var(--sub); }
-  .combo-compare td > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .combo-compare summary { min-height: 32px; font-size: 14px; font-weight: 500; }
-  .combo-compare [data-status="blocked"] { color: var(--coral); }
+  .compare-table { container-type: inline-size; }
+  .compare-table table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+  .compare-table :is(th, td) { padding: 16px 18px 16px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .compare-table :is(th, td):last-child { padding-right: 0; }
+  .compare-table thead th { vertical-align: bottom; font-size: 15px; line-height: 1.5; }
+  .compare-table thead span:not(.tag) { display: block; }
+  .compare-table thead th:first-child { width: 104px; }
+  .compare-table tbody th { font-size: 13px; color: var(--sub); }
+  .compare-table td > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .compare-table summary { min-height: 32px; margin-block: -5px; font-size: 14px; font-weight: 500; }
+  .compare-table [data-status="blocked"] { color: var(--coral); }
   .combo-left b { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; }
   .track-meter { display: grid; gap: 4px; }
   .combo-courses { display: grid; gap: 2px; font-size: 13px; }
@@ -209,14 +211,36 @@
   .track-cards a { display: inline-block; margin-left: 8px; }
   .track-notes { display: grid; gap: 8px; padding-left: 18px; list-style: disc; font-size: 14px; }
 
+  /* 상담 자료. 화면에 보이는 그대로 종이에 옮긴다. */
+  .paper-head { display: none; }
+  .copy-box { display: grid; gap: 6px; }
+  .copy-box textarea { width: 100%; font-size: 14px; }
+  .consult-questions li, .consult-ideas li { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .consult-questions label { display: flex; flex: 1; gap: 12px; font-size: 15px; cursor: pointer; }
+  .consult-questions input { margin-top: 2px; }
+  .consult-questions li > span { padding-left: 32px; }
+  .consult-questions small { display: block; }
+  .consult-questions [data-off="true"] span { color: var(--sub); text-decoration: line-through; }
+  .consult-questions [data-off="true"] small { text-decoration: none; }
+  .consult-questions button { margin-block: -10px; }
+  .consult-ideas { width: 100%; }
+  .consult-ideas li { align-items: center; }
+  .consult-ideas button { flex: none; }
+  .consult-areas tbody th { padding-right: 10px; font-size: 14px; font-weight: 500; color: var(--ink); }
+  .consult-ledger th { width: 112px; color: var(--ink); }
+  .consult-ledger th span { display: block; font-weight: 400; color: var(--sub); }
+  :is(.consult-issues, .consult-sources) { display: grid; gap: 4px; font-size: 14px; }
+  .consult-sources li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
+  .consult-sources span { color: var(--sub); }
+
   /* 조합이 나란히 들어가지 않는 폭에서는 항목마다 조합을 아래로 쌓는다. */
   @container (max-width: 560px) {
-    .combo-compare :is(table, tbody, tr, tbody th, td) { display: block; }
-    .combo-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .combo-compare tr { padding: 18px 0; border-bottom: 1px solid var(--line); }
-    .combo-compare tbody th { width: auto; padding: 0; border: 0; font-size: 16px; color: var(--ink); }
-    .combo-compare td, .combo-compare td:last-child { margin-top: 12px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--soft); }
-    .combo-compare td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; color: var(--navy); }
+    .compare-table :is(table, tbody, tr, tbody th, td) { display: block; }
+    .compare-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .compare-table tr { padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .compare-table tbody th { width: auto; padding: 0; border: 0; font-size: 16px; color: var(--ink); }
+    .compare-table td, .compare-table td:last-child { margin-top: 12px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--soft); }
+    .compare-table td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 13px; font-weight: 700; color: var(--navy); }
   }
 
   /* 이번 주 */
@@ -409,5 +433,27 @@
     .award-year time { grid-row: 2; }
     .award-year strong { grid-row: 1; grid-column: 2; }
     .gpa b { font-size: 13px; }
+    .consult-areas td { padding-right: 8px; font-size: 13px; white-space: nowrap; }
+    .consult-areas thead th { padding-right: 8px; font-size: 12px; overflow-wrap: normal; }
+  }
+}
+
+/* 상담 자료의 종이 모양. 질문마다 답을 적을 자리를 비워 둔다. */
+@media print {
+  .campus-app {
+    .paper-head { display: grid; gap: 1mm; margin-bottom: 6mm; }
+    .paper-head h2 { font-size: 17pt; }
+    .paper-blanks { display: flex; gap: 8mm; margin-top: 3mm; }
+    .paper-blanks span { flex: 1; padding-bottom: 1mm; border-bottom: .3mm solid #555; }
+    .consult-questions { counter-reset: question; }
+    .consult-questions li { display: block; padding: 2mm 0 7mm; border-top: 0; border-bottom: .3mm dotted #777; }
+    .consult-questions li[data-off="true"] { display: none; }
+    .consult-questions li::before { counter-increment: question; content: counter(question) ". "; font-weight: 700; }
+    .consult-questions label { display: inline; font-size: inherit; }
+    .consult-questions input { display: none; }
+    .consult-questions li > span { padding-left: 0; }
+    .data-table, .data-table :is(th, td), .consult-areas tbody th { font-size: 9.5pt; }
+    .data-table :is(th, td) { padding-block: 1mm; }
+    :is(.consult-issues, .consult-sources, small, .sub, .hint) { font-size: 9pt; }
   }
 }

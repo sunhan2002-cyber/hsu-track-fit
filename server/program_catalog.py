@@ -5,6 +5,7 @@ import re
 import threading
 from pathlib import Path
 from bs4 import BeautifulSoup
+from domain.planning.tracks import load_facts
 from trackfit_courses.engine import SKILLS
 from . import db
 from .config import KST
@@ -85,6 +86,22 @@ def listing(conn):
     row=conn.execute('SELECT * FROM program_listing').fetchone();packed=bundled()
     newer=row and row['checked_on']>=max((p['source']['checkedOn'] for p in packed),default='')
     return json.loads(row['programs_json']) if newer else packed
+
+COUNSEL=re.compile(r'(?:트랙|전공).*(?:상담|멘토링|설명회|박람회)|팀\s*상담')  # 예: 전공설계지도(AA) 상담, 전공트랙팀상담
+
+def counselling(conn,now):
+    """트랙을 고르기 전에 받을 수 있는 상담: 학교 제도 안내와, 공고마다 지금 신청할 수 있는지. 받는 중이거나 곧 받는 공고가 없으면 마지막에 마감한 공고 하나를 알린다."""
+    at=now.astimezone(KST).isoformat();latest=listing(conn)
+    def rows(programs):
+        for p in programs:
+            if not COUNSEL.search(p['title']):continue
+            when=p['application'] or {'opensAt':None,'closesAt':None}
+            status='unknown' if not p['application'] else 'upcoming' if at<when['opensAt'] else 'open' if at<=when['closesAt'] else 'closed'
+            yield {'title':p['title'],'organizer':p['organizer'],'url':p['source']['url'],'status':status,**when}
+    notices=sorted((r for r in rows(latest) if r['status']!='closed'),key=lambda r:(('open','upcoming','unknown').index(r['status']),r['closesAt'] or ''))
+    # 마감한 공고는 학교 목록에서 내려가므로 저장소에 담긴 목록에서도 찾는다.
+    past=sorted((r for r in rows([*bundled(),*latest]) if r['status']=='closed'),key=lambda r:r['closesAt'])
+    return {**load_facts()['counsel'],'listUrl':HOST+LISTING,'listedOn':max((p['source']['checkedOn'] for p in latest),default=None),'notices':notices or past[-1:]}
 
 def recommend(mine,planned=(),programs=None):
     programs=bundled() if programs is None else programs

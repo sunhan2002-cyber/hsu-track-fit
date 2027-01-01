@@ -120,7 +120,7 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
     button:not(.primary, .bare, .link-button) { background: var(--ground-deep); }
   }
   .check-line { display: flex; align-items: center; gap: 10px; min-height: 46px; font-size: 15px; font-weight: 500; }
-  :is(.add-item, .upload-form) > .check-line { display: flex; flex: 0 1 auto; font-weight: 500; }
+  :is(.add-item, .upload-form, .check-options) > .check-line { display: flex; flex: 0 1 auto; font-weight: 500; }
   .check-line input[type="checkbox"] { width: 20px; }
   .field-error { font-size: 14px; font-weight: 500; color: var(--coral); }
   .inline-field { display: flex; align-items: center; gap: 10px; color: var(--sub); }
@@ -130,8 +130,9 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
   :is(.filter, .year-filter) button,
   .chips :is(button, a),
   .choice-chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border: 1px solid var(--edge); border-radius: 22px; background: #fff; font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--ink); text-decoration: none; }
-  :is(.filter, .year-filter, .chips) :is(button, a):hover:not(:disabled, [aria-pressed="true"]) { background: var(--soft); }
+  :is(.filter, .year-filter, .chips) :is(button, a):hover:not(:disabled, [aria-pressed="true"], [aria-current]) { background: var(--soft); }
   :is(.filter, .year-filter) [aria-pressed="true"],
+  .chips [aria-current],
   .choice-chips :checked + span { border-color: var(--navy); background: var(--navy); font-weight: 700; color: #fff; }
   .choice-chips label { position: relative; cursor: pointer; }
   .choice-chips :is([type="checkbox"], [type="radio"]) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
@@ -385,4 +386,30 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .campus-app :is(button, .button, .main-nav a, .tabs a) { transition: background-color .15s; }
+}
+
+/* 종이에는 본문만 남긴다. 메뉴와 내 계획, 단추와 고르는 칸은 나오지 않는다. */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html:has(.campus-app) { background: none; }
+  .campus-app {
+    display: block;
+    min-height: 0;
+    padding: 0 !important;
+    background: none;
+    font-size: 10pt;
+    line-height: 1.5;
+    color: #000;
+
+    :is(.skip-link, .rail, .tabs, .plan, .page-head, .no-print, button, .button), .sheet > footer { display: none !important; }
+    .sheet { display: block; min-height: 0; padding: 0; border-radius: 0; }
+    .sheet > * { max-width: none; }
+    .page { display: block; }
+    .page > section { display: block; margin-bottom: 6mm; }
+    .page > section > * + * { margin-top: 2mm; }
+    h2 { font-size: 12pt; }
+    :is(h2, h3, p:has(+ table)) { break-after: avoid; }
+    :is(tr, li) { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
 }

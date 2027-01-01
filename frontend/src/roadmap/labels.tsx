@@ -1,4 +1,4 @@
-import type { SourceStatus } from "./roadmapApi";
+import type { Roadmap, SourceStatus } from "./roadmapApi";
 
 /**
  * 서버 값 → 화면 문구. 알 수 없는 값은 꾸미지 않고 원래 코드를 보여 준다.
@@ -57,7 +57,16 @@ const issueMessages: Record<string, string> = {
   DUPLICATE_COURSE: "같은 학기에 같은 과목이 또 있어 학점은 한 번만 셌습니다.",
   OFFERING_MISMATCH: "규칙에 적힌 개설 학기와 계획한 학기가 다릅니다.",
 };
-export const issueMessage = ({ code, message }: { code: string; message: string }) => (message === code ? (issueMessages[code] ?? code) : message);
+/** 계획이 여러 개일 때만 대표 계획의 이름. 하나뿐이면 어느 계획인지 적지 않는다. 서버는 대표를 맨 앞에 준다. */
+export const mainName = (plans: readonly Roadmap[]) => (plans.length > 1 ? plans[0]!.name : null);
+
+/** 코드를 따로 받지 않는 비교와 상담 자료에서 쓴다. */
+export const issueText = (message: string) => issueMessages[message] ?? message;
+export const issueMessage = ({ code, message }: { code: string; message: string }) => (message === code ? issueText(code) : message);
+
+const areaUnits: Record<string, string> = { credits: "학점", points: "pt", course: "과목", evidence: "건" };
+/** 졸업 점검의 값과 단위. 확인되지 않은 값을 0으로 적지 않는다. */
+export const areaAmount = (value: number | null, metric: string | null) => (value === null ? "확인 필요" : `${value}${areaUnits[metric ?? ""] ?? ""}`);
 
 export const actionKindLabel = (kind: string) =>
   ({ deadline: "신청·마감", plan_check: "계획 점검", learning: "학습", prerequisite: "선행 학습" })[kind] ?? kind;
@@ -92,3 +101,9 @@ export function safeSourceUrl(value: unknown): string | null {
 
 export const points = (value: number) => `${value.toLocaleString("ko-KR")}pt`;
 export const credits = (value: number) => `${value}학점`;
+
+const plainFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" });
+/** 한국 시각을 2027-01-04 18:00으로. */
+export const plainTime = (value: string) => plainFormat.format(new Date(value));
+/** 한국 날짜를 2027-01-04로. 날짜만 온 값은 그대로 둔다. */
+export const plainDay = (value: string) => (value.length === 10 ? value : plainTime(value).slice(0, 10));

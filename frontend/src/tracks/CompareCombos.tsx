@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { isApiError, STUDENT_CHANGED } from "../api/client";
 import { paths } from "../app/paths";
+import { CompareTable, type CompareRow } from "../components/CompareTable";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { credits } from "../roadmap/labels";
 import { useAcademicsKey, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
+import { useLatest } from "../session/useLatest";
 import { CheckList, TrackSelect } from "./FindCombos";
-import { useLatest, type Basket } from "./TracksWorkspace";
+import type { Basket } from "./TracksWorkspace";
 import {
   comboName, kindLabels, MAX_COMBOS, stateLabels, type Combo, type Comparison, type CourseState, type Directory, type MovedCourse, type Side, type TracksApi,
 } from "./tracksApi";
@@ -115,11 +117,10 @@ function AddCombo({ directory: { held, tracks }, basket }: Pick<Props, "director
 
 const statusText = { open: "따로 붙은 조건 없음", conditional: "확인할 조건 있음", blocked: "고를 수 없는 조합" } as const;
 const short = (name: string) => name.replace(/트랙$/, "");
-type Row = [label: string, cell: (combo: Combo) => ReactNode];
 
 function ComboTable({ comparison: { combos }, onUse }: { comparison: Comparison; onUse?(combo: Combo): void }) {
   const others = combos.filter((combo) => !combo.isCurrent);
-  const rows: Row[] = [["남은 전공 학점", (combo) => <Remaining combo={combo} />]];
+  const rows: CompareRow<Combo>[] = [["남은 전공 학점", (combo) => <Remaining combo={combo} />]];
   // 지금 조합이 있을 때만 무엇이 달라지는지 견줄 수 있다.
   if (others.some((combo) => combo.remainingChange !== null)) rows.push(["전공에서 빠지는 과목", (combo) => <Moved combo={combo} courses={combo.lost} />]);
   if (others.some((combo) => combo.gained.length > 0)) rows.push(["새로 전공이 되는 과목", (combo) => <Moved combo={combo} courses={combo.gained} />]);
@@ -133,41 +134,22 @@ function ComboTable({ comparison: { combos }, onUse }: { comparison: Comparison;
     rows.push(["내 트랙", (combo) => combo.isCurrent ? "지금 쓰는 조합입니다." : combo.status === "blocked" ? "고를 수 없습니다."
       : <button type="button" className="small" onClick={() => onUse(combo)}>내 트랙으로 쓰기</button>]);
   }
-  return (
-    <div className="combo-compare">
-      <table data-testid="combo-table">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className="sr-only">항목</span>
-            </th>
-            {combos.map((combo) => (
-              <th key={combo.combo} scope="col">
-                {combo.tracks.map((side, index) => (
-                  <span key={side.code}>
-                    <small>제{index + 1}트랙</small> {side.name}
-                  </span>
-                ))}
-                {combo.isCurrent && <span className="tag">지금 조합</span>}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([label, cell]) => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              {combos.map((combo) => (
-                <td key={combo.combo} data-combo={combo.combo} data-label={combo.tracks.map((side) => short(side.name)).join(" + ") + (combo.isCurrent ? " (지금)" : "")}>
-                  <div>{cell(combo)}</div>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const columns = combos.map((combo) => ({
+    id: combo.combo,
+    label: combo.tracks.map((side) => short(side.name)).join(" + ") + (combo.isCurrent ? " (지금)" : ""),
+    value: combo,
+    head: (
+      <>
+        {combo.tracks.map((side, index) => (
+          <span key={side.code}>
+            <small>제{index + 1}트랙</small> {side.name}
+          </span>
+        ))}
+        {combo.isCurrent && <span className="tag">지금 조합</span>}
+      </>
+    ),
+  }));
+  return <CompareTable columns={columns} rows={rows} testId="combo-table" />;
 }
 
 function Remaining({ combo: { remaining, afterPlan, remainingChange, isCurrent, tracks } }: { combo: Combo }) {

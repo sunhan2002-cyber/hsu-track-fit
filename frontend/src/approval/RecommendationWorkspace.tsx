@@ -9,6 +9,7 @@ import { Recommendations } from "../features/recommendations/Recommendations";
 import { createHistoryApi, type History } from "../history/historyApi";
 import { skillLevels } from "../history/records";
 import { usePicks, useReloadPlan } from "../plan/PlanProvider";
+import { mainName } from "../roadmap/labels";
 import type { Roadmap } from "../roadmap/roadmapApi";
 import { termSuggestions } from "../roadmap/terms";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
@@ -34,7 +35,7 @@ export function RecommendationWorkspace({ student, load, children }: { student: 
   const history = useSessionResource((signal) => historyApi.get(signal));
   const plan = useSessionResource(async (signal) => {
     const [catalog, roadmaps] = await Promise.all([roadmapApi.catalog(signal), roadmapApi.list(signal)]);
-    return { catalog, roadmap: roadmaps[0] ?? null };
+    return { catalog, roadmap: roadmaps[0] ?? null, main: mainName(roadmaps) };
   });
   const [notice, setNotice] = useState<string | null>(null);
   const settled = (status: string) => status === "ready" || status === "error";
@@ -78,7 +79,7 @@ export function RecommendationWorkspace({ student, load, children }: { student: 
   );
 }
 
-type Plan = { catalog: Awaited<ReturnType<ReturnType<typeof useRoadmapApi>["catalog"]>>; roadmap: Roadmap | null };
+type Plan = { catalog: Awaited<ReturnType<ReturnType<typeof useRoadmapApi>["catalog"]>>; roadmap: Roadmap | null; main: string | null };
 
 type FlowProps = {
   student: Student;
@@ -196,6 +197,7 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
           catalog={plan.catalog}
           history={history}
           basis={roadmap}
+          main={plan.main}
           terms={termSuggestions(student.term)}
           onSaved={(next) => {
             setRoadmap(next);

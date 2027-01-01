@@ -12,6 +12,7 @@ from .errors import ApiError
 
 UNSET = object()
 MAX_FIXED = 10  # 수정안을 한 번에 만들어 주는 문제 수. 앞의 문제를 고치면 다음 문제의 수정안이 나온다.
+MAX_COMPARED = 3
 
 
 def _draft(saved, items):
@@ -25,10 +26,10 @@ def _draft(saved, items):
 
 
 class _Checker:
-    """한 학생의 계획을 바꿔 가며 점검한다. 자료는 한 번만 읽는다."""
+    """한 학생의 계획을 바꿔 가며 점검한다. 자료(case)는 한 번만 읽는다."""
 
-    def __init__(self, conn, scope, now, max_credits):
-        self.case, self.now, self.on, self.own = graduation.Case(conn, scope), now, now.astimezone(KST).date().isoformat(), max_credits
+    def __init__(self, case, now, max_credits):
+        self.case, self.on, self.own = case, now.astimezone(KST).date().isoformat(), max_credits
         self.student, self.names = self.case.student, course_facts.track_names()
         self.data = roadmaps.own_rules(self.student, self.case.data)
         self.rules = {rule["ruleId"]: rule for rule in self.data["rules"]}
@@ -159,10 +160,33 @@ class _Checker:
                 shown.setdefault(mark, issue["key"])
 
 
+def _urgent_first(issue):
+    return issue["status"] != "action_required"
+
+
+def summarize(case, plan, now):
+    """저장한 계획 하나의 (졸업 점검, 급한 순서의 문제, 계획 학점). 수정안은 만들지 않는다."""
+    checker = _Checker(case, now, plan["maxCredits"])
+    checked, issues, _, _ = checker.check(plan)
+    return checked, sorted(issues, key=_urgent_first), calculate_credits(case.student, plan, checker.dataset(plan)["courses"])
+
+
+def compare(conn, scope, ids, now):
+    """저장한 계획들을 같은 기준으로 점검해 나란히 둔다. 학점은 들은 과목에 그 계획을 더한 값이다."""
+    case, rows = graduation.Case(conn, scope), []
+    for roadmap_id in dict.fromkeys(ids):
+        plan = roadmaps.get(conn, scope, roadmap_id)
+        checked, issues, credits = summarize(case, plan, now)
+        rows.append({"roadmap": plan, "plannedCredits": credits["plannedCredits"], "plannedCreditsByTerm": credits["plannedCreditsByTerm"],
+                     "issues": [{"message": issue["message"], "status": issue["status"]} for issue in issues],
+                     "areas": [{key: area[key] for key in ("areaId", "label", "minimum", "projected")} for area in checked["areas"] if area["metric"] == "credits"]})
+    return {"studentId": scope.student_id, "plans": rows}
+
+
 def check(conn, scope, roadmap_id, now, max_credits=UNSET, remaining_terms=None, items=None, fixes=True):
     """로드맵 점검과 할 일. items를 주면 저장본 대신 그 편집본을 점검하고, max_credits를 주지 않으면 저장해 둔 학생의 상한을 쓴다."""
     saved = roadmaps.get(conn, scope, roadmap_id)
-    checker = _Checker(conn, scope, now, saved["maxCredits"] if max_credits is UNSET else max_credits)
+    checker = _Checker(graduation.Case(conn, scope), now, saved["maxCredits"] if max_credits is UNSET else max_credits)
     plan = saved if items is None else _draft(saved, items)
     if unknown := {i["courseId"] for i in plan["items"]} - set(checker.case.courses):
         raise ApiError(400, "UNKNOWN_COURSE", "과목 목록에 없는 과목이 있습니다.", {"courseIds": sorted(unknown)})
@@ -177,7 +201,7 @@ def check(conn, scope, roadmap_id, now, max_credits=UNSET, remaining_terms=None,
     limits = load_limits()
     result["checks"]["limits"] = {"own": checker.own, "school": checker.school and checker.school["maximum"], "extra": checker.school and checker.school["extra"],
                                   "sourceTitle": limits["sourceTitle"], "sourceUrl": limits["sourceUrl"]}
-    result["checks"]["issues"].sort(key=lambda issue: issue["status"] != "action_required")
+    result["checks"]["issues"].sort(key=_urgent_first)
     if fixes:
         checker.attach(plan, result["checks"]["issues"], required, facts, checked)
     return result

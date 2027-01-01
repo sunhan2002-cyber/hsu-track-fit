@@ -789,6 +789,332 @@
         "title": "Checks",
         "type": "object"
       },
+      "ComparedPlan": {
+        "properties": {
+          "areas": {
+            "description": "졸업 점검의 학점 항목 [{areaId, label, minimum, projected}]. projected는 들은 과목에 이 계획을 더한 값이다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "issues": {
+            "description": "그 계획의 문제 [{message, status}]. 급한 것부터다.",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "plannedCredits": {
+            "title": "Plannedcredits",
+            "type": "number"
+          },
+          "plannedCreditsByTerm": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Plannedcreditsbyterm",
+            "type": "object"
+          },
+          "roadmap": {
+            "$ref": "#/components/schemas/Roadmap"
+          }
+        },
+        "required": [
+          "roadmap",
+          "plannedCredits",
+          "plannedCreditsByTerm",
+          "issues",
+          "areas"
+        ],
+        "title": "ComparedPlan",
+        "type": "object"
+      },
+      "Consultation": {
+        "description": "상담 자료 한 장. 점검 결과는 참고용이며 공식 졸업 판정이 아니다.",
+        "properties": {
+          "areas": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "asOf": {
+            "title": "Asof",
+            "type": "string"
+          },
+          "counsel": {
+            "additionalProperties": true,
+            "description": "학교의 트랙 상담 제도와 공고",
+            "title": "Counsel",
+            "type": "object"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "notes": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "{hidden, own}",
+            "title": "Notes",
+            "type": "object"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학기별 과목과 활동 {name, isMain, version, updatedAt, plannedCredits, terms}. 계획이 없으면 null",
+            "title": "Plan"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultationQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "record": {
+            "additionalProperties": true,
+            "description": "{earnedCredits, fromSchool, gpa, courses, activities}. gpa와 과목의 grade는 grades=true일 때만 채운다.",
+            "title": "Record",
+            "type": "object"
+          },
+          "sources": {
+            "description": "자료마다의 기준일 [{label, date, url}]",
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "student": {
+            "additionalProperties": true,
+            "description": "{isSynthetic, year, term, cohortYear, graduationMonth, tracks}. 앱이 모르는 이름과 학번은 없다.",
+            "title": "Student",
+            "type": "object"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "asOf",
+          "goal",
+          "interests",
+          "student",
+          "plan",
+          "record",
+          "areas",
+          "issues",
+          "questions",
+          "notes",
+          "sources",
+          "counsel"
+        ],
+        "title": "Consultation",
+        "type": "object"
+      },
+      "ConsultationAsk": {
+        "additionalProperties": false,
+        "properties": {
+          "roadmapId": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "빠지면 대표 계획",
+            "title": "Roadmapid"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "description": "상담에서 이야기하고 싶은 것",
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId"
+        ],
+        "title": "ConsultationAsk",
+        "type": "object"
+      },
+      "ConsultationIdeas": {
+        "description": "AI가 제안한 질문. mode가 rules면 AI를 쓰지 못한 것이고 까닭이 notice에 온다. 저장하지 않는다.",
+        "properties": {
+          "mode": {
+            "enum": [
+              "ai",
+              "cached",
+              "rules"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "remainingToday": {
+            "title": "Remainingtoday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "notice",
+          "questions",
+          "remainingToday"
+        ],
+        "title": "ConsultationIdeas",
+        "type": "object"
+      },
+      "ConsultationNotes": {
+        "additionalProperties": false,
+        "description": "상담 자료에서 학생이 정한 것. 보낸 값으로 모두 바꾼다.",
+        "properties": {
+          "hidden": {
+            "description": "자료에서 뺀 질문의 id",
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Hidden",
+            "type": "array"
+          },
+          "own": {
+            "description": "직접 적은 질문",
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Own",
+            "type": "array"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "hidden",
+          "own"
+        ],
+        "title": "ConsultationNotes",
+        "type": "object"
+      },
+      "ConsultationQuestion": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "description": "이 질문을 만든 까닭",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "why"
+        ],
+        "title": "ConsultationQuestion",
+        "type": "object"
+      },
       "Course": {
         "additionalProperties": true,
         "properties": {
@@ -2346,6 +2672,27 @@
         "title": "Page",
         "type": "object"
       },
+      "PlanComparison": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedPlan"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "plans"
+        ],
+        "title": "PlanComparison",
+        "type": "object"
+      },
       "QuestEdit": {
         "additionalProperties": false,
         "properties": {
@@ -2755,6 +3102,11 @@
             "title": "Activities",
             "type": "array"
           },
+          "isMain": {
+            "description": "졸업 점검, 이번 주 할 일, 추천이 기준으로 삼는 대표 계획",
+            "title": "Ismain",
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Item"
@@ -2773,6 +3125,10 @@
             ],
             "description": "학생이 정한 학기당 최대 학점. 정하지 않았으면 null",
             "title": "Maxcredits"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
           },
           "roadmapId": {
             "title": "Roadmapid",
@@ -2806,6 +3162,8 @@
           "roadmapId",
           "studentId",
           "version",
+          "name",
+          "isMain",
           "sourceRoadmapId",
           "updatedAt",
           "items",
@@ -2817,14 +3175,79 @@
       "RoadmapCreate": {
         "additionalProperties": false,
         "properties": {
+          "activities": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ActivityInput"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "빠지면 copyFrom 계획의 활동",
+            "title": "Activities"
+          },
+          "copyFrom": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "복사해 올 내 계획. items와 activities를 함께 보내면 itemId와 activityId는 이 계획의 것으로 읽는다.",
+            "title": "Copyfrom"
+          },
           "items": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ItemInput"
-            },
-            "maxItems": 200,
-            "title": "Items",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemInput"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "빠지면 copyFrom 계획의 과목, copyFrom도 없으면 빈 계획이다.",
+            "title": "Items"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "계획의 이름. 빠지면 쓰지 않은 가장 앞의 'n안'이다.",
+            "title": "Name"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "저장본 이력에 남길 이유",
+            "title": "Reason"
           },
           "studentId": {
             "anyOf": [
@@ -2844,9 +3267,23 @@
         "title": "RoadmapCreate",
         "type": "object"
       },
-      "RoadmapLimit": {
+      "RoadmapSettings": {
         "additionalProperties": false,
+        "description": "보낸 칸만 바꾼다.",
         "properties": {
+          "isMain": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이 계획을 대표로 정한다. 대표를 옮기려면 다른 계획에 보낸다.",
+            "title": "Ismain"
+          },
           "maxCredits": {
             "anyOf": [
               {
@@ -2858,14 +3295,24 @@
                 "type": "null"
               }
             ],
-            "description": "학생이 정한 학기당 최대 학점. null이면 정하지 않는다.",
+            "description": "학생이 정한 학기당 최대 학점. null을 보내면 정하지 않은 것으로 되돌린다.",
             "title": "Maxcredits"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
-        "required": [
-          "maxCredits"
-        ],
-        "title": "RoadmapLimit",
+        "title": "RoadmapSettings",
         "type": "object"
       },
       "RoadmapUpdate": {
@@ -4025,6 +4472,177 @@
           }
         },
         "summary": "Student Catalog"
+      }
+    },
+    "/api/consultation": {
+      "get": {
+        "description": "계획, 이수 현황, 부족 요건, 확인할 질문, 자료 기준일. roadmapId를 생략하면 대표 계획이고, 성적은 grades=true일 때만 넣는다.",
+        "operationId": "consultation_sheet_api_consultation_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "roadmapId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Roadmapid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grades",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Grades",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consultation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Consultation Sheet"
+      }
+    },
+    "/api/consultation/notes": {
+      "put": {
+        "operationId": "save_consultation_notes_api_consultation_notes_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultationNotes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "title": "Response Save Consultation Notes Api Consultation Notes Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Save Consultation Notes"
+      }
+    },
+    "/api/consultation/questions": {
+      "post": {
+        "description": "AI가 상담 질문을 더 제안한다. 학번·성적·들은 과목은 보내지 않는다.",
+        "operationId": "suggest_questions_api_consultation_questions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultationAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultationIdeas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Suggest Questions"
       }
     },
     "/api/courses": {
@@ -5596,6 +6214,7 @@
     },
     "/api/roadmaps": {
       "get": {
+        "description": "대표 계획이 맨 앞이고 나머지는 최근에 고친 순서다.",
         "operationId": "list_roadmaps_api_roadmaps_get",
         "responses": {
           "200": {
@@ -5680,6 +6299,61 @@
           }
         },
         "summary": "Create Roadmap"
+      }
+    },
+    "/api/roadmaps/comparison": {
+      "get": {
+        "description": "저장한 계획을 세 개까지 같은 기준으로 점검해 나란히 본다.",
+        "operationId": "compare_roadmaps_api_roadmaps_comparison_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "title": "Id",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Compare Roadmaps"
       }
     },
     "/api/roadmaps/{roadmap_id}": {
@@ -5957,9 +6631,9 @@
         "summary": "Explain Fixes"
       }
     },
-    "/api/roadmaps/{roadmap_id}/limit": {
-      "put": {
-        "operationId": "set_roadmap_limit_api_roadmaps__roadmap_id__limit_put",
+    "/api/roadmaps/{roadmap_id}/settings": {
+      "patch": {
+        "operationId": "set_roadmap_settings_api_roadmaps__roadmap_id__settings_patch",
         "parameters": [
           {
             "in": "path",
@@ -5975,7 +6649,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RoadmapLimit"
+                "$ref": "#/components/schemas/RoadmapSettings"
               }
             }
           },
@@ -6013,7 +6687,7 @@
             "description": "Server Error"
           }
         },
-        "summary": "Set Roadmap Limit"
+        "summary": "Set Roadmap Settings"
       }
     },
     "/api/roadmaps/{roadmap_id}/versions": {
@@ -6376,7 +7050,7 @@
     },
     "/api/today": {
       "get": {
-        "description": "roadmapId를 생략하면 가장 최근에 수정한 로드맵을 쓴다.",
+        "description": "roadmapId를 생략하면 대표 계획을 쓴다.",
         "operationId": "today_api_today_get",
         "parameters": [
           {

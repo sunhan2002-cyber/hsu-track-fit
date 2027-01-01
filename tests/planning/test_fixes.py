@@ -118,7 +118,7 @@ def test_required_and_registered_courses_are_never_moved_to_make_room(plan):
 def test_missing_credits_are_filled_in_curriculum_order_with_field_practice_last():
     option, = propose(required("LATE", "NEED2", "NEED", credits=6), [], FACTS, LINE, limit=18)
     assert changes(option) == [("add", "NEED", None, "2027-2"), ("add", "NEED2", None, "2028-1")]
-    assert option["title"] == "전공필수 2과목을 학기별로 넣기"
+    assert option["title"] == "합성 트랙 전공필수 2과목을 학기별로 넣기"
     one, = propose(required("NEED2", "NEED", credits=None), [], FACTS, LINE, limit=18)  # 모자란 학점을 모르면 한 과목만 권한다.
     assert changes(one) == [("add", "NEED", None, "2027-2")]
 

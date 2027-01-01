@@ -1,4 +1,5 @@
 import { studentChanged, type ApiClient } from "../api/client";
+import type { Counsel } from "../consultation/consultationApi";
 
 /**
  * 트랙 조합 API (server/tracks.py). 선택 조건과 학점은 서버(선한 도메인 domain/planning/tracks.py)가 계산하고 화면은 받은 값만 보여 준다.
@@ -33,6 +34,7 @@ export type Directory = {
   canChange: boolean;
   notes: Pick<Check, "message" | "sourceTitle" | "sourceUrl">[];
   tracks: (TrackName & { college: string })[];
+  counsel: Counsel;
 };
 
 export type Side = TrackName & {

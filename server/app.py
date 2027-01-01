@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -419,7 +419,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.get("/api/tracks")
     def track_directory(scope: Scope, conn: Read):
-        return tracks.directory(conn, scope)
+        return tracks.directory(conn, scope, clock())
 
     @app.get("/api/tracks/comparison")
     def compare_tracks(scope: Scope, conn: Read, combo: Annotated[list[str], Query(max_length=tracks.MAX_COMBOS)]):
@@ -436,12 +436,18 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.get("/api/roadmaps", response_model=list[s.Roadmap])
     def list_roadmaps(scope: Scope, conn: Read):
+        """대표 계획이 맨 앞이고 나머지는 최근에 고친 순서다."""
         return roadmaps.list_all(conn, scope)
 
     @app.post("/api/roadmaps", response_model=s.Roadmap, status_code=201)
     def create_roadmap(body: s.RoadmapCreate, scope: Scope, conn: Write):
         sessions.expect_student(scope, body.studentId)
-        return roadmaps.create(conn, scope, [i.model_dump() for i in body.items], clock())
+        return roadmaps.create(conn, scope, body.model_dump(), clock())
+
+    @app.get("/api/roadmaps/comparison", response_model=s.PlanComparison)
+    def compare_roadmaps(scope: Scope, conn: Read, id: Annotated[list[str], Query(min_length=1, max_length=plan_checks.MAX_COMPARED)]):
+        """저장한 계획을 세 개까지 같은 기준으로 점검해 나란히 본다."""
+        return plan_checks.compare(conn, scope, id, clock())
 
     @app.get("/api/roadmaps/{roadmap_id}", response_model=s.Roadmap)
     def get_roadmap(roadmap_id: str, scope: Scope, conn: Read):
@@ -456,9 +462,9 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         """저장본 이력. 최근 것부터 30개까지 남긴다."""
         return roadmaps.versions(conn, scope, roadmap_id)
 
-    @app.put("/api/roadmaps/{roadmap_id}/limit", response_model=s.Roadmap)
-    def set_roadmap_limit(roadmap_id: str, body: s.RoadmapLimit, scope: Scope, conn: Write):
-        return roadmaps.set_limit(conn, scope, roadmap_id, body.maxCredits)
+    @app.patch("/api/roadmaps/{roadmap_id}/settings", response_model=s.Roadmap)
+    def set_roadmap_settings(roadmap_id: str, body: s.RoadmapSettings, scope: Scope, conn: Write):
+        return roadmaps.set_settings(conn, scope, roadmap_id, body.model_dump(exclude_unset=True))
 
     @app.delete("/api/roadmaps/{roadmap_id}", status_code=204)
     def delete_roadmap(roadmap_id: str, expectedVersion: int, scope: Scope, conn: Write):
@@ -481,12 +487,28 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.get("/api/today", response_model=s.Today)
     def today(scope: Scope, conn: Read, roadmapId: str | None = None):
-        """roadmapId를 생략하면 가장 최근에 수정한 로드맵을 쓴다."""
+        """roadmapId를 생략하면 대표 계획을 쓴다."""
         if roadmapId is None:
-            if not (existing := roadmaps.list_all(conn, scope)):
+            if not (plan := roadmaps.main(conn, scope)):
                 raise not_found("ROADMAP")
-            roadmapId = existing[0]["roadmapId"]
+            roadmapId = plan["roadmapId"]
         return plan_checks.check(conn, scope, roadmapId, clock(), fixes=False)
+
+    # --- 상담 자료 ---
+
+    @app.get("/api/consultation", response_model=s.Consultation)
+    def consultation_sheet(scope: Scope, conn: Read, roadmapId: str | None = None, grades: bool = False):
+        """계획, 이수 현황, 부족 요건, 확인할 질문, 자료 기준일. roadmapId를 생략하면 대표 계획이고, 성적은 grades=true일 때만 넣는다."""
+        return consultation.sheet(conn, scope, clock(), roadmapId, grades)
+
+    @app.put("/api/consultation/notes")
+    def save_consultation_notes(body: s.ConsultationNotes, scope: Scope, conn: Write) -> dict[str, list[str]]:
+        return consultation.save_notes(conn, scope, body.model_dump(), clock())
+
+    @app.post("/api/consultation/questions", response_model=s.ConsultationIdeas)
+    def suggest_questions(body: s.ConsultationAsk, scope: Scope):
+        """AI가 상담 질문을 더 제안한다. 학번·성적·들은 과목은 보내지 않는다."""
+        return consultation.suggest(settings.db_path, scope, settings.policy, clock, body.model_dump(), assistant_call)
 
     # --- 문서·작업 ---
 

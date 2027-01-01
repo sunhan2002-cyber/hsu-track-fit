@@ -55,7 +55,7 @@ function makeRoadmap(student: Student, items: [string, string][]): Roadmap {
     roadmapId: `RM-${student.studentId}`,
     studentId: student.studentId,
     version: 1,
-    sourceRoadmapId: "SYN-ROADMAP",
+    name: "1안", isMain: true, sourceRoadmapId: "SYN-ROADMAP",
     updatedAt: "2026-12-16T02:00:00+00:00",
     items: items.map(([courseId, term]) => ({
       itemId: `I-${nextId++}`,
@@ -638,7 +638,9 @@ describe("빈 로드맵 만들기 (W2-GH-02)", () => {
     const created: string[] = [];
     const server: ReturnType<typeof roadmapServer> = roadmapServer(A, {
       "GET /roadmaps": () => json(200, created.includes(server.box.current.studentId) ? [{ ...server.stores[server.box.current.studentId].roadmap, items: [] }] : []),
-      "POST /roadmaps": () => {
+      "POST /roadmaps": ({ body }) => {
+        // 실제 서버처럼, 화면이 보던 학생과 지금 학생이 다르면 만들지 않는다.
+        if ((body as { studentId: string }).studentId !== server.box.current.studentId) return apiError(409, "STUDENT_CHANGED", "학생이 바뀌었습니다.");
         created.push(server.box.current.studentId);
         return json(201, { ...server.stores[server.box.current.studentId].roadmap, items: [] });
       },
@@ -660,8 +662,8 @@ describe("빈 로드맵 만들기 (W2-GH-02)", () => {
     const button = await screen.findByRole("button", { name: "빈 로드맵 만들기" });
     server.box.current = B; // 신호 없이 서버 학생만 바뀐 상태
     fireEvent.click(button);
-    await screen.findByText(/서버의 세션으로 다시 맞췄습니다/);
-    expect(server.count("POST", "/roadmaps")).toBe(0);
+    await screen.findByText(/서버의 현재 학생으로 다시 맞췄습니다/);
+    expect(server.created).toEqual([]);
   });
 });
 

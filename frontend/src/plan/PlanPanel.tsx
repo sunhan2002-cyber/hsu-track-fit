@@ -44,6 +44,11 @@ export function PlanPanel() {
       <div className="plan-body" id="plan-body">
         <h2>내 계획</h2>
         {summary ? <Totals summary={summary} /> : plan.failed ? null : <p role="status">저장된 기록을 불러오는 중…</p>}
+        {plan.records?.main && (
+          <p className="plan-note" data-testid="plan-main">
+            계획은 대표 계획 '{plan.records.main}' 기준입니다.
+          </p>
+        )}
         {(plan.failed || summary?.partial) && (
           <p role={plan.failed ? "alert" : "status"} className="plan-note">
             {plan.failed ? "계획을 불러오지 못했습니다." : "일부 기록을 불러오지 못했습니다."}{" "}
