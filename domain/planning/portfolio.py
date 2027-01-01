@@ -21,15 +21,20 @@ def finished(courses):
     return sorted(last.values(), key=lambda c: (_order(c["term"]), c["title"]))
 
 
-def terms(courses):
-    """이수한 과목이 있는 학기마다의 학점 [{"term", "year", "major", "general", "other"}].
-
-    학년은 다닌 정규학기를 두 학기씩 센 값이고 계절학기는 바로 앞 정규학기의 학년이다. 모두 취소한 학기는 다닌 학기로 세지 않는다.
-    """
-    rows, regular, done = [], 0, finished(courses)
+def attended(courses):
+    """다닌 학기마다의 학년 {학기: 학년}. 다닌 정규학기를 두 학기씩 세고, 계절학기는 바로 앞 정규학기의 학년이다. 모두 취소한 학기는 다닌 학기로 세지 않는다."""
+    years, regular = {}, 0
     for term in sorted({c["term"] for c in courses if c["status"] != "cancelled"}, key=_order):
         regular += term[5] in "12"
-        row = {"term": term, "year": max(1, (regular + 1) // 2), "major": 0, "general": 0, "other": 0}
+        years[term] = max(1, (regular + 1) // 2)
+    return years
+
+
+def terms(courses):
+    """이수한 과목이 있는 학기마다의 학점 [{"term", "year", "major", "general", "other"}]."""
+    rows, done = [], finished(courses)
+    for term, year in attended(courses).items():
+        row = {"term": term, "year": year, "major": 0, "general": 0, "other": 0}
         for course in (c for c in done if c["term"] == term):
             row[group(course["category"])] += course["credits"]
         if row["major"] + row["general"] + row["other"]:

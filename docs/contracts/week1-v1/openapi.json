@@ -3075,6 +3075,236 @@
         "title": "PortfolioWriting",
         "type": "object"
       },
+      "Progress": {
+        "description": "대표 계획의 현황. 학생의 표시는 학점이나 포인트를 세는 데 쓰지 않는다.",
+        "properties": {
+          "after": {
+            "description": "졸업 후 계획 [{term, title}]",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "currentTerm": {
+            "description": "오늘이 속한 정규학기",
+            "title": "Currentterm",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "{roadmapId, name, version}. 계획이 없으면 null",
+            "title": "Plan"
+          },
+          "pointsChecked": {
+            "description": "학교의 비교과 기록을 불러온 적이 있는지. 아니면 received는 모르는 값이다.",
+            "title": "Pointschecked",
+            "type": "boolean"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/ProgressTerm"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "total": {
+            "description": "졸업 후 계획을 뺀 과목과 활동의 수",
+            "title": "Total",
+            "type": "integer"
+          },
+          "years": {
+            "description": "1학년부터 4학년까지. 더 다닌 학년이 있으면 이어진다. 지금 학년을 모르면 비어 있다.",
+            "items": {
+              "$ref": "#/components/schemas/YearOverview"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "studentId",
+          "plan",
+          "currentTerm",
+          "done",
+          "total",
+          "terms",
+          "years",
+          "pointsChecked",
+          "after"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
+      "ProgressMark": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "대표 계획의 itemId나 activityId",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "state": {
+            "description": "계획만 함, 신청했거나 하는 중, 마침",
+            "enum": [
+              "planned",
+              "applied",
+              "done"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "key",
+          "state"
+        ],
+        "title": "ProgressMark",
+        "type": "object"
+      },
+      "ProgressRow": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "course",
+              "program",
+              "external",
+              "system"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "비교과의 예정 포인트",
+            "title": "Points"
+          },
+          "recorded": {
+            "description": "이력에서 확인한 결과인지. 그러면 표시를 고칠 수 없다.",
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "state": {
+            "description": "failed와 cancelled는 이력에서 확인한 미이수와 취소다.",
+            "enum": [
+              "planned",
+              "applied",
+              "done",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "title",
+          "credits",
+          "category",
+          "points",
+          "state",
+          "recorded"
+        ],
+        "title": "ProgressRow",
+        "type": "object"
+      },
+      "ProgressTerm": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProgressRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "rows"
+        ],
+        "title": "ProgressTerm",
+        "type": "object"
+      },
       "QuestEdit": {
         "additionalProperties": false,
         "properties": {
@@ -5411,6 +5641,78 @@
         ],
         "title": "TrackSearch",
         "type": "object"
+      },
+      "YearOverview": {
+        "description": "한 학년에 모은 것. 이력에 결과가 있는 계획은 이력 쪽에서만 센다.",
+        "properties": {
+          "earned": {
+            "description": "이력에서 이수한 학점. 다시 들은 과목은 마지막에 이수한 학기에 한 번만 센다.",
+            "title": "Earned",
+            "type": "number"
+          },
+          "expected": {
+            "description": "계획한 비교과의 예정 포인트",
+            "title": "Expected",
+            "type": "integer"
+          },
+          "external": {
+            "description": "교외 활동 [{title, state}]. 이력의 동아리, 공모전, 자격증, 작업물도 들어간다.",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "External",
+            "type": "array"
+          },
+          "joined": {
+            "description": "이력에 있는 비교과 참여 수. 언제인지 모르는 것은 빠진다.",
+            "title": "Joined",
+            "type": "integer"
+          },
+          "planned": {
+            "title": "Planned",
+            "type": "number"
+          },
+          "received": {
+            "description": "학교의 비교과 기록에서 받은 포인트",
+            "title": "Received",
+            "type": "number"
+          },
+          "studying": {
+            "title": "Studying",
+            "type": "number"
+          },
+          "system": {
+            "description": "계획한 학사제도 [{title, state}]",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "System",
+            "type": "array"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "earned",
+          "studying",
+          "planned",
+          "received",
+          "expected",
+          "joined",
+          "system",
+          "external"
+        ],
+        "title": "YearOverview",
+        "type": "object"
       }
     }
   },
@@ -7542,6 +7844,92 @@
           }
         },
         "summary": "Save Portfolio"
+      }
+    },
+    "/api/progress": {
+      "get": {
+        "description": "대표 계획에 담은 과목과 활동을 어디까지 했는지, 학년마다 이수하고 계획한 것이 얼마인지.",
+        "operationId": "plan_progress_api_progress_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Plan Progress"
+      },
+      "put": {
+        "description": "계획한 것 하나에 신청이나 마침을 표시한다. 학점 계산은 바뀌지 않는다.",
+        "operationId": "mark_progress_api_progress_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Mark Progress"
       }
     },
     "/api/quests/{quest_id}": {

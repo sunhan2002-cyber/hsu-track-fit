@@ -517,6 +517,54 @@ class RoadmapVersion(BaseModel):
     activities: list[Activity]
 
 
+class ProgressMark(Request):
+    studentId: Id
+    key: Id = Field(description="대표 계획의 itemId나 activityId")
+    state: Literal["planned", "applied", "done"] = Field(description="계획만 함, 신청했거나 하는 중, 마침")
+
+
+class ProgressRow(BaseModel):
+    key: str
+    kind: Literal["course", "program", "external", "system"]
+    title: str
+    credits: float | None
+    category: Category | None
+    points: int | None = Field(description="비교과의 예정 포인트")
+    state: Literal["planned", "applied", "done", "failed", "cancelled"] = Field(description="failed와 cancelled는 이력에서 확인한 미이수와 취소다.")
+    recorded: bool = Field(description="이력에서 확인한 결과인지. 그러면 표시를 고칠 수 없다.")
+
+
+class ProgressTerm(BaseModel):
+    term: str
+    rows: list[ProgressRow]
+
+
+class YearOverview(BaseModel):
+    """한 학년에 모은 것. 이력에 결과가 있는 계획은 이력 쪽에서만 센다."""
+    year: int
+    earned: float = Field(description="이력에서 이수한 학점. 다시 들은 과목은 마지막에 이수한 학기에 한 번만 센다.")
+    studying: float
+    planned: float
+    received: float = Field(description="학교의 비교과 기록에서 받은 포인트")
+    expected: int = Field(description="계획한 비교과의 예정 포인트")
+    joined: int = Field(description="이력에 있는 비교과 참여 수. 언제인지 모르는 것은 빠진다.")
+    system: list[dict[str, str]] = Field(description="계획한 학사제도 [{title, state}]")
+    external: list[dict[str, str]] = Field(description="교외 활동 [{title, state}]. 이력의 동아리, 공모전, 자격증, 작업물도 들어간다.")
+
+
+class Progress(BaseModel):
+    """대표 계획의 현황. 학생의 표시는 학점이나 포인트를 세는 데 쓰지 않는다."""
+    studentId: str
+    plan: dict[str, Any] | None = Field(description="{roadmapId, name, version}. 계획이 없으면 null")
+    currentTerm: str = Field(description="오늘이 속한 정규학기")
+    done: int
+    total: int = Field(description="졸업 후 계획을 뺀 과목과 활동의 수")
+    terms: list[ProgressTerm]
+    years: list[YearOverview] = Field(description="1학년부터 4학년까지. 더 다닌 학년이 있으면 이어진다. 지금 학년을 모르면 비어 있다.")
+    pointsChecked: bool = Field(description="학교의 비교과 기록을 불러온 적이 있는지. 아니면 received는 모르는 값이다.")
+    after: list[dict[str, str]] = Field(description="졸업 후 계획 [{term, title}]")
+
+
 class SharedCard(BaseModel):
     """목록에 보이는 공개 로드맵. 누가 공개했는지는 싣지 않는다."""
     shareId: str

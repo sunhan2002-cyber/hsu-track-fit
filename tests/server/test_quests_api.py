@@ -299,7 +299,7 @@ class BoundaryTests(ServerCase):
         self.assertEqual(("ok", ["0001_init.sql", "0002_session_scope.sql", "0003_academic_week2.sql", "0004_accounts.sql", "0005_careers.sql", "0006_eclass.sql",
                                 "0007_custom_courses.sql", "0008_program_listing.sql", "0009_roadmap_versions.sql", "0010_plan_alternatives.sql",
                                 "0011_course_reflections.sql", "0012_planned_points.sql", "0013_portfolios.sql", "0014_plan_kinds.sql",
-                                "0015_shared_roadmaps.sql"], {"SYN-2026-2": "synthetic-1"}),
+                                "0015_shared_roadmaps.sql", "0016_plan_marks.sql"], {"SYN-2026-2": "synthetic-1"}),
                          (health["status"], health["migrations"], health["catalogs"]))
         self.fails(client.get("/api/nope"), 404, "NOT_FOUND")
         with patch("server.db.connect", side_effect=db.sqlite3.OperationalError("disk")):
