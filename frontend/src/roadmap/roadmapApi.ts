@@ -22,6 +22,8 @@ export type Course = {
   trackSlots?: (1 | 2)[];
   /** 트랙 코드별 이수구분. 다른 트랙까지 모두 온다. */
   tracks?: Record<string, string>;
+  /** 공식 교육과정에 적힌 학년과 학기. 3-1은 3학년 1학기다. 그 학기에 열린다는 확인은 아니다. */
+  curriculumTerms?: string[];
   /** 학생이 직접 적은 과목이면 온다. 공식 개설·인정 자료가 아니다. */
   custom?: CustomDetails;
   [extra: string]: unknown;
@@ -81,6 +83,8 @@ export type Roadmap = {
   version: number;
   sourceRoadmapId: string | null;
   updatedAt: string;
+  /** 학생이 정한 학기당 최대 학점. 정하지 않았으면 null. */
+  maxCredits?: number | null;
   items: RoadmapItem[];
   /** 활동 저장을 지원하는 서버(week2-v1)에서만 온다. 계획한 활동이 없으면 빈 배열이다. */
   activities?: RoadmapActivity[];
@@ -101,7 +105,12 @@ export type RoadmapChange = {
   items: ItemInput[];
   activities?: ActivityInput[];
   expectedHistoryVersion?: number;
+  /** 저장본 이력에 남길 바꾼 이유. */
+  reason?: string;
 };
+
+/** 저장본 하나의 내용 전체. 되돌릴 때는 이 내용을 편집본에 올리고 새 저장본으로 저장한다. */
+export type RoadmapVersion = { version: number; savedAt: string; reason: string | null; items: RoadmapItem[]; activities: RoadmapActivity[] };
 
 /**
  * 졸업 점검의 한 영역 (재겸 계약 week2-v1, 판정은 선한 졸업 도메인).
@@ -131,7 +140,14 @@ export type Graduation = {
   pendingRecognitionCourseCodes: string[];
   areas: GraduationArea[];
   /** 이수하지도 계획하지도 않은 필수 과목. needs_review는 최근 시간표의 구분으로 찾은 것이라 내 학번의 지정 과목인지 확인해야 한다. */
-  missingRequirements: { ruleId: string; courseCode: string; courseTitle: string | null; sourceStatus?: SourceStatus }[];
+  missingRequirements: {
+    ruleId: string;
+    courseCode: string;
+    courseTitle: string | null;
+    sourceStatus?: SourceStatus;
+    /** 교육과정과 내 학년으로 본 첫 학기. 남은 학기에 열리지 않으면 null이고, 시연용 규칙이면 오지 않는다. */
+    suggestedTerm?: string | null;
+  }[];
   /** 어느 트랙으로 셀지 자료만으로 정해지지 않는 전공 과목. */
   trackChoices?: TrackChoice[];
 };
@@ -155,7 +171,53 @@ export type Issue = {
   status: string;
   severity: string;
   message: string;
+  sourceUrl?: string | null;
+  /** 수정안을 적용한 뒤에도 같은 문제인지 견주는 이름표. */
+  key?: string;
+  /** 고치는 방법. 만들 수 없으면 비어 있다. */
+  fixes?: Fix[];
+  /** 앞 문제의 수정안과 똑같으면 수정안을 되풀이하지 않고 그 문제의 key를 준다. */
+  fixedWith?: string | null;
 };
+
+/** 수정안의 변경 하나. itemId는 점검할 때 보낸 항목의 것이고, 새로 넣는 과목이면 null이다. */
+export type FixChange = {
+  op: "add" | "move" | "remove";
+  courseId: string;
+  itemId: string | null;
+  from: string | null;
+  to: string | null;
+  text: string;
+  note: string;
+  sourceUrl: string | null;
+};
+
+/** 문제 하나를 고치는 방법. 적용한 계획을 서버가 다시 점검한 결과가 함께 온다. */
+export type Fix = {
+  id: string;
+  title: string;
+  changes: FixChange[];
+  /** 남은 학기에 넣을 자리를 찾지 못한 과목. */
+  left: string[];
+  solved: boolean;
+  alsoSolved: string[];
+  newIssues: string[];
+  /** 바뀌는 학기의 학점. */
+  terms: { term: string; before: number; after: number }[];
+  /** 모자라던 전공필수 학점. 학번 기준을 모르면 null. */
+  requirement: { label: string; minimum: number; before: number; after: number } | null;
+};
+
+export type FixExplanation = {
+  mode: "ai" | "cached" | "rules";
+  notice: string | null;
+  remainingToday: number;
+  summary: string;
+  options: { id: string; text: string }[];
+};
+
+/** 학기당 학점 상한. school이 null이면 시연용 규칙을 쓰는 학생이라 학교 상한을 보지 않는다. */
+export type CreditLimits = { own: number | null; school: number | null; extra: number | null; sourceTitle: string; sourceUrl: string };
 
 export type Checks = {
   issues: Issue[];
@@ -168,6 +230,7 @@ export type Checks = {
   assessmentStatus: string;
   coverage: string;
   graduationDecision: string;
+  limits?: CreditLimits;
 };
 
 export type Progress = {
@@ -208,7 +271,10 @@ export type Today = {
 
 export type TodayResult = { studentId: string; roadmapId: string; version: number; today: Today };
 
-export type CheckOptions = { maxCredits?: number; remainingTerms?: number };
+/** 저장하지 않은 편집본의 과목. itemId에는 화면의 키를 넣어 결과가 어느 줄인지 안다. */
+export type CheckItem = { itemId: string; courseId: string; term: string; kind: string; status: string };
+/** items가 없으면 저장본을 점검한다. */
+export type CheckOptions = { remainingTerms?: number; items?: CheckItem[] };
 
 function invalid(what: string): ApiError {
   return new ApiError("invalid_response", null, "INVALID_RESPONSE", `서버의 ${what} 응답 형식이 계약과 다릅니다.`, null);
@@ -295,7 +361,7 @@ export function createRoadmapApi(client: ApiClient) {
         await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}`, { method: "PATCH", body: change, signal }),
       );
     },
-    /** 저장된 version 기준 점검·준비량. maxCredits·remainingTerms는 학생이 입력한 값만 보낸다. */
+    /** 저장본이나 편집본의 점검·수정안·준비량. 아무것도 저장하지 않는다. */
     async check(roadmapId: string, options: CheckOptions = {}, signal?: AbortSignal): Promise<CheckResult> {
       const value = await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}/checks`, {
         method: "POST",
@@ -306,6 +372,28 @@ export function createRoadmapApi(client: ApiClient) {
         throw invalid("점검");
       }
       return value as unknown as CheckResult;
+    },
+    /** 문제 하나의 수정안을 설명한다. 서버가 같은 계획을 다시 점검해 만들며, AI를 쓸 수 없으면 계산한 값으로 설명한다. */
+    async explainFixes(roadmapId: string, key: string, items?: CheckItem[]): Promise<FixExplanation> {
+      const value = await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}/fixes/explanation`, {
+        method: "POST",
+        body: { key, items },
+        timeoutMs: 75000,
+      });
+      if (!isObject(value) || typeof value.summary !== "string" || !Array.isArray(value.options)) throw invalid("수정안 설명");
+      return value as unknown as FixExplanation;
+    },
+    /** 학생이 정한 학기당 최대 학점. 계획의 내용이 아니라 저장본 번호는 그대로다. */
+    async setLimit(roadmapId: string, maxCredits: number | null): Promise<Roadmap> {
+      return roadmap(await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}/limit`, { method: "PUT", body: { maxCredits } }));
+    },
+    /** 저장본 이력. 최근 것부터 온다. */
+    async versions(roadmapId: string, signal?: AbortSignal): Promise<RoadmapVersion[]> {
+      const value = await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}/versions`, { signal });
+      if (!Array.isArray(value) || !value.every((row) => isObject(row) && typeof row.version === "number" && Array.isArray(row.items) && Array.isArray(row.activities))) {
+        throw invalid("저장본 이력");
+      }
+      return value as RoadmapVersion[];
     },
     /** 이력과 저장된 계획의 졸업 점검. 로드맵이 없으면 이력만 점검한다. 이 기능이 없는 서버면 null(없는 경로 404 NOT_FOUND). */
     async graduation(roadmapId: string | null, signal?: AbortSignal): Promise<Graduation | null> {

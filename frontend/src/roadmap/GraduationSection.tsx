@@ -58,7 +58,7 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
         <p data-testid="missing-required">
           아직 이수하지도 계획하지도 않은 필수 과목:{" "}
           <strong>{missingRequirements.map((need) => `${need.courseTitle ?? need.courseCode} (${need.courseCode})`).join(", ")}</strong>
-          {missingRequirements.some((need) => need.sourceStatus === "needs_review") && ". 최근 시간표의 전공필수로 찾은 것이라, 내 학번의 지정 과목인지는 학과 이수표에서 확인하세요."}
+          {missingRequirements.some((need) => need.sourceStatus === "needs_review") && ". 공식 교육과정과 최근 시간표의 전공필수로 찾은 것이라, 모두 들어야 하는지와 내 학번의 지정 과목인지는 학과 이수표에서 확인하세요."}
         </p>
       )}
       {pendingRecognitionCourseCodes.length > 0 && <p>인정 여부가 확인되지 않아 확정에 넣지 않은 과목: {pendingRecognitionCourseCodes.join(", ")}</p>}

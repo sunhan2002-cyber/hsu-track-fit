@@ -1,140 +1,97 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { useAcademicsKey, useSessionResource } from "../session/SessionProvider";
-import { credits, issueMessage, issueStatusLabel, points, SourceBadge } from "./labels";
-import type { Catalog, CheckOptions, CheckResult, Progress, Roadmap } from "./roadmapApi";
-import { useRoadmapApi } from "./useRoadmapApi";
-
-/** 과목 목록 응답(catalog.rules)에 없는 규칙. 이름만 붙인다. */
-const systemRules: Record<string, string> = {
-  "SYSTEM-CREDIT-COUNT": "학점 계산 점검",
-  "USER-MAX-CREDITS": "학생이 정한 학기당 최대 학점",
-  "HSU-REG-T1-REQUIRED-15": "졸업 점검 · 제1트랙 전공필수",
-  "HSU-REG-T2-REQUIRED-15": "졸업 점검 · 제2트랙 전공필수",
-  "CATALOG-REQUIRED-1": "최근 시간표 · 제1트랙 전공필수",
-  "CATALOG-REQUIRED-2": "최근 시간표 · 제2트랙 전공필수",
-};
-
-type Props = {
-  roadmap: Roadmap;
-  catalog: Catalog;
-  /** 저장하지 않은 편집이 있는지. 점검은 저장된 version만 대상으로 한다. */
-  dirty?: boolean;
-  heading?: string;
-};
+import { credits, points, SourceBadge } from "./labels";
+import { IssueList } from "./Problems";
+import type { Catalog, CheckResult, Progress, Roadmap } from "./roadmapApi";
+import { usePlanCheck, type PlanCheck } from "./usePlanCheck";
 
 /**
- * 저장된 로드맵 version의 점검·비교과 준비량. 계산은 서버(선한 도메인)가 하고 여기서는 표시만 한다.
+ * 저장된 로드맵의 계획 문제, 학점, 비교과 준비량. 계산은 서버(선한 도메인)가 하고 여기서는 표시만 한다.
  * roadmap.version이 바뀌면(저장 후) 다시 불러온다.
  */
-export function CheckSection({ roadmap, catalog, dirty = false, heading = "점검 결과" }: Props) {
-  const roadmapApi = useRoadmapApi();
-  const [options, setOptions] = useState<CheckOptions>({});
-  const check = useSessionResource(
-    (signal) => roadmapApi.check(roadmap.roadmapId, options, signal),
-    [roadmap.roadmapId, roadmap.version, options.maxCredits ?? null, options.remainingTerms ?? null, useAcademicsKey()],
+export function CheckSection({ roadmap, catalog, heading }: { roadmap: Roadmap; catalog: Catalog; heading: string }) {
+  const [remainingTerms, setRemainingTerms] = useState<number>();
+  const check = usePlanCheck(roadmap, { remainingTerms });
+  return (
+    <CheckDetails check={check} roadmap={roadmap} catalog={catalog} heading={heading} onRemainingTerms={setRemainingTerms}>
+      {(result) => (
+        <>
+          <h3>계획 문제</h3>
+          <IssueList issues={result.checks.issues} catalog={catalog} items={roadmap.items} />
+        </>
+      )}
+    </CheckDetails>
   );
+}
 
+/** 학점과 비교과 준비량. children에는 그 위에 더 보여 줄 것을 넣는다. */
+export function CheckDetails({ check: { result, checking, error, reload }, roadmap, catalog, heading, dirty = false, onRemainingTerms, children }: {
+  check: PlanCheck;
+  roadmap: Roadmap;
+  catalog: Catalog;
+  heading: string;
+  /** 저장하지 않은 계획을 점검한 것인지. */
+  dirty?: boolean;
+  onRemainingTerms(terms: number | undefined): void;
+  children?(result: CheckResult): ReactNode;
+}) {
   return (
     <section className="check-section" aria-labelledby="check-heading">
       <h2 id="check-heading">
-        {heading} <small>(저장본 {roadmap.version} 기준)</small>
+        {heading} <small>({dirty ? "저장하지 않은 계획까지 넣어 계산" : `저장본 ${roadmap.version} 기준`})</small>
       </h2>
-      {dirty && <p className="hint">저장하지 않은 변경은 아직 점검에 반영되지 않았습니다. 저장하면 다시 점검합니다.</p>}
-      <CheckOptionsForm options={options} onApply={setOptions} />
-      {(check.status === "idle" || check.status === "loading") && <p role="status">점검하는 중…</p>}
-      {check.status === "error" && <ErrorNotice title="점검하지 못했습니다" error={check.error} onRetry={check.reload} />}
-      {check.status === "ready" && <CheckView result={check.value} roadmap={roadmap} catalog={catalog} />}
+      {error !== null && <ErrorNotice title="점검하지 못했습니다" error={error} onRetry={reload} />}
+      {!result && checking && <p role="status">점검하는 중…</p>}
+      {result && error === null && (
+        <div className="check-view" data-testid="check-result" data-version={result.version} aria-busy={checking}>
+          {result.version !== roadmap.version && !checking && (
+            <p className="notice" role="status">
+              서버의 로드맵은 저장본 {result.version}입니다(화면은 저장본 {roadmap.version}). 다른 곳에서 수정됐을 수 있으니 다시 불러오세요.
+            </p>
+          )}
+          <p className="hint">
+            불러온 규칙만 점검했으며 졸업 가능 여부는 판정하지 않습니다.
+            {result.checks.assessmentStatus === "needs_review" && " 일부 규칙은 확인이 필요합니다."}
+          </p>
+          {children?.(result)}
+          <Credits of={result.checks.credits} />
+          <h3>비교과 준비량</h3>
+          <ProgressView progress={result.progress} catalog={catalog} />
+        </div>
+      )}
+      <RemainingTermsForm onApply={onRemainingTerms} />
     </section>
   );
 }
 
-function CheckOptionsForm({ options, onApply }: { options: CheckOptions; onApply(next: CheckOptions): void }) {
-  const [maxCredits, setMaxCredits] = useState(options.maxCredits?.toString() ?? "");
-  const [remainingTerms, setRemainingTerms] = useState(options.remainingTerms?.toString() ?? "");
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const parse = (text: string) => (text.trim() === "" ? undefined : Number(text));
-    onApply({ maxCredits: parse(maxCredits), remainingTerms: parse(remainingTerms) });
-  };
+function Credits({ of: { plannedCredits, plannedCreditsByTerm, earnedCredits } }: { of: CheckResult["checks"]["credits"] }) {
+  const byTerm = Object.entries(plannedCreditsByTerm);
   return (
-    <form className="check-options" onSubmit={submit}>
-      <label>
-        학기당 최대 학점 (선택)
-        <input type="number" inputMode="decimal" min={0} step="any" value={maxCredits} onChange={(e) => setMaxCredits(e.target.value)} />
-      </label>
-      <label>
-        남은 학기 수 (선택)
-        <input type="number" inputMode="numeric" min={0} step={1} value={remainingTerms} onChange={(e) => setRemainingTerms(e.target.value)} />
-      </label>
-      <button type="submit">이 조건으로 다시 점검</button>
-    </form>
+    <dl className="facts" data-testid="credits">
+      <dt>계획 학점</dt>
+      <dd data-testid="planned-credits">{credits(plannedCredits)}</dd>
+      <dt>학기별</dt>
+      <dd>{byTerm.length === 0 ? "계획 없음" : byTerm.map(([term, value]) => `${term}: ${credits(value)}`).join(", ")}</dd>
+      <dt>로드맵 항목 중 인정된 취득 학점</dt>
+      <dd>{credits(earnedCredits)}</dd>
+    </dl>
   );
 }
 
-function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap: Roadmap; catalog: Catalog }) {
-  const { checks, progress } = result;
-  const courseTitle = (courseId: string) => {
-    const course = catalog.courses.find((c) => c.courseId === courseId);
-    return course ? `${course.title} (${courseId})` : courseId;
+function RemainingTermsForm({ onApply }: { onApply(terms: number | undefined): void }) {
+  const [value, setValue] = useState("");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onApply(value.trim() === "" ? undefined : Number(value));
   };
-  const itemText = (itemId: string) => {
-    const item = roadmap.items.find((i) => i.itemId === itemId);
-    return item ? `${courseTitle(item.courseId)} · ${item.term}` : `항목 ${itemId}`;
-  };
-  const ruleText = (ruleId: string) => {
-    if (systemRules[ruleId]) return systemRules[ruleId];
-    const rule = catalog.rules.find((r) => r.ruleId === ruleId);
-    const courseId = rule?.parameters?.courseId;
-    if (rule?.kind === "required_course" && typeof courseId === "string") return `필수과목 ${courseTitle(courseId)}`;
-    if (rule?.kind === "offering" && typeof courseId === "string") return `개설 학기 규칙 · ${courseTitle(courseId)}`;
-    if (rule?.kind === "points_target") return `비교과 목표 규칙 · ${ruleId}`;
-    return ruleId;
-  };
-  const byTerm = Object.entries(checks.credits.plannedCreditsByTerm);
-
   return (
-    <div className="check-view" data-testid="check-result" data-version={result.version}>
-      {result.version !== roadmap.version && (
-        <p className="notice" role="status">
-          서버의 로드맵은 저장본 {result.version}입니다(화면은 저장본 {roadmap.version}). 다른 곳에서 수정됐을 수 있으니 다시 불러오세요.
-        </p>
-      )}
-      <p className="hint">
-        불러온 규칙만 점검했으며 졸업 가능 여부는 판정하지 않습니다.
-        {checks.assessmentStatus === "needs_review" && " 일부 규칙은 확인이 필요합니다."}
-      </p>
-      <dl className="facts" data-testid="credits">
-        <dt>계획 학점</dt>
-        <dd data-testid="planned-credits">{credits(checks.credits.plannedCredits)}</dd>
-        <dt>학기별</dt>
-        <dd>{byTerm.length === 0 ? "계획 없음" : byTerm.map(([term, value]) => `${term}: ${credits(value)}`).join(", ")}</dd>
-        <dt>로드맵 항목 중 인정된 취득 학점</dt>
-        <dd>{credits(checks.credits.earnedCredits)}</dd>
-      </dl>
-
-      <h3>계획 문제</h3>
-      {checks.issues.length === 0 ? (
-        <p data-testid="no-issues">발견된 문제가 없습니다(불러온 규칙 기준).</p>
-      ) : (
-        <ul className="issue-list" data-testid="issues">
-          {checks.issues.map((issue, index) => (
-            <li key={`${issue.ruleId}:${issue.code}:${index}`} data-code={issue.code}>
-              <p>
-                <strong>{issueStatusLabel(issue.status)}</strong> {issueMessage(issue)} <SourceBadge status={issue.sourceStatus} />
-              </p>
-              <p className="subtle">
-                {ruleText(issue.ruleId)}
-                {issue.itemIds.length > 0 && <> · 관련 항목: {issue.itemIds.map(itemText).join(", ")}</>}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h3>비교과 준비량</h3>
-      <ProgressView progress={progress} catalog={catalog} />
-    </div>
+    <form className="check-options" onSubmit={submit} aria-label="비교과 준비량 조건">
+      <label>
+        남은 학기 수 (선택)
+        <input type="number" inputMode="numeric" min={0} max={20} step={1} value={value} onChange={(e) => setValue(e.target.value)} />
+      </label>
+      <button type="submit">이 조건으로 다시 점검</button>
+    </form>
   );
 }
 

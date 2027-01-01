@@ -1,4 +1,5 @@
-import type { ActivityInput, ItemInput, Roadmap, RoadmapActivity, RoadmapItem } from "./roadmapApi";
+import type { ActivityInput, CheckItem, FixChange, ItemInput, Roadmap, RoadmapActivity, RoadmapItem, RoadmapVersion } from "./roadmapApi";
+import { planTermError } from "./terms";
 
 /**
  * 저장 전 로드맵 편집본. 학생이 확인하고 저장할 때까지 서버에 보내지 않는다.
@@ -155,6 +156,64 @@ export function toPayload(draft: Draft): ItemInput[] {
     if (removed || courseId === null) return [];
     return [itemId ? { itemId, courseId, term, kind, status } : { courseId, term, kind, status }];
   });
+}
+
+/** 편집본을 점검할 때 보내는 과목. 활동은 점검하지 않는다. */
+export function toCheckItems(draft: Draft): CheckItem[] {
+  return draft.items.flatMap(({ key, courseId, term, kind, status, removed }) => (removed || courseId === null ? [] : [{ itemId: key, courseId, term, kind, status }]));
+}
+
+/** 과목을 넣는다. 저장본에 있던 것을 방금 뺐다면 새 항목을 만들지 않고 되살린다. */
+export function putCourse(draft: Draft, courseId: string, term: string): Draft {
+  const taken = draft.items.find((item) => item.removed && item.courseId === courseId && item.status === "planned");
+  return taken ? editItem(restoreItem(draft, taken.key), taken.key, { term }) : addItem(draft, courseId, term);
+}
+
+/** 수정안을 편집본에 옮긴다. */
+export function applyFix(draft: Draft, changes: readonly FixChange[]): Draft {
+  return changes.reduce((current, { op, courseId, itemId, to }) => {
+    if (op === "add") return putCourse(current, courseId, to!);
+    return op === "move" ? editItem(current, itemId!, { term: to! }) : removeItem(current, itemId!);
+  }, draft);
+}
+
+/**
+ * 예전 저장본의 계획을 지금 저장본 위에 올린 편집본. 저장은 학생이 한다.
+ * 지금 목록에 없는 과목(지운 직접 입력 과목)과 지난 학기의 계획은 새로 넣을 수 없어 뺀다(skipped).
+ */
+export function toVersion(latest: Roadmap, version: RoadmapVersion, known: (courseId: string) => boolean) {
+  const draft = fromRoadmap(latest);
+  const kept = new Map<string, DraftItem>();
+  const added: DraftItem[] = [];
+  let skipped = 0;
+  for (const old of [...version.items.map(fromCourse), ...version.activities.map(fromActivity)]) {
+    const alike = draft.items.filter((item) => !kept.has(item.key) && item.kind === old.kind && item.courseId === old.courseId && item.status === old.status);
+    const same = alike.find((item) => item.key === old.key) ?? alike.find((item) => item.term === old.term && item.title === old.title) ?? (old.courseId === null ? undefined : alike[0]);
+    if (same) kept.set(same.key, { ...same, term: old.term, title: old.title });
+    else if ((old.courseId !== null && !known(old.courseId)) || (old.status === "planned" && planTermError(old.term) !== null)) skipped += 1;
+    else added.push({ kind: old.kind, courseId: old.courseId, title: old.title, term: old.term, status: old.status, key: newKey(), removed: false });
+  }
+  return { draft: { ...draft, items: [...draft.items.map((item) => kept.get(item.key) ?? { ...item, removed: true }), ...added] }, skipped };
+}
+
+type Contents = Pick<RoadmapVersion, "items" | "activities">;
+
+/** 두 저장본 사이에 바뀐 것. 되돌리기처럼 지웠다 다시 넣어 번호가 달라진 항목도 과목과 학기가 같으면 같은 것으로 본다. */
+export function compareVersions(older: Contents, newer: Contents) {
+  const rows = ({ items, activities }: Contents) => [...items.map(fromCourse), ...activities.map(fromActivity)];
+  const left = rows(older);
+  const take = (match: (item: DraftItem) => boolean) => {
+    const index = left.findIndex(match);
+    return index < 0 ? undefined : left.splice(index, 1)[0];
+  };
+  const unmatched = rows(newer).filter((item) => !take((old) => slot(old) === slot(item)));
+  const moved: { item: DraftItem; from: string }[] = [];
+  const added = unmatched.filter((item) => {
+    const old = take((other) => other.key === item.key) ?? take((other) => other.kind === item.kind && other.courseId === item.courseId && other.title === item.title);
+    if (old) moved.push({ item, from: old.term });
+    return !old;
+  });
+  return { added, moved, removed: left };
 }
 
 /** PATCH 본문의 전체 activities. 서버가 지원하지 않으면 undefined라 요청에 들어가지 않는다. */

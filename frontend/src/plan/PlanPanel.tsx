@@ -164,7 +164,11 @@ function Terms({ summary: { terms, missing }, empty }: { summary: PlanSummary; e
           필수 과목 {title}을(를) 아직 안 넣었어요
         </p>
       ))}
-      {missing.length > 3 && <p className="plan-note">이 밖에 필수 과목 {missing.length - 3}개가 더 있습니다.</p>}
+      {missing.length > 3 && (
+        <p className="plan-note">
+          더 들어야 할 필수 과목은 <Link to={paths.roadmap}>로드맵</Link>의 계획 문제에서 확인하세요.
+        </p>
+      )}
     </div>
   );
 }

@@ -14,7 +14,13 @@ export type Offering = {
   sourceUrl: string | null;
   /** 참고한 지난 개설 학기(예: 2026-2). 계획 학기의 개설 근거가 아니다. */
   pastTerm: string | null;
+  /** 공식 교육과정에 적힌 학년과 학기. 역시 개설 근거가 아니다. */
+  curriculum: string | null;
 };
+
+/** ["3-1"]을 '3학년 1학기'로 적는다. 교육과정에 없는 과목이면 null. */
+export const curriculumText = (course: Course | undefined): string | null =>
+  course?.curriculumTerms?.map((term) => `${term[0]}학년 ${term.slice(-1)}학기`).join(", ") || null;
 
 /**
  * 과목 자료의 `offerings: [{ term, status, sourceStatus, sourceUrl }]`(재겸 계약 week2-v1)를 읽는다.
@@ -25,11 +31,11 @@ export function offeringFor(course: Course | undefined, term: string, referenceT
   const rows = offeringsOf(course);
   const exact = rows.find((row) => row?.term === term && row.status === "confirmed");
   const sourceUrl = exact ? safeSourceUrl(exact.sourceUrl) : null;
-  if (sourceUrl && course?.sourceStatus === "verified") return { confirmed: true, sourceUrl, pastTerm: null };
+  if (sourceUrl && course?.sourceStatus === "verified") return { confirmed: true, sourceUrl, pastTerm: null, curriculum: null };
   const past = [...rows.filter((row) => row?.status === "confirmed").map((row) => row.term), referenceTerm]
     .filter((value): value is string => typeof value === "string" && isTerm(value) && value < term)
     .sort();
-  return { confirmed: false, sourceUrl: null, pastTerm: past[past.length - 1] ?? null };
+  return { confirmed: false, sourceUrl: null, pastTerm: past[past.length - 1] ?? null, curriculum: curriculumText(course) };
 }
 
 type OfferingRow = { term?: unknown; status?: unknown; sourceUrl?: unknown };
@@ -42,5 +48,6 @@ export function lastOffered(course: Course | undefined): string | null {
 
 export function offeringText(offering: Offering, term: string): string {
   if (offering.confirmed) return `${term} 개설 확인`;
-  return offering.pastTerm ? `${term} 개설 미확인 (${offering.pastTerm} 개설 참고)` : `${term} 개설 미확인`;
+  const known = [offering.curriculum && `교육과정 ${offering.curriculum}`, offering.pastTerm && `${offering.pastTerm} 개설 참고`].filter(Boolean);
+  return `${term} 개설 미확인${known.length > 0 ? ` (${known.join(", ")})` : ""}`;
 }

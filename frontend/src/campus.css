@@ -281,6 +281,8 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
   .save-dock .confirm-box { gap: 10px; padding: 16px; border-radius: 20px; }
   .save-dock .confirm-box > button { flex: 1 0 100%; }
   .save-dock .confirm-box ul { max-height: 220px; overflow-y: auto; }
+  .save-reason { display: grid; gap: 6px; font-weight: 700; }
+  .save-reason input { width: 100%; }
   .save-dock .error-notice ul { display: grid; gap: 4px; padding-left: 18px; list-style: disc; }
   .dock-note { color: var(--sub); }
   .dock-actions button { flex: 1 1 auto; }

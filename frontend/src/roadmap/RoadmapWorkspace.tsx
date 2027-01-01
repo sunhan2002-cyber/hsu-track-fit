@@ -11,21 +11,25 @@ import { useConfirmScope, useSession, useSessionResource } from "../session/Sess
 import type { Student } from "../session/sessionApi";
 import { useGuardedSave } from "../session/useGuardedSave";
 import { customDetail } from "./categories";
-import { CheckSection } from "./CheckSection";
+import { CheckDetails } from "./CheckSection";
 import { GraduationSection } from "./GraduationSection";
 import {
   addActivity,
   addItem,
+  applyFix,
   changes,
   editItem,
   findSame,
   fromRoadmap,
   isDirty,
+  putCourse,
   rebase,
   removeItem,
   restoreItem,
   toActivities,
+  toCheckItems,
   toPayload,
+  toVersion,
   undoEdit,
   type Draft,
   type DraftItem,
@@ -36,15 +40,19 @@ import { CustomCourseForm } from "./CustomCourseForm";
 import { PastTerms } from "./PastTerms";
 import { AddActivityForm, AddItemForm } from "./PlanForms";
 import { ActivityRow, CourseRow, OfferingText, TermCard } from "./PlanRows";
+import { ProblemsSection, showProblems } from "./Problems";
 import type { Catalog, Course, Roadmap } from "./roadmapApi";
 import { lastOffered } from "./offering";
 import { isTerm, planTermError, termName, termSuggestions } from "./terms";
+import { usePlanCheck } from "./usePlanCheck";
 import { useRoadmapApi } from "./useRoadmapApi";
+import { VersionHistory } from "./VersionHistory";
 
 /**
  * 로드맵 편집 컨테이너 (W1R2-GH-03 / W1-FIX-GH-02 / W2-GH-02).
  * - 추가·수정·삭제는 편집본에만 반영하고, 학생이 변경 내용을 확인한 뒤 저장한다.
  * - 새로 넣거나 고친 학기는 2027-1부터만 받는다. 개설 여부는 과목 자료로 볼 때마다 다시 판단한다.
+ * - 계획 문제는 편집본으로 바로 점검하고, 고른 수정안은 편집본에만 옮긴다. 예전 저장본으로 되돌릴 때도 같다.
  * - 저장은 전체 items + expectedVersion. 409면 서버 최신본을 보여 주고 학생이 다시 적용하게 한다(자동 덮어쓰기 없음).
  * - 저장·불러오기에 실패해도 편집본은 그대로 둔다.
  */
@@ -151,10 +159,17 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
   const [draft, setDraft] = useState<Draft>(() => fromRoadmap(initial));
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 방금 적용한 수정안과 그 전후의 편집본. 그 뒤에 다른 것을 고치면 되돌리기를 보이지 않는다. */
+  const [applied, setApplied] = useState<{ title: string; before: Draft; after: Draft; reason: string } | null>(null);
+  /** 저장본 이력에 남길 바꾼 이유. 수정안을 적용하면 그 이름을 적어 두고 학생이 고친다. */
+  const [reason, setReason] = useState("");
+  const [remainingTerms, setRemainingTerms] = useState<number>();
   const guard = useGuardedSave<Roadmap>(student.studentId, (signal) => roadmapApi.get(initial.roadmapId, signal));
   const { saving, conflict, error: saveError } = guard;
 
   const dirty = isDirty(draft);
+  const checkItems = toCheckItems(draft);
+  const check = usePlanCheck(saved, { remainingTerms, items: dirty ? checkItems : undefined });
   const changed = changes(draft);
   const locked = saving || conflict !== null;
   const courseById = useMemo(() => new Map(catalog.courses.map((c) => [c.courseId, c])), [catalog]);
@@ -191,12 +206,13 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
       (signal) =>
         roadmapApi.update(
           draft.roadmapId,
-          { expectedVersion: draft.baseVersion, items: toPayload(draft), activities: toActivities(draft) },
+          { expectedVersion: draft.baseVersion, items: toPayload(draft), activities: toActivities(draft), reason: reason.trim() || undefined },
           signal,
         ),
       (next) => {
         setSaved(next);
         setDraft(fromRoadmap(next));
+        setReason("");
         setConfirming(false);
         setNotice(`저장했습니다(저장본 ${next.version}). 졸업 점검도 새 계획으로 다시 불러왔습니다.`);
         reloadPlan();
@@ -222,6 +238,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
   const discardForLatest = (latest: Roadmap) => {
     setSaved(latest);
     setDraft(fromRoadmap(latest));
+    setReason("");
     guard.clearConflict();
     setNotice(`내 변경을 버리고 서버 최신본(저장본 ${latest.version})을 불러왔습니다.`);
   };
@@ -250,6 +267,10 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
     setCourses((list) => list.filter((course) => course.courseId !== courseId));
     edit((d) => ({ ...d, items: d.items.filter((item) => item.courseId !== courseId) }));
   };
+  // 점검 결과는 반 박자 늦게 온다. 그사이 카드의 표시는 바로 전 계획의 것이다.
+  const issues = check.result?.checks.issues ?? [];
+  const offTerm = new Set(issues.filter(({ code }) => code === "OFFERING_MISMATCH").flatMap(({ itemIds }) => itemIds));
+  const over = new Set(issues.filter(({ code }) => code.endsWith("LOAD_EXCEEDED")).map(({ itemIds }) => draft.items.find(({ key }) => key === itemIds[0])?.term));
   const rowProps = (item: DraftItem) => ({
     item,
     name: itemName(item),
@@ -257,6 +278,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
     locked,
     problem: (change: { term: string; title?: string }) => sameTermProblem({ ...item, term: change.term, title: change.title ?? item.title }, item.key),
     repeated: !item.removed && findSame(draft, item, item.key) !== undefined,
+    offTerm: !item.removed && offTerm.has(item.key),
     onEdit: (change: { term: string; title?: string }) => edit((d) => editItem(d, item.key, change)),
     onUndo: () => edit((d) => undoEdit(d, item.key)),
     onRemove: () => edit((d) => removeItem(d, item.key)),
@@ -268,11 +290,18 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
   // 계획이 비어 있어도 앞으로의 두 학기는 늘 보여 주어 어디에 넣을지 바로 알게 한다.
   const cards = [...new Set([...(viewTerm ? [viewTerm] : terms.slice(0, 2)), ...visibleCourses.map((item) => item.term)])].sort();
   const open = cards.filter((term) => planTermError(term) === null);
-  // 아직 안 넣은 필수 과목은 마지막으로 열린 학기와 같은 학기(1·2학기)의 카드에 둔다.
-  const gaps = missing.filter(({ courseCode }) => !draft.items.some((item) => !item.removed && item.courseId === courseCode)).map((gap) => {
-    const last = lastOffered(courseById.get(gap.courseCode));
-    return { ...gap, term: open.find((term) => last !== null && term.slice(-1) === last.slice(-1)) ?? open[0] };
+  // 아직 안 넣은 필수 과목. 수정안이 넣으려는 학기의 카드에 두고, 그 학기에 자리를 만들어야 하면 수정안을 보게 한다.
+  const fixed = issues.filter(({ code }) => code === "REQUIRED_COURSE_MISSING").flatMap(({ fixes }) => {
+    const plan = fixes?.[0]?.changes ?? [];
+    return plan.filter(({ op }) => op === "add").map(({ courseId, to }) => ({ courseId, term: to, full: plan.some(({ op, from }) => op === "move" && from === to) }));
   });
+  // 점검이 아니라 졸업 규칙만 아는 시연용 필수 과목은 마지막으로 열린 학기와 같은 학기(1·2학기)의 카드에 둔다.
+  const ruled = missing.filter(({ courseCode, suggestedTerm }) => suggestedTerm === undefined && !fixed.some(({ courseId }) => courseId === courseCode)).map(({ courseCode }) => {
+    const last = lastOffered(courseById.get(courseCode));
+    return { courseId: courseCode, term: open.find((term) => last !== null && term.slice(-1) === last.slice(-1)) ?? open[0], full: false };
+  });
+  const gaps = [...fixed, ...ruled].filter(({ courseId }) => !draft.items.some((item) => !item.removed && item.courseId === courseId));
+  const gapName = (courseId: string) => courseById.get(courseId)?.title ?? missing.find(({ courseCode }) => courseCode === courseId)?.courseTitle ?? courseId;
   const pending: PendingChange[] = [
     ...changed.added.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.term)}에 새로 넣음`, undo: "빼기", onUndo: () => edit((d) => removeItem(d, item.key)) })),
     ...changed.edited.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.saved!.term)}에서 고침`, undo: "되돌리기", onUndo: () => edit((d) => undoEdit(d, item.key)) })),
@@ -312,6 +341,14 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
             </select>
           </label>
         </header>
+        {issues.length > 0 && (
+          <p className="notice">
+            이 계획에서 확인할 문제가 {issues.length}개 있습니다.{" "}
+            <button type="button" className="link-button" onClick={showProblems}>
+              문제와 수정안 보기
+            </button>
+          </p>
+        )}
         <div className="ahead" data-testid="roadmap-items">
           {cards.map((term) => {
             const mine = visibleCourses.filter((item) => item.term === term);
@@ -320,6 +357,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
                 key={term}
                 term={term}
                 amount={planned(mine, courseById)}
+                over={over.has(term)}
                 empty={mine.length === 0}
                 disabled={locked}
                 onAdd={planTermError(term) === null ? () => setAdding(({ count }) => ({ count: count + 1, term })) : undefined}
@@ -329,16 +367,22 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
                 ))}
                 {gaps
                   .filter((gap) => gap.term === term)
-                  .map(({ courseCode, courseTitle }) => (
-                    <li key={courseCode} className="gap">
+                  .map(({ courseId, full }) => (
+                    <li key={courseId} className="gap">
                       <div className="row-text">
-                        <b>{courseTitle ?? courseCode}</b>
-                        <small>필수 과목 · 아직 안 넣었어요</small>
+                        <b>{gapName(courseId)}</b>
+                        <small>{full ? "필수 과목 · 자리를 만들어야 해요" : "필수 과목 · 아직 안 넣었어요"}</small>
                       </div>
-                      {courseById.has(courseCode) && (
-                        <button type="button" className="small" disabled={locked} aria-label={`${courseTitle ?? courseCode} ${termName(term)}에 넣기`} onClick={() => addCourse(courseCode, term)}>
-                          넣기
+                      {full ? (
+                        <button type="button" className="small" onClick={showProblems} aria-label={`${gapName(courseId)} 수정안 보기`}>
+                          수정안
                         </button>
+                      ) : (
+                        courseById.has(courseId) && (
+                          <button type="button" className="small" disabled={locked} aria-label={`${gapName(courseId)} ${termName(term)}에 넣기`} onClick={() => edit((d) => putCourse(d, courseId, term))}>
+                            넣기
+                          </button>
+                        )
                       )}
                     </li>
                   ))}
@@ -347,9 +391,34 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
           })}
         </div>
         <p className="hint" data-testid="roadmap-meta" data-version={saved.version} data-roadmap={saved.roadmapId}>
-          마지막 저장 {formatKst(saved.updatedAt)}. 학점은 담은 과목을 더한 값이고, 졸업 요건과 필수 과목은 저장한 뒤 다시 점검합니다.
+          마지막 저장 {formatKst(saved.updatedAt)}. 학점은 담은 과목을 더한 값이고, 졸업 점검의 영역별 학점은 저장한 뒤 다시 계산합니다.
         </p>
       </section>
+
+      <ProblemsSection
+        check={check}
+        roadmap={saved}
+        catalog={catalog}
+        items={checkItems}
+        dirty={dirty}
+        locked={locked}
+        applied={applied?.after === draft ? applied.title : null}
+        onApply={(fix) => {
+          const after = applyFix(draft, fix.changes);
+          setNotice(null);
+          guard.clearError();
+          setApplied({ title: fix.title, before: draft, after, reason });
+          setReason([reason, fix.title].filter(Boolean).join(", ").slice(0, 300));
+          setDraft(after);
+        }}
+        onUndo={() => {
+          if (!applied) return;
+          setDraft(applied.before);
+          setReason(applied.reason);
+          setApplied(null);
+        }}
+        onLimit={(maxCredits) => setSaved((current) => ({ ...current, maxCredits }))}
+      />
 
       <section aria-labelledby="add-heading">
         <header className="section-head">
@@ -404,7 +473,20 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
       </section>
 
       <GraduationSection student={student} roadmap={saved} />
-      <CheckSection roadmap={saved} catalog={catalog} dirty={dirty} />
+      <CheckDetails check={check} roadmap={saved} catalog={catalog} heading="학점과 비교과 준비량" dirty={dirty} onRemainingTerms={setRemainingTerms} />
+      <VersionHistory
+        roadmap={saved}
+        locked={locked || dirty}
+        nameOf={(courseId) => courseById.get(courseId)?.title ?? courseId}
+        onRestore={(version) => {
+          const { draft: next, skipped } = toVersion(saved, version, (courseId) => courseById.has(courseId));
+          edit(() => next);
+          setReason(`저장본 ${version.version}의 계획으로 되돌림`);
+          setNotice(
+            `저장본 ${version.version}의 계획을 올렸습니다. 바뀌는 내용을 확인하고 저장하세요.` + (skipped > 0 ? ` 지금은 넣을 수 없는 항목 ${skipped}개는 뺐습니다.` : ""),
+          );
+        }}
+      />
 
       <SaveDock changes={pending} locked={locked}>
         {notice && (
@@ -465,7 +547,15 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
           {dirty && !confirming && !conflict && (
             <p>
               <span>저장하지 않은 변경: {countText(changed)}</span>{" "}
-              <button type="button" onClick={() => edit(() => fromRoadmap(saved))} disabled={locked}>
+              <button
+                type="button"
+                onClick={() => {
+                  edit(() => fromRoadmap(saved));
+                  setReason("");
+                  setNotice(null);
+                }}
+                disabled={locked}
+              >
                 편집 취소
               </button>{" "}
               <button type="button" className="primary" onClick={() => setConfirming(true)} disabled={locked}>
@@ -505,6 +595,10 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
                   </li>
                 ))}
               </ul>
+              <label className="save-reason">
+                바꾼 이유 (선택)
+                <input value={reason} maxLength={300} disabled={saving} placeholder="예: 한 학기 학점을 줄이려고" onChange={(e) => setReason(e.target.value)} />
+              </label>
               <button type="button" className="primary" onClick={save} disabled={saving}>
                 {saving ? "저장하는 중…" : "확인하고 저장"}
               </button>{" "}
