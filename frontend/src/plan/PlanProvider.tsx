@@ -21,6 +21,8 @@ type Plan = {
   records: PlanRecords | null;
   catalog: Catalog | null;
   failed: boolean;
+  /** 저장된 기록을 읽는 중인지. */
+  loading: boolean;
   reload(): void;
   /** 저장 단추와 바꾼 내용이 들어갈 패널 안 자리. */
   dock: HTMLElement | null;
@@ -80,9 +82,10 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(() => setRevision((value) => value + 1), []);
   const catalog = listed.status === "ready" ? listed.value : null;
   const failed = loaded.status === "error";
+  const loading = loaded.status === "loading";
   const plan = useMemo(
-    () => ({ records, catalog, failed, reload, dock, changes, setDock, setChanges, docked, setDocked }),
-    [records, catalog, failed, reload, dock, changes, docked],
+    () => ({ records, catalog, failed, loading, reload, dock, changes, setDock, setChanges, docked, setDocked }),
+    [records, catalog, failed, loading, reload, dock, changes, docked],
   );
   return (
     <PicksContext value={usePicksState(owner)}>

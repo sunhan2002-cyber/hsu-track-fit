@@ -243,7 +243,8 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
   .plan-body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; gap: 20px; min-height: 0; padding: 26px 24px 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--pale) transparent; }
   .plan-body > div:empty { display: none; }
   .plan-total { display: grid; gap: 8px; }
-  .plan-total > p:first-child { font-size: 15px; }
+  .plan-total > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; font-size: 15px; }
+  .plan-total > p:first-child > span + span { font-size: 13px; color: var(--sub); }
   .plan-total > p:first-child b { font-size: 34px; line-height: 1.2; letter-spacing: -.02em; }
   :is(.plan-note, .plan-legend) { font-size: 13px; color: var(--sub); }
   .plan-note a { white-space: nowrap; }

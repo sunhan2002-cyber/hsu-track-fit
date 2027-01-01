@@ -1,8 +1,8 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
-import { createFakeServer, json, students, type Handler } from "../test/fakeServer";
+import { apiError, createFakeServer, json, students, type Handler } from "../test/fakeServer";
 
 afterEach(cleanup);
 
@@ -35,8 +35,12 @@ const basisText = () => screen.getByTestId("plan-basis").textContent;
 it("취득 학점은 계획을 더한 예상이 아니라 확정된 값만 쓴다", async () => {
   open(18);
   expect(await earned()).toBe("6 / 24학점 취득");
+  expect(screen.getByTestId("plan-left").textContent).toBe("18학점 남음");
   expect(basisText()).toBe("인정이 확인된 학점");
   expect(screen.getByRole("img", { name: "취득 학점 6학점, 기준 24학점" })).toBeTruthy();
+  expect(screen.getByText("등록된 점검 1개 중 0개를 채웠습니다.")).toBeTruthy();
+  expect(screen.queryByTestId("plan-gpa")).toBeNull();
+  expect(screen.queryByRole("button", { name: "다시 불러오기" })).toBeNull(); // 모두 불러왔다
 });
 
 it("확인하지 못한 학점은 0으로 쓰지 않고, 이력이 비어 있으면 불러올 곳을 알려 준다", async () => {
@@ -45,6 +49,8 @@ it("확인하지 못한 학점은 0으로 쓰지 않고, 이력이 비어 있으
   expect(basisText()).toBe("내 이력에 이수 과목이 아직 없습니다. 성적 불러오기");
   expect(screen.getByRole("link", { name: "성적 불러오기" }).getAttribute("href")).toBe("/history");
   expect(screen.getByTestId("plan-비교과").textContent).toBe("확인 필요");
+  expect(screen.queryByTestId("plan-left")).toBeNull();
+  expect(screen.queryByText(/^등록된 점검/)).toBeNull(); // 확인이 필요한 항목이 있으면 몇 개를 채웠는지 세지 않는다
   expect(screen.queryByRole("img", { name: /취득 학점/ })).toBeNull();
 });
 
@@ -61,6 +67,8 @@ it("학교 누적 화면에 없는 최근 학기는 더하고, 무엇을 더했�
     grades: { summary: { earnedCredits: 99, gpa: 3.67, requiredCredits: 130 }, combined: { term: "2026-2", earnedCredits: 117, gpa: 3.71 } },
   });
   expect(await earned()).toBe("117 / 130학점 취득");
+  expect(screen.getByTestId("plan-left").textContent).toBe("13학점 남음");
+  expect(screen.getByTestId("plan-gpa").textContent).toBe("평균평점 3.71 / 4.50 · 2026-12-30 불러옴");
   expect(basisText()).toBe("학교 누적성적에 2026-2를 더한 값");
 });
 
@@ -89,6 +97,22 @@ it("로드맵에 계획한 과목을 학기별로 보여 주고, 목록에 없�
   expect(second.textContent).toContain("GONE");
   expect(second.textContent).toContain("합성 공모전");
   expect(basisText()).toBe("인정이 확인된 학점 · 모두 마치면 11학점 · 학점을 모르는 계획 1개는 뺐습니다");
+});
+
+it("일부만 못 불러왔으면 없다고 적지 않고, 다시 불러올 수 있게 한다", async () => {
+  let broken = true;
+  const roadmap = { roadmapId: "RM", studentId: student.studentId, version: 1, updatedAt: "2026-12-30T00:00:00+00:00", items: [], activities: [] };
+  open(18, undefined, { "GET /roadmaps": () => (broken ? apiError(500, "INTERNAL", "합성 오류") : json(200, [roadmap])) });
+  expect(await earned()).toBe("6 / 24학점 취득"); // 불러온 값은 그대로 보여 준다
+  const panel = within(screen.getByRole("complementary", { name: "내 계획" }));
+  expect(panel.getByRole("status").textContent).toBe("일부 기록을 불러오지 못했습니다. 다시 불러오기");
+  expect(panel.queryByText("아직 로드맵이 없습니다.")).toBeNull();
+  expect(panel.queryByText(/^계획 \d/)).toBeNull();
+  expect(panel.getByRole("link", { name: "로드맵 열기" })).toBeTruthy();
+  broken = false;
+  fireEvent.click(panel.getByRole("button", { name: "다시 불러오기" }));
+  expect(await panel.findByText("아직 계획한 과목이 없습니다.")).toBeTruthy();
+  await waitFor(() => expect(panel.queryByText(/일부 기록을 불러오지 못했습니다/)).toBeNull());
 });
 
 it("받은 기록에 다른 학생의 것이 섞여 있으면 아무 값도 보이지 않는다", async () => {
