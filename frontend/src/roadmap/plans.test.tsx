@@ -110,6 +110,8 @@ describe("계획을 여러 안으로 두기", () => {
     expect(screen.queryByRole("navigation", { name: "계획안 고르기" })).toBeNull();
     expect(screen.queryByRole("button", { name: "나란히 비교" })).toBeNull();
     expect(screen.getByText(/지금은 계획이 하나입니다/)).toBeTruthy();
+    const share = () => screen.getByRole("link", { name: "익명으로 공개" }).getAttribute("href");
+    expect([screen.getByRole("link", { name: "다른 로드맵을 찾아" }).getAttribute("href"), share()]).toEqual(["/explore", "/explore?share=P1"]);
 
     click("다른 안 만들기");
     const form = screen.getByRole("form", { name: "다른 안 만들기" });
@@ -122,6 +124,7 @@ describe("계획을 여러 안으로 두기", () => {
     expect(chip("창업 준비").getAttribute("aria-current")).toBe("page");
     expect(items().textContent).toContain("데이터 실습"); // 저장된 계획을 그대로 복사했다
     expect(screen.getByTestId("main-plan").textContent).toContain("대표 계획은 '1안'입니다.");
+    expect(share()).toBe("/explore?share=N2");
     expect(screen.queryByRole("form", { name: "다른 안 만들기" })).toBeNull();
   });
 
@@ -234,7 +237,7 @@ describe("계획을 여러 안으로 두기", () => {
     await open(server);
     click("지우기");
     const box = screen.getByRole("group", { name: "계획 지우기 확인" });
-    expect(box.textContent).toMatch(/'1안'.*되돌릴 수 없습니다.*다른 안이 대표가 됩니다/);
+    expect(box.textContent).toMatch(/'1안'.*되돌릴 수 없습니다.*공개한 것도 함께 내려갑니다.*다른 안이 대표가 됩니다/);
     fireEvent.click(within(box).getByRole("button", { name: "지우지 않기" }));
     expect(server.calls.some(({ method }) => method === "DELETE")).toBe(false);
 
