@@ -184,7 +184,7 @@ def _rows(courses, programs):
     return rows, ids
 
 
-def _reason(item, goals, text_goals, broad):
+def _reason(item, goals, text_goals, broad, closest):
     if "program" in item:
         return f"적은 내용과 제목이 맞습니다: {', '.join(item['hits'][:3])}" if item["hits"] and not broad else item["program"]["matchReason"]
     parts = []
@@ -199,6 +199,7 @@ def _reason(item, goals, text_goals, broad):
         share = {"no_exam": f"시험 {exam}%", "light_work": f"과제·발표 {work}%", "easy": f"시험 {exam}%, 과제·발표 {work}%"}[goal]
         parts.append(f"'{GOALS[goal]}' 조건은 평가 비율 자료가 없어 확인하지 못했습니다" if facts is None
                      else f"{share}로 '{GOALS[goal]}'에 가까운 편입니다" if _fits([goal], facts)
+                     else f"{share}로 '{GOALS[goal]}' 기준에는 들지 않지만 후보 가운데 가까운 편입니다" if closest
                      else f"다만 {share}라 '{GOALS[goal]}'에는 맞지 않습니다")
     if item["ruleId"]:
         parts.append("아직 듣지 않은 필수 과목입니다")
@@ -221,11 +222,12 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
     text = careers.clean(body["text"], 300)
     if not text and not body["goals"]:
         raise ApiError(400, "ADVICE_INPUT_REQUIRED", "원하는 것을 적거나 조건을 하나 이상 고르세요.")
-    goals = list(dict.fromkeys([*body["goals"], *said_goals(text)]))
+    asked, focus = words(text), body["focus"] if body["focus"] != "any" else said_area(text)
+    wanted = list(dict.fromkeys([*body["goals"], *said_goals(text)]))
+    goals = [g for g in wanted if focus != "program" or g not in SAID]  # 평가 비율은 과목에만 있어 비교과를 고를 때는 쓰지 않는다.
     eased = [g for g in goals if g in SAID]
     with db.opened(path) as conn, db.snapshot(conn):
         sessions.expect_student(scope, body["studentId"])
-        asked, focus = words(text), body["focus"] if body["focus"] != "any" else said_area(text)
         saved = history.get(conn, scope)
         liked = words(" ".join([saved["goal"] or "", *saved["interests"]]))
         broad = not asked and not goals  # '비교과 추천'처럼 찾을 낱말도 조건도 없으면 저장한 목표·관심을 대신 찾는다.
@@ -259,8 +261,14 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
         hits = [item for item in pool if item["hit"]]
         best = [item for item in hits if item["tier"] == 0]
         hits = best if len(best) >= 3 else [item for item in hits if item["tier"] < 2] or hits  # 맞는 것이 적을 때만 아쉬운 후보를 더한다.
-        picks = [_shown(item, _reason(item, goals, eased, broad)) for item in (pool if broad else hits)[:MAX_PICKS]]
-        summary = (f"따로 적은 조건이 없어 내 이력의 목표·관심{'과 활동을' if focus == 'program' else '과 필수 과목 여부를'} 보고 골랐습니다." if picks and broad
+        # 평가 조건만 골랐는데 기준에 드는 과목이 하나도 없으면, 빈 답 대신 기준에 가까운 순서로 보여 주고 그렇다고 알린다.
+        closest = not hits and not asked and bool(eased) and len(eased) == len(goals)
+        if closest:
+            hits = sorted((c for c in courses if c["facts"]), key=lambda c: (-sum(_ease(goal, c["facts"]) for goal in eased), -c["score"], c["code"]))
+        picks = [_shown(item, _reason(item, goals, eased, broad, closest)) for item in (pool if broad else hits)[:MAX_PICKS]]
+        why = "따로 적은 조건이 없어" if goals == wanted else "비교과에는 시험이나 과제 비중이 없어서 그 조건은 빼고,"
+        summary = (f"{why} 내 이력의 목표·관심{'과 활동을' if focus == 'program' else '과 필수 과목 여부를'} 보고 골랐습니다." if picks and broad
+                   else "고른 평가 조건에 딱 맞는 과목은 없어서, 평가 비율이 가장 가까운 순서로 골랐습니다." if picks and closest
                    else "적은 말과 고른 조건을 과목명·수업목표·평가 비율과 견줘 골랐습니다." if picks
                    else "적은 말과 맞는 과목이나 비교과를 찾지 못했습니다. 다른 낱말로 적거나 조건을 골라 보세요.")
     with db.opened(path) as conn:

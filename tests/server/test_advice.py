@@ -48,6 +48,14 @@ class AdviceTests(ServerCase):
         self.assertIn("시험 0%로 '시험 비중이 낮은 과목'에 가까운 편입니다", picks[0]["reason"])
         self.assertIn("다만 시험 80%라 '시험 비중이 낮은 과목'에는 맞지 않습니다", picks[order.index("SYN-MAJOR-11")]["reason"])
 
+    def test_closest_courses_are_shown_when_none_meets_the_condition(self):
+        with patch.dict(advice.FITS, no_exam=1.1):  # 실제 자료처럼 내 트랙 전공의 시험 비중이 모두 기준보다 높은 경우
+            result = self.ask(goals=["no_exam"], focus="major", useAi=False)
+            self.assertEqual([], self.ask(text="없는낱말", goals=["no_exam"], focus="major", useAi=False)["picks"])
+        self.assertEqual(["SYN-BASIC-01", "SYN-MAJOR-11"], [p["course"]["courseId"] for p in result["picks"]])  # 평가 비율을 아는 과목만, 시험이 적은 순서
+        self.assertIn("딱 맞는 과목은 없어서", result["summary"])
+        self.assertIn("시험 80%로 '시험 비중이 낮은 과목' 기준에는 들지 않지만", result["picks"][1]["reason"])
+
     def test_ai_is_called_once_with_minimal_data(self):
         self.ok(self.client.patch("/api/history", json=change(goal="비밀목표", courses=[{
             "term": "2026-1", "courseCode": "SECRET-1", "title": "들은 과목 이름", "credits": 3, "category": None, "trackSlot": None, "status": "completed"}])))
@@ -90,6 +98,10 @@ class AdviceTests(ServerCase):
         self.assertEqual(advice.MAX_PICKS, len(programs["picks"]))
         self.assertIn("목표·관심 키워드", programs["picks"][0]["reason"])
         self.assertIn("내 이력의 목표·관심과 활동", programs["summary"])
+        same = self.ask(goals=["no_exam"], focus="program", useAi=False)  # 평가 비율 조건은 비교과에 쓰지 않는다
+        self.assertEqual(programs["picks"], same["picks"])
+        self.assertIn("그 조건은 빼고", same["summary"])
+        self.assertIsNone(same["evaluationNote"])
         courses = self.ask(text="다음 학기에 어떤 전공을 들으면 좋을까요?", useAi=False)
         self.assertTrue(courses["picks"] and all(p["type"] == "course" and p["course"]["kind"] == "major" for p in courses["picks"]))
         self.assertIn("필수 과목 여부", courses["summary"])
