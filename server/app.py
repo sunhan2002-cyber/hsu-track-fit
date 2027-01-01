@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, reflections, roadmaps, schemas as s, sessions, term_review, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, portfolio, program_catalog, quests, recommendations, reflections, roadmaps, schemas as s, sessions, term_review, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -523,6 +523,17 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def suggest_questions(body: s.ConsultationAsk, scope: Scope):
         """AI가 상담 질문을 더 제안한다. 학번·성적·들은 과목은 보내지 않는다."""
         return consultation.suggest(settings.db_path, scope, settings.policy, clock, body.model_dump(), assistant_call)
+
+    # --- 포트폴리오 ---
+
+    @app.get("/api/portfolio", response_model=s.Portfolio)
+    def portfolio_sheet(scope: Scope, conn: Read, grades: bool = False):
+        """이수 결과, 활동, 역량의 근거와 학생이 쓴 글. 성적은 grades=true일 때만 넣는다."""
+        return portfolio.view(conn, scope, clock(), grades)
+
+    @app.put("/api/portfolio", response_model=s.PortfolioWriting)
+    def save_portfolio(body: s.PortfolioUpdate, scope: Scope, conn: Write):
+        return portfolio.save(conn, scope, body.model_dump(), clock())
 
     # --- 문서·작업 ---
 

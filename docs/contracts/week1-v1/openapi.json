@@ -2760,6 +2760,278 @@
         "title": "PlanComparison",
         "type": "object"
       },
+      "Portfolio": {
+        "description": "포트폴리오 한 부에 싣는 것. 이수한 과목만 있고 미이수, 취소, 수강 중인 과목은 없다.",
+        "properties": {
+          "activities": {
+            "description": "최근 것부터 [{key, type, title, term, date, points, url, summary, fromSchool}]. 학교 비교과 기록에서 온 것만 date와 points가 있다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "asOf": {
+            "title": "Asof",
+            "type": "string"
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학교 기록을 불러온 시각",
+            "title": "Checkedat"
+          },
+          "courses": {
+            "description": "이수한 과목 [{key, term, title, credits, category, group, fromSchool, grade}]. grade는 grades=true일 때만 채운다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "earnedCredits": {
+            "title": "Earnedcredits",
+            "type": "number"
+          },
+          "entries": {
+            "description": "대표 경험 [{key, title, term, text}]. 이력에서 없어진 기록이면 key가 courses와 activities에 없다.",
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "fromSchool": {
+            "description": "취득 학점이 학교 성적 화면의 값인지. 아니면 적은 이력의 합이고 성적을 넣을 수 없다.",
+            "title": "Fromschool",
+            "type": "boolean"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "gpa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "평균평점. grades=true일 때만 채운다.",
+            "title": "Gpa"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "비교과 {recognized, years: [{year, points, count}]}. 학교 기록을 불러온 적이 없으면 null",
+            "title": "Points"
+          },
+          "skills": {
+            "description": "역량마다의 근거 [{skill, courses: [{title, basis}], activities}]. 능력을 평가한 값이 아니다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "student": {
+            "additionalProperties": true,
+            "description": "{isSynthetic, year, graduationMonth, tracks: [{name, skills}]}. skills는 학교가 안내하는 트랙의 역량이다.",
+            "title": "Student",
+            "type": "object"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          },
+          "terms": {
+            "description": "학기마다 이수한 학점 [{term, year, major, general, other, gpa}]. gpa는 grades=true일 때만 채운다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentId",
+          "version",
+          "intro",
+          "entries",
+          "asOf",
+          "goal",
+          "interests",
+          "student",
+          "fromSchool",
+          "gpa",
+          "earnedCredits",
+          "terms",
+          "courses",
+          "activities",
+          "points",
+          "skills",
+          "checkedAt"
+        ],
+        "title": "Portfolio",
+        "type": "object"
+      },
+      "PortfolioEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "GET /api/portfolio의 courses나 activities에 있는 key",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "description": "한 일과 배운 것",
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "PortfolioEntry",
+        "type": "object"
+      },
+      "PortfolioUpdate": {
+        "additionalProperties": false,
+        "description": "포트폴리오에 학생이 쓴 글. 보낸 값으로 모두 바꾼다. 이름과 연락처는 받지 않는다.",
+        "properties": {
+          "entries": {
+            "description": "대표 경험. 보낸 순서대로 싣는다.",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioEntry"
+            },
+            "maxItems": 10,
+            "title": "Entries",
+            "type": "array"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "intro": {
+            "description": "나를 소개하는 글",
+            "maxLength": 300,
+            "title": "Intro",
+            "type": "string"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "expectedVersion",
+          "intro",
+          "entries"
+        ],
+        "title": "PortfolioUpdate",
+        "type": "object"
+      },
+      "PortfolioWriting": {
+        "description": "학생이 쓴 글. 저장할 때마다 version이 1씩 늘고, 저장한 적이 없으면 0이다.",
+        "properties": {
+          "entries": {
+            "description": "대표 경험 [{key, title, term, text}]. 이력에서 없어진 기록이면 key가 courses와 activities에 없다.",
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentId",
+          "version",
+          "intro",
+          "entries"
+        ],
+        "title": "PortfolioWriting",
+        "type": "object"
+      },
       "QuestEdit": {
         "additionalProperties": false,
         "properties": {
@@ -6661,6 +6933,103 @@
           }
         },
         "summary": "Offerings"
+      }
+    },
+    "/api/portfolio": {
+      "get": {
+        "description": "이수 결과, 활동, 역량의 근거와 학생이 쓴 글. 성적은 grades=true일 때만 넣는다.",
+        "operationId": "portfolio_sheet_api_portfolio_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "grades",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Grades",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portfolio"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Portfolio Sheet"
+      },
+      "put": {
+        "operationId": "save_portfolio_api_portfolio_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioWriting"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Save Portfolio"
       }
     },
     "/api/quests/{quest_id}": {

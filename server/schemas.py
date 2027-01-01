@@ -273,6 +273,25 @@ class ReflectionUpdate(Request):
     reflection: Reflection | None = Field(description="null이면 이 과목의 소감을 지운다")
 
 
+class PortfolioEntry(Request):
+    key: Annotated[str, StringConstraints(min_length=1, max_length=120)] = Field(description="GET /api/portfolio의 courses나 activities에 있는 key")
+    text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = Field("", description="한 일과 배운 것")
+
+
+class PortfolioUpdate(Request):
+    """포트폴리오에 학생이 쓴 글. 보낸 값으로 모두 바꾼다. 이름과 연락처는 받지 않는다."""
+    studentId: Id
+    expectedVersion: int
+    intro: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = Field(description="나를 소개하는 글")
+    entries: Annotated[list[PortfolioEntry], Field(max_length=10)] = Field(description="대표 경험. 보낸 순서대로 싣는다.")
+
+    @model_validator(mode="after")
+    def once_each(self):
+        if len({entry.key for entry in self.entries}) < len(self.entries):
+            raise ValueError("a record is picked once")
+        return self
+
+
 class PlanToCheck(Request):
     maxCredits: Annotated[float, Field(ge=0, le=100)] | None = Field(None, description="빠지면 로드맵에 저장해 둔 값을 쓰고, null이면 상한 없이 점검한다.")
     items: Items | None = Field(None, description="저장하지 않은 편집본. 보내면 저장본 대신 이 계획을 점검한다. "
@@ -675,6 +694,31 @@ class ComparedPlan(BaseModel):
 class PlanComparison(BaseModel):
     studentId: str
     plans: list[ComparedPlan]
+
+
+class PortfolioWriting(BaseModel):
+    """학생이 쓴 글. 저장할 때마다 version이 1씩 늘고, 저장한 적이 없으면 0이다."""
+    studentId: str
+    version: int
+    intro: str
+    entries: list[dict[str, str | None]] = Field(description="대표 경험 [{key, title, term, text}]. 이력에서 없어진 기록이면 key가 courses와 activities에 없다.")
+
+
+class Portfolio(PortfolioWriting):
+    """포트폴리오 한 부에 싣는 것. 이수한 과목만 있고 미이수, 취소, 수강 중인 과목은 없다."""
+    asOf: str
+    goal: str | None
+    interests: list[str]
+    student: dict[str, Any] = Field(description="{isSynthetic, year, graduationMonth, tracks: [{name, skills}]}. skills는 학교가 안내하는 트랙의 역량이다.")
+    fromSchool: bool = Field(description="취득 학점이 학교 성적 화면의 값인지. 아니면 적은 이력의 합이고 성적을 넣을 수 없다.")
+    gpa: float | None = Field(description="평균평점. grades=true일 때만 채운다.")
+    earnedCredits: float
+    terms: list[dict[str, Any]] = Field(description="학기마다 이수한 학점 [{term, year, major, general, other, gpa}]. gpa는 grades=true일 때만 채운다.")
+    courses: list[dict[str, Any]] = Field(description="이수한 과목 [{key, term, title, credits, category, group, fromSchool, grade}]. grade는 grades=true일 때만 채운다.")
+    activities: list[dict[str, Any]] = Field(description="최근 것부터 [{key, type, title, term, date, points, url, summary, fromSchool}]. 학교 비교과 기록에서 온 것만 date와 points가 있다.")
+    points: dict[str, Any] | None = Field(description="비교과 {recognized, years: [{year, points, count}]}. 학교 기록을 불러온 적이 없으면 null")
+    skills: list[dict[str, Any]] = Field(description="역량마다의 근거 [{skill, courses: [{title, basis}], activities}]. 능력을 평가한 값이 아니다.")
+    checkedAt: str | None = Field(description="학교 기록을 불러온 시각")
 
 
 class ConsultationQuestion(BaseModel):

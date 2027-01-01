@@ -190,6 +190,6 @@ class UpgradeTests(ServerCase):
         after = rows()
         self.assertEqual(before, {n: after[n] for n in before})
         self.assertEqual({"catalogs", "offerings", "academic_ledgers", "histories", "roadmap_activities", "accounts", "auth_limits", "career_cache", "eclass_snapshots", "custom_courses", "ai_cache", "program_listing",
-                          "roadmap_versions", "roadmap_settings", "consultation_notes", "course_reflections"}, set(after) - set(before))
+                          "roadmap_versions", "roadmap_settings", "consultation_notes", "course_reflections", "portfolios"}, set(after) - set(before))
         db.migrate(path)
         self.assertEqual(after, rows())
