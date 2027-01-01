@@ -77,8 +77,8 @@ def test_a_leave_does_not_move_the_year_and_later_terms_follow_this_year():
     taken = [course("2023-1"), course("2023-2"), course("2025-1"), course("2025-S"), course("2025-2"), course("2026-1"), course("2026-2")]
     assert attended(taken) == {"2023-1": 1, "2023-2": 1, "2025-1": 2, "2025-S": 2, "2025-2": 2, "2026-1": 3, "2026-2": 3}
     awards = [{"date": "2024-05-01", "points": 5}]  # 휴학한 학기에 받은 포인트는 그 앞 학년에 둔다.
-    table = overview([row("course", "2027-1", credits=3), row("course", "2028-2", credits=3)], taken, [], awards, "2026-2", 3)
-    assert [(line["year"], line["earned"], line["planned"], line["received"]) for line in table] == [(1, 6, 0, 5), (2, 9, 0, 0), (3, 6, 0, 0), (4, 0, 3, 0), (5, 0, 3, 0)]
+    table = overview([row("course", term, credits=3) for term in ("2027-1", "2029-1", "2028-2")], taken, [], awards, "2026-2", 3)
+    assert [(line["year"], line["earned"], line["planned"], line["received"]) for line in table] == [(1, 6, 0, 5), (2, 9, 0, 0), (3, 6, 0, 0), (4, 0, 3, 0), (5, 0, 3, 0), (6, 0, 3, 0)]
 
 
 def test_a_history_that_starts_late_is_matched_to_the_year_i_am_in():

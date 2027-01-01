@@ -3,7 +3,8 @@ from copy import deepcopy
 from unittest.mock import patch
 
 from server import school_records
-from tests.server.test_history import MAJOR, change
+from tests.server.support import STUDENT_1, STUDENT_2
+from tests.server.test_history import CLUB, MAJOR, change
 from tests.server.test_portfolio import AWARDS
 from tests.server.test_real_account_checks import COURSES, RealAccountCase
 
@@ -26,8 +27,8 @@ class ProgressCase(RealAccountCase):
         return {row["title"]: row for term in (board or self.board())["terms"] for row in term["rows"]}
 
     def mark(self, title, state="done", client=None, **changes):
-        key = self.rows()[title]["key"]
         client = client or self.client
+        key = self.rows(self.board(client))[title]["key"]
         return client.put(PATH, json={"studentId": self.me(client)["studentId"], "key": key, "state": state, **changes})
 
     def states(self, board=None):
@@ -98,6 +99,17 @@ class BoardTests(ProgressCase):
         self.assertEqual(before, self.dump())
         self.assertEqual(401, self.guest().get(PATH).status_code)
 
+    def test_a_demo_mark_stays_in_one_session_and_one_student(self):
+        def states(client, student):
+            self.ok(client.put("/api/demo/sessions/current", json={"studentId": student}))
+            plan = self.ok(client.post("/api/roadmaps", json={"items": [], "activities": [{"kind": "external", "title": "합성 시험", "term": "2027-1"}]}), 201)
+            self.ok(client.patch(f"/api/roadmaps/{plan['roadmapId']}/settings", json={"isMain": True}))
+            return self.states(self.board(client))["합성 시험"]
+        mine, other = self.session(STUDENT_1), self.session(STUDENT_1)
+        states(mine, STUDENT_1)
+        self.ok(self.mark("합성 시험", client=mine))
+        self.assertEqual(("done", "planned", "planned"), (states(mine, STUDENT_1), states(mine, STUDENT_2), states(other, STUDENT_1)))
+
 
 class RecordTests(ProgressCase):
     """학교 자료와 적은 이력이 있는 계정."""
@@ -117,6 +129,10 @@ class RecordTests(ProgressCase):
         self.assertTrue(self.board()["pointsChecked"])
         self.assertEqual([(1, 6, 0, 0), (2, 9, 30, 1), (3, 4, 70, 2), (4, 0, 0, 0)], [(y["year"], y["earned"], y["received"], y["joined"]) for y in years])  # 받은 날을 모르는 비교과는 어느 학년에도 넣지 않는다.
 
+    def test_no_points_yet_is_not_the_same_as_not_checked(self):
+        self.school(awards=[])
+        self.assertTrue(self.board()["pointsChecked"])
+
     def test_a_program_i_joined_later_finishes_the_plan(self):
         self.school(awards=[*AWARDS, {**AWARDS[0], "url": AWARDS[0]["url"] + "9", "title": "합성 발표 모임", "date": "2027-03-10"}])
         self.make()
@@ -133,11 +149,13 @@ class RecordTests(ProgressCase):
         plan = [("V022901", "registered"), ("V024902", "registered"), ("GEN9001", "completed"), ("V024901", "registered")]
         self.ok(self.client.post("/api/roadmaps", json={"items": [{"courseId": code, "term": "2026-2", "status": status} for code, status in plan]}), 201)
         self.assertEqual({"합성 데이터 필수": "applied", "합성 웹 필수 나": "applied", "합성 교양": "done", "합성 웹 필수 가": "applied"}, self.states())
-        taken = [{**MAJOR, "term": "2026-2", "courseCode": "v022901", "title": "합성 데이터 필수", "status": "failed"}, {**MAJOR, "term": "2026-W", "courseCode": "V024999", "title": "합성 웹 필수 나"},
+        taken = [{**MAJOR, "term": "2026-2", "courseCode": "v022901", "title": "합성 예전 이름", "status": "failed"}, {**MAJOR, "term": "2026-W", "courseCode": "V024999", "title": "합성 웹 필수 나"},
                  {**MAJOR, "term": "2026-2", "courseCode": "V024901", "title": "합성 웹 필수 가", "status": "cancelled"}]
-        self.ok(self.client.patch("/api/history", json=change(0, taken)))
+        exam = {**CLUB, "type": "certificate", "title": "합성 시험", "term": "2026-1"}
+        self.ok(self.client.patch("/api/history", json=change(0, taken, [exam])))
         board = self.board()
         self.assertEqual({"합성 데이터 필수": ("failed", True), "합성 웹 필수 나": ("done", True), "합성 교양": ("done", False), "합성 웹 필수 가": ("cancelled", True)},
                          {title: (row["state"], row["recorded"]) for title, row in self.rows(board).items()})
         self.assertEqual((2, 4, 3, 3), (board["done"], board["total"], board["years"][2]["earned"], board["years"][2]["planned"]))  # 결과가 나온 계획은 계획한 학점에서 빠진다.
+        self.assertEqual([{"title": "합성 시험", "state": "done"}], board["years"][2]["external"])
         self.assertEqual("planned", self.states(self.ok(self.mark("합성 교양", "planned")))["합성 교양"])

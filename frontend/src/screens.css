@@ -409,7 +409,14 @@
   .rates { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content max-content; gap: 12px 14px; }
   .rates li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
   .rates :is(b, small) { text-align: right; }
+  .rates .meter i { border-radius: 0 5px 5px 0; }
+  .mark-group h3 small { margin-left: 4px; font-weight: 400; }
   .marks { margin-top: 8px; }
+  .ledger.after-ledger li { grid-template-columns: max-content minmax(0, 1fr); }
+  @container (max-width: 560px) {
+    .years .compare-table td { display: grid; grid-template-columns: 60px minmax(0, 1fr); margin-top: 6px; padding: 0; border-radius: 0; background: none; }
+    .years .compare-table td > div { gap: 2px; }
+  }
 
   /* 포트폴리오. 화면의 모양이 그대로 종이에 나온다. */
   .resume-head { display: grid; gap: 4px; padding-bottom: 20px; border-bottom: 2px solid var(--navy); }

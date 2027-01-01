@@ -133,7 +133,7 @@ function Terms({ terms, now, onMark, children }: { terms: readonly Term[]; now: 
         const mine = rows.filter((row) => row.kind === kind);
         return (
           mine.length > 0 && (
-            <div key={kind} role="group" aria-labelledby={`progress-${kind}`}>
+            <div key={kind} role="group" aria-labelledby={`progress-${kind}`} className="mark-group">
               <h3 id={`progress-${kind}`}>
                 {label} <small>{amount(kind, mine)}</small>
               </h3>
@@ -215,20 +215,22 @@ function Overview({ progress: { years, pointsChecked, after }, year }: { progres
     <section aria-labelledby="progress-years">
       <h2 id="progress-years">한눈에 보기</h2>
       {years.length > 0 ? (
-        <CompareTable
-          testId="years"
-          rows={rows}
-          columns={years.map((one) => ({
-            id: String(one.year),
-            label: `${one.year}학년`,
-            value: one,
-            head: (
-              <>
-                {one.year}학년 {one.year === year && <span className="tag">지금</span>}
-              </>
-            ),
-          }))}
-        />
+        <div className="years">
+          <CompareTable
+            testId="years"
+            rows={rows}
+            columns={years.map((one) => ({
+              id: String(one.year),
+              label: `${one.year}학년`,
+              value: one,
+              head: (
+                <>
+                  {one.year}학년 {one.year === year && <span className="tag">지금</span>}
+                </>
+              ),
+            }))}
+          />
+        </div>
       ) : (
         <p className="empty-box">지금 학년을 알 수 없어 학년마다 나누지 못했습니다.</p>
       )}

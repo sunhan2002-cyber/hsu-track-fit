@@ -132,6 +132,7 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
   .choice-chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border: 1px solid var(--edge); border-radius: 22px; background: #fff; font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--ink); text-decoration: none; }
   :is(.filter, .year-filter, .chips) :is(button, a):hover:not(:disabled, [aria-pressed="true"], [aria-current]) { background: var(--soft); }
   :is(.filter, .year-filter) [aria-pressed="true"],
+  :is(.filter, .year-filter) [aria-pressed="true"]:hover,
   .chips [aria-current],
   .choice-chips :checked + span { border-color: var(--navy); background: var(--navy); font-weight: 700; color: #fff; }
   .choice-chips label { position: relative; cursor: pointer; }

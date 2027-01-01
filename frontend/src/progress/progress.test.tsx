@@ -105,6 +105,12 @@ describe("달성률", () => {
     expect(screen.getByText(/^확인이 필요한 값은/).querySelector("a")!.getAttribute("href")).toBe("/history");
   });
 
+  it("기준은 알지만 받은 포인트를 모르면 비율을 적지 않는다", async () => {
+    const grades = { summary: { earnedCredits: 99, gpa: 3.67, requiredCredits: 130, requiredPoints: 800 } };
+    open(undefined, { areas: AREAS.slice(0, 4), more: { "GET /school-records": () => json(200, { studentId: member.studentId, status: "ready", grades, points: null }) } });
+    expect((await rates()).filter((text) => /총학점|비교과/.test(text))).toEqual(["총학점 76% 99 / 130학점", "비교과 확인 필요"]);
+  });
+
   it("학점을 불러오지 못하면 알리고 그 자리에서 다시 불러온다", async () => {
     const { routes } = open(undefined, { more: { "GET /graduation": () => apiError(503, "DOWN", "합성 오류") } });
     const note = async () => within((await screen.findByText("달성률", { selector: "h2" })).closest("section")!);
@@ -127,6 +133,7 @@ describe("학기별 현황", () => {
     fireEvent.change(select, { target: { value: "2027-2" } });
     expect(await screen.findByText("합성 인공지능")).toBeTruthy();
     expect(screen.queryByText("합성 웹개발")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 3, name: /^비교과/ })).toBeNull(); // 없는 종류는 적지 않는다
     expect(router.state.location.search).toBe("?term=2027-2");
     cleanup();
     open("/progress?term=2026-2", { value: progress({ currentTerm: "2027-1" }) });
@@ -160,6 +167,8 @@ describe("학기별 현황", () => {
   it("고르는 대로 하나씩 저장하고, 머리의 수는 저장된 것만 센다", async () => {
     const held = deferred<Response>();
     const { sent } = open("/progress?term=2027-1", { save: (request) => ((request.body as { key: string }).key === "web" ? held.promise : json(200, null)) });
+    await line("합성 웹개발");
+    expect(screen.queryByText("저장했습니다.")).toBeNull();
     await press("합성 웹개발", "이수");
     expect(await pressed("합성 웹개발")).toEqual(["이수"]); // 답을 기다리지 않고 보인다
     expect(screen.getByText("저장하는 중…")).toBeTruthy();
@@ -210,6 +219,14 @@ describe("학기별 현황", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     await waitFor(() => expect(calls("GET", "/progress")).toBe(2));
     expect(await pressed("합성 캠프")).toEqual(["신청"]);
+  });
+
+  it("저장할 수 없어 버린 표시만 있으면 나갈 때 묻지 않는다", async () => {
+    const { router } = open("/progress?term=2027-1", { save: () => apiError(409, "RESULT_RECORDED", "합성 거절") });
+    await press("합성 웹개발", "신청");
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("link", { name: "이번 주 할 일" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/today"));
   });
 
   it("아직 하나도 마치지 않았을 때와 모두 마쳤을 때의 머리", async () => {
