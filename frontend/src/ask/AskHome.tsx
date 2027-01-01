@@ -18,6 +18,7 @@ type Idea = { title: string; note: string } & ({ question: Question } | { to: st
 export function AskHome() {
   usePageTitle("물어보기");
   const { ask, busy } = useAsk();
+  const { state } = useSession();
   const navigate = useNavigate();
   const plan = usePlan();
   const send = (question: Question, ai: boolean) => {
@@ -36,7 +37,7 @@ export function AskHome() {
         <p className="sub">학번과 성적, 이수내역은 AI에 보내지 않아요.</p>
       </div>
       <ul className="ideas">
-        {ideasOf(plan?.records ?? null).map((idea) => (
+        {ideasOf(plan?.records ?? null, state.status === "active" && state.student.trackIds?.length === 0).map((idea) => (
           <li key={idea.title}>
             {"to" in idea ? (
               <Link to={idea.to}>
@@ -59,7 +60,7 @@ export function AskHome() {
 }
 
 /** 저장된 기록에서 확인한 것만 카드로 권한다. 누르면 AI를 쓰지 않고 바로 찾는다. */
-function ideasOf(records: PlanRecords | null): Idea[] {
+function ideasOf(records: PlanRecords | null, trackless: boolean): Idea[] {
   const summary = records && summarize(records, null);
   const gap = summary?.missing[0];
   const points = summary?.parts.find((part) => part.label === "비교과");
@@ -68,6 +69,7 @@ function ideasOf(records: PlanRecords | null): Idea[] {
   return [
     ...(records?.history && records.history.courses.length === 0 ? [{ title: "들은 과목부터 불러올까요?", note: "학교 성적을 불러오면 이미 들은 과목을 빼고 찾아요", to: paths.history }] : []),
     ...(gap ? [{ title: `${gap.title}, 언제 들을까요?`, note: "아직 이수하거나 계획하지 않은 필수 과목이에요", to: paths.roadmap }] : []),
+    ...(trackless ? [{ title: "어떤 트랙 조합이 맞을까요?", note: "관심 분야로 찾고 학점과 진로를 나란히 비교해요", to: paths.tracks }] : []),
     { title: "시험 비중이 낮은 전공을 듣고 싶어요", note: "강의계획서의 평가 비율을 견줘 찾아요", question: { text: "", goals: ["no_exam"], focus: "major" } },
     { title: "과제와 발표가 적은 교양이 궁금해요", note: "교양과 일반선택에서 찾아요", question: { text: "", goals: ["light_work"], focus: "general" } },
     {

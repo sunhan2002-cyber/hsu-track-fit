@@ -20,8 +20,8 @@ export const academicsOf = ({ cohortYear, admissionType, exceptionStatus, gradua
   courseTracks: typeof courseTracks === "object" && courseTracks !== null ? (courseTracks as Record<string, TrackSlot>) : {},
 });
 
-/** 졸업 점검이 쓰는 학적 값. 이 글이 달라지면 점검을 새로 불러온다. */
-export const academicsKey = (student: Student) => JSON.stringify(academicsOf(student));
+/** 졸업 점검이 쓰는 학적 값과 트랙. 이 글이 달라지면 점검을 새로 불러온다. */
+export const academicsKey = (student: Student) => JSON.stringify([academicsOf(student), student.trackIds]);
 
 /** 가입한 학생이 졸업 점검에 쓸 값을 직접 고를 수 있는지. 두 트랙을 정한 뒤부터 학점 기준이 있다. */
 export const canEditAcademics = (student: Student) => !student.isSynthetic && student.programPath === "regular_dual";

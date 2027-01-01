@@ -10,6 +10,7 @@ import { RecommendationsPage } from "../pages/RecommendationsPage";
 import { ResultsPage } from "../pages/ResultsPage";
 import { RoadmapPage } from "../pages/RoadmapPage";
 import { TodayPage } from "../pages/TodayPage";
+import { TracksPage } from "../pages/TracksPage";
 import { SessionProvider } from "../session/SessionProvider";
 import { AppLayout } from "./AppLayout";
 import { appConfig } from "./config";
@@ -34,6 +35,7 @@ export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi 
     { path: "history", Component: HistoryPage },
     { path: "recommendations", Component: RecommendationsPage },
     { path: "roadmap", Component: RoadmapPage },
+    { path: "tracks", Component: TracksPage },
     { path: "today", Component: TodayPage },
     { path: "documents", Component: DocumentsPage },
     { path: "quests", Component: QuestsPage },

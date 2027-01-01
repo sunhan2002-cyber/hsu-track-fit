@@ -123,6 +123,7 @@ function Records({ student, history, school }: { student: Student; history: Hist
         </dl>
         <p className="hint">
           직접 입력한 값이며 학교 학적과 다를 수 있습니다. 목표 직무는 <Link to={paths.history}>내 이력</Link>에서
+          {!student.isSynthetic && <>, 트랙은 <Link to={paths.tracks}>트랙 조합</Link>에서</>}
           {canEditAcademics(student) && <>, 입학 연도와 졸업 점검에 쓰는 값은 <Link to={`${paths.roadmap}#${ACADEMICS_ID}`}>로드맵의 졸업 점검</Link>에서</>} 바꿀 수 있습니다.
         </p>
       </section>

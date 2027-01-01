@@ -82,6 +82,12 @@ export function createSessionApi(client: ApiClient) {
       if (!isStudent(value)) throw invalid();
       return value;
     },
+    /** 앱에서 쓰는 두 트랙을 바꾼다. 학교의 트랙선택·변경 신청이 아니다. 가입한 계정만 된다. */
+    async changeTracks(studentId: string, primaryTrackCode: string, secondaryTrackCode: string): Promise<Student> {
+      const value = await client.request<unknown>("/students/me/tracks", { method: "PUT", body: { studentId, primaryTrackCode, secondaryTrackCode } });
+      if (!isStudent(value)) throw invalid();
+      return value;
+    },
   };
 }
 

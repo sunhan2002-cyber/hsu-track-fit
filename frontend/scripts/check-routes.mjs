@@ -9,6 +9,7 @@ const ROUTES = [
   "/history",
   "/recommendations",
   "/roadmap",
+  "/tracks",
   "/today",
   "/documents",
   "/quests",
