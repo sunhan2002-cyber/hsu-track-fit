@@ -16,7 +16,8 @@ export const CURRENT_TERM = "2026-2";
 const ORDER = "1S2W";
 const NAMES: Record<string, string> = { "1": "1학기", S: "하계 계절학기", "2": "2학기", W: "동계 계절학기" };
 
-const compareTerms = (a: string, b: string) => a.slice(0, 4).localeCompare(b.slice(0, 4)) || ORDER.indexOf(a[5]!) - ORDER.indexOf(b[5]!);
+/** 학기 순서: 1학기, 하계, 2학기, 동계. */
+export const compareTerms = (a: string, b: string) => a.slice(0, 4).localeCompare(b.slice(0, 4)) || ORDER.indexOf(a[5]!) - ORDER.indexOf(b[5]!);
 export const isRegular = (term: string) => term[5] === "1" || term[5] === "2";
 
 export const semesterName = (term: string) => NAMES[term[5]!] ?? term;

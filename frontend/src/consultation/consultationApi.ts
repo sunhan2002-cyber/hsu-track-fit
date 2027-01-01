@@ -68,6 +68,8 @@ export type Sheet = {
     earnedCredits: number;
     /** 취득 학점이 학교 성적 화면의 값인지. 아니면 적은 이력의 합이다. */
     fromSchool: boolean;
+    /** 취득 학점 가운데 학교 기록으로 확인하지 못해 졸업 영역에 세지 않은 학점. */
+    unconfirmedCredits: number;
     gpa: number | null;
     courses: TakenCourse[];
     activities: { title: string; term: string | null }[];

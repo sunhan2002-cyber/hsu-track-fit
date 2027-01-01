@@ -1,3 +1,5 @@
+import { semesterName } from "../history/terms";
+
 /**
  * 학기 값 규칙 (W2-GH-02).
  * 서버 도메인은 YYYY-1·YYYY-2만 받는다(계절학기 미지원). "2027-1부터 계획"은 서버에 없는 규칙이라 화면이 먼저 막는다.
@@ -9,8 +11,8 @@ export const FIRST_PLAN_TERM = "2027-1";
 const TERM = /^\d{4}-[12]$/;
 export const isTerm = (value: string) => TERM.test(value);
 
-/** 화면에 크게 적는 학기 이름. 예: 2027-1 → 2027년 1학기 */
-export const termName = (term: string) => (isTerm(term) ? `${term.slice(0, 4)}년 ${term[5]}학기` : term);
+/** 화면에 크게 적는 학기 이름. 예: 2027-1 → 2027년 1학기, 2026-S → 2026년 하계 계절학기 */
+export const termName = (term: string) => (/^\d{4}-[12SW]$/.test(term) ? `${term.slice(0, 4)}년 ${semesterName(term)}` : term);
 
 /** 계획에 쓸 수 없는 학기면 이유를, 쓸 수 있으면 null을 돌려준다. */
 export function planTermError(value: string): string | null {

@@ -97,7 +97,7 @@ class RecordSheetTests(RealAccountCase):
     def test_grades_come_only_when_the_student_asks(self):
         self.school([*COURSES, self.FAILED], earnedCredits=19.0)
         record = self.sheet()["record"]
-        self.assertEqual((19.0, True, None), tuple(record[k] for k in ("earnedCredits", "fromSchool", "gpa")))
+        self.assertEqual((19.0, True, 0, None), tuple(record[k] for k in ("earnedCredits", "fromSchool", "unconfirmedCredits", "gpa")))
         self.assertEqual({None}, {c["grade"] for c in record["courses"]})
         with_grades = self.sheet(grades=True)["record"]
         self.assertEqual((4.0, {"A0", "F"}), (with_grades["gpa"], {c["grade"] for c in with_grades["courses"]}))
@@ -129,8 +129,11 @@ class RecordSheetTests(RealAccountCase):
         courses = [{"term": "2026-1", "courseCode": "V020901", "title": "합성 공통 선택", "credits": 3, "category": "major_elective", "trackSlot": None, "status": "completed"},
                    {"term": "2026-1", "courseCode": "CTA9003", "title": "합성 취소", "credits": 2, "category": "liberal_required", "trackSlot": None, "status": "cancelled"}]
         self.ok(self.client.patch("/api/history", json=history_change(courses=courses)))
+        self.ok(self.tell())
         sheet = self.sheet(grades=True)
         self.assertEqual((3, False, ["합성 공통 선택"]), (sheet["record"]["earnedCredits"], sheet["record"]["fromSchool"], [c["title"] for c in sheet["record"]["courses"]]))
+        total = next(a for a in sheet["areas"] if a["areaId"] == "total")
+        self.assertEqual((3, 0), (sheet["record"]["unconfirmedCredits"], total["confirmed"]))  # 직접 적은 과목은 졸업 영역에 세지 않으므로 그 까닭을 적을 수 있게 한다.
         self.assertIn("이수 내역: 학생이 직접 적은 자료", [s["label"] for s in sheet["sources"]])
         self.assertEqual("저에게는 어느 학번의 졸업요건이 적용되나요?", asked(self.sheet(self.newcomer(trackNames=["웹공학트랙", "빅데이터트랙"], year=2)))["cohort"])
         first = self.sheet(self.newcomer())

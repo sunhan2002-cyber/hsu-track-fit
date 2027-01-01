@@ -918,7 +918,7 @@
           },
           "record": {
             "additionalProperties": true,
-            "description": "{earnedCredits, fromSchool, gpa, courses, activities}. gpa와 과목의 grade는 grades=true일 때만 채운다.",
+            "description": "{earnedCredits, fromSchool, unconfirmedCredits, gpa, courses, activities}. gpa와 과목의 grade는 grades=true일 때만 채운다. unconfirmedCredits는 학교 기록으로 확인하지 못해 areas에 세지 않은 학점이다.",
             "title": "Record",
             "type": "object"
           },
