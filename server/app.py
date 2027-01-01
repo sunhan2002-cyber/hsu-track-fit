@@ -7,7 +7,7 @@ import traceback
 from typing import Annotated
 import uuid
 
-from fastapi import Cookie, Depends, FastAPI, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, graduation, history, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, graduation, history, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -242,6 +242,11 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         """졸업 규칙을 고르는 데 쓰는 학적 값과, 두 트랙에 모두 속하는 과목을 어느 트랙으로 셀지."""
         return accounts.update_academics(conn, scope, body)
 
+    @app.put("/api/students/me/tracks", response_model=s.Student)
+    def change_tracks(body: s.TrackChange, scope: Scope, conn: Write):
+        """앱에서 쓰는 제1·제2트랙을 바꾼다. 학교의 트랙선택·변경 신청이 아니다."""
+        return tracks.change(conn, scope, body.model_dump())
+
     # --- 학사·로드맵 ---
 
     def kst_date():
@@ -411,6 +416,19 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.post("/api/advice")
     def give_advice(body: s.AdviceRequest, scope: Scope):
         return advice.answer(settings.db_path, scope, settings.policy, clock, body.model_dump(), kst_date(), assistant_call)
+
+    @app.get("/api/tracks")
+    def track_directory(scope: Scope, conn: Read):
+        return tracks.directory(conn, scope)
+
+    @app.get("/api/tracks/comparison")
+    def compare_tracks(scope: Scope, conn: Read, combo: Annotated[list[str], Query(max_length=tracks.MAX_COMBOS)]):
+        """combo=V021-V022처럼 제1트랙-제2트랙 코드를 최대 세 번 보낸다."""
+        return tracks.comparison(conn, scope, combo)
+
+    @app.post("/api/tracks/recommendations")
+    def recommend_tracks(body: s.TrackSearch, scope: Scope):
+        return tracks.recommend(settings.db_path, scope, settings.policy, clock, body.model_dump(), assistant_call)
 
     @app.get("/api/recommendations", response_model=s.Recommendations)
     def recommend(scope: Scope, conn: Read):

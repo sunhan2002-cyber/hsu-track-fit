@@ -3051,6 +3051,36 @@
         "title": "Today",
         "type": "object"
       },
+      "TrackChange": {
+        "additionalProperties": false,
+        "properties": {
+          "primaryTrackCode": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Primarytrackcode",
+            "type": "string"
+          },
+          "secondaryTrackCode": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Secondarytrackcode",
+            "type": "string"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "primaryTrackCode",
+          "secondaryTrackCode"
+        ],
+        "title": "TrackChange",
+        "type": "object"
+      },
       "TrackChoice": {
         "description": "제1·제2트랙 가운데 어디로 셀지 자료만으로 정해지지 않는 전공 과목. 학생이 PATCH /api/students/me의 courseTracks로 고른다.",
         "properties": {
@@ -3176,6 +3206,60 @@
           "slot"
         ],
         "title": "TrackRef",
+        "type": "object"
+      },
+      "TrackSearch": {
+        "additionalProperties": false,
+        "description": "조합 추천. 그대로 둘 트랙만 코드로 보내고, 찾아 달라는 쪽은 null로 둔다.",
+        "properties": {
+          "primaryTrackCode": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primarytrackcode"
+          },
+          "secondaryTrackCode": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondarytrackcode"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          },
+          "useAi": {
+            "default": true,
+            "title": "Useai",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "studentId"
+        ],
+        "title": "TrackSearch",
         "type": "object"
       }
     }
@@ -5802,6 +5886,55 @@
         "summary": "Update Me"
       }
     },
+    "/api/students/me/tracks": {
+      "put": {
+        "description": "앱에서 쓰는 제1·제2트랙을 바꾼다. 학교의 트랙선택·변경 신청이 아니다.",
+        "operationId": "change_tracks_api_students_me_tracks_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Student"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Change Tracks"
+      }
+    },
     "/api/today": {
       "get": {
         "description": "roadmapId를 생략하면 가장 최근에 수정한 로드맵을 쓴다.",
@@ -5857,6 +5990,140 @@
           }
         },
         "summary": "Today"
+      }
+    },
+    "/api/tracks": {
+      "get": {
+        "operationId": "track_directory_api_tracks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Track Directory"
+      }
+    },
+    "/api/tracks/comparison": {
+      "get": {
+        "description": "combo=V021-V022처럼 제1트랙-제2트랙 코드를 최대 세 번 보낸다.",
+        "operationId": "compare_tracks_api_tracks_comparison_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "combo",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "title": "Combo",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Compare Tracks"
+      }
+    },
+    "/api/tracks/recommendations": {
+      "post": {
+        "operationId": "recommend_tracks_api_tracks_recommendations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Recommend Tracks"
       }
     }
   }
