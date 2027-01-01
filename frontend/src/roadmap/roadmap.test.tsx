@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
 import { apiError, createFakeServer, deferred, doubleClick, json, students, type Handler } from "../test/fakeServer";
 import type { Student } from "../session/sessionApi";
-import type { Graduation, GraduationArea, Roadmap, RoadmapChange, Today } from "./roadmapApi";
+import type { CheckOptions, Graduation, GraduationArea, Roadmap, RoadmapChange, Today } from "./roadmapApi";
 
 /*
  * 테스트 전용 가짜 서버. 응답 모양은 재겸 PR #3(0d74bcb) 실제 서버를 호출해 확인한 값에 맞췄다.
@@ -76,8 +76,9 @@ function roadmapServer(initial: Student = A, overrides: Record<string, Handler> 
     [B.studentId]: { roadmap: makeRoadmap(B, [["SYN-COURSE-03", "2027-1"], ["SYN-COURSE-04", "2027-1"]]) },
   };
   const store = () => stores[box.current.studentId];
-  const evaluate = (remainingTerms: number | undefined) => {
+  const evaluate = ({ remainingTerms, activities }: CheckOptions = {}) => {
     const { roadmap } = store();
+    const plannedPoints = (activities ?? roadmap.activities ?? []).reduce((sum, { points }) => sum + (points ?? 0), 0);
     const planned = roadmap.items.reduce((sum, i) => sum + (courses.find((c) => c.courseId === i.courseId)?.credits ?? 0), 0);
     const missing = box.current === A && !roadmap.items.some((i) => i.courseId === "SYN-COURSE-01");
     const issues = missing
@@ -111,6 +112,8 @@ function roadmapServer(initial: Student = A, overrides: Record<string, Handler> 
         targetPoints: 800,
         approvedPoints: 0,
         remainingPoints: 800,
+        plannedPoints,
+        projectedRemainingPoints: 800 - plannedPoints,
         remainingTerms: terms,
         averagePerTerm: terms ? Math.ceil(800 / terms) : null,
         status: terms === null ? "needs_review" : terms === 0 ? "no_remaining_terms" : "in_progress",
@@ -118,7 +121,7 @@ function roadmapServer(initial: Student = A, overrides: Record<string, Handler> 
     };
   };
   const today = (): { studentId: string; roadmapId: string; version: number; today: Today } => {
-    const result = evaluate(undefined);
+    const result = evaluate();
     return {
       studentId: result.studentId,
       roadmapId: result.roadmapId,
@@ -174,8 +177,8 @@ function roadmapServer(initial: Student = A, overrides: Record<string, Handler> 
       };
       return json(200, store().roadmap);
     },
-    [`POST /roadmaps/RM-${A.studentId}/checks`]: ({ body }) => json(200, evaluate((body as { remainingTerms?: number }).remainingTerms)),
-    [`POST /roadmaps/RM-${B.studentId}/checks`]: ({ body }) => json(200, evaluate((body as { remainingTerms?: number }).remainingTerms)),
+    [`POST /roadmaps/RM-${A.studentId}/checks`]: ({ body }) => json(200, evaluate(body as CheckOptions)),
+    [`POST /roadmaps/RM-${B.studentId}/checks`]: ({ body }) => json(200, evaluate(body as CheckOptions)),
     [`GET /today?roadmapId=RM-${A.studentId}`]: () => json(200, today()),
     [`GET /today?roadmapId=RM-${B.studentId}`]: () => json(200, today()),
     ...overrides,
@@ -355,13 +358,14 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
           roadmapId: `RM-${A.studentId}`,
           version: 1,
           checks: { issues: [], credits: { plannedCredits: 6, plannedCreditsByTerm: { "2027-1": 6 }, earnedCredits: 0, issues: [] }, assessmentStatus: "checked", coverage: "loaded_rules_only", graduationDecision: "not_evaluated" },
-          progress: { targetPoints: null, approvedPoints: 300, remainingPoints: null, remainingTerms: 2, averagePerTerm: null, status: "needs_review" },
+          progress: { targetPoints: null, approvedPoints: 300, remainingPoints: null, plannedPoints: 40, projectedRemainingPoints: null, remainingTerms: 2, averagePerTerm: null, status: "needs_review" },
         }),
     });
     renderAt(server, "/roadmap");
     await waitFor(() => expect(screen.getByTestId("progress-status").textContent).toBe("목표 미확인 — 계산 보류"));
     expect(screen.queryByText(/충족/)).toBeNull();
     expect(screen.getByText("300pt")).toBeTruthy();
+    expect(screen.getByTestId("progress").textContent).toContain("계획한 비교과의 예정 포인트40pt계획대로 받으면 남는 양계산 보류");
   });
 
   it("다른 탭에서 학생이 바뀌면 이전 학생의 늦은 로드맵 응답이 새 학생 화면을 덮어쓰지 않는다", async () => {
@@ -609,6 +613,86 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     await savedVersion("3");
     expect(screen.getByTestId("roadmap-activities").textContent).not.toContain("발표 실습 워크숍");
     expect(patchBodies(server)[1].activities).toHaveLength(1);
+  });
+
+  it("비교과의 예정 포인트는 인정된 포인트와 나누어 계산하고, 저장하지 않은 계획에서도 바로 보인다", async () => {
+    const server = roadmapServer();
+    const store = server.stores[A.studentId];
+    store.roadmap = { ...store.roadmap, activities: [{ activityId: "A1", kind: "program", title: "발표 실습 워크숍", term: "2027-1", points: null }] };
+    renderAt(server, "/roadmap");
+    await ready();
+    const progress = () => screen.getByTestId("progress").textContent;
+    expect((await screen.findByTestId("progress")).textContent).not.toContain("예정 포인트"); // 적은 포인트가 없으면 0을 늘어놓지 않고 적는 법을 알린다
+    expect(screen.getByText(/계획한 비교과에 예정 포인트를 적으면/)).toBeTruthy();
+
+    const form = screen.getByRole("form", { name: "활동 추가" });
+    const pointsBox = () => within(form).queryByRole<HTMLInputElement>("spinbutton", { name: "예정 포인트 (선택)" });
+    const fill = (kind: string, title: string) => {
+      fireEvent.change(within(form).getByRole("combobox", { name: "종류" }), { target: { value: kind } });
+      fireEvent.change(within(form).getByRole("textbox", { name: "활동 이름" }), { target: { value: title } });
+      fireEvent.change(within(form).getByRole("combobox", { name: "학기" }), { target: { value: "2027-1" } });
+    };
+    const add = () => fireEvent.click(within(form).getByRole("button", { name: "편집본에 활동 추가" }));
+    fill("program", "합성 공모전");
+    fireEvent.change(pointsBox()!, { target: { value: "50" } });
+    add();
+    expect(screen.getByText("2027년 1학기 · 비교과 · 예정 50pt")).toBeTruthy();
+    expect(pointsBox()!.value).toBe(""); // 다음 활동에 앞의 포인트가 남지 않는다
+    fireEvent.change(pointsBox()!, { target: { value: "30" } });
+    fill("external", "합성 봉사");
+    expect(pointsBox()).toBeNull(); // 교외 활동에는 학교 포인트가 없다
+    add();
+    await waitFor(() => expect(progress()).toContain("남은 양800pt계획한 비교과의 예정 포인트50pt계획대로 받으면 남는 양750pt"));
+    expect(screen.getByText(/졸업에 얼마나 인정되는지는 학교가 정합니다/)).toBeTruthy();
+
+    const setPoints = (value: string) => {
+      click("발표 실습 워크숍 2027-1 수정");
+      const edit = screen.getByRole("form", { name: "발표 실습 워크숍 2027-1 수정" });
+      fireEvent.change(within(edit).getByRole("spinbutton", { name: "예정 포인트 (선택)" }), { target: { value } });
+      click("편집본에 반영");
+    };
+    click("합성 봉사 2027-1 수정");
+    expect(within(screen.getByRole("form", { name: "합성 봉사 2027-1 수정" })).queryByRole("spinbutton")).toBeNull();
+    click("닫기");
+    setPoints("20");
+    expect(screen.getByText("수정 · 저장 전 (2027-1 · 예정 포인트 없음에서 바꿈)")).toBeTruthy();
+    click("저장하기");
+    expect(screen.getByTestId("confirm-changes").textContent).toContain("추가: 2027-1 · 합성 공모전 (예정 50pt)추가: 2027-1 · 합성 봉사수정: 2027-1 · 발표 실습 워크숍 → 2027-1 · 발표 실습 워크숍 (예정 20pt)");
+    click("확인하고 저장");
+    await savedVersion("2");
+    expect(patchBodies(server)[0].activities).toEqual([
+      { activityId: "A1", kind: "program", title: "발표 실습 워크숍", term: "2027-1", points: 20 },
+      { kind: "program", title: "합성 공모전", term: "2027-1", points: 50 },
+      { kind: "external", title: "합성 봉사", term: "2027-1" },
+    ]);
+    await waitFor(() => expect(progress()).toContain("예정 포인트70pt"));
+
+    // 지우면 모른다는 뜻이라 보내지 않고, 수정을 취소하면 저장된 값으로 돌아온다.
+    setPoints("");
+    expect(screen.getByText("수정 · 저장 전 (2027-1 · 예정 20pt에서 바꿈)")).toBeTruthy();
+    click("발표 실습 워크숍 2027-1 수정 취소");
+    expect(screen.getByText("2027년 1학기 · 비교과 · 예정 20pt")).toBeTruthy();
+    expect(screen.getByText("저장할 변경이 없습니다.")).toBeTruthy();
+  });
+
+  it("다른 곳에서 먼저 저장했어도 고친 예정 포인트를 지키고, 서버 최신본의 예정 포인트를 함께 보여 준다", async () => {
+    const server = roadmapServer();
+    const store = server.stores[A.studentId];
+    const workshop = { activityId: "A1", kind: "program", title: "발표 실습 워크숍", term: "2027-1", points: 20 };
+    store.roadmap = { ...store.roadmap, activities: [workshop] };
+    renderAt(server, "/roadmap");
+    await ready();
+    store.roadmap = { ...store.roadmap, version: 2, activities: [workshop, { ...workshop, activityId: "A2", title: "합성 공모전", points: 50 }] };
+    click("발표 실습 워크숍 2027-1 수정");
+    fireEvent.change(within(screen.getByRole("form", { name: "발표 실습 워크숍 2027-1 수정" })).getByRole("spinbutton"), { target: { value: "30" } });
+    click("편집본에 반영");
+    await confirmAndSave();
+    const latest = await screen.findByTestId("latest-items");
+    expect(latest.textContent).toContain("2027-1 · 비교과 · 합성 공모전 (예정 50pt)");
+    click("서버 최신본에 내 변경 다시 적용");
+    await confirmAndSave();
+    await savedVersion("3");
+    expect(patchBodies(server)[1].activities!.map(({ title, points }) => [title, points])).toEqual([["발표 실습 워크숍", 30], ["합성 공모전", 50]]);
   });
 
   it("저장 전 편집이 있으면 다른 메뉴로 옮기기 전에 묻고, 남으면 편집본을 지킨다", async () => {

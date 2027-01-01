@@ -52,7 +52,7 @@ export type SheetPlan = {
   version: number;
   updatedAt: string;
   plannedCredits: number;
-  terms: { term: string; credits: number; courses: SheetCourse[]; activities: { kind: string; title: string }[] }[];
+  terms: { term: string; credits: number; courses: SheetCourse[]; activities: { kind: string; title: string; points: number | null }[] }[];
 };
 /** hidden은 학생이 뺀 질문의 id, own은 직접 적거나 AI 제안에서 넣은 질문이다. */
 export type Notes = { hidden: string[]; own: string[] };

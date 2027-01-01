@@ -19,6 +19,8 @@ export type Program = {
   tags: readonly Skill[]; source: Source;
   relevanceScore?:number;matchReason?:string;
   application: { opensAt: string; closesAt: string } | null;
+  /** 공고 카드에 적힌 포인트. 적혀 있지 않으면 null. */
+  points?: number | null;
 };
 export type CourseCandidate = {
   id: string; courseId: string; title: string; kind: "major" | "general"; term: string;

@@ -2,7 +2,7 @@
 import json
 from unittest.mock import patch
 
-from server import advice, course_facts, topics
+from server import advice, course_facts, program_catalog, roadmaps, topics, tracks
 from tests.server.fakes import fake_assistant
 from tests.server.support import STUDENT_2, ServerCase
 from tests.server.test_history import change
@@ -109,6 +109,26 @@ class AdviceTests(ServerCase):
 
 
 class WordTests(ServerCase):
+    def test_a_word_inside_another_word_brings_no_course_program_or_track(self):
+        titles = {"SYN-BASIC-01": "합성 캡스톤디자인", "SYN-MAJOR-11": "합성 디자인론"}
+        listed = [{**program_catalog.bundled()[0], "id": f"HSU-ECO-{n}", "title": title, "application": None, "tags": []} for n, title in enumerate(titles.values())]
+        client, real = self.session(STUDENT_2), roadmaps.catalog
+
+        def renamed(*args):
+            found = real(*args)
+            return {**found, "courses": [{**c, "title": titles.get(c["courseId"], c["title"])} for c in found["courses"]]}
+        with patch("server.roadmaps.catalog", renamed), patch("server.program_catalog.listing", return_value=listed), patch(
+                "server.catalog.objectives", return_value={"SYN-BASIC-01": "캡스톤디자인으로 작품을 만든다."}):
+            picks = self.ok(client.post("/api/advice", json={"studentId": STUDENT_2, "text": "디자인", "useAi": False}))["picks"]
+        self.assertEqual({"합성 디자인론"}, {p[p["type"]]["title"] for p in picks})
+        self.assertEqual({"course", "program"}, {p["type"] for p in picks})
+        mine = {"goal": "디자인", "interests": [], "courses": [], "activities": []}
+        self.assertEqual([0, 100], [p["relevanceScore"] for p in program_catalog.recommend(mine, programs=listed)])
+        mine = {**mine, "goal": None, "activities": [{"type": "contest", "title": "디자인 대회"}]}
+        self.assertEqual([0, 5], [p["relevanceScore"] for p in program_catalog.recommend(mine, programs=listed)])
+        found = [tracks._evidence({"name": "합성 트랙", "jobs": [], "skills": []}, [{"title": title}], {"디자인": 1}) for title in titles.values()]
+        self.assertEqual([set(), {"디자인"}], [set(words) for words in found])
+
     def test_words_and_conditions(self):
         self.assertIn("프로그래밍", advice.words("코딩을 배우고 싶어요"))
         self.assertEqual(["데이터", "통계", "분석"], advice.words("데이터 관련 과목 추천해줘"))

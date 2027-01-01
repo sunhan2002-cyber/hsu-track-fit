@@ -35,12 +35,12 @@ import {
   type DraftItem,
   type ItemSlot,
 } from "./draft";
-import { activityKindLabel, credits, formatKst } from "./labels";
+import { activityKindLabel, activityName, credits, formatKst } from "./labels";
 import { CustomCourseForm } from "./CustomCourseForm";
 import { PastTerms } from "./PastTerms";
 import { AddActivityForm, AddItemForm } from "./PlanForms";
 import { PlanPicker } from "./PlanPicker";
-import { ActivityRow, CourseRow, OfferingText, TermCard } from "./PlanRows";
+import { ActivityRow, CourseRow, OfferingText, TermCard, type Change } from "./PlanRows";
 import { ProblemsSection, showProblems } from "./Problems";
 import type { Catalog, Course, Roadmap } from "./roadmapApi";
 import { lastOffered } from "./offering";
@@ -179,7 +179,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
 
   const dirty = isDirty(draft);
   const checkItems = toCheckItems(draft);
-  const check = usePlanCheck(saved, { remainingTerms, items: dirty ? checkItems : undefined });
+  const check = usePlanCheck(saved, { remainingTerms, ...(dirty && { items: checkItems, activities: toActivities(draft) }) });
   const changed = changes(draft);
   const locked = saving || conflict !== null;
   const courseById = useMemo(() => new Map(catalog.courses.map((c) => [c.courseId, c])), [catalog]);
@@ -189,6 +189,8 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
     return course ? `${course.title} (${courseId})` : `${courseId} (목록에 없는 과목)`;
   };
   const itemName = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : courseName(item.courseId));
+  /** 저장하기 전에 확인하는 이름. 활동은 예정 포인트까지 적는다. */
+  const fullName = (item: Pick<DraftItem, "courseId" | "title" | "points">) => activityName(itemName(item), item.points);
   const shortName = (item: DraftItem) => (item.courseId === null ? itemName(item) : (courseById.get(item.courseId)?.title ?? item.courseId));
 
   // 학기별 보기는 주소(?term=)에 두어 새로고침해도 같은 학기를 본다. 보기만 바꾸며 편집본은 그대로 둔다.
@@ -294,10 +296,10 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
     name: itemName(item),
     terms,
     locked,
-    problem: (change: { term: string; title?: string }) => sameTermProblem({ ...item, term: change.term, title: change.title ?? item.title }, item.key),
+    problem: (change: Change) => sameTermProblem({ ...item, term: change.term, title: change.title ?? item.title }, item.key),
     repeated: !item.removed && findSame(draft, item, item.key) !== undefined,
     offTerm: !item.removed && offTerm.has(item.key),
-    onEdit: (change: { term: string; title?: string }) => edit((d) => editItem(d, item.key, change)),
+    onEdit: (change: Change) => edit((d) => editItem(d, item.key, change)),
     onUndo: () => edit((d) => undoEdit(d, item.key)),
     onRemove: () => edit((d) => removeItem(d, item.key)),
     onRestore: () => edit((d) => restoreItem(d, item.key)),
@@ -481,8 +483,8 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
               terms={terms}
               disabled={locked}
               problem={(kind, title, term) => sameTermProblem({ kind, courseId: null, title, term })}
-              onAdd={(kind, title, term) => {
-                edit((d) => addActivity(d, kind, title, term));
+              onAdd={(kind, title, term, points) => {
+                edit((d) => addActivity(d, kind, title, term, points));
                 showTerm(term);
               }}
             />
@@ -531,7 +533,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
                   ))}
                   {conflict.latest.activities?.map((activity) => (
                     <li key={activity.activityId}>
-                      {activity.term} · {activityKindLabel(activity.kind)} · {activity.title}
+                      {activity.term} · {activityKindLabel(activity.kind)} · {activityName(activity.title, activity.points)}
                     </li>
                   ))}
                 </ul>
@@ -587,7 +589,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
               <ul>
                 {changed.added.map((item) => (
                   <li key={item.key}>
-                    추가: {item.term} · {itemName(item)}
+                    추가: {item.term} · {fullName(item)}
                     {item.courseId !== null && (
                       <>
                         {" "}
@@ -598,7 +600,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
                 ))}
                 {changed.edited.map((item) => (
                   <li key={item.key}>
-                    수정: {item.saved!.term} · {itemName({ ...item, title: item.saved!.title })} → {item.term} · {itemName(item)}
+                    수정: {item.saved!.term} · {fullName({ ...item, ...item.saved })} → {item.term} · {fullName(item)}
                     {item.courseId !== null && (
                       <>
                         {" "}

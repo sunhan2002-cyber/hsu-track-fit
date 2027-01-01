@@ -68,7 +68,7 @@ def test_a_near_word_is_looked_for_in_titles_only_and_says_what_the_student_wrot
     assert notes(course("통계", "시각화와 UX를 다룬다."), near) == []
     assert texts(notes(course("UX 리서치", "디자인을 배운다."), near)) == [(1, "더 배우고 싶은 '디자인'(수업목표)")]
     assert notes(course("통계 캡스톤디자인", "캡스톤 디자인으로 통계를 다룬다."), near) == []
-    assert notes(course("통계 캡스톤디자인"), gather([told("디자인론", "good")])) == []
+
 
 
 def test_several_courses_are_named_once_and_nothing_is_changed():
@@ -83,6 +83,7 @@ def test_short_names_match_only_at_the_start_of_a_word():
     felt = gather([told("경제학", "good")])
     assert notes(course("경제수학"), felt) and not notes(course("가정경제"), felt)
     assert notes(course("생활속의 빅데이터"), gather([told("데이터 분석", "bad")]))  # 세 글자가 넘으면 낱말 안에서도 찾는다.
+    assert notes(course("Smart 기기"), gather([told("Art 이론", "good")])) == []  # 다른 영어 단어의 일부는 같은 분야가 아니다.
 
 
 def test_every_way_has_a_korean_name():

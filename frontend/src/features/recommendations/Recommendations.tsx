@@ -4,6 +4,7 @@ import { ErrorNotice } from "../../components/ErrorNotice";
 import { SaveDock } from "../../components/SaveDock";
 import { usePicks } from "../../plan/PlanProvider";
 import { useSession } from "../../session/SessionProvider";
+import { expected } from "../../roadmap/labels";
 import { useResource } from "../quests/useResource";
 import { AiCareers } from "./AiCareers";
 import { CandidateRow } from "./CandidateRow";
@@ -112,7 +113,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
       <FirstFew label="비교과" items={visiblePrograms.map(({ program, status, estimated, related, score }) => <CandidateRow key={program.id}
         title={program.title} line={<>{program.organizer} · {program.source.kind === "synthetic" ? "합성 시연" : "공식 안내"} · {statuses[status]}{program.application && <>
           {" · "}<time dateTime={program.application.opensAt}>{formatDate(program.application.opensAt)}</time>
-          {" ~ "}<time dateTime={program.application.closesAt}>{formatDate(program.application.closesAt)}</time></>}</>}
+          {" ~ "}<time dateTime={program.application.closesAt}>{formatDate(program.application.closesAt)}</time></>}{program.points && ` · ${expected(program.points)}`}</>}
         disabled={status === "closed" || status === "ineligible"} chosen={has("program", program.id)}
         onToggle={() => toggle({ kind: "program", id: program.id, title: program.title, sourceKind: program.source.kind })}>
         {estimated.length > 0 && <p>이력에서 추정 · {skillNames(estimated)}</p>}

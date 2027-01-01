@@ -1,3 +1,4 @@
+import { points as pointsText } from "./labels";
 import type { ActivityInput, CheckItem, FixChange, ItemInput, Roadmap, RoadmapActivity, RoadmapItem, RoadmapVersion } from "./roadmapApi";
 import { planTermError, termName } from "./terms";
 
@@ -17,11 +18,13 @@ export type DraftItem = {
   /** 활동만 있다. 과목 이름은 과목 목록에서 읽는다. */
   title: string | null;
   term: string;
+  /** 비교과를 마치면 받을 예정 포인트. 모르거나 비교과가 아니면 null. */
+  points: number | null;
   status: string;
   /** 서버가 정한 인정 상태. 읽기 전용이며 요청에 넣지 않는다. */
   recognitionStatus?: string;
-  /** 서버에 저장된 값. 학생이 고치면 term·title과 달라진다. 새 항목은 없다. */
-  saved?: { term: string; title: string | null };
+  /** 서버에 저장된 값. 학생이 고치면 term·title·points와 달라진다. 새 항목은 없다. */
+  saved?: { term: string; title: string | null; points: number | null };
   /** 저장 시 지울 서버 항목. */
   removed: boolean;
 };
@@ -49,14 +52,16 @@ function fromCourse(item: RoadmapItem): DraftItem {
     courseId: item.courseId,
     title: null,
     term: item.term,
+    points: null,
     status: item.status,
     recognitionStatus: item.recognitionStatus,
-    saved: { term: item.term, title: null },
+    saved: { term: item.term, title: null, points: null },
     removed: false,
   };
 }
 
 function fromActivity(activity: RoadmapActivity): DraftItem {
+  const points = activity.points ?? null;
   return {
     key: activity.activityId,
     itemId: activity.activityId,
@@ -64,8 +69,9 @@ function fromActivity(activity: RoadmapActivity): DraftItem {
     courseId: null,
     title: activity.title,
     term: activity.term,
+    points,
     status: "planned",
-    saved: { term: activity.term, title: activity.title },
+    saved: { term: activity.term, title: activity.title, points },
     removed: false,
   };
 }
@@ -81,25 +87,30 @@ export function fromRoadmap(roadmap: Roadmap): Draft {
 
 /** 새 과목 계획. 학점 항목은 kind=course, status=planned. */
 export function addItem(draft: Draft, courseId: string, term: string): Draft {
-  return append(draft, { kind: "course", courseId, title: null, term: term.trim() });
+  return append(draft, { kind: "course", courseId, title: null, term: term.trim(), points: null });
 }
 
 /** 새 비교과(program)·교외 활동(external) 계획. */
-export function addActivity(draft: Draft, kind: string, title: string, term: string): Draft {
-  return append(draft, { kind, courseId: null, title: title.trim(), term: term.trim() });
+export function addActivity(draft: Draft, kind: string, title: string, term: string, points: number | null = null): Draft {
+  return append(draft, { kind, courseId: null, title: title.trim(), term: term.trim(), points });
 }
 
-function append(draft: Draft, item: ItemSlot): Draft {
+function append(draft: Draft, item: ItemSlot & Pick<DraftItem, "points">): Draft {
   return { ...draft, items: [...draft.items, { ...item, key: newKey(), status: "planned", removed: false }] };
 }
 
-/** 학기(활동은 이름도)를 고친다. 서버 항목은 같은 itemId로 저장한다. */
-export function editItem(draft: Draft, key: string, change: { term: string; title?: string }): Draft {
+/** 학기(활동은 이름과 예정 포인트도)를 고친다. 서버 항목은 같은 itemId로 저장한다. */
+export function editItem(draft: Draft, key: string, change: { term: string; title?: string; points?: number | null }): Draft {
   return {
     ...draft,
     items: draft.items.map((item) =>
       item.key === key
-        ? { ...item, term: change.term.trim(), title: item.courseId === null ? (change.title?.trim() ?? item.title) : null }
+        ? {
+            ...item,
+            term: change.term.trim(),
+            title: item.courseId === null ? (change.title?.trim() ?? item.title) : null,
+            points: change.points === undefined ? item.points : change.points,
+          }
         : item,
     ),
   };
@@ -125,8 +136,8 @@ export function restoreItem(draft: Draft, key: string): Draft {
   return { ...draft, items: draft.items.map((item) => (item.key === key ? { ...item, removed: false } : item)) };
 }
 
-const isEdited = (item: DraftItem) =>
-  item.saved !== undefined && !item.removed && (item.term !== item.saved.term || item.title !== item.saved.title);
+export const isEdited = ({ saved, removed, term, title, points }: DraftItem) =>
+  saved !== undefined && !removed && (term !== saved.term || title !== saved.title || points !== saved.points);
 
 export function changes(draft: Draft) {
   return {
@@ -189,9 +200,9 @@ export function toVersion(latest: Roadmap, version: RoadmapVersion, known: (cour
   for (const old of [...version.items.map(fromCourse), ...version.activities.map(fromActivity)]) {
     const alike = draft.items.filter((item) => !kept.has(item.key) && item.kind === old.kind && item.courseId === old.courseId && item.status === old.status);
     const same = alike.find((item) => item.key === old.key) ?? alike.find((item) => item.term === old.term && item.title === old.title) ?? (old.courseId === null ? undefined : alike[0]);
-    if (same) kept.set(same.key, { ...same, term: old.term, title: old.title });
+    if (same) kept.set(same.key, { ...same, term: old.term, title: old.title, points: old.points });
     else if ((old.courseId !== null && !known(old.courseId)) || (old.status === "planned" && planTermError(old.term) !== null)) skipped += 1;
-    else added.push({ kind: old.kind, courseId: old.courseId, title: old.title, term: old.term, status: old.status, key: newKey(), removed: false });
+    else added.push({ kind: old.kind, courseId: old.courseId, title: old.title, term: old.term, points: old.points, status: old.status, key: newKey(), removed: false });
   }
   return { draft: { ...draft, items: [...draft.items.map((item) => kept.get(item.key) ?? { ...item, removed: true }), ...added] }, skipped };
 }
@@ -206,23 +217,34 @@ export function compareVersions(older: Contents, newer: Contents) {
     const index = left.findIndex(match);
     return index < 0 ? undefined : left.splice(index, 1)[0];
   };
-  const unmatched = rows(newer).filter((item) => !take((old) => slot(old) === slot(item)));
-  const moved: { item: DraftItem; from: string }[] = [];
+  const edited: { item: DraftItem; old: DraftItem }[] = [];
+  const unmatched = rows(newer).filter((item) => {
+    const same = take((old) => slot(old) === slot(item));
+    if (same && same.points !== item.points) edited.push({ item, old: same });
+    return !same;
+  });
   const added = unmatched.filter((item) => {
     const old = take((other) => other.key === item.key) ?? take((other) => other.kind === item.kind && other.courseId === item.courseId && other.title === item.title);
-    if (old) moved.push({ item, from: old.term });
+    if (old) edited.push({ item, old });
     return !old;
   });
-  return { added, moved, removed: left };
+  return { added, edited, removed: left };
 }
+
+const changedPoints = (from: number | null, to: number | null) =>
+  to === null ? "예정 포인트 지움" : from === null ? `예정 포인트 ${pointsText(to)} 적음` : `예정 포인트 ${pointsText(from)}에서 ${pointsText(to)}로`;
 
 /** 두 계획의 차이를 한 줄로. */
 export function changeText(older: Contents, newer: Contents, nameOf: (courseId: string) => string): string {
-  const { added, moved, removed } = compareVersions(older, newer);
+  const { added, edited, removed } = compareVersions(older, newer);
   const name = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : nameOf(item.courseId));
   const parts = [
     ...added.map((item) => `${name(item)} 넣음(${termName(item.term)})`),
-    ...moved.map(({ item, from }) => `${name(item)} 옮김(${termName(from)}에서 ${termName(item.term)}로)`),
+    ...edited.flatMap(({ item, old }) => [
+      ...(old.title === item.title ? [] : [`${name(old)}의 이름을 '${name(item)}'(으)로 바꿈`]),
+      ...(old.term === item.term ? [] : [`${name(item)} 옮김(${termName(old.term)}에서 ${termName(item.term)}로)`]),
+      ...(old.points === item.points ? [] : [`${name(item)} ${changedPoints(old.points, item.points)}`]),
+    ]),
     ...removed.map((item) => `${name(item)} 뺌`),
   ];
   return parts.length === 0 ? "과목과 학기는 그대로입니다." : parts.slice(0, 6).join(", ") + (parts.length > 6 ? ` 외 ${parts.length - 6}개` : "");
@@ -231,9 +253,9 @@ export function changeText(older: Contents, newer: Contents, nameOf: (courseId: 
 /** PATCH 본문의 전체 activities. 서버가 지원하지 않으면 undefined라 요청에 들어가지 않는다. */
 export function toActivities(draft: Draft): ActivityInput[] | undefined {
   if (!draft.supportsActivities) return undefined;
-  return draft.items.flatMap(({ itemId, courseId, title, term, kind, removed }) => {
+  return draft.items.flatMap(({ itemId, courseId, title, term, kind, points, removed }) => {
     if (removed || courseId !== null || title === null) return [];
-    return [itemId ? { activityId: itemId, kind, title, term } : { kind, title, term }];
+    return [{ ...(itemId && { activityId: itemId }), kind, title, term, ...(points !== null && { points }) }];
   });
 }
 
@@ -251,7 +273,7 @@ export function rebase(draft: Draft, latest: Roadmap) {
   const items = base.items.map((item) => {
     if (removedIds.has(item.itemId)) return { ...item, removed: true };
     const mine = edits.get(item.itemId);
-    return mine ? { ...item, term: mine.term, title: mine.title } : item;
+    return mine ? { ...item, term: mine.term, title: mine.title, points: mine.points } : item;
   });
   const present = new Set(items.map((item) => item.itemId));
   const onLatest: Draft = { ...base, items };

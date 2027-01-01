@@ -187,10 +187,10 @@ class PlanningTests(unittest.TestCase):
     def test_points_approved_only_and_round_up(self):
         result = calculate_progress(target_points=800, remaining_terms=3, point_records=[
             {"recordId": "P1", "points": 200, "status": "approved"},
-            {"recordId": "P2", "points": 600, "status": "planned"}])
+            {"recordId": "P2", "points": 700, "status": "planned"}])
         self.assertEqual(result["averagePerTerm"], 200)
         # 예정 포인트는 따로 더하고, 그것만으로 목표를 채웠다고 하지 않는다.
-        self.assertEqual((200, 600, 600, 0, "in_progress"), tuple(result[k] for k in ("approvedPoints", "remainingPoints", "plannedPoints", "projectedRemainingPoints", "status")))
+        self.assertEqual((200, 600, 700, 0, "in_progress"), tuple(result[k] for k in ("approvedPoints", "remainingPoints", "plannedPoints", "projectedRemainingPoints", "status")))
         result = calculate_progress(target_points=10, remaining_terms=3, point_records=[])
         self.assertEqual(result["averagePerTerm"], 4)
 
