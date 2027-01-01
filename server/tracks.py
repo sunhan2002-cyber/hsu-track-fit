@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from domain.planning.tracks import check_pair, combine, home_of, load_facts, minimums
 
-from . import accounts, advice, assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, roadmaps, school_records, sessions
+from . import accounts, assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, reflections, roadmaps, school_records, sessions, topics
 from .config import ROOT
 from .errors import ApiError
 
@@ -247,10 +247,10 @@ def comparison(conn, scope, combos):
 def _wanted(text):
     """찾을 낱말과 무게. 학생이 적은 말은 1, 비슷한 말은 0.5다."""
     text = re.sub(r"\S*(?<!하)고\s*싶\S*", " ", text.casefold())  # '만들고 싶어요'의 '만들고'는 분야가 아니다.
-    found = {word: 1 if word in text else .5 for word in advice.words(text) if word not in COMMON}
+    found = {word: 1 if word in text else .5 for word in topics.words(text) if word not in COMMON}
     for word in list(found):
         near = [word[:-1]] if len(word) > 2 and word[-1] in "사자가" else []  # 회계사 → 회계, 개발자 → 개발
-        for key in {*RELATED, *advice.RELATED}:
+        for key in {*RELATED, *topics.RELATED}:
             if key in word:
                 near += [key, *RELATED.get(key, ())]
         for other in near:
@@ -411,6 +411,56 @@ def _summary(text, wanted, evidence, picks):
         return "관심 분야가 없어 이미 들은 과목이 많이 쓰이는 순서로 골랐습니다. 하고 싶은 일을 적으면 진로와 역량까지 맞춰 봅니다."
     return ("적은 낱말이 있는 트랙을 찾지 못했습니다. 분야나 직무 이름으로 바꿔 적어 보세요." if wanted
             else "관심 분야나 하고 싶은 일을 적으면 진로와 역량이 맞는 조합을 찾아 드립니다.")
+
+
+# --- 학기를 마친 뒤: 지금 조합을 이어 가는 안과 제2트랙을 바꾸는 안 ---
+
+NEXT_ORDER = ("major_required", "major_basic", "major_elective")
+
+
+def _mood(mine, code, told):
+    """소감을 남긴 과목 가운데 이 트랙의 과목. 잘 맞은 것과 맞지 않은 것만 센다."""
+    listed = [row for row in told if code in mine.resolver.listed(row["courseCode"], row["title"])]
+    return {key: [row["title"] for row in listed if row["feeling"] == key] for key in ("good", "bad")}
+
+
+def _next(mine, code, notes):
+    """이 트랙에서 먼저 볼 과목 세 개. 전공필수, 전공기초, 전공선택 순서이고 그 안에서는 소감에 맞는 과목이 먼저다."""
+    rows = [(row, notes.get(row["code"], ())) for row in mine.book[code] if row["category"] in NEXT_ORDER and _state(mine, row) == "none"]
+    rows.sort(key=lambda found: (NEXT_ORDER.index(found[0]["category"]), -sum(note["weight"] for note in found[1])))
+    return [{"title": row["title"], "category": row["category"], "notes": [note["text"] for note in found]} for row, found in rows[:3]]
+
+
+def second_track_options(conn, scope, told, limit=2):
+    """지금 조합을 이어 가는 안이 맨 앞이고, 그 뒤가 제2트랙만 바꾸는 안이다. 트랙을 고르지 않았으면 비교할 것이 없어 None이다.
+
+    바꿀 트랙은 목표·관심·더 배우고 싶은 주제에 가깝고, 이미 들은 과목과 잘 맞은 과목이 많은 순서로 찾는다. 바꾸라고 권하는 것이 아니다.
+    """
+    mine = _Mine(conn, scope)
+    if not mine.held:
+        return None
+    wanted = _wanted(" ".join([mine.history["goal"] or mine.student.get("goal") or "", *mine.history["interests"], *(row["topic"] for row in told)]).strip())
+    evidence = {code: _evidence(track, mine.book[code], wanted) for code, track in load_facts()["byCode"].items()}
+    moods = {code: _mood(mine, code, told) for code in evidence}
+
+    def score(row):
+        mood = moods[row["pair"][1]]
+        return row["score"] + 1.5 * (len(mood["good"]) - len(mood["bad"]))
+    found = [row for row in _ranked(mine, mine.held[0], None, evidence, wanted)
+             if row["hit"] and wanted or moods[row["pair"][1]]["good"] or row["result"]["tracks"][row["pair"][1]]["completed"]]
+    found.sort(key=lambda row: (not row["hit"], -score(row), row["pair"]))
+    pairs, now = [mine.held, *(row["pair"] for row in found[:limit])], mine.combine(mine.held)
+    books = {row["code"]: {"courseId": row["code"], "title": row["title"]} for _, code in pairs for row in mine.book[code] if row["code"]}
+    notes, options = reflections.notes(conn, told, list(books.values())), []
+    for pair in pairs:
+        compared, code = _compare(mine, pair, now), pair[1]
+        side = compared["tracks"][1]
+        reasons = _reasons((code,), evidence, now["tracks"] if pair == mine.held else mine.combine(pair)["tracks"], _shared(pair))
+        options.append({**{key: compared[key] for key in ("combo", "isCurrent", "status", "remaining", "remainingChange", "afterPlan")},
+                        "primary": _brief(pair[0]), "secondary": _brief(code), "checks": [c for c in compared["checks"] if c["level"] in ("condition", "met")],
+                        "mood": moods[code], "completed": side["completed"], "required": [row["title"] for row in side["required"] if row["state"] == "none"],
+                        "reasons": [line for line in reasons if line["label"] != "이미 들은 과목"], "next": _next(mine, code, notes)})
+    return options
 
 
 # --- 내 트랙으로 쓰기 ---

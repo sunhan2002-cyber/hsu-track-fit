@@ -5,7 +5,7 @@
 import logging
 import re
 
-from . import program_catalog, catalog, graduation, history, roadmaps, schemas as s, sessions
+from . import program_catalog, catalog, graduation, history, reflections, roadmaps, schemas as s, sessions
 from .config import FIRST_PLAN_TERM
 
 log = logging.getLogger("trackfit.recommendations")
@@ -71,14 +71,18 @@ def _requirement(area):
             "explanation": explanation, "sourceStatus": area["sourceStatus"], "source": source}
 
 
-def evaluate(conn, scope, engine, on):
-    checked = graduation.evaluate(conn, scope)
-    student, mine = sessions.student(conn, scope.student_id), history.get(conn, scope)
-    synthetic = student.get("isSynthetic") is True and student.get("catalogMode") != "school_reference"
+def _synthetic(student):
+    return student.get("isSynthetic") is True and student.get("catalogMode") != "school_reference"
+
+
+def course_candidates(conn, scope, engine, on, checked, mine, plan, told, **options):
+    """과목 후보와 엔진의 상태. told는 순서에 반영할 과목 소감이고, options는 엔진에 그대로 넘긴다(limit=None이면 자르지 않은 전체 순서다)."""
+    student = sessions.student(conn, scope.student_id)
     courses = {c["courseId"]: c for c in roadmaps.catalog(conn, scope, on)["courses"]
-               if synthetic or c["sourceStatus"] != "synthetic"}  # 실제 학생에게 시연용 과목을 권하지 않는다.
-    roadmap_id = checked["basis"]["roadmapId"]
-    choices = _choices(courses, roadmap_id and roadmaps.get(conn, scope, roadmap_id), mine)
+               if _synthetic(student) or c["sourceStatus"] != "synthetic"}  # 실제 학생에게 시연용 과목을 권하지 않는다.
+    choices = _choices(courses, plan, mine)
+    for code, notes in reflections.notes(conn, told, list(choices.values())).items():
+        choices[code] = {**choices[code], "notes": notes}
     for need in checked["missingRequirements"]:  # 한 트랙에서는 필수, 다른 트랙에서는 선택인 과목도 필수로 다룬다.
         if need["areaId"].startswith("majorRequired") and (course := choices.get(need["courseCode"])) and course["category"] is None:
             choices[need["courseCode"]] = {**course, "category": "major_required"}
@@ -86,7 +90,7 @@ def evaluate(conn, scope, engine, on):
     if engine is not None:
         try:
             ranked = [s.CourseCandidate.model_validate(c).model_dump() for c in engine(
-                student=student, history=mine, graduation=checked, courses=list(choices.values()), required=candidates)]
+                student=student, history=mine, graduation=checked, courses=list(choices.values()), required=candidates, **options)]
             if any(c["courseId"] not in choices for c in ranked):
                 raise ValueError("unknown course")
             candidates = [{**c, **_listing(courses[c["courseId"]], [
@@ -95,10 +99,20 @@ def evaluate(conn, scope, engine, on):
         except Exception as error:  # 엔진·AI가 실패해도 규칙이 정한 결과는 그대로 보여 준다.
             log.error("course engine failed: %s", type(error).__name__)
             engine_status = "failed"
+    return candidates, engine_status
+
+
+def evaluate(conn, scope, engine, on):
+    checked, mine = graduation.evaluate(conn, scope), history.get(conn, scope)
+    synthetic = _synthetic(sessions.student(conn, scope.student_id))
+    roadmap_id = checked["basis"]["roadmapId"]
     plan=roadmaps.get(conn,scope,roadmap_id) if roadmap_id else None
+    told = reflections.rows(conn, scope, mine)
+    candidates, engine_status = course_candidates(conn, scope, engine, on, checked, mine, plan, told)
     listing=program_catalog.listing(conn)
     checked_on=max((p['source']['checkedOn'] for p in listing),default='')
-    programs=sorted(program_catalog.recommend(mine,plan['activities'] if plan else [],listing),key=lambda p:(-p['relevanceScore'],p['id']))
+    wanted={**mine,'interests':[*mine['interests'],*(row['topic'] for row in told if row['topic'])]}  # 더 배우고 싶다고 적은 주제도 관심 분야다.
+    programs=sorted(program_catalog.recommend(wanted,plan['activities'] if plan else [],listing),key=lambda p:(-p['relevanceScore'],p['id']))
     if synthetic:
         programs.append({'id':'SYN-SPEECH-LAB','title':'발표 실습 워크숍','organizer':'합성 시연 기관','eligibility':'all',
                          'tags':['presentation','collaboration'],'application':{'opensAt':'2026-12-24T09:00:00+09:00','closesAt':'2027-01-04T18:00:00+09:00'},

@@ -73,8 +73,11 @@ def shortage(area):
     return f"{area['label']} {area['minimum']:g}학점 가운데 {area['remaining']:g}학점이 남았습니다."
 
 
-def recommend(*, student, history, graduation, courses, required, term="2027-1", index=None):
-    """Callable for server.recommendations.evaluate(engine=...). No storage mutation."""
+def recommend(*, student, history, graduation, courses, required, term="2027-1", index=None, limit=30):
+    """Callable for server.recommendations.evaluate(engine=...). No storage mutation.
+
+    course["notes"]는 학생의 과목 소감에서 나온 근거 [{"weight", "text"}]다. 필수, 재수강, 부족한 영역, 내 트랙의 순서는 그대로 두고 그 안에서만 앞뒤를 바꾼다.
+    """
     index = index or ObjectiveIndex()
     completed = {c.get("courseCode") for c in history.get("courses", [])
                  if c.get("status") == "completed"}
@@ -124,6 +127,8 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
         area = next((gaps[name] for name in area_ids(course) if name in gaps), None)
         matched = sorted(targets.intersection(tags))
         related=sorted(experience_tags.intersection(tags))
+        notes = course.get("notes") or []
+        fit = sum(n["weight"] for n in notes)
         retry=code.upper() in failed_codes or normalize(course['title']) in failed_titles
         practice = "역량 연습: " + ", ".join(SKILL_LABELS[t] for t in matched)
         explore = '이수 과목의 수업목표·참여 활동과 관련된 주제 탐색: ' + ', '.join(SKILL_LABELS[t] for t in related) + ' · 역량 습득을 단정하지 않습니다.'
@@ -144,15 +149,18 @@ def recommend(*, student, history, graduation, courses, required, term="2027-1",
         candidate = {"id": "course:" + course["courseId"], "courseId": course["courseId"],
                      "title": course["title"], "kind": "general" if course["category"].startswith("liberal") or course["category"] == "free_elective" else "major",
                      "term": offering["term"], "offering": status, "tags": tags, "reason": reason,
-                     "source": source, "ruleId": need.get("ruleId") if need else area.get("ruleId") if area else None}
+                     "source": source, "ruleId": need.get("ruleId") if need else area.get("ruleId") if area else None,
+                     "notes": [{"effect": "up" if n["weight"] > 0 else "down", "text": n["text"]} for n in notes]}
         # 근거가 같으면 학생의 트랙 과목이 먼저다. 과목코드순으로만 자르면 GEN…이 상위 30개를 채워 전공이 사라진다.
-        priority = (not bool(need),not retry,not bool(area),-len(matched),-len(related),not (course.get("trackSlot") or course.get("trackSlots")),course["courseId"])
+        own = bool(course.get("trackSlot") or course.get("trackSlots"))
+        close = own or bool(related) and fit >= 0  # 맞지 않았다고 한 방식의 과목은 들은 과목과 이어져도 앞세우지 않는다.
+        priority = (not bool(need),not retry,not bool(area),-len(matched),not close,-len(related)-fit,not own,course["courseId"])
         result.append((priority, candidate))
     # Unique catalog course IDs; sections are represented by one stable offering.
     unique = {}
     for priority, candidate in sorted(result, key=lambda r: r[0]):
         unique.setdefault(candidate["courseId"], candidate)
-    return list(unique.values())[:30]  # deterministic bound; required candidates remain first
+    return list(unique.values())[:limit]  # deterministic bound; required candidates remain first
 
 
 def explain(candidates, *, model_call=None, cache=None):

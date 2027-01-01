@@ -1256,6 +1256,15 @@
             "title": "Kind",
             "type": "string"
           },
+          "notes": {
+            "default": [],
+            "description": "이 과목의 순서에 반영한 과목 소감. up은 앞으로, down은 뒤로 보냈다는 뜻이다.",
+            "items": {
+              "$ref": "#/components/schemas/ReflectionNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "offering": {
             "enum": [
               "confirmed",
@@ -2911,6 +2920,73 @@
         "title": "Queued",
         "type": "object"
       },
+      "RankChange": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "지금 몇 번째인지. 목록에서 빠졌으면 null",
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학기 전의 추천에서 전공 또는 교양 가운데 몇 번째였는지. 목록에 없었으면 null",
+            "title": "Before"
+          },
+          "courseId": {
+            "title": "Courseid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "major",
+              "general"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "notes": {
+            "description": "이 학기의 소감 가운데 이 과목의 자리를 바꾼 것",
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "courseId",
+          "title",
+          "kind",
+          "reason",
+          "before",
+          "after",
+          "notes"
+        ],
+        "title": "RankChange",
+        "type": "object"
+      },
       "Recommendations": {
         "properties": {
           "basis": {
@@ -2990,6 +3066,402 @@
           "graduation"
         ],
         "title": "Recommendations",
+        "type": "object"
+      },
+      "ReflectedCourse": {
+        "description": "이력에서 지운 과목의 소감도 오며, 그때는 credits와 status가 null이고 추천에 쓰지 않는다.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "major_basic",
+                  "major_required",
+                  "major_elective",
+                  "liberal_required",
+                  "liberal_distribution",
+                  "liberal_elective",
+                  "free_elective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "courseCode": {
+            "title": "Coursecode",
+            "type": "string"
+          },
+          "credits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
+          },
+          "reflection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reflection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "registered",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "trackSlot": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  2
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trackslot"
+          }
+        },
+        "required": [
+          "term",
+          "courseCode",
+          "title",
+          "credits",
+          "category",
+          "trackSlot",
+          "status",
+          "reflection"
+        ],
+        "title": "ReflectedCourse",
+        "type": "object"
+      },
+      "Reflection": {
+        "additionalProperties": false,
+        "description": "과목 소감. 추천에는 note를 뺀 나머지를 쓰고, AI에는 아무것도 보내지 않는다.",
+        "properties": {
+          "disliked": {
+            "default": [],
+            "description": "힘들었던 수업 방식",
+            "items": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "presentation",
+                    "writing",
+                    "research",
+                    "collaboration",
+                    "portfolio"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    "assignment",
+                    "exam"
+                  ],
+                  "type": "string"
+                }
+              ]
+            },
+            "maxItems": 7,
+            "title": "Disliked",
+            "type": "array"
+          },
+          "feeling": {
+            "description": "나와 잘 맞았는지",
+            "enum": [
+              "good",
+              "neutral",
+              "bad"
+            ],
+            "title": "Feeling",
+            "type": "string"
+          },
+          "liked": {
+            "default": [],
+            "description": "잘 맞은 수업 방식",
+            "items": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "presentation",
+                    "writing",
+                    "research",
+                    "collaboration",
+                    "portfolio"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    "assignment",
+                    "exam"
+                  ],
+                  "type": "string"
+                }
+              ]
+            },
+            "maxItems": 7,
+            "title": "Liked",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "description": "나만 보는 메모. 추천에 쓰지 않는다.",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "topic": {
+            "default": "",
+            "description": "더 배우고 싶은 주제",
+            "maxLength": 100,
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feeling"
+        ],
+        "title": "Reflection",
+        "type": "object"
+      },
+      "ReflectionEffect": {
+        "description": "한 학기의 이수 결과와 소감이 추천을 바꾼 것. 그 학기 과목을 아직 듣는 중이라고 보고 고른 추천과 견준다. 아무것도 저장하지 않는다.",
+        "properties": {
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/RemainingChange"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "basis": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "{historyVersion, roadmapVersion, reflections}. reflections는 반영한 소감의 수",
+            "title": "Basis",
+            "type": "object"
+          },
+          "down": {
+            "items": {
+              "$ref": "#/components/schemas/RankChange"
+            },
+            "title": "Down",
+            "type": "array"
+          },
+          "engineStatus": {
+            "enum": [
+              "not_connected",
+              "ready",
+              "failed"
+            ],
+            "title": "Enginestatus",
+            "type": "string"
+          },
+          "more": {
+            "description": "up과 down에 다 적지 못한 과목 수",
+            "title": "More",
+            "type": "integer"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TrackOption"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "지금 조합이 맨 앞이다. 트랙을 고르지 않았으면 null",
+            "title": "Options"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "up": {
+            "description": "근거가 더해진 과목. 자리가 그대로인 과목은 뒤에 온다.",
+            "items": {
+              "$ref": "#/components/schemas/RankChange"
+            },
+            "title": "Up",
+            "type": "array"
+          }
+        },
+        "required": [
+          "studentId",
+          "term",
+          "engineStatus",
+          "basis",
+          "areas",
+          "up",
+          "down",
+          "more",
+          "options"
+        ],
+        "title": "ReflectionEffect",
+        "type": "object"
+      },
+      "ReflectionNote": {
+        "properties": {
+          "effect": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Effect",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "effect",
+          "text"
+        ],
+        "title": "ReflectionNote",
+        "type": "object"
+      },
+      "ReflectionUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "courseCode": {
+            "pattern": "^\\S{1,40}$",
+            "title": "Coursecode",
+            "type": "string"
+          },
+          "reflection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reflection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null이면 이 과목의 소감을 지운다"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "term": {
+            "pattern": "^\\d{4}-[12SW]$",
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "term",
+          "courseCode",
+          "reflection"
+        ],
+        "title": "ReflectionUpdate",
+        "type": "object"
+      },
+      "Reflections": {
+        "description": "저장할 때마다 version이 1씩 늘고, 저장한 적이 없으면 0이다. courses는 취소한 과목을 뺀 이력의 모든 과목이다.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/ReflectedCourse"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "studentId": {
+            "title": "Studentid",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "studentId",
+          "version",
+          "courses"
+        ],
+        "title": "Reflections",
+        "type": "object"
+      },
+      "RemainingChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "before",
+          "after"
+        ],
+        "title": "RemainingChange",
         "type": "object"
       },
       "RequirementView": {
@@ -3883,6 +4355,130 @@
           "suggestedSlot"
         ],
         "title": "TrackChoice",
+        "type": "object"
+      },
+      "TrackOption": {
+        "description": "제2트랙을 이어 가거나 바꾸는 안. 학점은 GET /api/tracks/comparison과 같은 값이다.",
+        "properties": {
+          "afterPlan": {
+            "title": "Afterplan",
+            "type": "number"
+          },
+          "checks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "combo": {
+            "title": "Combo",
+            "type": "string"
+          },
+          "completed": {
+            "description": "들은 과목 가운데 이 제2트랙의 전공으로 세는 학점",
+            "title": "Completed",
+            "type": "number"
+          },
+          "isCurrent": {
+            "title": "Iscurrent",
+            "type": "boolean"
+          },
+          "mood": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "{good, bad}. 소감을 남긴 과목 가운데 이 제2트랙의 과목",
+            "title": "Mood",
+            "type": "object"
+          },
+          "next": {
+            "description": "이 제2트랙에서 먼저 볼 과목 {title, category, notes}",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Next",
+            "type": "array"
+          },
+          "primary": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Primary",
+            "type": "object"
+          },
+          "reasons": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "number"
+          },
+          "remainingChange": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remainingchange"
+          },
+          "required": {
+            "description": "아직 듣지도 계획하지도 않은 제2트랙의 전공필수",
+            "items": {
+              "type": "string"
+            },
+            "title": "Required",
+            "type": "array"
+          },
+          "secondary": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Secondary",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "conditional",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "combo",
+          "isCurrent",
+          "primary",
+          "secondary",
+          "status",
+          "checks",
+          "mood",
+          "completed",
+          "remaining",
+          "remainingChange",
+          "afterPlan",
+          "required",
+          "reasons",
+          "next"
+        ],
+        "title": "TrackOption",
         "type": "object"
       },
       "TrackRef": {
@@ -6210,6 +6806,141 @@
           }
         },
         "summary": "Recommend"
+      }
+    },
+    "/api/reflections": {
+      "get": {
+        "operationId": "get_reflections_api_reflections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reflections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Get Reflections"
+      },
+      "put": {
+        "description": "과목 하나의 소감을 저장하거나 지운다.",
+        "operationId": "save_reflection_api_reflections_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReflectionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reflections"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Save Reflection"
+      }
+    },
+    "/api/reflections/effect": {
+      "get": {
+        "operationId": "reflection_effect_api_reflections_effect_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "term",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-[12SW]$",
+              "title": "Term",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReflectionEffect"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Reflection Effect"
       }
     },
     "/api/roadmaps": {

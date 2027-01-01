@@ -96,6 +96,33 @@ class CourseTests(unittest.TestCase):
         self.assertIn("presentation", result[0]["tags"])
         self.assertEqual(30, len(self.rank([course(str(i)) for i in range(100)])))
 
+    def test_reflection_notes_move_courses_only_inside_their_group(self):
+        up, down = [{"weight": 2, "text": "주제"}], [{"weight": -1, "text": "힘들었던 시험"}]
+        mine = {"trackSlot": 1, "objectives": ""}
+        items = [course("A", **mine), course("B", **mine, notes=down), course("C", **mine, notes=up), course("D", objectives="", notes=up), course("E", **mine, notes=down)]
+        rows = self.rank(items)
+        # 내 트랙이 아닌 D는 소감에 맞아도 내 트랙 과목보다 앞서지 않는다.
+        self.assertEqual(["C", "A", "B", "E", "D"], [r["courseId"] for r in rows])
+        self.assertEqual([[{"effect": "up", "text": "주제"}], [], [{"effect": "down", "text": "힘들었던 시험"}]], [r["notes"] for r in rows[:3]])
+        # 필수, 재수강, 부족한 영역의 순서는 소감으로 바뀌지 않는다.
+        failed = {"courses": [{"courseCode": "B", "title": "합성 재수강", "status": "failed"}], "activities": []}
+        rows = self.rank([course("A", **mine, notes=up), course("B", **mine, title="합성 재수강", notes=down), course("C", trackSlot=2, objectives="", notes=down),
+                          course("E", **mine, title="합성 필수", notes=down)], history=failed, required=[{"courseId": "E", "reason": "필수"}],
+                         graduation={"areas": [{"areaId": "major2", "status": "missing", "reason": "부족", "ruleId": "R2"}]})
+        self.assertEqual(["E", "B", "C", "A"], [r["courseId"] for r in rows])
+
+    def test_a_way_that_was_hard_outweighs_a_related_experience(self):
+        history = {"courses": [], "activities": [{"title": "합성 발표 대회", "skill": None, "level": None}]}
+        items = [course("A", trackSlot=1, objectives=""), course("B", trackSlot=1), course("C")]
+        self.assertEqual(["B", "C", "A"], [r["courseId"] for r in self.rank(items, history=history)])
+        hard = [{"weight": -1, "text": "힘들었던 발표"}]
+        items = [items[0], course("B", trackSlot=1, notes=[*hard, *hard]), course("C", notes=hard)]
+        self.assertEqual(["A", "B", "C"], [r["courseId"] for r in self.rank(items, history=history)])
+
+    def test_the_whole_order_is_available_for_comparison(self):
+        items = [course(f"{n:03}") for n in range(40)]
+        self.assertEqual((30, 40), (len(self.rank(items)), len(self.rank(items, limit=None))))
+
     def test_ai_bounded_cached_and_failure(self):
         candidates = self.rank([course(str(i)) for i in range(8)])
         self.assertEqual(0, explain(candidates)["calls"])

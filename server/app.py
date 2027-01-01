@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, reflections, roadmaps, schemas as s, sessions, term_review, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -433,6 +433,19 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.get("/api/recommendations", response_model=s.Recommendations)
     def recommend(scope: Scope, conn: Read):
         return recommendations.evaluate(conn, scope, course_engine, kst_date())
+
+    @app.get("/api/reflections", response_model=s.Reflections)
+    def get_reflections(scope: Scope, conn: Read):
+        return reflections.view(conn, scope)
+
+    @app.put("/api/reflections", response_model=s.Reflections)
+    def save_reflection(body: s.ReflectionUpdate, scope: Scope, conn: Write):
+        """과목 하나의 소감을 저장하거나 지운다."""
+        return reflections.save(conn, scope, body.model_dump(), clock())
+
+    @app.get("/api/reflections/effect", response_model=s.ReflectionEffect)
+    def reflection_effect(term: s.TakenTerm, scope: Scope, conn: Read):
+        return term_review.effect(conn, scope, course_engine, kst_date(), term)
 
     @app.get("/api/roadmaps", response_model=list[s.Roadmap])
     def list_roadmaps(scope: Scope, conn: Read):

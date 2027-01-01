@@ -1,4 +1,6 @@
 """졸업 점검(W2-JG-03). 서버가 확인한 자료만 골라 선한 도메인에 넘긴다. 졸업 규칙은 여기서 계산하지 않는다."""
+from copy import copy
+
 from domain.planning.fixes import Timeline, curriculum_name, openings
 from domain.planning.graduation import evaluate_student_graduation
 from domain.planning.tracks import load_facts
@@ -152,6 +154,15 @@ class Case:
         self.tracks = Tracks(self.student, self.described, self.mine["courses"])
         self.taken = self.mine["courses"] if self.demo else [self.tracks.taken(c) for c in self.mine["courses"]]
         self.asked = self.tracks.choices  # 이력에서 트랙을 물어야 하는 과목
+
+    def before(self, term):
+        """이 학기의 결과가 나오기 전. 그 학기의 과목을 아직 듣는 중으로 본다. 이수 내역이 다 들어왔는지는 지금 확인한 대로 둔다."""
+        def waiting(courses):
+            return [{**c, "status": "registered"} if c["term"] == term and c["status"] in ("completed", "failed") else c for c in courses]
+        earlier = copy(self)
+        earlier.mine, earlier.taken = {**self.mine, "courses": waiting(self.mine["courses"])}, waiting(self.taken)
+        earlier.passed = _passed(earlier.mine["courses"])
+        return earlier
 
     def timeline(self, plan):
         """계획할 수 있는 학기와 학년. 계획에 더 뒤의 학기가 있으면 거기까지 본다."""
