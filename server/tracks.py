@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from domain.planning.tracks import check_pair, combine, home_of, load_facts, minimums
 
-from . import accounts, advice, assistant, careers, catalog, course_facts, db, graduation, history, roadmaps, school_records, sessions
+from . import accounts, advice, assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, roadmaps, school_records, sessions
 from .config import ROOT
 from .errors import ApiError
 
@@ -74,14 +74,15 @@ def _brief(code):
     return {"code": code, "name": track["name"]}
 
 
-def directory(conn, scope):
-    """트랙을 고르는 칸에 쓰는 목록과, 모든 조합에 걸리는 안내."""
+def directory(conn, scope, now):
+    """트랙을 고르는 칸에 쓰는 목록, 모든 조합에 걸리는 안내, 고르기 전에 받을 수 있는 상담."""
     student, facts = sessions.student(conn, scope.student_id), load_facts()
     mine, sources = held(student), facts["sources"]
     notes = [{"message": rule["message"], "sourceTitle": sources[rule["source"]]["title"], "sourceUrl": sources[rule["source"]]["url"]}
              for rule in (facts["unitRule"], facts["sharedRule"], facts["convertRule"], facts["changeRule"])]
     return {"studentId": scope.student_id, "checkedOn": facts["checkedOn"], "held": [_brief(code) for code in mine],
             "homeUnit": home_of(mine), "college": _college(student), "canChange": accounts.is_account(conn, scope), "notes": notes,
+            "counsel": program_catalog.counselling(conn, now),
             "tracks": [{key: track[key] for key in ("code", "name", "college")} for track in facts["tracks"]]}
 
 
@@ -91,7 +92,7 @@ class _Mine:
     def __init__(self, conn, scope):
         self.student = sessions.student(conn, scope.student_id)
         self.held, self.college, self.cohort = held(self.student), _college(self.student), self.student.get("cohortYear")
-        self.history, self.plan = history.get(conn, scope), next(iter(roadmaps.list_all(conn, scope)), None)
+        self.history, self.plan = history.get(conn, scope), roadmaps.main(conn, scope)
         self.courses = {c["courseId"]: c for c in roadmaps.dataset(conn, scope)["courses"]}
         self.described = catalog.describe(conn, self.student)
         self.needed = minimums(self.cohort)

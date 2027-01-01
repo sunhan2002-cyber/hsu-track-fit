@@ -13,7 +13,7 @@ MAX_INPUT_BYTES=4400
 
 
 def clean(text, size=100):
-    text=re.sub(r'https?://\S+|[\w.+-]+@[\w.-]+\.\w+|(?<!\d)0\d{1,2}[- ]?\d{3,4}[- ]?\d{4}(?!\d)', '[연락처 생략]',str(text or ''))
+    text=re.sub(r'https?://\S+|[\w.+-]+@[\w.-]+\.\w+|(?<!\d)0\d{1,2}[- ]?\d{3,4}[- ]?\d{4}(?!\d)|(?<!\d)\d{7,10}(?!\d)', '[연락처 생략]',str(text or ''))
     return ' '.join(text.split())[:size]
 
 

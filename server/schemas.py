@@ -102,11 +102,6 @@ class ItemInput(Request):
 Items = Annotated[list[ItemInput], Field(max_length=200)]
 
 
-class RoadmapCreate(Request):
-    items: Items = []
-    studentId: Id | None = Field(None, description="화면이 확인한 학생. 보내면 그사이 학생이 바뀌었을 때 409로 거부한다.")
-
-
 class ActivityInput(Request):
     activityId: Id | None = None
     kind: Literal["program", "external"]
@@ -114,19 +109,34 @@ class ActivityInput(Request):
     term: Term
 
 
+Activities = Annotated[list[ActivityInput], Field(max_length=200)]
+PlanName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class RoadmapCreate(Request):
+    items: Items | None = Field(None, description="빠지면 copyFrom 계획의 과목, copyFrom도 없으면 빈 계획이다.")
+    activities: Activities | None = Field(None, description="빠지면 copyFrom 계획의 활동")
+    studentId: Id | None = Field(None, description="화면이 확인한 학생. 보내면 그사이 학생이 바뀌었을 때 409로 거부한다.")
+    name: PlanName | None = Field(None, description="계획의 이름. 빠지면 쓰지 않은 가장 앞의 'n안'이다.")
+    copyFrom: Id | None = Field(None, description="복사해 올 내 계획. items와 activities를 함께 보내면 itemId와 activityId는 이 계획의 것으로 읽는다.")
+    reason: Reason | None = Field(None, description="저장본 이력에 남길 이유")
+
+
 class RoadmapUpdate(Request):
     expectedVersion: int
     items: Items
-    activities: Annotated[list[ActivityInput], Field(max_length=200)] | None = Field(
-        None, description="빠지면 지금 활동을 그대로 둔다. 빈 배열이면 모두 지운다.")
+    activities: Activities | None = Field(None, description="빠지면 지금 활동을 그대로 둔다. 빈 배열이면 모두 지운다.")
     expectedHistoryVersion: int | None = Field(
         None, description="추천을 만들 때의 이력 version(basis.historyVersion). 보내면 그 뒤 이력이 바뀌었을 때 409로 거부한다.")
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = Field(
-        None, description="저장본 이력에 남길 바꾼 이유. 예: 적용한 수정안의 이름")
+    reason: Reason | None = Field(None, description="저장본 이력에 남길 바꾼 이유. 예: 적용한 수정안의 이름")
 
 
-class RoadmapLimit(Request):
-    maxCredits: Annotated[float, Field(ge=1, le=100)] | None = Field(description="학생이 정한 학기당 최대 학점. null이면 정하지 않는다.")
+class RoadmapSettings(Request):
+    """보낸 칸만 바꾼다."""
+    name: PlanName | None = None
+    maxCredits: Annotated[float, Field(ge=1, le=100)] | None = Field(None, description="학생이 정한 학기당 최대 학점. null을 보내면 정하지 않은 것으로 되돌린다.")
+    isMain: Literal[True] | None = Field(None, description="이 계획을 대표로 정한다. 대표를 옮기려면 다른 계획에 보낸다.")
 
 
 class CustomCourseText(Request):
@@ -384,6 +394,8 @@ class Roadmap(BaseModel):
     roadmapId: str
     studentId: str
     version: int
+    name: str
+    isMain: bool = Field(description="졸업 점검, 이번 주 할 일, 추천이 기준으로 삼는 대표 계획")
     sourceRoadmapId: str | None
     updatedAt: str
     maxCredits: float | None = Field(None, description="학생이 정한 학기당 최대 학점. 정하지 않았으면 null")
@@ -528,6 +540,19 @@ class Checks(BaseModel):
     version: int
     checks: dict[str, Any]
     progress: dict[str, Any]
+
+
+class ComparedPlan(BaseModel):
+    roadmap: Roadmap
+    plannedCredits: float
+    plannedCreditsByTerm: dict[str, float]
+    issues: list[dict[str, str]] = Field(description="그 계획의 문제 [{message, status}]. 급한 것부터다.")
+    areas: list[dict[str, Any]] = Field(description="졸업 점검의 학점 항목 [{areaId, label, minimum, projected}]. projected는 들은 과목에 이 계획을 더한 값이다.")
+
+
+class PlanComparison(BaseModel):
+    studentId: str
+    plans: list[ComparedPlan]
 
 
 class Today(BaseModel):

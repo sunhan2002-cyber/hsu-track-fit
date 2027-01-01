@@ -237,8 +237,8 @@ def required_gap(area):
 
 
 def evaluate(conn, scope, roadmap_id=None):
-    """roadmap_id를 생략하면 가장 최근에 수정한 로드맵을 쓴다. 로드맵이 없으면 계획 없이 이력만 점검한다."""
-    plan = roadmaps.get(conn, scope, roadmap_id) if roadmap_id is not None else next(iter(roadmaps.list_all(conn, scope)), None)
+    """roadmap_id를 생략하면 대표 계획을 쓴다. 로드맵이 없으면 계획 없이 이력만 점검한다."""
+    plan = roadmaps.get(conn, scope, roadmap_id) if roadmap_id is not None else roadmaps.main(conn, scope)
     case = Case(conn, scope)
     return {"basis": {"studentId": scope.student_id, "historyVersion": case.mine["version"], "roadmapId": plan and plan["roadmapId"],
                       "roadmapVersion": plan and plan["version"], "catalogs": case.catalogs}, **case.graduation(plan)}

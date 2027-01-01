@@ -233,8 +233,8 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
         broad = not asked and not goals  # '비교과 추천'처럼 찾을 낱말도 조건도 없으면 저장한 목표·관심을 대신 찾는다.
         topic = liked if broad else asked
         courses, mine, plan = _courses(conn, scope, focus, topic, liked, goals, on) if focus != "program" else ([], saved, None)
-        if focus == "program" and (latest := next(iter(roadmaps.list_all(conn, scope)), None)):
-            plan = latest
+        if focus == "program":
+            plan = roadmaps.main(conn, scope)
         programs = _programs(conn, mine, plan, topic, goals, clock().isoformat()) if focus in ("program", "any") else []
     rows, ids = _rows(courses, programs)
     mode, notice, usage, summary, picks = "rules", None, None, None, None

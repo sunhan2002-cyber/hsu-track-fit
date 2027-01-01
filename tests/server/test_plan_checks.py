@@ -102,7 +102,7 @@ class FixTests(PlanCheckCase):
         school = self.issue("SCHOOL_LOAD_EXCEEDED", over)
         self.assertEqual(("needs_review", ["A", "B"]), (school["status"], [f["id"] for f in school["fixes"]]))
         self.assertIn("21학점을 담았습니다. 학교의 학기당 신청 상한은 18학점이고, 직전 학기에 15학점 이상을 평점 4.0 이상으로", school["message"])
-        saved = self.ok(self.client.put(f"{self.url}/limit", json={"maxCredits": 15}))
+        saved = self.ok(self.client.patch(f"{self.url}/settings", json={"maxCredits": 15}))
         self.assertEqual((15, 1), (saved["maxCredits"], saved["version"]))  # 계획은 그대로라 저장본 번호도 그대로다.
         mine = self.issue("USER_LOAD_EXCEEDED")
         self.assertEqual(("action_required", "2027년 2학기에 18학점을 담아 내가 정한 15학점을 넘었습니다."), (mine["status"], mine["message"]))
@@ -111,8 +111,8 @@ class FixTests(PlanCheckCase):
         issues = {i["code"]: i for i in self.check(over)["issues"]}
         self.assertEqual([], issues["SCHOOL_LOAD_EXCEEDED"]["fixes"])  # 같은 수정안은 한 번만 적는다.
         self.assertEqual(issues["USER_LOAD_EXCEEDED"]["key"], issues["SCHOOL_LOAD_EXCEEDED"]["fixedWith"])
-        self.fails(self.client.put(f"{self.url}/limit", json={"maxCredits": 0}), 400, "INVALID_INPUT")
-        self.assertIsNone(self.ok(self.client.put(f"{self.url}/limit", json={"maxCredits": None}))["maxCredits"])
+        self.fails(self.client.patch(f"{self.url}/settings", json={"maxCredits": 0}), 400, "INVALID_INPUT")
+        self.assertIsNone(self.ok(self.client.patch(f"{self.url}/settings", json={"maxCredits": None}))["maxCredits"])
 
     def test_a_course_in_the_wrong_term_moves_to_its_curriculum_term(self):
         draft = keyed([*without("V022003"), *items("V022003@2028-2")])
@@ -237,6 +237,6 @@ class VersionTests(PlanCheckCase):
         self.assertEqual(list(range(33, 3, -1)), [v["version"] for v in self.versions()])
         other = self.session(STUDENT)
         self.fails(other.get(f"{self.url}/versions"), 404, "ROADMAP_NOT_FOUND")
-        self.fails(other.put(f"{self.url}/limit", json={"maxCredits": 12}), 404, "ROADMAP_NOT_FOUND")
+        self.fails(other.patch(f"{self.url}/settings", json={"maxCredits": 12}), 404, "ROADMAP_NOT_FOUND")
         self.ok(self.client.delete(self.url, params={"expectedVersion": 33}), 204)
         self.assertEqual([], self.sql("SELECT * FROM roadmap_versions"))
