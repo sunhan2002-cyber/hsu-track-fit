@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { createContext, use, useLayoutEffect, useState, type ReactNode } from "react";
 import { usePageTitle } from "../app/usePageTitle";
 
 const SayContext = createContext<(text: string | null) => void>(() => {});
@@ -26,10 +26,10 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-/** 화면 머리의 큰 문장을 정한다. 자료에서 확인한 사실만 넘긴다. */
+/** 화면 머리의 큰 문장을 정한다. 자료에서 확인한 사실만 넘긴다. 본문보다 늦게 바뀌어 앞의 문장이 잠깐 남지 않게, 그리기 전에 정한다. */
 export function useHeadline(text: string | null) {
   const say = use(SayContext);
-  useEffect(() => {
+  useLayoutEffect(() => {
     say(text);
     return () => say(null);
   }, [say, text]);
