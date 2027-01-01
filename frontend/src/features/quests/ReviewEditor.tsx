@@ -89,11 +89,11 @@ export function ReviewEditor({ quest, api, changed, refresh }: {
     {action.busy && <Notice>서버에 저장하고 있습니다…</Notice>}
     {status && <Notice>{status}</Notice>}
     <div className="quiz-actions">
-      <button type="submit" disabled={!dirty || action.busy}>수정 저장</button>
+      <button type="submit" className={dirty ? "primary" : undefined} disabled={!dirty || action.busy}>수정 저장</button>
       {action.failure && <button type="button" disabled={action.busy} onClick={() => {
         if (!dirty || window.confirm("저장하지 않은 변경을 버리고 서버 문항을 다시 불러올까요?")) refresh();
       }}>서버 문항 다시 불러오기</button>}
-      {quest.status === "draft" && <button type="button" disabled={dirty || action.busy || !!quest.validationErrors.length}
+      {quest.status === "draft" && <button type="button" className={dirty ? undefined : "primary"} disabled={dirty || action.busy || !!quest.validationErrors.length}
         onClick={() => void action.run((signal) => api.approve(quest.questId, quest.version, signal),
           (saved) => apply(saved, "문항을 승인했습니다. 풀이에서 확인할 수 있습니다."))}>문항 승인</button>}
     </div>
@@ -104,7 +104,7 @@ export function ReviewEditor({ quest, api, changed, refresh }: {
     }}>
       <h2 id="quiz-discard-title">저장하지 않은 변경이 있습니다</h2>
       <div className="quiz-actions">
-        <button type="button" onClick={() => { dialog.current?.close(); blocker.reset?.(); }}>계속 편집</button>
+        <button type="button" className="primary" onClick={() => { dialog.current?.close(); blocker.reset?.(); }}>계속 편집</button>
         <button type="button" onClick={() => { dialog.current?.close(); blocker.proceed?.(); }}>변경을 버리고 이동</button>
       </div>
     </dialog>

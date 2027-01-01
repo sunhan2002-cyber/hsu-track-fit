@@ -153,13 +153,13 @@ export function CsvImport({
               쓰지 않는 열은 읽지 않았고 보내지도 않습니다: {preview.ignoredColumns.join(", ")}
             </p>
           )}
-          <table className="data-table" data-testid="csv-rows">
+          <table className="row-table" data-testid="csv-rows">
             <thead>
               <tr>
                 <th scope="col">선택</th>
+                <th scope="col">과목</th>
                 <th scope="col">줄</th>
                 <th scope="col">학기</th>
-                <th scope="col">과목</th>
                 <th scope="col">학점</th>
                 <th scope="col">이수구분·트랙</th>
                 <th scope="col">상태</th>
@@ -181,19 +181,22 @@ export function CsvImport({
               ))}
             </tbody>
           </table>
-          <button
-            type="button"
-            disabled={disabled || chosen.length === 0}
-            onClick={() => {
-              onApply(chosen);
-              close(null);
-            }}
-          >
-            고른 {chosen.length}행을 편집본에 넣기
-          </button>{" "}
-          <button type="button" onClick={() => close("가져오기를 취소했습니다. 편집본과 저장된 이력은 그대로입니다.")}>
-            가져오기 취소
-          </button>
+          <div className="buttons stay">
+            <button
+              type="button"
+              className="primary"
+              disabled={disabled || chosen.length === 0}
+              onClick={() => {
+                onApply(chosen);
+                close(null);
+              }}
+            >
+              고른 {chosen.length}행을 편집본에 넣기
+            </button>
+            <button type="button" onClick={() => close("가져오기를 취소했습니다. 편집본과 저장된 이력은 그대로입니다.")}>
+              가져오기 취소
+            </button>
+          </div>
         </div>
       )}
     </section>
@@ -224,21 +227,21 @@ function PreviewRow({ row, check, selected, disabled, onToggle, onFix }: RowProp
   return (
     <>
       <tr data-kind={check.kind} data-line={row.line}>
-        <td data-label="선택">
+        <td className="row-pick">
           <input type="checkbox" checked={selected} onChange={onToggle} disabled={disabled || !selectable(check.kind)} aria-label={`${row.line}번째 줄 ${form.title} 선택`} />
         </td>
-        <td data-label="줄">{row.line}</td>
-        <td data-label="학기">{form.term}</td>
-        <td data-label="과목">
+        <td className="row-name">
           {form.title} ({form.courseCode})
         </td>
+        <td data-label="줄">{row.line}</td>
+        <td>{form.term}</td>
         <td data-label="학점">{form.credits}</td>
-        <td data-label="이수구분·트랙">
+        <td>
           {category}
           {form.trackSlot && ` · ${form.trackSlot}트랙`}
         </td>
-        <td data-label="상태">{labelOf(historyStatuses, form.status)}</td>
-        <td data-label="확인">
+        <td>{labelOf(historyStatuses, form.status)}</td>
+        <td className="row-note">
           <span className="tag">{kindLabels[check.kind]}</span>
           {check.message && <p className={check.kind === "invalid" ? "field-error" : "subtle"}>{check.message}</p>}
           {check.problems && (
@@ -251,11 +254,13 @@ function PreviewRow({ row, check, selected, disabled, onToggle, onFix }: RowProp
             </ul>
           )}
         </td>
-        <td>
+        <td className="row-edit">
           {!editing && (
-            <button type="button" onClick={() => setEditing(form)} disabled={disabled} aria-label={`${row.line}번째 줄 고치기`}>
-              고치기
-            </button>
+            <div className="row-actions">
+              <button type="button" onClick={() => setEditing(form)} disabled={disabled} aria-label={`${row.line}번째 줄 고치기`}>
+                고치기
+              </button>
+            </div>
           )}
         </td>
       </tr>

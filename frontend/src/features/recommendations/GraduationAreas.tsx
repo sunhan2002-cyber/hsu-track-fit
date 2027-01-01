@@ -7,7 +7,7 @@ const units: Record<string, string> = { credits: "학점", course: "과목", poi
 function Remaining({ area }: { area: GraduationArea }) {
   const unit = area.metric ? units[area.metric] : undefined;
   if (!unit || (area.remaining === null && area.projectedRemaining === null)) return null;
-  return <dl className="recommendation-remaining">
+  return <dl className="remaining">
     <div><dt>확정 잔여</dt><dd>{area.remaining === null ? "확인 필요" : `${area.remaining}${unit}`}</dd></div>
     <div><dt>예상 잔여</dt><dd>{area.projectedRemaining === null ? "확인 필요" : `${area.projectedRemaining}${unit}`}</dd></div>
   </dl>;
@@ -28,15 +28,15 @@ function AreaDetails({ area }: { area: GraduationArea }) {
 }
 
 export function GraduationAreas({ panel, retry }: { panel: GraduationPanel; retry: () => void }) {
-  if (panel.status !== "ready") return <div className="quiz-notice">
+  if (panel.status !== "ready") return <div className="notice">
     <p role="status">{panel.status === "mismatch"
       ? "추천과 졸업 점검의 기준 버전이 달라 잔여를 표시할 수 없습니다."
       : "졸업 잔여를 불러올 수 없습니다."}</p>
     <button type="button" onClick={retry}>추천과 졸업 점검 다시 불러오기</button>
   </div>;
   if (!panel.areas.length) return <p>표시할 잔여 영역이 없습니다.</p>;
-  return <div className="recommendation-grid" data-testid="recommendation-graduation">
-    {panel.areas.map((area) => <article key={area.areaId} className="quiz-card quiz-stack" data-area={area.areaId}>
+  return <div className="area-list" data-testid="recommendation-graduation">
+    {panel.areas.map((area) => <article key={area.areaId} data-area={area.areaId} data-status={area.status}>
       <h4>{area.label}</h4><AreaDetails area={area} />
     </article>)}
   </div>;

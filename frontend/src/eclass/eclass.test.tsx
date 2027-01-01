@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { TodayPage } from "../pages/TodayPage";
 import { SessionProvider } from "../session/SessionProvider";
 import { apiError, createFakeServer, json, students } from "../test/fakeServer";
-import type { EclassItem } from "./EclassWeek";
+import type { EclassItem } from "./view";
 
 afterEach(cleanup);
 beforeEach(() => sessionStorage.clear());

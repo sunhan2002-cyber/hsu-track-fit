@@ -17,14 +17,18 @@ export function UnsavedGuard({ dirty }: { dirty: boolean }) {
 
   if (blocker.state !== "blocked") return null;
   return (
-    <div className="confirm-box" role="alertdialog" aria-label="저장하지 않은 변경">
-      <p>저장하지 않은 변경이 있습니다. 이동하면 사라집니다.</p>
-      <button type="button" autoFocus onClick={() => blocker.reset()}>
-        여기 남기
-      </button>{" "}
-      <button type="button" onClick={() => blocker.proceed()}>
-        변경을 버리고 이동
-      </button>
+    <div className="guard" onKeyDown={(event) => event.key === "Escape" && blocker.reset()}>
+      <div className="confirm-box" role="alertdialog" aria-label="저장하지 않은 변경">
+        <p>저장하지 않은 변경이 있습니다. 이동하면 사라집니다.</p>
+        <div className="buttons">
+          <button type="button" className="primary" autoFocus onClick={() => blocker.reset()}>
+            여기 남기
+          </button>
+          <button type="button" onClick={() => blocker.proceed()}>
+            변경을 버리고 이동
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

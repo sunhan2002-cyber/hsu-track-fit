@@ -33,9 +33,9 @@ export function SchoolRecordsImport({studentId,version,disabled,onSaved}:{studen
   try{await api.request('/school-records/preview/'+encodeURIComponent(preview.token),{method:'DELETE'});setPreview(null);}
   catch(e){setError(e instanceof Error?e.message:'취소 요청을 확인하지 못했습니다.');}finally{setBusy(false);}
  }
- return <section className="portal-panel school-import" aria-label="학교 성적·비교과 가져오기">
+ return <section className="school-import" aria-label="학교 성적·비교과 가져오기">
   <h2>학교 성적·비교과 가져오기</h2>
-  <p>종합정보시스템의 성적조회(누적)와 비교과 포털을 조회합니다. 누적 화면에 최근 학기 성적이 없으면 성적조회(현학기)도 엽니다. 학교 비밀번호는 이번 조회에만 사용하며 저장하지 않습니다. 조회만으로 이력을 바꾸지 않습니다.</p>
+  <p className="sub">종합정보시스템의 성적조회(누적)와 비교과 포털을 조회합니다. 누적 화면에 최근 학기 성적이 없으면 성적조회(현학기)도 엽니다. 학교 비밀번호는 이번 조회에만 사용하며 저장하지 않습니다. 조회만으로 이력을 바꾸지 않습니다.</p>
   <form onSubmit={fetchRecords} className="upload-form">
    <label>학교 학번<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="off" maxLength={40} required disabled={disabled||busy}/></label>
    <label>학교 비밀번호<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="off" maxLength={128} required disabled={disabled||busy}/></label>
@@ -44,7 +44,7 @@ export function SchoolRecordsImport({studentId,version,disabled,onSaved}:{studen
    <button type="submit" className="primary" disabled={disabled||busy||(!grades&&!points)}>{busy?'조회·저장 중…':'학교 자료 조회'}</button>
   </form>
   {disabled&&<p className="hint">편집 중인 이력을 먼저 저장하거나 취소하세요.</p>}
-  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+  {error&&<p className="error-notice" role="alert">{error}</p>}{notice&&<p className="notice" role="status">{notice}</p>}
   {preview&&<div data-testid="school-preview" className="confirm-box">
    <h3>학교 조회 미리보기 · 아직 저장하지 않았습니다</h3>
    {preview.grades&&<><LatestTerm latest={preview.grades.latest}/><p>취득 {totalsOf(preview.grades).earnedCredits}학점 · 평균평점 {totalsOf(preview.grades).gpa.toFixed(2)} / 4.50 · {preview.grades.courses.length}과목 ({['completed','registered','failed','cancelled'].map(s=>[s,preview.grades!.courses.filter(c=>c.status===s).length] as const).filter(([,n])=>n>0).map(([s,n])=>`${statusLabel[s]} ${n}`).join(' · ')})</p>{preview.grades.combined&&<p className="hint">{totalsNote(preview.grades)}</p>}
@@ -52,8 +52,8 @@ export function SchoolRecordsImport({studentId,version,disabled,onSaved}:{studen
     <CourseTerms courses={preview.grades.courses} summaries={preview.grades.termSummaries}/></>}
    {preview.points&&<><h3>가져올 비교과</h3><PointsPanel points={preview.points} required={preview.grades?.summary.requiredPoints}/></>}
    <p>같은 학기·과목코드는 학교 조회 내용으로 갱신합니다. 다른 과목과 활동은 유지합니다. 학과별 졸업요건 충족 여부는 별도 점검합니다.</p>
-   <button type="button" className="primary" disabled={disabled||busy} onClick={()=>void save()}>확인 후 학교 자료 저장</button>{' '}
-   <button type="button" disabled={busy} onClick={()=>void cancel()}>학교 가져오기 취소</button>
+   <div className="buttons stay"><button type="button" className="primary" disabled={disabled||busy} onClick={()=>void save()}>확인 후 학교 자료 저장</button>
+   <button type="button" disabled={busy} onClick={()=>void cancel()}>학교 가져오기 취소</button></div>
   </div>}
  </section>;
 }

@@ -308,6 +308,8 @@ class BoundaryTests(ServerCase):
         dist.mkdir()
         (dist / "index.html").write_text("<div id=root>", encoding="utf-8")
         (dist / "app.js").write_text("1", encoding="utf-8")
+        (dist / "assets").mkdir()
+        (dist / "assets" / "index-a1b2.js").write_text("2", encoding="utf-8")
         from dataclasses import replace
         self.shutdown()
         self.settings = replace(self.settings, frontend_dist=dist)
@@ -319,7 +321,11 @@ class BoundaryTests(ServerCase):
         page, api = client.get("/roadmap").headers, client.get("/api/health").headers
         self.assertIn("frame-ancestors 'none'", page["content-security-policy"])
         self.assertEqual(("DENY", "nosniff"), (page["x-frame-options"], page["x-content-type-options"]))
-        self.assertNotIn("no-store", page.get("cache-control", ""))
+        # 배포로 사라진 assets를 물으면 첫 문서가 나가는데, 그것을 오래 두게 하면 안 된다.
+        self.assertEqual("<div id=root>", client.get("/assets/index-old.js").text)
+        caches = {path: client.get(path).headers.get("cache-control") for path in ("/roadmap", "/index.html", "/assets/index-old.js", "/assets/index-a1b2.js", "/app.js")}
+        self.assertEqual({"/roadmap": "no-cache", "/index.html": "no-cache", "/assets/index-old.js": "no-cache",
+                          "/assets/index-a1b2.js": "public, max-age=31536000, immutable", "/app.js": None}, caches)
         for headers in (api, client.get("/api/nope").headers, client.get("/api/history").headers):  # 성공·404·401
             self.assertEqual(("no-store", "nosniff"), (headers["cache-control"], headers["x-content-type-options"]))
         self.fails(client.get("/api/nope"), 404, "NOT_FOUND")

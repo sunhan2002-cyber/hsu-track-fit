@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { ApiError, isAbortError } from "../api/client";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { useHeadline } from "../components/Page";
 import type { Course } from "../roadmap/roadmapApi";
 import { formatKst } from "../roadmap/labels";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
@@ -152,13 +153,17 @@ export function DocumentsWorkspace({ student }: { student: Student }) {
   }, [uploading]);
 
   const courseList = courses.status === "ready" ? courses.value.courses : [];
-  const courseName = (courseId: string) => {
-    const course = courseList.find((c) => c.courseId === courseId);
-    return course ? `${course.title} (${courseId})` : courseId;
-  };
+  const courseName = (courseId: string) => courseList.find((c) => c.courseId === courseId)?.title ?? courseId;
 
   const documents = list.documents ?? [];
   const busy = documents.find((d) => inProgress(d.status));
+  const ready = documents.filter((d) => d.status === "ready").length;
+  useHeadline(
+    list.documents === null ? null
+      : documents.length === 0 ? "공부할 PDF를 올려 볼까요?"
+      : ready === 0 ? "올린 자료를 확인해 주세요"
+      : `자료 ${ready}개로 문항을 만들 수 있어요`,
+  );
 
   async function upload(courseId: string, file: File): Promise<boolean> {
     if (uploadingRef.current) return false;
@@ -218,101 +223,93 @@ export function DocumentsWorkspace({ student }: { student: Student }) {
 
   return (
     <div className="documents-workspace">
-      <h2>자료 올리기</h2>
-      <p className="hint">
-        로드맵과 같은 과목을 고르고 PDF를 한 번에 하나씩 올립니다. 최대 {formatBytes(pdfRules.maxFileBytes)}, {pdfRules.maxPages}쪽까지이며 글자를
-        고를 수 있는 PDF만 처리합니다(스캔 이미지 OCR은 아직 지원하지 않음).
-      </p>
-      {courses.status === "error" ? (
-        <ErrorNotice title="과목 목록을 불러오지 못했습니다." error={courses.error} onRetry={courses.reload} />
-      ) : courses.status !== "ready" ? (
-        <p role="status">과목 목록을 불러오는 중…</p>
-      ) : (
-        <UploadForm
-          courses={courses.value.courses}
-          planned={courses.value.planned}
-          uploading={uploading}
-          blockedReason={busy ? `${busy.filename}을(를) 처리하는 중입니다. 끝난 뒤 다음 파일을 올릴 수 있습니다(한 번에 하나씩 처리).` : null}
-          onUpload={upload}
-        />
-      )}
-      {uploadError !== null && (
-        <>
-          <ErrorNotice title="파일을 올리지 못했습니다." error={uploadError} />
-          <UploadErrorHint error={uploadError} />
-        </>
-      )}
-      {notice && (
-        <p className="notice" role="status">
-          {notice}
+      <section aria-labelledby="upload-heading">
+        <h2 id="upload-heading">자료 올리기</h2>
+        {courses.status === "error" ? (
+          <ErrorNotice title="과목 목록을 불러오지 못했습니다." error={courses.error} onRetry={courses.reload} />
+        ) : courses.status !== "ready" ? (
+          <p role="status">과목 목록을 불러오는 중…</p>
+        ) : (
+          <UploadForm
+            courses={courses.value.courses}
+            planned={courses.value.planned}
+            uploading={uploading}
+            blockedReason={busy ? `${busy.filename}을(를) 처리하는 중입니다. 끝난 뒤 다음 파일을 올릴 수 있습니다(한 번에 하나씩 처리).` : null}
+            onUpload={upload}
+          />
+        )}
+        {uploadError !== null && (
+          <>
+            <ErrorNotice title="파일을 올리지 못했습니다." error={uploadError} />
+            <UploadErrorHint error={uploadError} />
+          </>
+        )}
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
+        <p className="hint">
+          한 번에 하나씩, 최대 {formatBytes(pdfRules.maxFileBytes)}, {pdfRules.maxPages}쪽까지 올릴 수 있습니다. 글자를 고를 수 있는 PDF만 처리하며 스캔한
+          이미지는 아직 읽지 못합니다.
         </p>
-      )}
+      </section>
 
-      <h2>올린 자료</h2>
-      {list.error !== null && (
-        <ErrorNotice
-          title={list.documents ? "자료 목록을 다시 불러오지 못했습니다. 아래는 마지막으로 불러온 목록입니다." : "자료 목록을 불러오지 못했습니다."}
-          error={list.error}
-          onRetry={list.refresh}
-        />
-      )}
-      {list.documents === null ? (
-        list.error === null && <p role="status">자료 목록을 불러오는 중…</p>
-      ) : documents.length === 0 ? (
-        <p data-testid="no-documents">아직 올린 자료가 없습니다.</p>
-      ) : (
-        <table className="data-table" data-testid="documents">
-          <thead>
-            <tr>
-              <th scope="col">파일</th>
-              <th scope="col">과목</th>
-              <th scope="col">크기</th>
-              <th scope="col">상태</th>
-              <th scope="col">올린 시각</th>
-              <th scope="col">할 수 있는 일</th>
-            </tr>
-          </thead>
-          <tbody>
+      <section aria-labelledby="documents-heading">
+        <h2 id="documents-heading">올린 자료</h2>
+        {list.error !== null && (
+          <ErrorNotice
+            title={list.documents ? "자료 목록을 다시 불러오지 못했습니다. 아래는 마지막으로 불러온 목록입니다." : "자료 목록을 불러오지 못했습니다."}
+            error={list.error}
+            onRetry={list.refresh}
+          />
+        )}
+        {list.documents === null ? (
+          list.error === null && <p role="status">자료 목록을 불러오는 중…</p>
+        ) : documents.length === 0 ? (
+          <p className="sub" data-testid="no-documents">아직 올린 자료가 없습니다.</p>
+        ) : (
+          <ul className="files" data-testid="documents">
             {documents.map((document) => (
-              <tr key={document.documentId} data-document-id={document.documentId} data-status={document.status}>
-                <td data-label="파일">{document.filename}</td>
-                <td data-label="과목">{courseName(document.courseId)}</td>
-                <td data-label="크기">{formatBytes(document.byteSize)}</td>
-                <td data-label="상태" data-testid="document-status">
-                  <strong>{documentStatusLabel(document.status)}</strong>
-                  {document.status === "failed" && (
-                    <span className="failure">
-                      {" "}
-                      {failureLabel(document.failureCode)} {document.failureCode && <code>{document.failureCode}</code>}
-                    </span>
-                  )}
-                  {inProgress(document.status) && (
-                    <ProgressWatcher
-                      key={`${document.documentId}:${jobs[document.documentId] ?? "document"}`}
-                      api={api}
-                      documentId={document.documentId}
-                      jobId={jobs[document.documentId]}
-                      onSettled={list.refresh}
-                      onScopeMiss={verifyWithServer}
-                    />
-                  )}
-                </td>
-                <td data-label="올린 시각">{formatKst(document.createdAt)}</td>
-                <td data-label="할 수 있는 일">
-                  <DocumentActions
-                    document={document}
-                    retrying={retrying === document.documentId}
-                    retryDisabled={retrying !== null || busy !== undefined}
-                    onOpen={() => setSelection({ documentId: document.documentId, mode: "open" })}
-                    onRetry={() => void retry(document)}
-                    onDelete={() => setSelection({ documentId: document.documentId, mode: "delete" })}
-                  />
-                </td>
-              </tr>
+              <li key={document.documentId} data-document-id={document.documentId} data-status={document.status}>
+                <div className="row-text">
+                  <b>{document.filename}</b>
+                  <small>
+                    <span>{courseName(document.courseId)}</span> · {formatBytes(document.byteSize)} · {formatKst(document.createdAt)}
+                  </small>
+                  <div className="file-status" data-testid="document-status">
+                    <strong>{documentStatusLabel(document.status)}</strong>
+                    {document.status === "failed" && (
+                      <span className="failure">
+                        {" "}
+                        {failureLabel(document.failureCode)} {document.failureCode && <code>{document.failureCode}</code>}
+                      </span>
+                    )}
+                    {inProgress(document.status) && (
+                      <ProgressWatcher
+                        key={`${document.documentId}:${jobs[document.documentId] ?? "document"}`}
+                        api={api}
+                        documentId={document.documentId}
+                        jobId={jobs[document.documentId]}
+                        onSettled={list.refresh}
+                        onScopeMiss={verifyWithServer}
+                      />
+                    )}
+                  </div>
+                </div>
+                <DocumentActions
+                  document={document}
+                  retrying={retrying === document.documentId}
+                  retryDisabled={retrying !== null || busy !== undefined}
+                  onOpen={() => setSelection({ documentId: document.documentId, mode: "open" })}
+                  onRetry={() => void retry(document)}
+                  onDelete={() => setSelection({ documentId: document.documentId, mode: "delete" })}
+                />
+              </li>
             ))}
-          </tbody>
-        </table>
-      )}
+          </ul>
+        )}
+      </section>
       {actionFailure && <ErrorNotice title={actionFailure.title} error={actionFailure.error} />}
       {selection?.mode === "open" && list.documents !== null && !selected && (
         <p className="notice" role="status" data-testid="linked-missing">
@@ -470,19 +467,19 @@ function DocumentActions({
   return (
     <span className="row-actions">
       {document.status === "ready" && (
-        <button type="button" onClick={onOpen} aria-label={`${document.filename} 본문 보기·문항 만들기`}>
+        <button type="button" className="small" onClick={onOpen} aria-label={`${document.filename} 본문 보기·문항 만들기`}>
           본문 보기·문항 만들기
         </button>
       )}
       {document.status === "failed" &&
         (document.canRetry ? (
-          <button type="button" onClick={onRetry} disabled={retryDisabled} aria-label={`${document.filename} 다시 시도`}>
+          <button type="button" className="small" onClick={onRetry} disabled={retryDisabled} aria-label={`${document.filename} 다시 시도`}>
             {retrying ? "다시 시도하는 중…" : "다시 시도"}
           </button>
         ) : (
           <span className="hint">같은 파일로는 다시 시도할 수 없습니다. 파일을 확인해 새로 올리세요.</span>
         ))}
-      <button type="button" onClick={onDelete} aria-label={`${document.filename} 삭제`}>
+      <button type="button" className="small bare" onClick={onDelete} aria-label={`${document.filename} 삭제`}>
         삭제
       </button>
     </span>
@@ -574,7 +571,7 @@ function ProgressWatcher({
   }, [api, documentId, jobId, round]);
 
   const again = (
-    <button type="button" onClick={() => setRound((value) => value + 1)}>
+    <button type="button" className="small" onClick={() => setRound((value) => value + 1)}>
       상태 다시 확인
     </button>
   );
@@ -650,12 +647,14 @@ function DeleteConfirm({
         없습니다.
       </p>
       {error !== null && <ErrorNotice title="자료를 지우지 못했습니다." error={error} />}
-      <button type="button" onClick={() => void remove()} disabled={deleting}>
-        {deleting ? "지우는 중…" : "영구 삭제"}
-      </button>{" "}
-      <button type="button" onClick={onCancel} disabled={deleting}>
-        취소
-      </button>
+      <div className="buttons">
+        <button type="button" className="danger" onClick={() => void remove()} disabled={deleting}>
+          {deleting ? "지우는 중…" : "영구 삭제"}
+        </button>
+        <button type="button" onClick={onCancel} disabled={deleting}>
+          취소
+        </button>
+      </div>
     </div>
   );
 }
@@ -710,12 +709,14 @@ function DocumentPanel({
 
   return (
     <section ref={focusRef} tabIndex={-1} className="document-panel" data-testid="document-panel" aria-labelledby="document-panel-heading">
-      <h2 id="document-panel-heading">{document.filename}</h2>
-      <p className="subtle">
-        {courseName} · {formatBytes(document.byteSize)}{" "}
-        <button type="button" onClick={onClose}>
+      <header className="section-head">
+        <h2 id="document-panel-heading">{document.filename}</h2>
+        <button type="button" className="small" onClick={onClose}>
           닫기
         </button>
+      </header>
+      <p className="sub">
+        {courseName} · {formatBytes(document.byteSize)}
       </p>
       {detail.status === "error" ? (
         <ErrorNotice title="본문을 불러오지 못했습니다." error={detail.error} onRetry={detail.reload} />
@@ -733,21 +734,21 @@ function DocumentPanel({
             onToggle={toggle}
             disabled={requesting}
           />
-          <p>
-            <Link to={`${paths.quests}?${new URLSearchParams({ courseId: document.courseId, documentId: document.documentId })}`}>
+          <div className="buttons">
+            <button type="button" className="primary" onClick={() => void generate()} disabled={requesting || chosen.length === 0}>
+              {requesting ? "요청하는 중…" : `고른 ${chosen.length}쪽으로 문항 만들기 요청`}
+            </button>
+            <Link className="button" to={`${paths.quests}?${new URLSearchParams({ courseId: document.courseId, documentId: document.documentId })}`}>
               이 자료로 만든 문항 검수하기
             </Link>
-          </p>
+          </div>
           <p className="hint">
             문항은 서버가 고른 쪽의 본문으로 AI(OpenAI)에 요청해 만듭니다. 만든 문항은 학생이 검수·승인하기 전에는 풀이에 나오지 않습니다.
           </p>
-          <button type="button" onClick={() => void generate()} disabled={requesting || chosen.length === 0}>
-            {requesting ? "요청하는 중…" : `고른 ${chosen.length}쪽으로 문항 만들기 요청`}
-          </button>
           {result && "error" in result && <ErrorNotice title="문항 생성을 요청하지 못했습니다." error={result.error} />}
           {result && "jobId" in result && (
             <p className="notice" role="status" data-testid="generation-requested">
-              문항 생성을 요청했습니다(작업 <code>{result.jobId}</code>). 아직 문항이 만들어진 것은 아니며, 진행 상태와 검수는{" "}
+              문항 만들기를 요청했습니다. 아직 문항이 만들어진 것은 아니며, 진행 상태와 검수는{" "}
               <Link
                 to={`${paths.quests}?${new URLSearchParams({ courseId: document.courseId, documentId: document.documentId, jobId: result.jobId })}`}
               >

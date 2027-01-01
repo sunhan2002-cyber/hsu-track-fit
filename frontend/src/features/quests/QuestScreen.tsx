@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { paths } from "../../app/paths";
+import { useHeadline } from "../../components/Page";
 import { type AttemptInput, type Course, type PlayQuest, type QuestApi, type ReviewQuest, type Selection } from "./contracts";
 import { GenerationStatus } from "./GenerationStatus";
 import { Failure, Notice, QuestionCard } from "./QuizUi";
@@ -47,9 +48,9 @@ export function QuestScreen({ api }: { api: QuestApi }) {
   if (!courses.state.value) return <Failure error={courses.state.error} retry={courses.retry} />;
   const knownCourse = courses.state.value.some((course) => course.courseId === courseId);
   return <div className="quiz-stack">
-    <div className="quiz-actions" role="group" aria-label="문항 화면">
-      <button aria-pressed={review} onClick={() => update({ mode: "", questId: "" })}>검수</button>
-      <button aria-pressed={!review} onClick={() => update({ mode: "play", questId: "" })}>풀이</button>
+    <div className="filter" role="group" aria-label="문항 화면">
+      <button type="button" aria-pressed={review} onClick={() => update({ mode: "", questId: "" })}>검수</button>
+      <button type="button" aria-pressed={!review} onClick={() => update({ mode: "play", questId: "" })}>풀이</button>
     </div>
     <CoursePicker courses={courses.state.value} value={courseId} ownLabel="자료를 올린 과목" own={(uploaded.state?.value ?? []).map((document) => document.courseId)}
       change={(id) => update({ courseId: id, documentId: "", questId: "", jobId: "" })} />
@@ -103,6 +104,8 @@ function ReviewListContent({ initial, api, questId, selectQuest, refresh }: {
 }) {
   const [quests, setQuests] = useState(initial);
   const selected = quests.find((quest) => quest.questId === questId);
+  const waiting = quests.filter((quest) => quest.status === "draft").length;
+  useHeadline(!quests.length ? null : waiting ? `확인할 문항이 ${waiting}개 있어요` : `문항 ${quests.length}개를 모두 승인했어요`);
   if (!quests.length) return <Notice>검수할 문항이 없습니다. 생성·재생성을 요청했다면 완료 후 목록을 갱신하세요.{" "}
     <button type="button" onClick={refresh}>문항 목록 갱신</button></Notice>;
   return <>
@@ -144,7 +147,9 @@ function PlayCard({ quest, api, refresh }: { quest: PlayQuest; api: QuestApi; re
     applySelection(quest, event, (accepted) => setSelected(accepted.optionId));
   }
 
-  return <form className="quiz-card quiz-stack" onSubmit={(event) => {
+  // 풀이에서는 화면 이름 대신 문제를 큰 글씨로 보여 준다.
+  useHeadline("");
+  return <form className="quiz-play quiz-stack" onSubmit={(event) => {
     event.preventDefault();
     if (!selected || attemptId || action.busy) return;
     const request = pending ?? {
@@ -158,10 +163,10 @@ function PlayCard({ quest, api, refresh }: { quest: PlayQuest; api: QuestApi; re
   }}>
     <QuestionCard quest={quest} selected={selected} onSelect={select} disabled={!!pending || !!attemptId} />
     {action.failure && <Failure error={action.failure.error} />}
-    {attemptId ? <Link className="quiz-primary" to={`${paths.results}?courseId=${encodeURIComponent(quest.courseId)}&attemptId=${encodeURIComponent(attemptId)}`}>
+    {attemptId ? <Link className="button primary" to={`${paths.results}?courseId=${encodeURIComponent(quest.courseId)}&attemptId=${encodeURIComponent(attemptId)}`}>
       채점 결과 보기
     </Link> : <div className="quiz-actions">
-      <button type="submit" disabled={!selected || action.busy}>{action.busy ? "제출 중…" : pending ? "같은 답으로 다시 제출" : "답안 제출"}</button>
+      <button type="submit" className="primary" disabled={!selected || action.busy}>{action.busy ? "제출 중…" : pending ? "같은 답으로 다시 제출" : "답안 제출"}</button>
       {action.failure && <button type="button" onClick={refresh}>문항 다시 불러오기</button>}
     </div>}
   </form>;

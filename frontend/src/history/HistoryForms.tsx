@@ -68,7 +68,7 @@ export function CourseFields({ form, problems, disabled, onChange }: FieldsProps
   );
   return (
     <>
-      {text("term", "학기", "예: 2026-1 / 2026-S / 2026-W", 12)}
+      {text("term", "학기", "예: 2026-1, 2026-S", 12)}
       {text("courseCode", "과목코드", undefined, 14)}
       {text("title", "과목명")}
       {text("credits", "학점", "예: 3", 5)}

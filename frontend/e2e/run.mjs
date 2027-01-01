@@ -357,7 +357,7 @@ async function week1Scenarios(browser) {
       return { roadmapId: facts.roadmapA, version: 2 };
     });
     await step(pA, "TODAY-AFTER-SAVE", "저장한 계획으로 이번 주 할 일(서버 고정 시계)", async () => {
-      await pA.getByRole("link", { name: "이번 주 할 일", exact: true }).click();
+      await pA.getByRole("link", { name: "이번 주", exact: true }).click();
       await pA.getByTestId("top-action-card").waitFor();
       const top = await pA.getByTestId("top-action-card").getAttribute("data-action-id");
       const planChecks = await pA.getByTestId("next-actions").locator('[data-kind="plan_check"]').count();

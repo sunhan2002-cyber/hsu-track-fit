@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: { port: 5173, strictPort: true, proxy },
     preview: { port: 4173, strictPort: true, proxy },
+    // 글꼴은 작은 조각도 파일로 둔다. CSS 안에 data: 주소로 넣으면 서버의 보안 머리글(CSP)이 막는다.
+    build: { assetsInlineLimit: (file: string) => (file.endsWith(".woff2") ? false : undefined) },
     test: {
       environment: "jsdom",
       setupFiles: ["./src/test/demoSetup.ts"],

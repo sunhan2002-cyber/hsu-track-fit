@@ -97,7 +97,7 @@ function CheckView({ result, roadmap, catalog }: { result: CheckResult; roadmap:
         </p>
       )}
       <p className="hint">
-        불러온 규칙만 점검했습니다({checks.coverage}). 졸업 가능 여부를 판정하지 않습니다({checks.graduationDecision}).
+        불러온 규칙만 점검했으며 졸업 가능 여부는 판정하지 않습니다.
         {checks.assessmentStatus === "needs_review" && " 일부 규칙은 확인이 필요합니다."}
       </p>
       <dl className="facts" data-testid="credits">

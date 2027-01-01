@@ -84,6 +84,17 @@ class AdviceTests(ServerCase):
         result = self.ask(text="공모전 특강", focus="program", useAi=False)
         self.assertTrue(all(p["type"] == "program" for p in result["picks"]))
 
+    def test_broad_question_uses_saved_history_instead_of_finding_nothing(self):
+        self.ok(self.client.patch("/api/history", json=change(goal=None, interests=["AI"])))
+        programs = self.ask(text="비교과 활동 추천", focus="program", useAi=False)
+        self.assertEqual(advice.MAX_PICKS, len(programs["picks"]))
+        self.assertIn("목표·관심 키워드", programs["picks"][0]["reason"])
+        self.assertIn("내 이력의 목표·관심과 활동", programs["summary"])
+        courses = self.ask(text="다음 학기에 어떤 전공을 들으면 좋을까요?", useAi=False)
+        self.assertTrue(courses["picks"] and all(p["type"] == "course" and p["course"]["kind"] == "major" for p in courses["picks"]))
+        self.assertIn("필수 과목 여부", courses["summary"])
+        self.assertEqual([], self.ask(text="없는낱말", useAi=False)["picks"])  # 낱말을 적었는데 맞는 것이 없으면 지어내지 않는다
+
 
 class WordTests(ServerCase):
     def test_words_and_conditions(self):
@@ -92,4 +103,7 @@ class WordTests(ServerCase):
         self.assertEqual(["light_work"], advice.said_goals("발표 없는 수업"))
         self.assertEqual(["presentation"], advice.said_goals("발표 실력을 키우고 싶어요"))
         self.assertEqual(["easy"], advice.said_goals("학점 따기 수월한 과목"))
+        self.assertEqual([], advice.words("다음 학기에 어떤 과목을 들으면 좋을까요?"))
+        areas = {"교양 추천해줘": "general", "전공 말고 교양": "general", "교양 과목은 빼고": "any", "교양이나 비교과": "any", "비교과 활동 추천": "program", "데이터": "any"}
+        self.assertEqual(areas, {text: advice.said_area(text) for text in areas})
         self.assertIsNone(advice.evaluation_text(None))

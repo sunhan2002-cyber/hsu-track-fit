@@ -13,7 +13,7 @@ export async function accountScenarios({browser,base,step,group,expect,api,shot}
     await page.getByRole("button",{name:"회원가입",exact:true}).click();
     await page.getByLabel("아이디",{exact:true}).fill(username);await page.getByLabel("비밀번호",{exact:true}).fill(password);await page.getByLabel("비밀번호 확인").fill(password);
     await page.getByLabel("학년",{exact:true}).selectOption("1");await page.getByLabel("소속 단과대학",{exact:true}).selectOption("IT공과대학");
-    await page.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();await page.getByRole("button",{name:"나중에 하기",exact:true}).click();await page.getByTestId("student-profile").waitFor();
+    await page.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();await page.getByRole("button",{name:"나중에 하기",exact:true}).click();await page.getByTestId("ask-home").waitFor();
     const current=await api(ctx,"GET","/api/students/me");studentId=current.studentId;
     expect(!current.isSynthetic,"회원가입이 가상 학생으로 연결됐습니다.");
     return {isSynthetic:false};
@@ -32,7 +32,7 @@ export async function accountScenarios({browser,base,step,group,expect,api,shot}
     await p.getByLabel("학년",{exact:true}).selectOption("1");expect(await p.getByLabel("제1트랙명",{exact:true}).count()===0,"1학년에게 트랙을 강제합니다.");
     await p.getByLabel("학년",{exact:true}).selectOption("3");await p.getByLabel("소속 단과대학").selectOption("IT공과대학");
     expect(await p.getByLabel("제1트랙명",{exact:true}).getAttribute("required")!==null&&await p.getByLabel("제2트랙명",{exact:true}).getAttribute("required")!==null,"두 트랙이 필수가 아닙니다.");
-    await p.getByLabel("제1트랙명",{exact:true}).fill("모바일소프트웨어트랙");await p.getByLabel("제2트랙명",{exact:true}).fill("빅데이터트랙");await p.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();await p.getByRole("button",{name:"나중에 하기",exact:true}).click();await p.getByTestId("student-profile").waitFor();
+    await p.getByLabel("제1트랙명",{exact:true}).fill("모바일소프트웨어트랙");await p.getByLabel("제2트랙명",{exact:true}).fill("빅데이터트랙");await p.getByRole("button",{name:"회원가입하고 다음",exact:true}).click();await p.getByRole("button",{name:"나중에 하기",exact:true}).click();await p.getByTestId("ask-home").waitFor();
     const me=await api(another,"GET","/api/students/me");expect(me.primaryTrackCode==="V021"&&me.secondaryTrackCode==="V022"&&me.trackNames[0]==="모바일소프트웨어트랙","이름과 코드가 연결되지 않았습니다.");return {namesMapped:true,firstYearTracksHidden:true};
     }finally{await another.close();}
    });
@@ -62,7 +62,7 @@ export async function accountScenarios({browser,base,step,group,expect,api,shot}
      expect(saved.courses.map(c=>c.status).sort().join()==="completed,completed,completed,completed,failed,registered","수강·이수 상태가 다르게 저장됐습니다.");
      await look(bad.p,"wrong-pass");await bad.p.getByRole("alert").getByText(/학교 로그인을 확인하지 못했습니다/).waitFor();
      expect((await api(bad.c,"GET","/api/history")).version===0,"실패한 조회가 이력을 바꿨습니다.");
-     await bad.p.getByRole("button",{name:"나중에 하기",exact:true}).click();await bad.p.getByTestId("student-profile").waitFor();
+     await bad.p.getByRole("button",{name:"나중에 하기",exact:true}).click();await bad.p.getByTestId("ask-home").waitFor();
      return {savedAfterConfirm:true,accountKeptOnFailure:true};
     }finally{await good.c.close();await bad.c.close();}
    });
@@ -83,9 +83,9 @@ export async function accountScenarios({browser,base,step,group,expect,api,shot}
    await step(page,"ACCOUNT-LOGIN-RESTORE","로그아웃은 세션을 끝내고 비밀번호 재로그인은 기존 이력을 복원한다",async()=>{
     await page.goto(base);await page.getByRole("button",{name:"로그아웃",exact:true}).click();await page.getByRole("form",{name:"로그인"}).waitFor();
     const blocked=await ctx.request.get(base+"/api/history");expect(blocked.status()===401,"로그아웃한 세션이 유효합니다.");
-    await page.getByLabel("아이디",{exact:true}).fill(username);await page.getByLabel("비밀번호",{exact:true}).fill(password);await page.getByRole("button",{name:"로그인",exact:true}).click();await page.getByTestId("student-profile").waitFor();
+    await page.getByLabel("아이디",{exact:true}).fill(username);await page.getByLabel("비밀번호",{exact:true}).fill(password);await page.getByRole("button",{name:"로그인",exact:true}).click();await page.getByTestId("ask-home").waitFor();
     const saved=await api(ctx,"GET","/api/history");expect(saved.goal==="정치"&&saved.studentId===studentId,"재로그인 후 기존 이력이 사라졌습니다.");
-    await page.reload();await page.getByTestId("student-profile").waitFor();
+    await page.reload();await page.getByTestId("ask-home").waitFor();
     return {historyPreserved:true};
    });
   }finally{await ctx.close();}

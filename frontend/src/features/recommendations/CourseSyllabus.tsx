@@ -9,7 +9,7 @@ export function CourseSyllabus({ client, studentId, courseId, term }: {
   client: ApiClient; studentId: string; courseId: string; term: string;
 }) {
   const [open, setOpen] = useState(false);
-  return <div><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>강의계획서 수업목표 {open ? "닫기" : "보기"}</button>
+  return <div className="syllabus"><button type="button" className="small" aria-expanded={open} onClick={() => setOpen(!open)}>강의계획서 수업목표 {open ? "닫기" : "보기"}</button>
     {open && <Sections key={`${studentId}:${courseId}:${term}`} client={client} studentId={studentId} courseId={courseId} term={term} />}
   </div>;
 }

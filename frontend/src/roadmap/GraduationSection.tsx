@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -9,6 +10,10 @@ const statusLabels: Record<string, string> = { met: "충족", missing: "부족",
 const exceptionLabels: Record<string, string> = { standard: "예외 없음", approved_substitution: "대체인정 승인" };
 const units: Record<string, string> = { credits: "학점", points: "pt", course: "과목", evidence: "건" };
 const amount = (value: number | null, metric: string | null) => (value === null ? "확인 필요" : `${value}${units[metric ?? ""] ?? ""}`);
+
+/** 숫자가 하나도 확인되지 않은 영역. 같은 말('확인 필요')을 칸마다 되풀이하지 않고 판정 하나로 보여 준다. */
+const unknown = ({ minimum, confirmed, remaining, projected, projectedRemaining }: GraduationArea) =>
+  [minimum, confirmed, remaining, projected, projectedRemaining].every((value) => value === null);
 
 /**
  * 졸업 점검 (W2-GH-02). 판정과 숫자는 서버(선한 졸업 도메인)가 정하고, 화면은 이유·출처와 함께 그대로 보여 준다.
@@ -47,7 +52,7 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
         </p>
       )}
       {pendingRecognitionCourseCodes.length > 0 && <p>인정 여부가 확인되지 않아 확정에 넣지 않은 과목: {pendingRecognitionCourseCodes.join(", ")}</p>}
-      <table className="data-table graduation-table">
+      <table className="row-table">
         <thead>
           <tr>
             <th scope="col">영역</th>
@@ -62,9 +67,9 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
         </thead>
         <tbody>
           {areas.map((area) => (
-            <tr key={area.areaId} data-area={area.areaId} data-status={area.status}>
-              <td data-label="영역">{area.label}</td>
-              <td data-label="판정">
+            <tr key={area.areaId} data-area={area.areaId} data-status={area.status} data-unknown={unknown(area)}>
+              <td className="row-name">{area.label}</td>
+              <td className="row-edit">
                 <strong>{statusLabels[area.status] ?? area.status}</strong>
               </td>
               <td data-label="기준">{amount(area.minimum, area.metric)}</td>
@@ -72,7 +77,7 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
               <td data-label="확정 잔여">{amount(area.remaining, area.metric)}</td>
               <td data-label="계획 포함 예상">{amount(area.projected, area.metric)}</td>
               <td data-label="예상 잔여">{amount(area.projectedRemaining, area.metric)}</td>
-              <td data-label="이유·출처">
+              <td className="row-note">
                 {area.reason}
                 <RuleSource area={area} />
               </td>
@@ -90,10 +95,12 @@ function RuleSource({ area }: { area: GraduationArea }) {
     <p className="subtle">
       출처: <SourceBadge status={area.sourceStatus} /> {area.ruleId ? <code>{area.ruleId}</code> : "적용할 규칙을 아직 정하지 못했습니다."}
       {links.map((url) => (
-        <a key={url} href={url} target="_blank" rel="noreferrer">
+        <Fragment key={url}>
           {" "}
-          공식 안내 열기
-        </a>
+          <a href={url} target="_blank" rel="noreferrer">
+            공식 안내 열기
+          </a>
+        </Fragment>
       ))}
     </p>
   );

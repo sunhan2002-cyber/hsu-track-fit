@@ -42,6 +42,7 @@ function sessionServer(initial: Student | null, overrides: Record<string, Handle
 function renderHome(server: ReturnType<typeof createFakeServer>) {
   const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/"] });
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 async function chooseAndSubmit(studentId: string, buttonName: string) {
@@ -216,7 +217,7 @@ describe("가상 학생 세션 (W1R2-GH-02)", () => {
 
   it("사용 중 401을 받으면 세션 만료를 알리고 학생 선택으로 돌아간다", async () => {
     const server = sessionServer(A);
-    renderHome(server);
+    const router = renderHome(server);
     await profileOf("SYN-STU-01");
     server.box.current = null; // 서버에서 세션 만료
     server.routes["GET /students/me"] = () => sessionRequired();
@@ -225,8 +226,10 @@ describe("가상 학생 세션 (W1R2-GH-02)", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("세션이 만료되었거나 끝났습니다");
     // 시작용 선택 화면은 학생 목록을 새로 불러온 뒤 나타난다.
     expect(await screen.findByRole("button", { name: "이 학생으로 시작" })).toBeTruthy();
-    expect(badge().textContent).toBe("세션 만료 — 다시 시작");
     expect(screen.queryByTestId("student-profile")).toBeNull();
+    // 로그인 화면에는 학생 표시가 없다. 다른 화면의 메뉴 아래에서 만료를 알리고 첫 화면으로 보낸다.
+    await act(() => router.navigate("/today"));
+    expect(screen.getByRole("link", { name: "세션 만료 — 다시 시작" }).getAttribute("href")).toBe("/");
   });
 
   it("다른 탭에서 학생이 바뀌면 화면으로 돌아올 때 서버 학생으로 맞춘다", async () => {

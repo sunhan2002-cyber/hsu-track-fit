@@ -1,40 +1,22 @@
 import { useState, type FormEvent } from "react";
 import { studentChanged } from "../api/client";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Icon } from "../components/Icon";
+import { useHeadline } from "../components/Page";
 import { formatKst, safeSourceUrl } from "../roadmap/labels";
 import { useSession, useSessionResource } from "../session/SessionProvider";
-
-type Kind = "video" | "assignment" | "quiz";
-type ItemState = "done" | "missed" | "unchecked" | "week" | "later" | "undated";
-export type EclassItem = {
-  kind: Kind; courseId: string; courseTitle: string; label: string; title: string; url: string;
-  opensAt: string | null; dueAt: string | null; dueText: string | null; done: boolean | null; state: ItemState;
-  requiredTime: string | null; watchedTime: string | null;
-};
-export type EclassCourse = {
-  courseId: string; title: string; week: { label: string; start: string; end: string } | null; missing: string[];
-  attendance: { week: number; attended: boolean | null; endsAt: string | null }[];
-};
-export type EclassView = {
-  asOf: string; weekStart: string; weekEnd: string; courses: EclassCourse[]; items: EclassItem[];
-  communityCourses: number; skippedCourses: number;
-};
-type Saved = { studentId: string; status: "not_imported"; checkedAt: null } | (EclassView & { studentId: string; status: "ready"; checkedAt: string });
+import { clock, day, daysLeft, dueThisWeek, longDay, remaining, type EclassCourse, type EclassItem, type EclassSaved, type EclassView, type ItemState, type Kind } from "./view";
 
 const KINDS: Record<Kind, string> = { video: "강의 영상", assignment: "과제", quiz: "퀴즈" };
 const PARTS: Record<string, string> = { content: "강의 영상·주차", attendance: "온라인 출결", assignment: "과제", quiz: "퀴즈" };
-const DAY = 86_400_000;
-const dayFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short" });
-const timeFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const day = (value: string | number) => dayFormat.format(new Date(value));
-const clock = (value: string) => `${day(value)} ${timeFormat.format(new Date(value))}`;
-/** 한국 날짜로 며칠 남았는지. 기기 시계가 아니라 서버가 준 기준 시각을 쓴다. */
-const kstDay = (value: string) => Math.floor((Date.parse(value) + 9 * 3_600_000) / DAY);
 
-function remaining(dueAt: string, asOf: string) {
-  const days = kstDay(dueAt) - kstDay(asOf);
-  if (Date.parse(dueAt) < Date.parse(asOf)) return "마감 지남";
-  return days === 0 ? "오늘 마감" : days === 1 ? "내일 마감" : `D-${days}`;
+/** 이번 주 할 일을 한 문장으로. 읽지 못한 화면이 있으면 할 일이 없다고 말하지 않는다. */
+function headline(view: EclassView): string | null {
+  const due = dueThisWeek(view);
+  const today = due.filter((item) => daysLeft(item.dueAt!, view.asOf) === 0).length;
+  if (today > 0) return `오늘까지 ${today}개를 끝내면 돼요`;
+  if (due.length > 0) return `이번 주에 ${due.length}개가 남았어요`;
+  return view.courses.some((course) => course.missing.length > 0) ? null : "이번 주까지 할 일이 없어요";
 }
 
 function statusOf(item: EclassItem) {
@@ -46,25 +28,32 @@ function statusOf(item: EclassItem) {
 /** e-Class에서 불러온 이번 주 강의 영상·과제·퀴즈·수업 주차·온라인 출결. 로드맵이 없어도 보인다. */
 export function EclassWeek() {
   const { api } = useSession();
-  const [open, setOpen] = useState(false);
+  // 저장하거나 지운 뒤 목록을 다시 읽는 동안에도 결과를 알리는 문장은 남긴다.
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const data = useSessionResource(async (signal, student) => {
-    const saved = await api.request<Saved>("/eclass", { signal });
+    const saved = await api.request<EclassSaved>("/eclass", { signal });
     if (saved.studentId !== student.studentId) throw studentChanged();
     return saved;
   });
   if (data.status === "idle" || data.status === "loading") return <p role="status">e-Class 할 일을 불러오는 중…</p>;
   if (data.status === "error") return <ErrorNotice title="저장한 e-Class 할 일을 불러오지 못했습니다" error={data.error} onRetry={data.reload} />;
-  const saved = data.value;
+  return <EclassBoard saved={data.value} reload={data.reload} notice={notice} onNotice={setNotice} />;
+}
+
+function EclassBoard({ saved, reload, notice, onNotice }: { saved: EclassSaved; reload(): void; notice: string; onNotice(text: string): void }) {
+  const { api } = useSession();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const ready = saved.status === "ready";
+  const stale = ready && Date.parse(saved.checkedAt) < Date.parse(saved.weekStart);
+  useHeadline(ready && !stale ? headline(saved) : null);
 
   async function forget() {
     setError(null);
     try {
       await api.request("/eclass", { method: "DELETE" });
-      setNotice("저장한 e-Class 목록을 지웠습니다.");
-      data.reload();
+      onNotice("저장한 e-Class 목록을 지웠습니다.");
+      reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "지우지 못했습니다.");
     }
@@ -72,23 +61,32 @@ export function EclassWeek() {
 
   return (
     <section className="eclass" aria-labelledby="eclass-title" data-testid="eclass">
-      <div className="my-heading">
-        <h2 id="eclass-title">
-          이번 주 e-Class
-          {ready && <small>{day(saved.weekStart)} – {day(Date.parse(saved.weekEnd) - 1)}</small>}
-        </h2>
-        {ready && !open && <button type="button" onClick={() => { setNotice(""); setOpen(true); }}>다시 조회</button>}
-      </div>
+      <header className="section-head">
+        <div>
+          <h2 id="eclass-title">이번 주 e-Class</h2>
+          {ready && (
+            <p className="sub">
+              {longDay(saved.asOf)} · 이번 주는 {day(Date.parse(saved.weekEnd) - 1)}까지
+            </p>
+          )}
+        </div>
+        {ready && !open && (
+          <button type="button" onClick={() => { onNotice(""); setOpen(true); }}>
+            <Icon name="refresh" size={18} />
+            다시 조회
+          </button>
+        )}
+      </header>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      {ready && Date.parse(saved.checkedAt) < Date.parse(saved.weekStart) && (
+      {stale && (
         <p className="notice" role="status">이번 주에 조회한 목록이 아닙니다. 새로 올라온 영상·과제가 빠졌을 수 있으니 다시 조회하세요.</p>
       )}
       {(open || !ready) && (
         <EclassImport
           studentId={saved.studentId}
           onCancel={ready ? () => setOpen(false) : undefined}
-          onSaved={() => { setOpen(false); setNotice("e-Class 할 일을 저장했습니다."); data.reload(); }}
+          onSaved={() => { setOpen(false); onNotice("e-Class 할 일을 저장했습니다."); reload(); }}
         />
       )}
       {ready && !open && (
@@ -149,8 +147,10 @@ function EclassImport({ studentId, onSaved, onCancel }: { studentId: string; onS
         <h3>e-Class 조회 미리보기 · 아직 저장하지 않았습니다</h3>
         <EclassLists view={preview} />
         {error && <p role="alert">{error}</p>}
-        <button type="button" disabled={busy} onClick={() => void save()}>확인 후 저장</button>{" "}
-        <button type="button" disabled={busy} onClick={() => void discard()}>저장하지 않기</button>
+        <div className="buttons">
+          <button type="button" className="primary" disabled={busy} onClick={() => void save()}>확인 후 저장</button>
+          <button type="button" disabled={busy} onClick={() => void discard()}>저장하지 않기</button>
+        </div>
       </div>
     );
   }
@@ -172,6 +172,9 @@ export function EclassLists({ view }: { view: EclassView }) {
   const of = (...states: ItemState[]) => items.filter((item) => states.includes(item.state));
   const left = (kind: Kind) => view.items.filter((item) => item.kind === kind && item.state === "week").length;
   const broken = view.courses.filter((course) => course.missing.length > 0);
+  const week = of("week");
+  const today = week.filter((item) => item.dueAt && daysLeft(item.dueAt, view.asOf) <= 0);
+  const rest = week.filter((item) => !today.includes(item));
   const past = of("missed", "unchecked").reverse();
   const extra: [string, EclassItem[]][] = [["다음 주 이후 마감", of("later")], ["기한이 적혀 있지 않은 것", of("undated")], ["마감이 지난 것", past], ["끝낸 것", of("done")]];
   return (
@@ -182,18 +185,35 @@ export function EclassLists({ view }: { view: EclassView }) {
           <ul>{broken.map((course) => <li key={course.courseId}>{course.title}: {course.missing.map((part) => PARTS[part] ?? part).join(", ")}</li>)}</ul>
         </div>
       )}
-      <div className="year-filter" role="group" aria-label="할 일 종류">
+      <div className="filter" role="group" aria-label="할 일 종류">
         <button type="button" aria-pressed={picked === null} onClick={() => setPicked(null)}>전체 {left("video") + left("assignment") + left("quiz")}</button>
         {(Object.keys(KINDS) as Kind[]).map((kind) => (
           <button key={kind} type="button" aria-pressed={picked === kind} onClick={() => setPicked(kind)}>{KINDS[kind]} {left(kind)}</button>
         ))}
       </div>
-      <h3>이번 주까지 할 일</h3>
-      {of("week").length > 0 ? <ItemList items={of("week")} asOf={view.asOf} testId="eclass-week" />
-        : <p className="empty-box" data-testid="eclass-week-empty">{broken.length > 0 ? "읽은 범위에는 이번 주까지 할 일이 없습니다." : "이번 주까지 할 일이 없습니다."}</p>}
-      {extra.filter(([, list]) => list.length > 0).map(([title, list]) => (
-        <details key={title}><summary>{title} <b>{list.length}</b></summary><ItemList items={list} asOf={view.asOf} /></details>
-      ))}
+      {week.length > 0 ? (
+        <div className="todos" data-testid="eclass-week">
+          {today.length > 0 && (
+            <section className="todo" data-today="true" aria-label="오늘까지 할 일">
+              <h3>오늘</h3>
+              <ItemList items={today} asOf={view.asOf} />
+            </section>
+          )}
+          {rest.length > 0 && (
+            <section className="todo" aria-label="이번 주 안에 할 일">
+              <h3>이번 주 안에</h3>
+              <ItemList items={rest} asOf={view.asOf} />
+            </section>
+          )}
+        </div>
+      ) : (
+        <p className="empty-box" data-testid="eclass-week-empty">{broken.length > 0 ? "읽은 범위에는 이번 주까지 할 일이 없습니다." : "이번 주까지 할 일이 없습니다."}</p>
+      )}
+      <div className="more-lists">
+        {extra.filter(([, list]) => list.length > 0).map(([title, list]) => (
+          <details key={title}><summary>{title} {list.length}개</summary><ItemList items={list} asOf={view.asOf} /></details>
+        ))}
+      </div>
       <h3>과목별 수업 주차와 온라인 출결</h3>
       {view.courses.length === 0 ? <p className="empty-box">e-Class에 수강 중인 정규 과목이 없습니다.</p> : (
         <ul className="eclass-courses">
@@ -209,25 +229,24 @@ export function EclassLists({ view }: { view: EclassView }) {
   );
 }
 
-function ItemList({ items, asOf, testId }: { items: EclassItem[]; asOf: string; testId?: string }) {
+function ItemList({ items, asOf }: { items: EclassItem[]; asOf: string }) {
   return (
-    <ul className="eclass-items" data-testid={testId}>
+    <ul className="todo-rows">
       {items.map((item) => {
         const url = safeSourceUrl(item.url);
         const due = item.dueAt && !item.done ? remaining(item.dueAt, asOf) : null;
         return (
-          <li key={item.url} data-kind={item.kind} data-urgent={due === "오늘 마감" || due === "내일 마감" || undefined}>
+          <li key={item.url} data-kind={item.kind}>
             <span className="kind">{KINDS[item.kind]}</span>
-            <div>
+            <div className="row-text">
               {url ? <a href={url} target="_blank" rel="noopener noreferrer">{item.title}</a> : <b>{item.title}</b>}
               <small>{item.courseTitle}{item.label && ` · ${item.label}`}</small>
-              {item.opensAt && Date.parse(item.opensAt) > Date.parse(asOf) && <small>{clock(item.opensAt)}부터 열림</small>}
+              <small>
+                <span>{item.dueAt ? `${clock(item.dueAt)}까지` : item.dueText ?? "기한 없음"}</span> · <span>{statusOf(item)}</span>
+                {item.opensAt && Date.parse(item.opensAt) > Date.parse(asOf) && ` · ${clock(item.opensAt)}부터 열림`}
+              </small>
             </div>
-            <div className="when">
-              {due && <strong>{due}</strong>}
-              <small>{item.dueAt ? `${clock(item.dueAt)}까지` : item.dueText ?? "기한 없음"}</small>
-              <small>{statusOf(item)}</small>
-            </div>
+            {due && <strong className="when">{due}</strong>}
           </li>
         );
       })}

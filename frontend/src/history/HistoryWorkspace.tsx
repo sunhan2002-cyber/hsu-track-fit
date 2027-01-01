@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { useHeadline } from "../components/Page";
 import { SaveDock } from "../components/SaveDock";
 import { UnsavedGuard } from "../components/UnsavedGuard";
 import { skillLabels } from "../features/recommendations/model";
+import { useReloadPlan } from "../plan/PlanProvider";
 import { courseCategories, recognitionLabel, safeSourceUrl } from "../roadmap/labels";
 import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -78,9 +80,13 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
   const navigate = useNavigate();
   const candidate = (location.state as { goal?: unknown } | null)?.goal;
   const [goalCandidate] = useState(typeof candidate === "string" ? candidate : null);
+  const goalInput = useRef<HTMLInputElement>(null);
+  const reloadPlan = useReloadPlan();
   useEffect(() => {
-    // 새로고침해도 다시 채워지지 않게, 받은 후보는 주소 상태에서 지운다.
-    if (goalCandidate !== null) void navigate(".", { replace: true, state: null });
+    if (goalCandidate === null) return;
+    // 새로고침해도 다시 채워지지 않게, 받은 후보는 주소 상태에서 지운다. 채워 둔 칸은 바로 보이게 초점을 옮긴다.
+    void navigate(".", { replace: true, state: null });
+    goalInput.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -95,6 +101,14 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
   const changed = historyChanges(draft, saved);
   const locked = saving || conflict !== null;
   const interestProblem = interestsProblem(draft.interests);
+  const count = { courses: saved.courses.length, activities: saved.activities.length };
+  useHeadline(
+    count.courses && count.activities
+      ? `과목 ${count.courses}개와 활동 ${count.activities}개가 저장돼 있어요`
+      : count.courses || count.activities
+        ? `${count.courses ? `과목 ${count.courses}개가` : `활동 ${count.activities}개가`} 저장돼 있어요`
+        : "들은 과목부터 불러올까요?",
+  );
 
   const edit = (change: (d: HistoryDraft) => HistoryDraft) => {
     guard.clearError();
@@ -115,7 +129,10 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         await confirmScope(signal); // 같은 학생이어도 새로 시작한 세션이면 이전 화면의 입력을 저장하지 않는다
         return send(toChange(draft), signal);
       },
-      (next) => replace(next, fromHistory(next), `이력을 저장했습니다(version ${next.version}).`),
+      (next) => {
+        replace(next, fromHistory(next), `이력을 저장했습니다(version ${next.version}).`);
+        reloadPlan();
+      },
       () => setConfirming(false),
     );
   };
@@ -149,7 +166,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         return putEntry(entries, value, same?.key);
       }, d.courses),
     }));
-    setNotice(`파일에서 고른 ${values.length}행을 편집본에 넣었습니다. 아직 저장하지 않았으니 화면 아래 저장하기를 누르세요.`);
+    setNotice(`파일에서 고른 ${values.length}행을 편집본에 넣었습니다. 아직 저장하지 않았으니 '내 계획'에서 저장하기를 누르세요.`);
   };
 
   return (
@@ -162,12 +179,23 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
       )}
       <UnsavedGuard dirty={changed.dirty} />
 
+      <SchoolRecordsImport
+        key={`school-${student.studentId}`}
+        studentId={student.studentId}
+        version={saved.version}
+        disabled={locked || changed.dirty}
+        onSaved={() => {
+          reloadPlan();
+          void load(new AbortController().signal).then((next) => replace(next, fromHistory(next), "학교 성적·비교과를 저장했습니다."));
+        }}
+      />
+
       <section aria-labelledby="goal-heading">
         <h2 id="goal-heading">관심·목표 (선택)</h2>
         <div className="add-item">
           <label>
             목표 직무
-            <input value={draft.goal} onChange={(e) => edit((d) => ({ ...d, goal: e.target.value }))} disabled={locked} maxLength={200} aria-describedby="goal-hint" />
+            <input ref={goalInput} value={draft.goal} onChange={(e) => edit((d) => ({ ...d, goal: e.target.value }))} disabled={locked} maxLength={200} aria-describedby="goal-hint" />
           </label>
           <label>
             관심 분야 (쉼표로 구분)
@@ -194,7 +222,6 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         </div>
       </section>
 
-      <SchoolRecordsImport key={"school-"+student.studentId} studentId={student.studentId} version={saved.version} disabled={locked || changed.dirty} onSaved={()=>{void load(new AbortController().signal).then(next=>replace(next,fromHistory(next),"학교 성적·비교과를 저장했습니다."));}} />
       <CsvImport key={student.studentId} client={api} studentId={student.studentId} existing={courses.map((entry) => entry.value)} disabled={locked} syntheticOnly={student.isSynthetic} onApply={importCourses} />
 
       <section aria-labelledby="courses-heading">
@@ -202,11 +229,11 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         {draft.courses.length === 0 ? (
           <p>적은 과목이 없습니다.</p>
         ) : (
-          <table className="data-table history-table" data-testid="history-courses">
+          <table className="row-table" data-testid="history-courses">
             <thead>
               <tr>
-                <th scope="col">학기</th>
                 <th scope="col">과목</th>
+                <th scope="col">학기</th>
                 <th scope="col">학점</th>
                 <th scope="col">이수구분·트랙</th>
                 <th scope="col">상태</th>
@@ -242,14 +269,14 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
                     )}
                     cells={(tags) => (
                       <>
-                        <td data-label="학기">{entry.value.term}</td>
-                        <td data-label="과목">
+                        <td className="row-name">
                           {entry.value.title} ({entry.value.courseCode}){tags}
                         </td>
-                        <td data-label="학점">{entry.value.credits}학점</td>
-                        <td data-label="이수구분·트랙">{categoryText(entry.value)}</td>
-                        <td data-label="상태">{historyStatuses[entry.value.status] ?? entry.value.status}</td>
-                        <td data-label="인정 (서버)">{recognitionLabel(entry.recognitionStatus)}</td>
+                        <td>{entry.value.term}</td>
+                        <td>{entry.value.credits}학점</td>
+                        <td>{categoryText(entry.value)}</td>
+                        <td>{historyStatuses[entry.value.status] ?? entry.value.status}</td>
+                        <td>{recognitionLabel(entry.recognitionStatus)}</td>
                       </>
                     )}
                   />
@@ -266,17 +293,16 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         />
       </section>
 
-
       <section aria-labelledby="history-activities-heading">
         <h2 id="history-activities-heading">활동·자격증·포트폴리오 (선택)</h2>
         {draft.activities.length === 0 ? (
           <p>적은 활동이 없습니다. 비워 두어도 시작할 수 있습니다.</p>
         ) : (
-          <table className="data-table history-table" data-testid="history-activities">
+          <table className="row-table" data-testid="history-activities">
             <thead>
               <tr>
-                <th scope="col">종류</th>
                 <th scope="col">이름</th>
+                <th scope="col">종류</th>
                 <th scope="col">학기</th>
                 <th scope="col">링크·요약</th>
                 <th scope="col">추천에 쓸 역량</th>
@@ -461,19 +487,20 @@ function ActivityCells({ value, tags }: { value: ActivityValue; tags: ReactNode 
   const url = safeSourceUrl(value.url);
   return (
     <>
-      <td data-label="종류">{activityTypes[value.type] ?? value.type}</td>
-      <td data-label="이름">
+      <td className="row-name">
         {value.title}
         {tags}
       </td>
+      <td>{activityTypes[value.type] ?? value.type}</td>
       <td data-label="학기">{value.term ?? "적지 않음"}</td>
-      <td data-label="링크·요약">
+      <td data-label={url || value.summary ? undefined : "링크·요약"}>
         {url && (
           <a href={url} target="_blank" rel="noreferrer">
             링크 열기
           </a>
         )}
-        {value.summary && <p className="subtle">{value.summary}</p>}
+        {url && value.summary && " · "}
+        {value.summary}
         {!url && !value.summary && "없음"}
       </td>
       <td data-label="추천에 쓸 역량">
@@ -502,8 +529,8 @@ function EntryRow<Value>({ entry, name, columns, locked, cells, form, onRemove, 
   return (
     <>
       <tr data-state={state}>
-        {cells(tag && <span className="tag">{tag}</span>)}
-        <td>
+        {cells(tag && <> <span className="tag">{tag}</span></>)}
+        <td className="row-edit">
           <div className="row-actions">
             {state !== "removed" && !editing && (
               <button type="button" onClick={() => setEditing(true)} disabled={locked} aria-label={`${name} 수정`}>

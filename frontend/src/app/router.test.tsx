@@ -36,6 +36,19 @@ describe("앱 경로 (W1R2-GH-01)", () => {
     expect(document.title).toBe(`${title} · 트랙 fit`);
   });
 
+  it("메뉴는 다섯 묶음이고, 묶음 안의 화면은 본문 위 탭으로 옮겨 다닌다", async () => {
+    const router = renderAt("/quests");
+    const menu = within(await screen.findByRole("navigation", { name: "주요 메뉴" }));
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual(["물어보기", "로드맵", "이번 주", "공부", "내 기록"]);
+    expect(menu.getByRole("link", { name: "공부" }).getAttribute("aria-current")).toBe("page");
+    const tabs = within(screen.getByRole("navigation", { name: "공부 안의 화면" }));
+    expect(tabs.getByRole("link", { name: "문항 검수·풀이" }).getAttribute("aria-current")).toBe("page");
+    await act(async () => tabs.getByRole("link", { name: "결과·기록" }).click());
+    expect(router.state.location.pathname).toBe("/results");
+    await act(() => router.navigate("/today"));
+    expect(screen.queryByRole("navigation", { name: /안의 화면$/ })).toBeNull(); // 한 화면뿐인 묶음에는 탭이 없다
+  });
+
   it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", () => {
     // 화면들이 차례로 실제 기능으로 바뀌므로 특정 경로 대신 자리 표시 컴포넌트 자체를 검사한다.
     render(<PlaceholderPage title="예시 화면" summary="아직 기능이 없는 화면" owners={["담당 W1R2-XX-00"]} />);

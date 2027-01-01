@@ -9,6 +9,9 @@ export const FIRST_PLAN_TERM = "2027-1";
 const TERM = /^\d{4}-[12]$/;
 export const isTerm = (value: string) => TERM.test(value);
 
+/** 화면에 크게 적는 학기 이름. 예: 2027-1 → 2027년 1학기 */
+export const termName = (term: string) => (isTerm(term) ? `${term.slice(0, 4)}년 ${term[5]}학기` : term);
+
 /** 계획에 쓸 수 없는 학기면 이유를, 쓸 수 있으면 null을 돌려준다. */
 export function planTermError(value: string): string | null {
   const term = value.trim();

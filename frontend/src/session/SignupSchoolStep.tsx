@@ -27,8 +27,8 @@ export function SignupSchoolStep({ studentId, onDone }: { studentId: string; onD
 
   if (saved) {
     return (
-      <div className="portal-panel signup-step" data-testid="signup-school-saved">
-        <h2 ref={heading} tabIndex={-1}>학교 자료를 저장했습니다</h2>
+      <div className="signup-step" data-testid="signup-school-saved">
+        <h2 className="headline" ref={heading} tabIndex={-1}>학교 자료를 저장했습니다</h2>
         {history && (
           <p role="status">
             이수 {count(history, "completed")}과목 · 수강 중 {count(history, "registered")}과목 · 미이수 {count(history, "failed")}과목과 비교과 활동{" "}
@@ -45,9 +45,9 @@ export function SignupSchoolStep({ studentId, onDone }: { studentId: string; onD
   }
   return (
     <>
-      <div className="portal-panel signup-step">
-        <p className="eyebrow">회원가입 2 / 2 · 선택</p>
-        <h2 ref={heading} tabIndex={-1}>학교 성적과 비교과를 불러올까요?</h2>
+      <div className="signup-step">
+        <p className="sub">회원가입 2 / 2 · 선택</p>
+        <h2 className="headline" ref={heading} tabIndex={-1}>학교 성적과 비교과를 불러올까요?</h2>
         <p>
           계정은 만들어졌습니다. 학교 학번과 비밀번호로 조회하면 과목을 직접 적지 않아도 수강·이수 과목과 비교과 활동이 채워집니다. 미리보기를 확인하고
           저장하기 전에는 아무것도 저장하지 않습니다.

@@ -16,8 +16,10 @@ export type PlaceholderProps = {
 export function PlaceholderPage({ title, summary, owners, children }: PlaceholderProps) {
   usePageTitle(title);
   return (
-    <section aria-labelledby="page-title">
-      <h1 id="page-title">{title}</h1>
+    <section aria-labelledby="page-title" className="page">
+      <h1 id="page-title" className="headline">
+        {title}
+      </h1>
       <p>{summary}</p>
       <dl className="meta">
         <dt>현재 상태</dt>

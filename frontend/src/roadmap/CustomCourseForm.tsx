@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { isApiError, STUDENT_CHANGED } from "../api/client";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Icon } from "../components/Icon";
 import { useSession } from "../session/SessionProvider";
-import { categoryText } from "./categories";
+import { categoryText, customDetail } from "./categories";
 import { courseCategories, credits as creditText, isTrackless } from "./labels";
 import type { Course, CustomCourseDraft, ParsedCourses, Track } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 /**
  * 과목 직접 입력: 문장으로 적기 → 칸으로 나누기(필요할 때만 AI) → 설문으로 확인 → 내 과목으로 저장하고 편집본에 넣기.
- * 글에 없던 값은 AI가 채우지 않으므로 빈칸을 학생에게 묻는다. 로드맵 저장은 화면 아래 저장 막대에서 따로 한다.
+ * 글에 없던 값은 AI가 채우지 않으므로 빈칸을 학생에게 묻는다. 로드맵 저장은 '내 계획'에서 따로 한다.
  */
 type Props = {
   studentId: string;
@@ -90,7 +91,7 @@ export function CustomCourseForm({ studentId, tracks, own, terms, term, disabled
       onSaved(course);
       if (editing) return next(`'${course.title}'을(를) 고쳤습니다.`);
       onAdd(course.courseId, chosen);
-      next(`${chosen}에 '${course.title}'을(를) 넣었습니다. 화면 아래 저장하기를 눌러야 로드맵에 저장됩니다.`);
+      next(`${chosen}에 '${course.title}'을(를) 넣었습니다. '내 계획'에서 저장하기를 눌러야 로드맵에 저장됩니다.`);
     } catch (reason) {
       fail(reason);
     } finally {
@@ -114,23 +115,23 @@ export function CustomCourseForm({ studentId, tracks, own, terms, term, disabled
 
   return (
     <div className="custom-course" data-testid="custom-course">
-      <form className="custom-write" onSubmit={parse} aria-label="과목 직접 입력">
-        <label htmlFor="custom-text">듣고 싶은 과목을 편하게 적으세요</label>
+      <form className="ask-box" onSubmit={parse} aria-label="과목 직접 입력">
+        <label htmlFor="custom-text" className="sr-only">
+          듣고 싶은 과목을 편하게 적으세요
+        </label>
         <textarea
           id="custom-text"
-          rows={3}
+          rows={2}
           maxLength={LIMIT}
           value={text}
           disabled={disabled || busy}
-          placeholder={"예: 2027-1에 데이터베이스 듣고 싶어요. 김하나 교수님 02분반, 3학점 전공선택\n여러 과목은 줄을 바꿔 적으면 됩니다."}
+          placeholder="예: 2027-1에 데이터베이스, 김하나 교수님 02분반 3학점 전공선택"
           onChange={(e) => setText(e.target.value)}
         />
-        <div className="quiz-actions">
-          <button type="submit" className="primary" disabled={disabled || busy || text.trim().length < 2}>
-            {busy && !draft && !editing ? "칸을 나누는 중…" : "AI로 칸 채우기"}
-          </button>
+        <div className="ask-send">
           <button
             type="button"
+            className="bare"
             disabled={disabled || busy}
             onClick={() => {
               reset();
@@ -141,9 +142,12 @@ export function CustomCourseForm({ studentId, tracks, own, terms, term, disabled
           >
             빈 칸에 직접 쓰기
           </button>
+          <button type="submit" className="send" disabled={disabled || busy || text.trim().length < 2} aria-label={busy && !draft && !editing ? "칸을 나누는 중…" : "AI로 칸 채우기"}>
+            <Icon name="up" size={22} />
+          </button>
         </div>
-        <p className="hint">과목명·교수명·분반·학점·이수구분을 AI가 칸으로 나누고, 적지 않은 값은 아래 설문으로 물어봅니다. 학번이나 성적은 보내지 않습니다.</p>
       </form>
+      <p className="sub">말로 적으면 AI가 과목명과 교수, 분반, 학점, 이수구분으로 나누고 빠진 값은 물어봐요. 여러 과목은 줄을 바꿔 적으세요. 학번과 성적은 보내지 않아요.</p>
 
       {notice && (
         <p className="notice" role="status">
@@ -174,7 +178,7 @@ export function CustomCourseForm({ studentId, tracks, own, terms, term, disabled
               const stop = problem(match.courseId, chosen);
               if (stop) return stop;
               onAdd(match.courseId, chosen);
-              next(`${chosen}에 '${match.title}'을(를) 넣었습니다. 화면 아래 저장하기를 눌러야 로드맵에 저장됩니다.`);
+              next(`${chosen}에 '${match.title}'을(를) 넣었습니다. '내 계획'에서 저장하기를 눌러야 로드맵에 저장됩니다.`);
               return null;
             }}
             onClose={() => (step + 1 < drafts.length ? setStep(step + 1) : reset())}
@@ -215,16 +219,12 @@ export function CustomCourseForm({ studentId, tracks, own, terms, term, disabled
               </li>
             ))}
           </ul>
-          <p className="hint">로드맵에 다시 넣을 때는 '목록에서 찾기'에서 과목 이름을 검색하세요.</p>
+          <p className="hint">로드맵에 다시 넣을 때는 아래 '과목 찾아 넣기'에서 이름을 검색하세요.</p>
         </details>
       )}
     </div>
   );
 }
-
-/** 직접 적은 과목의 교수·분반. 적지 않았으면 null. */
-export const customDetail = (course: Course | undefined) =>
-  [course?.custom?.professor && `${course.custom.professor} 교수`, course?.custom?.section && `${course.custom.section}분반`].filter(Boolean).join(" · ") || null;
 
 type CourseValue = { title: string; professor: string | null; section: string | null; credits: number; category: string | null; trackSlot: 1 | 2 | null };
 type SurveyProps = {

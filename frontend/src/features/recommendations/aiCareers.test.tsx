@@ -11,7 +11,7 @@ it("status load never generates; click once shows exact input evidence",async()=
  const server=createFakeServer({"GET /careers":()=>json(200,pending()),"POST /careers":()=>json(200,{...ready(),cached:false})});open(server);
  const button=await screen.findByRole("button",{name:"AI 진로 추천받기"});expect(server.count("POST","/careers")).toBe(0);fireEvent.click(button);
  await screen.findByRole("heading",{name:"서비스 기획자"});expect(screen.getByText(/목표 · 서비스 기획 탐색/)).toBeTruthy();expect(server.count("POST","/careers")).toBe(1);
- expect(screen.getByText(/추천 이유/)).toBeTruthy();expect(screen.getByText(/다음 탐색/)).toBeTruthy();
+ expect(screen.getByText("입력한 목표와 연결")).toBeTruthy();expect(screen.getByText(/다음 탐색/)).toBeTruthy();
 });
 it("cached careers need no generation and cannot trigger another paid call",async()=>{
  const server=createFakeServer({"GET /careers":()=>json(200,ready())});open(server);await screen.findByText("저장된 추천 재사용 · 추가 API 호출 없음");

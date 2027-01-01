@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from "react";
+import { forgetPast } from "../ask/past";
 import { useSession } from "./SessionProvider";
 import { announceSessionChange } from "./scopeEvents";
 import type { Student } from "./sessionApi";
@@ -53,5 +54,5 @@ export function AccountPanel({onRegistered}:{onRegistered?(studentId:string):voi
 
 export function LogoutButton() {
   const {api,retry}=useSession();const [error,setError]=useState("");const [pending,setPending]=useState(false);
-  return <><button type="button" disabled={pending} onClick={async()=>{setPending(true);try{await api.request("/auth/logout",{method:"POST",body:{}});announceSessionChange("start");retry();}catch(e){setError(e instanceof Error?e.message:"로그아웃 실패");}finally{setPending(false);}}}>로그아웃</button>{error&&<p role="alert">{error}</p>}</>;
+  return <><button type="button" disabled={pending} onClick={async()=>{setPending(true);try{await api.request("/auth/logout",{method:"POST",body:{}});forgetPast();announceSessionChange("start");retry();}catch(e){setError(e instanceof Error?e.message:"로그아웃 실패");}finally{setPending(false);}}}>로그아웃</button>{error&&<p role="alert">{error}</p>}</>;
 }

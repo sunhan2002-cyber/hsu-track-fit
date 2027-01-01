@@ -1,13 +1,16 @@
-import { useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { isAbortError } from "../api/client";
 import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { SaveDock } from "../components/SaveDock";
+import { useHeadline } from "../components/Page";
+import { SaveDock, type PendingChange } from "../components/SaveDock";
 import { UnsavedGuard } from "../components/UnsavedGuard";
+import { usePlan, useReloadPlan } from "../plan/PlanProvider";
 import { useConfirmScope, useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
 import { useGuardedSave } from "../session/useGuardedSave";
+import { customDetail } from "./categories";
 import { CheckSection } from "./CheckSection";
 import { GraduationSection } from "./GraduationSection";
 import {
@@ -28,12 +31,13 @@ import {
   type DraftItem,
   type ItemSlot,
 } from "./draft";
-import { activityKindLabel, formatKst } from "./labels";
-import { CustomCourseForm, customDetail } from "./CustomCourseForm";
+import { activityKindLabel, credits, formatKst } from "./labels";
+import { CustomCourseForm } from "./CustomCourseForm";
+import { PastTerms } from "./PastTerms";
 import { AddActivityForm, AddItemForm } from "./PlanForms";
-import { ActivityRow, CourseRow, OfferingText } from "./PlanRows";
+import { ActivityRow, CourseRow, OfferingText, TermCard } from "./PlanRows";
 import type { Catalog, Course, Roadmap } from "./roadmapApi";
-import { isTerm, planTermError, termSuggestions } from "./terms";
+import { isTerm, planTermError, termName, termSuggestions } from "./terms";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 /**
@@ -86,7 +90,9 @@ export function RoadmapWorkspace({ student }: { student: Student }) {
 }
 
 function NoRoadmap({ onCreated }: { onCreated(): void }) {
+  useHeadline("첫 계획을 만들어 볼까요?");
   const roadmapApi = useRoadmapApi();
+  const reloadPlan = useReloadPlan();
   const { epoch, isCurrentEpoch } = useSession();
   const confirmScope = useConfirmScope();
   const [creating, setCreating] = useState(false);
@@ -101,7 +107,9 @@ function NoRoadmap({ onCreated }: { onCreated(): void }) {
     try {
       await confirmScope(new AbortController().signal); // 만들기에는 학생을 함께 보낼 수 없어, 보내기 전에 확인한다
       await roadmapApi.create([]);
-      if (isCurrentEpoch(started)) onCreated();
+      if (!isCurrentEpoch(started)) return;
+      onCreated();
+      reloadPlan();
     } catch (e) {
       if (!isAbortError(e) && isCurrentEpoch(started)) setError(e);
     } finally {
@@ -126,8 +134,19 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
   const [courses, setCourses] = useState(loaded.courses);
   const catalog = useMemo<Catalog>(() => ({ ...loaded, courses }), [loaded, courses]);
   const keepCourse = (course: Course) => setCourses((list) => [course, ...list.filter((c) => c.courseId !== course.courseId)]);
-  const [writing, setWriting] = useState(false);
+  const writeBox = useRef<HTMLDivElement>(null);
+  const write = () => writeBox.current?.querySelector("textarea")?.focus();
+  // 상담에서 '과목 직접 적기'로 왔으면 바로 적을 수 있게 한다.
+  const asked = (useLocation().state as { write?: unknown } | null)?.write === true;
+  useEffect(() => {
+    if (asked) write();
+  }, [asked]);
+  /** 학기 카드의 '과목 추가'로 연 학기. 누를 때마다 추가 양식을 그 학기로 새로 연다. */
+  const [adding, setAdding] = useState({ count: 0, term: "" });
+  const missing = usePlan()?.records?.graduation?.missingRequirements ?? [];
+  const reloadPlan = useReloadPlan();
   const [saved, setSaved] = useState(initial);
+  useHeadline(headline(saved));
   const [draft, setDraft] = useState<Draft>(() => fromRoadmap(initial));
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -144,6 +163,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
     return course ? `${course.title} (${courseId})` : `${courseId} (목록에 없는 과목)`;
   };
   const itemName = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : courseName(item.courseId));
+  const shortName = (item: DraftItem) => (item.courseId === null ? itemName(item) : (courseById.get(item.courseId)?.title ?? item.courseId));
 
   // 학기별 보기는 주소(?term=)에 두어 새로고침해도 같은 학기를 본다. 보기만 바꾸며 편집본은 그대로 둔다.
   const [params, setParams] = useSearchParams();
@@ -178,6 +198,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
         setDraft(fromRoadmap(next));
         setConfirming(false);
         setNotice(`저장했습니다(version ${next.version}). 졸업 점검도 새 계획으로 다시 불러왔습니다.`);
+        reloadPlan();
       },
       () => setConfirming(false),
     );
@@ -243,81 +264,108 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
   const visible = draft.items.filter(inView).sort((a, b) => a.term.localeCompare(b.term));
   const visibleCourses = visible.filter((item) => item.courseId !== null);
   const visibleActivities = visible.filter((item) => item.courseId === null);
-  const nothing = viewTerm ? `${viewTerm}에 ` : "";
+  // 계획이 비어 있어도 앞으로의 두 학기는 늘 보여 주어 어디에 넣을지 바로 알게 한다.
+  const cards = [...new Set([...(viewTerm ? [viewTerm] : terms.slice(0, 2)), ...visibleCourses.map((item) => item.term)])].sort();
+  const firstOpen = cards.find((term) => planTermError(term) === null);
+  const gaps = missing.filter(({ courseCode }) => !draft.items.some((item) => !item.removed && item.courseId === courseCode));
+  const pending: PendingChange[] = [
+    ...changed.added.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.term)}에 새로 넣음`, undo: "빼기", onUndo: () => edit((d) => removeItem(d, item.key)) })),
+    ...changed.edited.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.saved!.term)}에서 고침`, undo: "되돌리기", onUndo: () => edit((d) => undoEdit(d, item.key)) })),
+    ...changed.removed.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.term)}에서 뺌`, undo: "되돌리기", onUndo: () => edit((d) => restoreItem(d, item.key)) })),
+  ];
 
   return (
     <div className="roadmap-editor">
-      <p className="subtle" data-testid="roadmap-meta" data-version={saved.version} data-roadmap={saved.roadmapId}>
-        마지막 저장 {formatKst(saved.updatedAt)}
-      </p>
       <UnsavedGuard dirty={dirty} />
-      <label className="roadmap-select">
-        학기별 보기{" "}
-        <select value={viewTerm} onChange={(e) => setViewTerm(e.target.value)}>
-          <option value="">전체 학기</option>
-          {viewTerms.map((term) => (
-            <option key={term} value={term}>
-              {term}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div ref={writeBox}>
+        <CustomCourseForm
+          studentId={student.studentId}
+          tracks={catalog.tracks ?? []}
+          own={courses.filter((course) => course.custom)}
+          terms={terms}
+          term={viewTerm && planTermError(viewTerm) === null ? viewTerm : terms[0]}
+          disabled={locked}
+          problem={courseProblem}
+          onSaved={keepCourse}
+          onDeleted={forgetCourse}
+          onAdd={addCourse}
+        />
+      </div>
 
       <section aria-labelledby="items-heading">
-        <h2 id="items-heading">학기별 과목 계획</h2>
-        {visibleCourses.length === 0 ? (
-          <p>{nothing}계획한 과목이 없습니다.</p>
-        ) : (
-          <table className="data-table roadmap-items" data-testid="roadmap-items">
-            <thead>
-              <tr>
-                <th scope="col">학기</th>
-                <th scope="col">과목</th>
-                <th scope="col">학점</th>
-                <th scope="col">상태</th>
-                <th scope="col">인정 (서버)</th>
-                <th scope="col">자료</th>
-                <th scope="col">개설</th>
-                <th scope="col">편집</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleCourses.map((item) => (
-                <CourseRow key={item.key} {...rowProps(item)} course={courseById.get(item.courseId!)} tracks={catalog.tracks} />
+        <header className="section-head">
+          <h2 id="items-heading">학기별 과목 계획</h2>
+          <label className="inline-field">
+            학기별 보기
+            <select value={viewTerm} onChange={(e) => setViewTerm(e.target.value)}>
+              <option value="">전체 학기</option>
+              {viewTerms.map((term) => (
+                <option key={term} value={term}>
+                  {term}
+                </option>
               ))}
-            </tbody>
-          </table>
-        )}
-        <p className="hint">학점 합계와 필수과목 확인은 저장한 뒤 서버 점검 결과로 보여 줍니다.</p>
-        <h3 className="add-heading">과목 넣기</h3>
-        <div className="year-filter" role="group" aria-label="과목 넣는 방법">
-          <button type="button" aria-pressed={!writing} onClick={() => setWriting(false)}>
-            목록에서 찾기
-          </button>
-          <button type="button" aria-pressed={writing} onClick={() => setWriting(true)}>
-            직접 입력
-          </button>
-          <Link to={paths.recommendations}>추천받기</Link>
+            </select>
+          </label>
+        </header>
+        <div className="ahead" data-testid="roadmap-items">
+          {cards.map((term) => {
+            const mine = visibleCourses.filter((item) => item.term === term);
+            return (
+              <TermCard
+                key={term}
+                term={term}
+                amount={planned(mine, courseById)}
+                empty={mine.length === 0}
+                disabled={locked}
+                onAdd={planTermError(term) === null ? () => setAdding(({ count }) => ({ count: count + 1, term })) : undefined}
+              >
+                {mine.map((item) => (
+                  <CourseRow key={item.key} {...rowProps(item)} course={courseById.get(item.courseId!)} tracks={catalog.tracks} />
+                ))}
+                {term === firstOpen &&
+                  gaps.slice(0, 3).map(({ courseCode, courseTitle }) => (
+                    <li key={courseCode} className="gap">
+                      <div className="row-text">
+                        <b>{courseTitle ?? courseCode}</b>
+                        <small>필수 과목 · 아직 안 넣었어요</small>
+                      </div>
+                      {courseById.has(courseCode) && (
+                        <button type="button" className="small" disabled={locked} aria-label={`${courseTitle ?? courseCode} ${termName(term)}에 넣기`} onClick={() => addCourse(courseCode, term)}>
+                          넣기
+                        </button>
+                      )}
+                    </li>
+                  ))}
+              </TermCard>
+            );
+          })}
         </div>
-        {/* 방법을 바꿔도 적던 글이 사라지지 않게 숨기기만 한다. */}
-        <div hidden={writing}>
-          <AddItemForm catalog={catalog} terms={terms} disabled={locked} problem={courseProblem} onAdd={addCourse} onWriteOwn={() => setWriting(true)} />
-        </div>
-        <div hidden={!writing}>
-          <CustomCourseForm
-            studentId={student.studentId}
-            tracks={catalog.tracks ?? []}
-            own={courses.filter((course) => course.custom)}
-            terms={terms}
-            term={viewTerm && planTermError(viewTerm) === null ? viewTerm : terms[0]}
-            disabled={locked}
-            problem={courseProblem}
-            onSaved={keepCourse}
-            onDeleted={forgetCourse}
-            onAdd={addCourse}
-          />
-        </div>
+        <p className="hint" data-testid="roadmap-meta" data-version={saved.version} data-roadmap={saved.roadmapId}>
+          마지막 저장 {formatKst(saved.updatedAt)}. 학점은 담은 과목을 더한 값이고, 졸업 요건과 필수 과목은 저장한 뒤 다시 점검합니다.
+        </p>
       </section>
+
+      <section aria-labelledby="add-heading">
+        <header className="section-head">
+          <h2 id="add-heading">과목 찾아 넣기</h2>
+          <Link className="button small" to={paths.recommendations}>
+            추천받기
+          </Link>
+        </header>
+        <AddItemForm
+          key={adding.count}
+          catalog={catalog}
+          terms={terms}
+          disabled={locked}
+          initialTerm={adding.term}
+          focused={adding.count > 0}
+          problem={courseProblem}
+          onAdd={addCourse}
+          onWriteOwn={write}
+        />
+      </section>
+
+      <PastTerms />
 
       <section aria-labelledby="activities-heading">
         <h2 id="activities-heading">비교과·교외 활동 계획</h2>
@@ -328,23 +376,13 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
         ) : (
           <>
             {visibleActivities.length === 0 ? (
-              <p>{nothing}계획한 활동이 없습니다. 비워 두어도 됩니다.</p>
+              <p>{viewTerm && `${viewTerm}에 `}계획한 활동이 없습니다. 비워 두어도 됩니다.</p>
             ) : (
-              <table className="data-table roadmap-items" data-testid="roadmap-activities">
-                <thead>
-                  <tr>
-                    <th scope="col">학기</th>
-                    <th scope="col">종류</th>
-                    <th scope="col">활동</th>
-                    <th scope="col">편집</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleActivities.map((item) => (
-                    <ActivityRow key={item.key} {...rowProps(item)} />
-                  ))}
-                </tbody>
-              </table>
+              <ul className="plan-rows" data-testid="roadmap-activities">
+                {visibleActivities.map((item) => (
+                  <ActivityRow key={item.key} {...rowProps(item)} />
+                ))}
+              </ul>
             )}
             <AddActivityForm
               terms={terms}
@@ -362,7 +400,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
       <GraduationSection student={student} roadmap={saved} />
       <CheckSection roadmap={saved} catalog={catalog} dirty={dirty} />
 
-      <SaveDock>
+      <SaveDock changes={pending} locked={locked}>
         {notice && (
           <p className="save-notice" role="status">
             {notice}
@@ -481,6 +519,21 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
       </SaveDock>
     </div>
   );
+}
+
+/** 저장된 계획을 한 문장으로. */
+function headline({ items }: Roadmap): string {
+  const planned = items.filter((item) => item.status === "planned");
+  if (planned.length === 0) return "다음 학기에 무엇을 들을까요?";
+  return `앞으로 ${new Set(planned.map((item) => item.term)).size}개 학기에 ${planned.length}과목을 담아 두었어요`;
+}
+
+/** 한 학기에 담은 과목 수와 학점. 지울 과목과 같은 학기의 중복은 세지 않고, 학점을 모르는 과목은 따로 알린다. */
+function planned(items: readonly DraftItem[], courses: ReadonlyMap<string, Course>): string {
+  const ids = [...new Set(items.filter((item) => !item.removed).map((item) => item.courseId!))];
+  const known = ids.flatMap((id) => courses.get(id) ?? []);
+  const unknown = ids.length - known.length;
+  return credits(known.reduce((sum, course) => sum + course.credits, 0)) + (unknown > 0 ? ` · 학점 모름 ${unknown}개` : "");
 }
 
 const countText = ({ added, edited, removed }: ReturnType<typeof changes>) =>
