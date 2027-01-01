@@ -24,7 +24,10 @@ SAID = {"easy": r"꿀|수월|쉬운|쉽게|널널|편한|학점\s*(?:을\s*)?(?:
         "no_exam": r"시험\s*\S{0,4}\s*(?:없|적|낮|싫|안)", "light_work": r"(?:과제|발표|팀플|조별)\s*\S{0,4}\s*(?:없|적|낮|싫|안)"}
 STOP = {"과목", "수업", "강의", "추천", "관련", "관심", "분야", "학점", "시험", "과제", "교양", "전공", "선택", "필수", "비중", "필수교양", "전공선택",
         "전공필수", "선택필수교양", "일반선택", "쉬운", "수월한", "듣고", "싶어", "싶은", "싶어요", "싶습니다", "해줘", "해주세요", "추천해줘", "배우고", "좋은",
-        "있는", "없는", "적은", "많은", "위한", "위해", "역량", "능력", "비교과", "프로그램", "활동", "학기", "다음", "내년", "키우고", "키울", "필요한", "도움", "되는"}
+        "있는", "없는", "적은", "많은", "위한", "위해", "역량", "능력", "비교과", "프로그램", "활동", "학기", "다음", "내년", "키우고", "키울", "필요한", "도움", "되는",
+        "무엇", "어떤", "어떻게", "낮은", "높은", "맞는", "이번", "내가", "제가", "저는", "하면", "들으면", "들을까", "들을까요", "좋을까", "좋을까요", "할까요", "채울까요",
+        "있을까", "있을까요", "찾고", "찾아줘", "골라줘", "알려줘", "알려주세요", "궁금해요"}
+AREAS = {"program": "비교과", "general": "교양", "major": "전공"}
 PARTICLE = re.compile(r"(?:으로|에서|에게|하고|이랑|처럼|까지|부터|을|를|이|가|은|는|의|에|로|과|와|도|만|랑)$")
 RELATED = {"코딩": ("프로그래밍", "소프트웨어"), "개발": ("프로그래밍", "소프트웨어", "프로젝트"), "앱": ("모바일", "프로그래밍"),
            "인공지능": ("AI", "머신러닝", "딥러닝", "기계학습"), "ai": ("인공지능", "머신러닝", "딥러닝"), "데이터": ("통계", "분석"),
@@ -72,6 +75,12 @@ def said_goals(text):
     goals = [goal for goal, pattern in SAID.items() if re.search(pattern, text)]
     skills = [skill for skill, names in SKILLS.items() if any(name in text.lower() for name in names)]
     return goals + [skill for skill in skills if not (skill == "presentation" and "light_work" in goals)]
+
+
+def said_area(text):
+    """글에 적힌 범위가 하나뿐이면 그 범위. '전공 말고'처럼 빼는 말은 세지 않는다."""
+    named = [area for area, word in AREAS.items() if re.search(rf"{word}(?!\s*\S{{0,3}}\s*(?:말고|빼고|제외))", text)]
+    return named[0] if len(named) == 1 else "any"
 
 
 def evaluation_text(facts):
@@ -175,12 +184,12 @@ def _rows(courses, programs):
     return rows, ids
 
 
-def _reason(item, goals, text_goals):
+def _reason(item, goals, text_goals, broad):
     if "program" in item:
-        return f"적은 내용과 제목이 맞습니다: {', '.join(item['hits'][:3])}" if item["hits"] else item["program"]["matchReason"]
+        return f"적은 내용과 제목이 맞습니다: {', '.join(item['hits'][:3])}" if item["hits"] and not broad else item["program"]["matchReason"]
     parts = []
     if item["hits"]:
-        parts.append(f"과목명·수업목표에 '{', '.join(item['hits'][:3])}'이(가) 있습니다")
+        parts.append(f"과목명·수업목표에 {'저장한 목표·관심의 ' if broad else ''}'{', '.join(item['hits'][:3])}'이(가) 있습니다")
     matched = [GOALS[t] for t in item["tags"] if t in goals]
     if matched:
         parts.append(f"수업목표에 {', '.join(matched)} 활동이 있습니다")
@@ -193,7 +202,7 @@ def _reason(item, goals, text_goals):
                      else f"다만 {share}라 '{GOALS[goal]}'에는 맞지 않습니다")
     if item["ruleId"]:
         parts.append("아직 듣지 않은 필수 과목입니다")
-    return ". ".join(parts) + "." if parts else "내 트랙 과목 중에서 골랐습니다." if item["course"]["trackSlots"] else "조건에 맞는 후보입니다."
+    return ". ".join(parts) + "." if parts else "내 트랙 과목 중에서 골랐습니다." if item["course"]["trackSlots"] else "이미 들었거나 계획한 과목을 뺀 후보입니다."
 
 
 def _shown(item, reason):
@@ -216,13 +225,15 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
     eased = [g for g in goals if g in SAID]
     with db.opened(path) as conn, db.snapshot(conn):
         sessions.expect_student(scope, body["studentId"])
-        asked, focus = words(text), body["focus"]
+        asked, focus = words(text), body["focus"] if body["focus"] != "any" else said_area(text)
         saved = history.get(conn, scope)
         liked = words(" ".join([saved["goal"] or "", *saved["interests"]]))
-        courses, mine, plan = _courses(conn, scope, focus, asked, liked, goals, on) if focus != "program" else ([], saved, None)
+        broad = not asked and not goals  # '비교과 추천'처럼 찾을 낱말도 조건도 없으면 저장한 목표·관심을 대신 찾는다.
+        topic = liked if broad else asked
+        courses, mine, plan = _courses(conn, scope, focus, topic, liked, goals, on) if focus != "program" else ([], saved, None)
         if focus == "program" and (latest := next(iter(roadmaps.list_all(conn, scope)), None)):
             plan = latest
-        programs = _programs(mine, plan, asked, goals, clock().isoformat()) if focus in ("program", "any") else []
+        programs = _programs(mine, plan, topic, goals, clock().isoformat()) if focus in ("program", "any") else []
     rows, ids = _rows(courses, programs)
     mode, notice, usage, summary, picks = "rules", None, None, None, None
     if body["useAi"] and rows:
@@ -248,8 +259,9 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
         hits = [item for item in pool if item["hit"]]
         best = [item for item in hits if item["tier"] == 0]
         hits = best if len(best) >= 3 else [item for item in hits if item["tier"] < 2] or hits  # 맞는 것이 적을 때만 아쉬운 후보를 더한다.
-        picks = [_shown(item, _reason(item, goals, eased)) for item in hits[:MAX_PICKS]]
-        summary = ("적은 말과 고른 조건을 과목명·수업목표·평가 비율과 견줘 골랐습니다." if picks
+        picks = [_shown(item, _reason(item, goals, eased, broad)) for item in (pool if broad else hits)[:MAX_PICKS]]
+        summary = (f"따로 적은 조건이 없어 내 이력의 목표·관심{'과 활동을' if focus == 'program' else '과 필수 과목 여부를'} 보고 골랐습니다." if picks and broad
+                   else "적은 말과 고른 조건을 과목명·수업목표·평가 비율과 견줘 골랐습니다." if picks
                    else "적은 말과 맞는 과목이나 비교과를 찾지 못했습니다. 다른 낱말로 적거나 조건을 골라 보세요.")
     with db.opened(path) as conn:
         left = assistant.remaining(conn, policy, scope, clock())

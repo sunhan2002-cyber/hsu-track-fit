@@ -548,7 +548,11 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         @app.get("/{path:path}", include_in_schema=False)
         def frontend(path: str):
             file = (dist / path).resolve()
-            return FileResponse(file if file.is_relative_to(dist) and file.is_file() else dist / "index.html", headers=PAGE_HEADERS)
+            if not (file.is_relative_to(dist) and file.is_file()):
+                file = dist / "index.html"
+            # 배포하면 바로 새 화면이 열리게 첫 문서는 늘 다시 확인하고, 이름에 내용 해시가 붙는 assets는 다시 받지 않게 한다.
+            keep = "no-cache" if file.name == "index.html" else "public, max-age=31536000, immutable" if file.parent == dist / "assets" else None
+            return FileResponse(file, headers={**PAGE_HEADERS, **({"cache-control": keep} if keep else {})})
 
     return app
 
