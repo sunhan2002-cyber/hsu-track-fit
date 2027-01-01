@@ -98,6 +98,9 @@ def fake_assistant(name, payload):
         blank = {"professor": None, "section": None, "credits": None, "category": None, "trackSlot": None, "term": None}
         body = {"courses": [{**blank, "title": "합성 머신러닝 실습", "professor": "김하나", "section": "02", "credits": 3,
                              "category": "major_elective", "trackSlot": 1, "term": "2027-1"}]}  # 적히지 않은 값도 일부러 채운다.
+    elif name == "plan_fixes":
+        body = {"summary": "두 안은 듣는 학기에서 갈립니다.", "options": [
+            {"id": option["id"], "text": f"검증용 설명입니다. {option['credits'][0]}으로 바뀝니다."} for option in payload["options"]]}
     else:
         body = {"summary": "요청과 가까운 후보를 골랐습니다.", "picks": [
             {"id": row.split("|")[0], "reason": f"검증용 이유: {row.split('|')[1]}"} for row in payload["rows"][:2]] + [{"id": "C999", "reason": "없는 후보"}]}

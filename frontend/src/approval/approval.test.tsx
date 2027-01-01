@@ -111,6 +111,7 @@ describe("승인 전 확인 (W2-GH-03)", () => {
         { courseId: "SYN-COURSE-01", term: "2027-2", kind: "course", status: "planned" },
       ],
       activities: undefined,
+      reason: "추천에서 고른 항목을 넣음", // 저장본 이력에 남는다
     });
   });
 
@@ -299,6 +300,7 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
           { itemId: "I1", courseId: "SYN-COURSE-03", term: "2027-1", kind: "course", status: "planned" },
           { courseId: "SYN-COURSE-01", term: "2027-2", kind: "course", status: "planned" },
         ],
+        reason: "추천에서 고른 항목을 넣음",
       },
     ]);
     expect(screen.queryByRole("button", { name: /승인하고/ })).toBeNull(); // 저장한 승인을 다시 보낼 수 없다

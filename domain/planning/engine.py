@@ -255,7 +255,7 @@ def check_plan(profile, plan, data, *, on, max_credits=None):
             if Decimal(str(total)) > limit:
                 add("USER_LOAD_EXCEEDED", "USER-MAX-CREDITS", "verified",
                     [i["itemId"] for i in active if i["term"] == term and i["status"] != "completed"],
-                    message=f"{term}: {total}학점, 학생 설정 {max_credits}학점 초과")
+                    message=f"{term[:4]}년 {term[-1]}학기에 {total:g}학점을 담아 내가 정한 {float(limit):g}학점을 넘었습니다.")
     return {"roadmapId": plan["roadmapId"], "version": plan["version"], "issues": issues,
             "credits": credits, "assessmentStatus": "needs_review" if any(i["status"] == "needs_review" for i in issues) else "checked",
             "coverage": "loaded_rules_only", "graduationDecision": "not_evaluated"}

@@ -77,8 +77,10 @@ class RealAccountCase(ServerCase):
     def check(self, roadmap_id):
         return self.ok(self.client.post(f"/api/roadmaps/{roadmap_id}/checks", json={"remainingTerms": 2}))
 
-    def missing(self):
-        return [m["courseCode"] for m in self.graduation()[0]["missingRequirements"]]
+    def missing(self, **query):
+        """이 파일의 합성 시간표에 있는 과목만. 공식 교육과정의 전공필수는 따로 확인한다."""
+        rows = self.ok(self.client.get("/api/graduation", params=query))["missingRequirements"]
+        return [m["courseCode"] for m in rows if m["courseCode"] in {o["courseCode"] for o in TIMETABLE["offerings"]}]
 
 
 class AcademicProfileTests(RealAccountCase):
@@ -153,14 +155,14 @@ class RequiredCourseTests(RealAccountCase):
         self.assertEqual([], self.missing())  # 이력을 불러오기 전에는 이미 들은 과목을 빠졌다고 하지 않는다.
         self.school()
         self.assertEqual(["V024902", "V022901"], self.missing())
-        need = self.graduation()[0]["missingRequirements"][0]
+        need = next(m for m in self.graduation()[0]["missingRequirements"] if m["courseCode"] == "V024902")
         self.assertEqual(("needs_review", "majorRequired1"), (need["sourceStatus"], need["areaId"]))
         self.assertIn("웹공학트랙 전공필수로 2026-2 시간표에 올라 있는데", need["reason"])
 
         roadmap = self.plan()
         issues = [i for i in self.check(roadmap)["checks"]["issues"] if i["code"] == "REQUIRED_COURSE_MISSING"]
         self.assertEqual(["needs_review"] * 2, [i["status"] for i in issues])
-        self.assertIn("합성 웹 필수 나", issues[0]["message"])
+        self.assertIn("공식 교육과정이나 최근 시간표에 올라 있는 과목이 이수 내역과 계획에 없습니다", issues[0]["message"])
         self.ok(self.tell(courseTracks=TRACKS))  # 학적을 알려 주면 남은 학점으로 말한다.
         issues = [i for i in self.check(roadmap)["checks"]["issues"] if i["code"] == "REQUIRED_COURSE_MISSING"]
         self.assertEqual(["action_required"] * 2, [i["status"] for i in issues])
@@ -169,8 +171,7 @@ class RequiredCourseTests(RealAccountCase):
         self.assertIn("웹공학트랙 전공필수", " ".join(a["reason"] for a in [today["topAction"], *today["nextActions"]] if a))
 
         planned = self.plan("V024902")
-        self.assertEqual(["V022901"], [m["courseCode"] for m in self.ok(
-            self.client.get("/api/graduation", params={"roadmapId": planned}))["missingRequirements"]])
+        self.assertEqual(["V022901"], self.missing(roadmapId=planned))
 
     def test_a_course_already_taken_under_another_code_is_not_missing(self):
         self.school([*COURSES, grade("2023-2", "V999901", "합성 웹필수나", "major_required")])

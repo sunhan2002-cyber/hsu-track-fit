@@ -2,7 +2,7 @@
 import sqlite3
 import threading
 
-from server import db, seed
+from server import course_facts, db, seed
 from tests.server.support import COURSE_1, STUDENT_1, STUDENT_2, ServerCase
 
 
@@ -18,7 +18,8 @@ class DatabaseTests(ServerCase):
 
     def test_seed_twice_keeps_rows_and_user_copies(self):
         first = self.counts()
-        self.assertEqual({"students": 4, "courses": 10, "rules": 4, "calendar": 2, "roadmaps": 2, "roadmap_items": 4}, first)
+        # 시연용 과목 10개에 공식 교육과정의 과목을 더한다.
+        self.assertEqual({"students": 4, "courses": 10 + len(course_facts.curriculum()), "rules": 4, "calendar": 2, "roadmaps": 2, "roadmap_items": 4}, first)
         client = self.session()
         plan = self.ok(client.get("/api/roadmaps"))[0]
         self.ok(client.patch(f"/api/roadmaps/{plan['roadmapId']}", json={"expectedVersion": 1, "items": []}))

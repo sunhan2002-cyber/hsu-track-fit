@@ -706,6 +706,22 @@
       "CheckRequest": {
         "additionalProperties": false,
         "properties": {
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemInput"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "저장하지 않은 편집본. 보내면 저장본 대신 이 계획을 점검한다. itemId는 화면이 정한 값도 되며 결과의 itemIds와 수정안이 그 값을 그대로 쓴다. 아무것도 저장하지 않는다.",
+            "title": "Items"
+          },
           "maxCredits": {
             "anyOf": [
               {
@@ -717,6 +733,7 @@
                 "type": "null"
               }
             ],
+            "description": "빠지면 로드맵에 저장해 둔 값을 쓰고, null이면 상한 없이 점검한다.",
             "title": "Maxcredits"
           },
           "remainingTerms": {
@@ -737,7 +754,7 @@
         "type": "object"
       },
       "Checks": {
-        "description": "checks·progress는 docs/contracts/planning-domain-v1.md의 도메인 결과 그대로다.",
+        "description": "checks·progress는 docs/contracts/planning-domain-v1.md의 도메인 결과다. 서버가 checks.limits와 문제마다 key·fixes·fixedWith를 더한다.",
         "properties": {
           "checks": {
             "additionalProperties": true,
@@ -808,7 +825,18 @@
             "title": "Credits",
             "type": "number"
           },
+          "curriculumTerms": {
+            "default": [],
+            "description": "공식 교육과정에 적힌 학년과 학기(3-1은 3학년 1학기). 내 트랙의 표를 먼저 쓴다. 그 학기에 개설된다는 확인은 아니다.",
+            "items": {
+              "pattern": "^[1-4]-[12]$",
+              "type": "string"
+            },
+            "title": "Curriculumterms",
+            "type": "array"
+          },
           "offerings": {
+            "description": "비어 있으면 시간표에는 없고 공식 교육과정에만 있는 과목이다",
             "items": {
               "$ref": "#/components/schemas/Offering"
             },
@@ -1432,6 +1460,146 @@
         "title": "Evidence",
         "type": "object"
       },
+      "FixExplanation": {
+        "description": "수정안의 차이 설명. mode가 rules면 AI 없이 계산한 값으로 쓴 것이고, 까닭이 notice에 온다.",
+        "properties": {
+          "mode": {
+            "enum": [
+              "ai",
+              "cached",
+              "rules"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/FixLine"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "remainingToday": {
+            "title": "Remainingtoday",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage"
+          }
+        },
+        "required": [
+          "mode",
+          "notice",
+          "usage",
+          "remainingToday",
+          "summary",
+          "options"
+        ],
+        "title": "FixExplanation",
+        "type": "object"
+      },
+      "FixLine": {
+        "properties": {
+          "id": {
+            "enum": [
+              "A",
+              "B"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "FixLine",
+        "type": "object"
+      },
+      "FixQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemInput"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "저장하지 않은 편집본. 보내면 저장본 대신 이 계획을 점검한다. itemId는 화면이 정한 값도 되며 결과의 itemIds와 수정안이 그 값을 그대로 쓴다. 아무것도 저장하지 않는다.",
+            "title": "Items"
+          },
+          "key": {
+            "description": "점검 결과의 문제 key",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "maxCredits": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "빠지면 로드맵에 저장해 둔 값을 쓰고, null이면 상한 없이 점검한다.",
+            "title": "Maxcredits"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "FixQuestion",
+        "type": "object"
+      },
       "GenerateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1452,7 +1620,7 @@
         "type": "object"
       },
       "Graduation": {
-        "description": "basis와 trackChoices 밖은 domain/planning/graduation.py의 결과다. 실제 학생의 총학점·포인트는 학교 화면 값을,\n전공필수 누락은 최근 시간표의 구분을 서버가 더한다.",
+        "description": "basis와 trackChoices 밖은 domain/planning/graduation.py의 결과다. 실제 학생의 총학점·포인트는 학교 화면 값을,\n전공필수 누락은 공식 교육과정과 최근 시간표의 구분을 서버가 더한다.",
         "properties": {
           "areas": {
             "items": {
@@ -2594,6 +2762,18 @@
             "title": "Items",
             "type": "array"
           },
+          "maxCredits": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학생이 정한 학기당 최대 학점. 정하지 않았으면 null",
+            "title": "Maxcredits"
+          },
           "roadmapId": {
             "title": "Roadmapid",
             "type": "string"
@@ -2664,6 +2844,30 @@
         "title": "RoadmapCreate",
         "type": "object"
       },
+      "RoadmapLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "maxCredits": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학생이 정한 학기당 최대 학점. null이면 정하지 않는다.",
+            "title": "Maxcredits"
+          }
+        },
+        "required": [
+          "maxCredits"
+        ],
+        "title": "RoadmapLimit",
+        "type": "object"
+      },
       "RoadmapUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -2706,6 +2910,20 @@
             "maxItems": 200,
             "title": "Items",
             "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "저장본 이력에 남길 바꾼 이유. 예: 적용한 수정안의 이름",
+            "title": "Reason"
           }
         },
         "required": [
@@ -2713,6 +2931,53 @@
           "items"
         ],
         "title": "RoadmapUpdate",
+        "type": "object"
+      },
+      "RoadmapVersion": {
+        "description": "저장본 하나의 내용 전체. 되돌릴 때는 화면이 이 내용을 편집본에 올리고 학생이 새 저장본으로 저장한다.",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "savedAt": {
+            "title": "Savedat",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "savedAt",
+          "reason",
+          "items",
+          "activities"
+        ],
+        "title": "RoadmapVersion",
         "type": "object"
       },
       "SchoolApply": {
@@ -3157,7 +3422,7 @@
                 "type": "null"
               }
             ],
-            "description": "과목코드로 미루어 본 트랙. 학생이 저장하기 전에는 계산에 쓰지 않는다.",
+            "description": "미루어 본 트랙. 이수한 과목은 학생이 저장하기 전에는 계산에 쓰지 않고, 계획한 과목은 전공필수인 트랙으로 예상치를 센다.",
             "title": "Suggestedslot"
           }
         },
@@ -5574,6 +5839,7 @@
     },
     "/api/roadmaps/{roadmap_id}/checks": {
       "post": {
+        "description": "저장본이나 편집본의 점검과 문제마다의 수정안. 아무것도 저장하지 않는다.",
         "operationId": "check_roadmap_api_roadmaps__roadmap_id__checks_post",
         "parameters": [
           {
@@ -5629,6 +5895,179 @@
           }
         },
         "summary": "Check Roadmap"
+      }
+    },
+    "/api/roadmaps/{roadmap_id}/fixes/explanation": {
+      "post": {
+        "description": "같은 계획을 다시 점검해 그 문제의 수정안을 설명한다. AI를 쓸 수 없으면 규칙이 계산한 값으로 설명한다.",
+        "operationId": "explain_fixes_api_roadmaps__roadmap_id__fixes_explanation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roadmap_id",
+            "required": true,
+            "schema": {
+              "title": "Roadmap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixExplanation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Explain Fixes"
+      }
+    },
+    "/api/roadmaps/{roadmap_id}/limit": {
+      "put": {
+        "operationId": "set_roadmap_limit_api_roadmaps__roadmap_id__limit_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roadmap_id",
+            "required": true,
+            "schema": {
+              "title": "Roadmap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadmapLimit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roadmap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Set Roadmap Limit"
+      }
+    },
+    "/api/roadmaps/{roadmap_id}/versions": {
+      "get": {
+        "description": "저장본 이력. 최근 것부터 30개까지 남긴다.",
+        "operationId": "roadmap_versions_api_roadmaps__roadmap_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roadmap_id",
+            "required": true,
+            "schema": {
+              "title": "Roadmap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoadmapVersion"
+                  },
+                  "title": "Response Roadmap Versions Api Roadmaps  Roadmap Id  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Roadmap Versions"
       }
     },
     "/api/school-records": {

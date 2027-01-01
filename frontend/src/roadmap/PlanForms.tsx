@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { categoryText, kindsOf, MINE, UNKNOWN, type TrackScope } from "./categories";
 import { activityKinds, courseCategories, credits } from "./labels";
+import { curriculumText } from "./offering";
 import { TermInput } from "./PlanRows";
 import type { Catalog } from "./roadmapApi";
 import { FIRST_PLAN_TERM, planTermError } from "./terms";
@@ -120,6 +121,7 @@ export function AddItemForm({
             <option key={course.courseId} value={course.courseId}>
               {course.title} ({course.custom ? "직접 입력" : course.courseId}) · {credits(course.credits)}
               {categoryText(course, tracks) ? ` · ${categoryText(course, tracks)}` : ""}
+              {curriculumText(course) ? ` · ${curriculumText(course)}` : ""}
               {course.sourceStatus === "synthetic" ? " · 합성" : ""}
             </option>
           ))}
@@ -130,7 +132,7 @@ export function AddItemForm({
         편집본에 추가
       </button>
       <p id={hintId} className="hint">
-        {FIRST_PLAN_TERM}부터 1학기는 2027-1, 2학기는 2027-2처럼 적습니다. 과목 목록은 2026-2 시간표 기준이며, 개설 여부는 그 학기 공식 시간표가 나와야 확정됩니다.
+        {FIRST_PLAN_TERM}부터 1학기는 2027-1, 2학기는 2027-2처럼 적습니다. 과목 목록은 2026-2 시간표와 공식 교육과정을 합친 것이며, 개설 여부는 그 학기 공식 시간표가 나와야 확정됩니다.
         {onWriteOwn && (
           <>
             {" "}

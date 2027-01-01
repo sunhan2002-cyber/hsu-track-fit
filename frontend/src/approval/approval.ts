@@ -119,4 +119,5 @@ export const toRoadmapChange = (draft: Draft, expectedHistoryVersion?: number): 
   items: toPayload(draft),
   activities: toActivities(draft),
   expectedHistoryVersion,
+  reason: "추천에서 고른 항목을 넣음",
 });

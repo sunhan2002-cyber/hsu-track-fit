@@ -1313,7 +1313,63 @@ export async function week2Scenarios({
       await ctx.close();
     });
 
-  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
+  // ---------------------------------------------------------------- 계획 문제의 수정안
+  const planFixes = () =>
+    group("W2 계획 문제와 수정안", async () => {
+      const { ctx, page, writes, roadmap } = await persona("P8");
+      const saves = () => writes.filter((request) => request.startsWith("PATCH")).length;
+      const box = page.getByRole("region", { name: "계획 문제와 수정안", exact: true });
+      await step(page, "W2-PLAN-FIX", "필수과목을 빼면 근거와 두 수정안이 나오고, 차이를 듣고 하나를 적용해 저장하면 경고가 사라지며 학점이 갱신된다 (가짜 모델)", async () => {
+        await startAs(page, "SYN-STU-01");
+        await menu(page, "로드맵");
+        await page.getByTestId("no-issues").waitFor();
+        await page.getByLabel("내가 정한 학기당 최대 학점").fill("6");
+        await button(page, "이 학점으로 점검").click();
+        // 필수과목을 빼고 그 자리를 다른 과목으로 채운다. 저장하지 않아도 바로 점검한다.
+        await page.getByRole("button", { name: /SYN-COURSE-01.*2027-1 삭제$/ }).click();
+        await addCourse(page, "SYN-COURSE-03", "2027-1");
+        await addCourse(page, "SYN-COURSE-04", "2027-1");
+        const options = box.locator('[data-code="REQUIRED_COURSE_MISSING"] .fix');
+        await options.nth(1).waitFor();
+        const titles = await options.getByRole("heading").allInnerTexts();
+        expect(titles[0].includes("2027년 1학기에 자료구조 학습 실습 넣고") && titles[1].includes("담은 과목은 그대로 두고"), "자리를 만드는 안과 그대로 두는 안이 아닙니다.", titles);
+        await button(page, "두 안의 차이 설명 듣기").click();
+        const mode = await page.getByTestId("fix-explanation").getAttribute("data-mode");
+        await page.setViewportSize({ width: 360, height: 780 });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        await shot(page, "w2-plan-fix-360");
+        await page.setViewportSize({ width: 1280, height: 900 });
+        expect(mode === "ai" && overflow <= 0, "설명이 없거나 360px에서 가로로 넘칩니다.", { mode, overflow });
+        await options.first().getByRole("button", { name: /적용$/ }).click();
+        await page.getByTestId("fix-applied").waitFor();
+        await page.getByTestId("no-issues").waitFor();
+        expect(saves() === 0, "적용만 했는데 저장 요청이 나갔습니다.", writes);
+        await shot(page, "w2-plan-fix-applied");
+        await save(page);
+        await versionIs(page, 2);
+        const saved = await roadmap();
+        // SYN-COURSE-02는 1학기에만 열리는 과목이라 2027-2가 아니라 2028-1로 옮긴다.
+        expect(same(plan(saved), ["SYN-COURSE-01@2027-1", "SYN-COURSE-02@2028-1", "SYN-COURSE-03@2027-1", "SYN-COURSE-04@2027-1"]), "적용한 안과 저장된 계획이 다릅니다.", plan(saved));
+        expect((await page.getByTestId("credits").innerText()).includes("2027-1: 6학점, 2028-1: 3학점"), "학기별 학점이 갱신되지 않았습니다.");
+        return { titles, mode, plan: plan(saved), realOpenAiCalled: false };
+      });
+      await step(page, "W2-PLAN-RESTORE", "저장본 이력에서 바꾼 이유와 내용을 보고, 처음 계획을 편집본에 올려 새 저장본으로 저장한다", async () => {
+        await button(page, "이전 계획 보기").click();
+        const list = page.getByTestId("versions");
+        const latest = await list.locator('[data-version="2"]').innerText();
+        expect(latest.includes("2027년 1학기에 자료구조 학습 실습 넣고") && latest.includes("소프트웨어 검증 실습 옮김"), "바꾼 이유나 내용이 이력에 없습니다.", latest);
+        await button(page, "저장본 1의 계획으로 되돌리기").click();
+        await save(page);
+        await versionIs(page, 3);
+        const saved = await roadmap();
+        expect(same(plan(saved), ["SYN-COURSE-01@2027-1", "SYN-COURSE-02@2027-1"]) && saved.maxCredits === 6, "처음 계획으로 돌아가지 않았습니다.", saved);
+        await list.locator('[data-version="3"]').waitFor();
+        return { version: saved.version, plan: plan(saved), latest };
+      });
+      await ctx.close();
+    });
+
+  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
   if (!aiAppliedRules) {
     skip("W2-P3-AI-WAIVER", AI_WAIVER, NO_AI_RULES);
     skip("W2-SEC-SELF-APPROVAL", SELF_APPROVAL, NO_AI_RULES);

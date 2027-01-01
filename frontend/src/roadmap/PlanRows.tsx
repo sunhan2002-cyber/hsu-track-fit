@@ -26,9 +26,11 @@ export function OfferingText({ course, term }: { course: Course | undefined; ter
 }
 
 /** 한 학기의 과목 카드. 학점은 담아 둔 과목을 더한 값이고, 졸업 인정은 저장한 뒤 서버 점검으로 확인한다. */
-export function TermCard({ term, amount, empty, disabled, onAdd, children }: {
+export function TermCard({ term, amount, over, empty, disabled, onAdd, children }: {
   term: string;
   amount: string;
+  /** 점검에서 학점 상한을 넘은 학기인지. */
+  over: boolean;
   /** 담은 과목이 하나도 없는지. */
   empty: boolean;
   disabled: boolean;
@@ -41,7 +43,7 @@ export function TermCard({ term, amount, empty, disabled, onAdd, children }: {
     <section className="term" aria-labelledby={id} data-term={term}>
       <header>
         <h3 id={id}>{termName(term)}</h3>
-        <span>{amount}</span>
+        <span data-over={over}>{over ? `${amount} · 상한을 넘었어요` : amount}</span>
       </header>
       {empty && <p className="sub">아직 정한 과목이 없어요.</p>}
       <ul>{children}</ul>
@@ -67,6 +69,8 @@ type RowProps = {
   problem(change: Change): string | null;
   /** 같은 학기에 같은 항목이 또 있는지. */
   repeated: boolean;
+  /** 점검에서 교육과정이나 개설 규칙과 다른 학기로 나온 과목인지. */
+  offTerm?: boolean;
   onEdit(change: Change): void;
   onUndo(): void;
   onRemove(): void;
@@ -111,7 +115,7 @@ const rowState = (item: DraftItem) => {
 };
 
 /** 저장된 값에서 무엇이 바뀌었는지 짧게 알린다. */
-function StateTags({ item, repeated }: Pick<RowProps, "item" | "repeated">) {
+function StateTags({ item, repeated, offTerm }: Pick<RowProps, "item" | "repeated" | "offTerm">) {
   const state = rowState(item);
   return (
     <>
@@ -119,6 +123,7 @@ function StateTags({ item, repeated }: Pick<RowProps, "item" | "repeated">) {
       {state === "removed" && <span className="tag">삭제 예정</span>}
       {state === "edited" && <span className="tag">수정 · 저장 전 ({savedText(item)}에서 바꿈)</span>}
       {repeated && <span className="tag">같은 학기에 또 있음</span>}
+      {offTerm && <span className="tag">열리는 학기 확인 필요</span>}
     </>
   );
 }
@@ -129,7 +134,7 @@ function savedText(item: DraftItem) {
   return item.title === item.saved.title ? item.saved.term : `${item.saved.term} · ${item.saved.title}`;
 }
 
-function PlanRow({ item, name, title, terms, locked, problem, repeated, onEdit, onUndo, onRemove, onRestore, children }: RowProps & { title: string; children: ReactNode }) {
+function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, children }: RowProps & { title: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const state = rowState(item);
   const label = `${name} ${item.term}`;
@@ -138,7 +143,7 @@ function PlanRow({ item, name, title, terms, locked, problem, repeated, onEdit, 
       <div className="row-text">
         <b>{item.removed ? <del>{title}</del> : title}</b>
         <small>{children}</small>
-        <StateTags item={item} repeated={repeated} />
+        <StateTags item={item} repeated={repeated} offTerm={offTerm} />
       </div>
       <div className="row-actions">
         {item.removed ? (

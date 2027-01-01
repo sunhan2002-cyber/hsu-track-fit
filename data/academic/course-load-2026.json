@@ -1,0 +1,11 @@
+{
+  "checkedOn": "2027-01-01",
+  "sourceTitle": "수강신청 안내 및 학업이수가이드(2026학년도 1학기)",
+  "sourceUrl": "https://www.hansung.ac.kr/bbs/hansung/2127/60429/download.do",
+  "sourceNote": "6쪽의 학기당 신청 학점과 11쪽의 학점이월제에서 숫자만 옮겼다. 2027학년도 안내는 아직 찾지 못했다.",
+  "limits": [
+    {"cohortYear": [2016, 9999], "maximum": 18, "extra": 3},
+    {"cohortYear": [1900, 2015], "maximum": 20, "extra": 3}
+  ],
+  "extraCondition": "직전 학기에 15학점 이상을 평점 4.0 이상으로 F 없이 이수했거나 이월한 학점이 있을 때"
+}

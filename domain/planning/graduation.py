@@ -1,6 +1,8 @@
 """Evaluate adopted graduation rules against normalized, student-scoped records."""
 
 from collections import defaultdict
+from copy import deepcopy
+from functools import lru_cache
 import json
 from pathlib import Path
 
@@ -13,11 +15,18 @@ _STATES = {"completed", "registered", "planned", "failed", "cancelled"}
 _CSE_TRACKS = {"V021", "V022", "V023", "V024"}
 
 
-def load_rules(key):
+@lru_cache(maxsize=1)
+def _bundles():
+    """한 번만 읽어 함께 쓰는 원본. 계획을 바꿔 가며 여러 번 점검하므로 파일을 다시 읽지 않는다. 고치지 않는다."""
     with _DATA.open(encoding="utf-8") as stream:
-        return json.load(stream)[key]
+        return json.load(stream)
 
 
+def load_rules(key):
+    return deepcopy(_bundles()[key])
+
+
+@lru_cache(maxsize=1)
 def _programs():
     with _DATA.with_name("programs-2026.json").open(encoding="utf-8") as stream:
         return {row["code"]: row for row in json.load(stream) if row["code"]}
@@ -69,7 +78,7 @@ def evaluate_student_graduation(profile, *, courses, plans=(), points=None, evid
     elif path == "futureplus" and primary == "W020" and not secondary:
         bundles.append("hotel-capstone")
 
-    selected = [load_rules(key) for key in bundles]
+    selected = [_bundles()[key] for key in bundles]
     ruleset = {
         "version": "+".join(bundle["version"] for bundle in selected) or "unresolved-w2",
         "rules": [rule for bundle in selected for rule in bundle["rules"]],
