@@ -98,6 +98,10 @@ class AdviceTests(ServerCase):
         self.assertEqual(advice.MAX_PICKS, len(programs["picks"]))
         self.assertIn("목표·관심 키워드", programs["picks"][0]["reason"])
         self.assertIn("내 이력의 목표·관심과 활동", programs["summary"])
+        same = self.ask(goals=["no_exam"], focus="program", useAi=False)  # 평가 비율 조건은 비교과에 쓰지 않는다
+        self.assertEqual(programs["picks"], same["picks"])
+        self.assertIn("그 조건은 빼고", same["summary"])
+        self.assertIsNone(same["evaluationNote"])
         courses = self.ask(text="다음 학기에 어떤 전공을 들으면 좋을까요?", useAi=False)
         self.assertTrue(courses["picks"] and all(p["type"] == "course" and p["course"]["kind"] == "major" for p in courses["picks"]))
         self.assertIn("필수 과목 여부", courses["summary"])
