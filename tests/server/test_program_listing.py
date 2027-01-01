@@ -90,3 +90,43 @@ class RefreshTests(ServerCase):
         self.assertIn("합성 공고 1", [p["title"] for p in result["programs"]])
         self.assertTrue(result["programNotice"].startswith("2027-01-02에 읽은 공식 비교과 공고입니다."), result["programNotice"])
         self.app = original
+
+
+class CounsellingTests(ServerCase):
+    """트랙을 고르기 전에 받을 수 있는 상담 공고. 신청 가능 여부는 그 시각과 가장 최근에 읽은 학교 목록으로만 말한다."""
+    def counsel(self, *programs):
+        with db.opened(self.settings.db_path) as conn, patch.object(program_catalog, "bundled", lambda: self.bundled):
+            conn.execute("INSERT OR REPLACE INTO program_listing VALUES (1, '2027-03-02', ?)", (json.dumps(programs),))
+            return program_catalog.counselling(conn, self.clock())
+
+    def setUp(self):
+        super().setUp()
+        self.clock.now = self.clock.now.replace(year=2027, month=3, day=2)
+        self.bundled = [self.notice(1, "전공설계지도(AA) 상담", "2026-09-01T10:00:00+09:00", "2026-12-31T17:00:00+09:00")]
+
+    def notice(self, pid, title, opens=None, closes=None):
+        return {**program(pid, "2027-03-02"), "title": title, "application": opens and {"opensAt": opens, "closesAt": closes}}
+
+    def test_open_notices_come_before_later_and_undated_ones(self):
+        found = self.counsel(
+            self.notice(2, "전공트랙팀상담 안내"), self.notice(3, "2027-1 트랙 설명회", "2027-03-10T09:00:00+09:00", "2027-03-20T18:00:00+09:00"),
+            self.notice(4, "1학기 전공트랙팀상담", "2027-03-02T09:00:00+09:00", "2027-03-09T18:00:00+09:00"),
+            self.notice(5, "지난 전공 박람회", "2027-01-02T09:00:00+09:00", "2027-02-09T18:00:00+09:00"),
+            self.notice(6, "겨울방학 글방", "2027-03-02T09:00:00+09:00", "2027-03-09T18:00:00+09:00"))
+        self.assertEqual([("1학기 전공트랙팀상담", "open"), ("2027-1 트랙 설명회", "upcoming"), ("전공트랙팀상담 안내", "unknown")],
+                         [(n["title"], n["status"]) for n in found["notices"]])
+        self.assertEqual(("트랙 팀상담", "2027-03-02"), (found["title"], found["listedOn"]))
+        self.assertTrue(all(found[k].startswith("https://") for k in ("sourceUrl", "officeUrl", "listUrl")))
+
+    def test_without_one_the_last_closed_notice_is_shown_as_closed(self):
+        self.assertEqual([("전공설계지도(AA) 상담", "closed")], [(n["title"], n["status"]) for n in self.counsel()["notices"]])
+        later = self.notice(5, "지난 전공 박람회", "2027-01-02T09:00:00+09:00", "2027-02-09T18:00:00+09:00")
+        self.assertEqual(["지난 전공 박람회"], [n["title"] for n in self.counsel(later)["notices"]])
+
+    def test_a_notice_the_school_took_down_is_never_open(self):
+        self.bundled = [self.notice(1, "전공설계지도(AA) 상담", "2027-03-01T10:00:00+09:00", "2027-12-31T17:00:00+09:00")]
+        self.assertEqual([], self.counsel()["notices"])
+
+    def test_the_track_page_gets_the_same_answer(self):
+        counsel = self.ok(self.session().get("/api/tracks"))["counsel"]
+        self.assertEqual(("트랙 팀상담", ["closed"]), (counsel["title"], [n["status"] for n in counsel["notices"]]))

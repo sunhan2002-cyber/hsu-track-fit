@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -493,6 +493,22 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
                 raise not_found("ROADMAP")
             roadmapId = plan["roadmapId"]
         return plan_checks.check(conn, scope, roadmapId, clock(), fixes=False)
+
+    # --- 상담 자료 ---
+
+    @app.get("/api/consultation", response_model=s.Consultation)
+    def consultation_sheet(scope: Scope, conn: Read, roadmapId: str | None = None, grades: bool = False):
+        """계획, 이수 현황, 부족 요건, 확인할 질문, 자료 기준일. roadmapId를 생략하면 대표 계획이고, 성적은 grades=true일 때만 넣는다."""
+        return consultation.sheet(conn, scope, clock(), roadmapId, grades)
+
+    @app.put("/api/consultation/notes")
+    def save_consultation_notes(body: s.ConsultationNotes, scope: Scope, conn: Write) -> dict[str, list[str]]:
+        return consultation.save_notes(conn, scope, body.model_dump(), clock())
+
+    @app.post("/api/consultation/questions", response_model=s.ConsultationIdeas)
+    def suggest_questions(body: s.ConsultationAsk, scope: Scope):
+        """AI가 상담 질문을 더 제안한다. 학번·성적·들은 과목은 보내지 않는다."""
+        return consultation.suggest(settings.db_path, scope, settings.policy, clock, body.model_dump(), assistant_call)
 
     # --- 문서·작업 ---
 

@@ -252,6 +252,19 @@ class FixQuestion(PlanToCheck):
     key: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] = Field(description="점검 결과의 문제 key")
 
 
+class ConsultationNotes(Request):
+    """상담 자료에서 학생이 정한 것. 보낸 값으로 모두 바꾼다."""
+    studentId: Id
+    hidden: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=60)]], Field(max_length=40)] = Field(description="자료에서 뺀 질문의 id")
+    own: Annotated[list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]], Field(max_length=10)] = Field(description="직접 적은 질문")
+
+
+class ConsultationAsk(Request):
+    studentId: Id
+    roadmapId: Id | None = Field(None, description="빠지면 대표 계획")
+    text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = Field("", description="상담에서 이야기하고 싶은 것")
+
+
 class GenerateRequest(Request):
     pageNumbers: Annotated[list[int], Field(min_length=1, max_length=30)]
 
@@ -553,6 +566,37 @@ class ComparedPlan(BaseModel):
 class PlanComparison(BaseModel):
     studentId: str
     plans: list[ComparedPlan]
+
+
+class ConsultationQuestion(BaseModel):
+    id: str
+    text: str
+    why: str = Field(description="이 질문을 만든 까닭")
+
+
+class Consultation(BaseModel):
+    """상담 자료 한 장. 점검 결과는 참고용이며 공식 졸업 판정이 아니다."""
+    studentId: str
+    asOf: str
+    goal: str | None
+    interests: list[str]
+    student: dict[str, Any] = Field(description="{isSynthetic, year, term, cohortYear, graduationMonth, tracks}. 앱이 모르는 이름과 학번은 없다.")
+    plan: dict[str, Any] | None = Field(description="학기별 과목과 활동 {name, isMain, version, updatedAt, plannedCredits, terms}. 계획이 없으면 null")
+    record: dict[str, Any] = Field(description="{earnedCredits, fromSchool, gpa, courses, activities}. gpa와 과목의 grade는 grades=true일 때만 채운다.")
+    areas: list[dict[str, Any]]
+    issues: list[dict[str, str]]
+    questions: list[ConsultationQuestion]
+    notes: dict[str, list[str]] = Field(description="{hidden, own}")
+    sources: list[dict[str, str | None]] = Field(description="자료마다의 기준일 [{label, date, url}]")
+    counsel: dict[str, Any] = Field(description="학교의 트랙 상담 제도와 공고")
+
+
+class ConsultationIdeas(BaseModel):
+    """AI가 제안한 질문. mode가 rules면 AI를 쓰지 못한 것이고 까닭이 notice에 온다. 저장하지 않는다."""
+    mode: Literal["ai", "cached", "rules"]
+    notice: str | None
+    questions: list[str]
+    remainingToday: int
 
 
 class Today(BaseModel):
