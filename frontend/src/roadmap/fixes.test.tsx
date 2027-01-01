@@ -60,7 +60,7 @@ const item = (itemId: string, courseId: string, term: string) => ({ itemId, cour
 function planServer(overrides: Record<string, Handler> = {}, find: (rows: readonly Row[]) => Issue[] = problems) {
   const store: { roadmap: Roadmap; versions: RoadmapVersion[] } = {
     roadmap: {
-      roadmapId: ID, studentId: A.studentId, version: 1, sourceRoadmapId: null, updatedAt: "2026-12-16T02:00:00+00:00", maxCredits: null, activities: [],
+      roadmapId: ID, studentId: A.studentId, version: 1, name: "1안", isMain: true, sourceRoadmapId: null, updatedAt: "2026-12-16T02:00:00+00:00", maxCredits: null, activities: [],
       items: [item("I1", "C-MUST", "2027-2"), item("I2", "C-PICK", "2027-2"), item("I3", "C-FREE", "2028-2")],
     },
     versions: [],
@@ -83,7 +83,7 @@ function planServer(overrides: Record<string, Handler> = {}, find: (rows: readon
       keep(reason ?? null);
       return json(200, store.roadmap);
     },
-    [`PUT /roadmaps/${ID}/limit`]: ({ body }) => {
+    [`PATCH /roadmaps/${ID}/settings`]: ({ body }) => {
       store.roadmap = { ...store.roadmap, maxCredits: (body as { maxCredits: number | null }).maxCredits };
       return json(200, store.roadmap);
     },
@@ -277,7 +277,7 @@ describe("내가 정한 학기당 최대 학점", () => {
     removeMust();
     fireEvent.change(box(), { target: { value: "15" } });
     click("이 학점으로 점검");
-    await waitFor(() => expect(server.bodies("PUT", `/roadmaps/${ID}/limit`)).toEqual([{ maxCredits: 15 }]));
+    await waitFor(() => expect(server.bodies("PATCH", `/roadmaps/${ID}/settings`)).toEqual([{ maxCredits: 15 }]));
     await waitFor(() => expect(box().hasAttribute("disabled")).toBe(false));
     expect(box().value).toBe("15");
     expect(within(card("2027-2")).getByText("삭제 예정")).toBeTruthy();
@@ -285,11 +285,11 @@ describe("내가 정한 학기당 최대 학점", () => {
 
     fireEvent.change(box(), { target: { value: "" } });
     click("이 학점으로 점검");
-    await waitFor(() => expect(server.bodies("PUT", `/roadmaps/${ID}/limit`)).toEqual([{ maxCredits: 15 }, { maxCredits: null }]));
+    await waitFor(() => expect(server.bodies("PATCH", `/roadmaps/${ID}/settings`)).toEqual([{ maxCredits: 15 }, { maxCredits: null }]));
   });
 
   it("저장하지 못하면 적은 값을 남기고 오류를 알린다", async () => {
-    await open(planServer({ [`PUT /roadmaps/${ID}/limit`]: () => apiError(400, "INVALID_INPUT", "1에서 100 사이여야 합니다.") }));
+    await open(planServer({ [`PATCH /roadmaps/${ID}/settings`]: () => apiError(400, "INVALID_INPUT", "1에서 100 사이여야 합니다.") }));
     fireEvent.change(box(), { target: { value: "99" } });
     click("이 학점으로 점검");
     await within(screen.getByRole("form", { name: "학기당 최대 학점" })).findByText("저장하지 못했습니다");

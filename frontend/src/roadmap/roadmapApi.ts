@@ -81,6 +81,10 @@ export type Roadmap = {
   roadmapId: string;
   studentId: string;
   version: number;
+  /** 학생이 붙인 이름. 붙이지 않았으면 1안, 2안처럼 온다. */
+  name: string;
+  /** 졸업 점검, 이번 주 할 일, 추천이 기준으로 삼는 대표 계획인지. */
+  isMain: boolean;
   sourceRoadmapId: string | null;
   updatedAt: string;
   /** 학생이 정한 학기당 최대 학점. 정하지 않았으면 null. */
@@ -107,6 +111,17 @@ export type RoadmapChange = {
   expectedHistoryVersion?: number;
   /** 저장본 이력에 남길 바꾼 이유. */
   reason?: string;
+};
+
+/** 새 계획안. items와 activities가 빠지면 copyFrom 계획의 것을 복사하고, copyFrom도 없으면 빈 계획이다. */
+export type NewPlan = { studentId: string; name?: string; copyFrom?: string; items?: ItemInput[]; activities?: ActivityInput[]; reason?: string };
+/** 저장한 계획 하나를 같은 기준으로 점검한 값. projected는 들은 과목에 이 계획을 더한 학점이다. */
+export type ComparedPlan = {
+  roadmap: Roadmap;
+  plannedCredits: number;
+  plannedCreditsByTerm: Record<string, number>;
+  issues: { message: string; status: string }[];
+  areas: { areaId: string; label: string; minimum: number | null; projected: number | null }[];
 };
 
 /** 저장본 하나의 내용 전체. 되돌릴 때는 이 내용을 편집본에 올리고 새 저장본으로 저장한다. */
@@ -343,7 +358,7 @@ export function createRoadmapApi(client: ApiClient) {
     async deleteCustomCourse(courseId: string): Promise<void> {
       await client.request<unknown>(`/custom-courses/${encodeURIComponent(courseId)}`, { method: "DELETE" });
     },
-    /** 현재 학생의 로드맵 목록. 최근 수정 순이다. 처음 고른 학생에게는 서버가 합성 로드맵을 복사해 둔다. */
+    /** 현재 학생의 계획 목록. 대표 계획이 맨 앞이고 나머지는 최근에 고친 순서다. 처음 고른 학생에게는 서버가 합성 로드맵을 복사해 둔다. */
     async list(signal?: AbortSignal): Promise<Roadmap[]> {
       const value = await client.request<unknown>("/roadmaps", { signal });
       if (!Array.isArray(value)) throw invalid("로드맵 목록");
@@ -352,8 +367,20 @@ export function createRoadmapApi(client: ApiClient) {
     async get(roadmapId: string, signal?: AbortSignal): Promise<Roadmap> {
       return roadmap(await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}`, { signal }));
     },
-    async create(items: ItemInput[], signal?: AbortSignal): Promise<Roadmap> {
-      return roadmap(await client.request<unknown>("/roadmaps", { method: "POST", body: { items }, signal }));
+    async create(plan: NewPlan, signal?: AbortSignal): Promise<Roadmap> {
+      return roadmap(await client.request<unknown>("/roadmaps", { method: "POST", body: plan, signal }));
+    },
+    /** 저장본 이력까지 지운다. 대표를 지우면 가장 최근에 고친 다른 계획이 대표가 된다. */
+    async remove(roadmapId: string, expectedVersion: number): Promise<void> {
+      await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}?expectedVersion=${expectedVersion}`, { method: "DELETE" });
+    },
+    /** 저장한 계획을 세 개까지 나란히 점검한다. */
+    async compare(ids: readonly string[], signal?: AbortSignal): Promise<ComparedPlan[]> {
+      const value = await client.request<unknown>(`/roadmaps/comparison?${new URLSearchParams(ids.map((id) => ["id", id]))}`, { signal });
+      if (!isObject(value) || !Array.isArray(value.plans) || !value.plans.every((row) => isObject(row) && isRoadmap(row.roadmap) && Array.isArray(row.issues) && Array.isArray(row.areas))) {
+        throw invalid("계획 비교");
+      }
+      return value.plans as ComparedPlan[];
     },
     /** 전체 items와 expectedVersion을 보낸다. 서버 version이 다르면 409 VERSION_CONFLICT(details.currentVersion). */
     async update(roadmapId: string, change: RoadmapChange, signal?: AbortSignal): Promise<Roadmap> {
@@ -383,9 +410,9 @@ export function createRoadmapApi(client: ApiClient) {
       if (!isObject(value) || typeof value.summary !== "string" || !Array.isArray(value.options)) throw invalid("수정안 설명");
       return value as unknown as FixExplanation;
     },
-    /** 학생이 정한 학기당 최대 학점. 계획의 내용이 아니라 저장본 번호는 그대로다. */
-    async setLimit(roadmapId: string, maxCredits: number | null): Promise<Roadmap> {
-      return roadmap(await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}/limit`, { method: "PUT", body: { maxCredits } }));
+    /** 계획의 이름, 학기당 최대 학점, 대표 지정. 계획의 내용이 아니라 저장본 번호는 그대로다. */
+    async setSettings(roadmapId: string, change: { name?: string; maxCredits?: number | null; isMain?: true }): Promise<Roadmap> {
+      return roadmap(await client.request<unknown>(`/roadmaps/${encodeURIComponent(roadmapId)}/settings`, { method: "PATCH", body: change }));
     },
     /** 저장본 이력. 최근 것부터 온다. */
     async versions(roadmapId: string, signal?: AbortSignal): Promise<RoadmapVersion[]> {

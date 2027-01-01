@@ -1,5 +1,5 @@
 import type { ActivityInput, CheckItem, FixChange, ItemInput, Roadmap, RoadmapActivity, RoadmapItem, RoadmapVersion } from "./roadmapApi";
-import { planTermError } from "./terms";
+import { planTermError, termName } from "./terms";
 
 /**
  * 저장 전 로드맵 편집본. 학생이 확인하고 저장할 때까지 서버에 보내지 않는다.
@@ -214,6 +214,18 @@ export function compareVersions(older: Contents, newer: Contents) {
     return !old;
   });
   return { added, moved, removed: left };
+}
+
+/** 두 계획의 차이를 한 줄로. */
+export function changeText(older: Contents, newer: Contents, nameOf: (courseId: string) => string): string {
+  const { added, moved, removed } = compareVersions(older, newer);
+  const name = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : nameOf(item.courseId));
+  const parts = [
+    ...added.map((item) => `${name(item)} 넣음(${termName(item.term)})`),
+    ...moved.map(({ item, from }) => `${name(item)} 옮김(${termName(from)}에서 ${termName(item.term)}로)`),
+    ...removed.map((item) => `${name(item)} 뺌`),
+  ];
+  return parts.length === 0 ? "과목과 학기는 그대로입니다." : parts.slice(0, 6).join(", ") + (parts.length > 6 ? ` 외 ${parts.length - 6}개` : "");
 }
 
 /** PATCH 본문의 전체 activities. 서버가 지원하지 않으면 undefined라 요청에 들어가지 않는다. */

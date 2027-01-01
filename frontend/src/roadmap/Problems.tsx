@@ -248,7 +248,7 @@ function LimitForm({ roadmap, limits, disabled, onSaved }: { roadmap: Roadmap; l
     setSaving(true);
     setError(null);
     try {
-      onSaved((await roadmapApi.setLimit(roadmap.roadmapId, value.trim() === "" ? null : Number(value))).maxCredits ?? null);
+      onSaved((await roadmapApi.setSettings(roadmap.roadmapId, { maxCredits: value.trim() === "" ? null : Number(value) })).maxCredits ?? null);
     } catch (e) {
       setError(e);
     } finally {

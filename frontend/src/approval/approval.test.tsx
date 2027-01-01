@@ -40,7 +40,7 @@ const roadmapOf = (studentId: string, version: number, items: [string, string][]
   roadmapId: `RM-${studentId}`,
   studentId,
   version,
-  sourceRoadmapId: null,
+  name: "1안", isMain: true, sourceRoadmapId: null,
   updatedAt: "2026-12-26T00:00:00+00:00",
   items: items.map(([courseId, term], i) => ({ itemId: `I${i + 1}`, courseId, term, kind: "course", status: "planned", recognitionStatus: "needs_review" })),
   ...(activities && { activities }),

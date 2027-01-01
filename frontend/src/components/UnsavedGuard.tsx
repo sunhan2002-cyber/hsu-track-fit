@@ -1,12 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { useBlocker } from "react-router";
 
-/**
- * 저장하지 않은 편집이 있을 때, 다른 메뉴로 옮기거나 창을 닫기 전에 묻는다.
- * 같은 화면의 주소 값 변경(예: ?term=2027-2)은 편집본을 지우지 않으므로 막지 않는다.
- */
-export function UnsavedGuard({ dirty }: { dirty: boolean }) {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
+type Props = {
+  dirty: boolean;
+  /** 이 주소 값이 바뀌면 편집본이 사라진다. 그 밖의 주소 값(예: ?term=2027-2)은 막지 않는다. */
+  param?: string;
+  /** 방금 저장해서 옮겨 가는 중이면 true. 편집본이 아직 화면에 남아 있어도 묻지 않는다. */
+  leaving?: RefObject<boolean>;
+};
+
+/** 저장하지 않은 편집이 있을 때, 다른 메뉴로 옮기거나 창을 닫기 전에 묻는다. */
+export function UnsavedGuard({ dirty, param, leaving }: Props) {
+  const place = ({ pathname, search }: { pathname: string; search: string }) => JSON.stringify([pathname, param && new URLSearchParams(search).get(param)]);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !leaving?.current && place(currentLocation) !== place(nextLocation));
 
   useEffect(() => {
     if (!dirty) return;

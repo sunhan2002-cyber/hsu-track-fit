@@ -77,7 +77,7 @@ function open(path = "/tracks", { student = member, find, save }: { student?: St
 }
 const table = () => screen.findByTestId("combo-table");
 const columns = async () => within(await table()).getAllByRole("columnheader").slice(1).map((cell) => cell.textContent);
-const cell = async (row: string, combo: string) => (await table()).querySelector(`tr:has(th[scope="row"]):nth-child(${(await rows()).indexOf(row) + 1}) td[data-combo="${combo}"]`)!.textContent;
+const cell = async (row: string, combo: string) => (await table()).querySelector(`tr:has(th[scope="row"]):nth-child(${(await rows()).indexOf(row) + 1}) td[data-column="${combo}"]`)!.textContent;
 const rows = async () => within(await table()).getAllByRole("rowheader").map((head) => head.textContent);
 const write = async (text: string) => fireEvent.change(await screen.findByLabelText("관심 분야나 하고 싶은 일"), { target: { value: text } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));

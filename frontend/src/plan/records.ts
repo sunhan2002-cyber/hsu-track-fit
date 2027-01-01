@@ -2,6 +2,7 @@ import { studentChanged, type ApiClient } from "../api/client";
 import type { History } from "../history/historyApi";
 import type { SchoolRecords } from "../history/SchoolRecordsImport";
 import { totalsOf } from "../history/schoolTotals";
+import { mainName } from "../roadmap/labels";
 import type { Catalog, Graduation, GraduationArea, Roadmap, RoadmapApi } from "../roadmap/roadmapApi";
 import type { Student } from "../session/sessionApi";
 
@@ -9,7 +10,10 @@ import type { Student } from "../session/sessionApi";
 export type PlanRecords = {
   school: SchoolRecords | null;
   graduation: Graduation | null;
+  /** 대표 계획. */
   roadmap: Roadmap | null;
+  /** 계획이 여러 개일 때 대표 계획의 이름. */
+  main: string | null;
   history: History | null;
   missed: readonly ("school" | "graduation" | "roadmap" | "history")[];
 };
@@ -24,7 +28,7 @@ export async function loadRecords(api: ApiClient, roadmapApi: RoadmapApi, signal
   const value = <T>(result: PromiseSettledResult<T>) => (result.status === "fulfilled" ? result.value : null);
   const asked = { school, graduation, roadmap: roadmaps, history };
   const records: PlanRecords = {
-    school: value(school), graduation: value(graduation), roadmap: value(roadmaps)?.[0] ?? null, history: value(history),
+    school: value(school), graduation: value(graduation), roadmap: value(roadmaps)?.[0] ?? null, main: mainName(value(roadmaps) ?? []), history: value(history),
     missed: (Object.keys(asked) as (keyof typeof asked)[]).filter((name) => asked[name].status === "rejected"),
   };
   // 다른 탭이 학생을 바꿨으면 다른 학생의 기록이 올 수 있다. 하나라도 섞였으면 아무것도 보여 주지 않는다.

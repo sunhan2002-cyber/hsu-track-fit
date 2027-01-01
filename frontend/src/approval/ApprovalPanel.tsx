@@ -21,6 +21,8 @@ type Props = {
   history: History | null;
   /** 추천을 받을 때의 로드맵. 승인 전에 서버 최신본과 견준다. */
   basis: Roadmap;
+  /** 계획이 여러 개일 때 대표 계획의 이름. 추천은 대표 계획에 넣는다. */
+  main: string | null;
   terms: string[];
   onSaved(roadmap: Roadmap): void;
   onClose(): void;
@@ -36,7 +38,7 @@ const kindLabels = { major: "전공", general: "교양", program: "비교과" };
  * - 비교 기준은 항상 방금 받은 최신 로드맵이며, 승인은 그 version으로 한 번만 보낸다. 409면 다시 비교하고 다시 승인받는다.
  * - 추천의 근거가 된 이력 version도 함께 보낸다. 그 뒤 이력이 바뀌었으면(409 HISTORY_CHANGED) 저장하지 않고 추천부터 다시 받게 한다.
  */
-export function ApprovalPanel({ profile, preview, data, catalog, history, basis, terms, onSaved, onClose, onReload }: Props) {
+export function ApprovalPanel({ profile, preview, data, catalog, history, basis, main, terms, onSaved, onClose, onReload }: Props) {
   const checkScope = useConfirmScope();
   const roadmapApi = useRoadmapApi();
   const [choices, setChoices] = useState<Record<string, Choice>>({});
@@ -169,6 +171,11 @@ export function ApprovalPanel({ profile, preview, data, catalog, history, basis,
       <h2 id="approval-heading" ref={heading} tabIndex={-1}>
         {done ? "로드맵에 넣었어요" : "로드맵에 넣기 전 확인"}
       </h2>
+      {main && (
+        <p data-testid="approval-plan">
+          대표 계획 '{main}'에 {done ? "넣었습니다" : "넣습니다"}. 대표는 <Link to={paths.roadmap}>로드맵</Link>에서 바꿀 수 있습니다.
+        </p>
+      )}
       {body()}
     </section>
   );

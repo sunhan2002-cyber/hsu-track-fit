@@ -1,4 +1,4 @@
-import type { SourceStatus } from "./roadmapApi";
+import type { Roadmap, SourceStatus } from "./roadmapApi";
 
 /**
  * 서버 값 → 화면 문구. 알 수 없는 값은 꾸미지 않고 원래 코드를 보여 준다.
@@ -57,6 +57,9 @@ const issueMessages: Record<string, string> = {
   DUPLICATE_COURSE: "같은 학기에 같은 과목이 또 있어 학점은 한 번만 셌습니다.",
   OFFERING_MISMATCH: "규칙에 적힌 개설 학기와 계획한 학기가 다릅니다.",
 };
+/** 계획이 여러 개일 때만 대표 계획의 이름. 하나뿐이면 어느 계획인지 적지 않는다. 서버는 대표를 맨 앞에 준다. */
+export const mainName = (plans: readonly Roadmap[]) => (plans.length > 1 ? plans[0]!.name : null);
+
 export const issueMessage = ({ code, message }: { code: string; message: string }) => (message === code ? (issueMessages[code] ?? code) : message);
 
 export const actionKindLabel = (kind: string) =>

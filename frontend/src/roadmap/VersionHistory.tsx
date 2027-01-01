@@ -1,10 +1,9 @@
 import { useId, useState } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { useSessionResource } from "../session/SessionProvider";
-import { compareVersions } from "./draft";
+import { changeText } from "./draft";
 import { formatKst } from "./labels";
 import type { Roadmap, RoadmapVersion } from "./roadmapApi";
-import { termName } from "./terms";
 import { useRoadmapApi } from "./useRoadmapApi";
 
 type Props = {
@@ -66,15 +65,4 @@ function Versions({ roadmap, locked, nameOf, onRestore }: Props) {
       </ol>
     </>
   );
-}
-
-function changeText(older: RoadmapVersion, newer: RoadmapVersion, nameOf: Props["nameOf"]): string {
-  const { added, moved, removed } = compareVersions(older, newer);
-  const name = (item: { courseId: string | null; title: string | null }) => (item.courseId === null ? (item.title ?? "") : nameOf(item.courseId));
-  const parts = [
-    ...added.map((item) => `${name(item)} 넣음(${termName(item.term)})`),
-    ...moved.map(({ item, from }) => `${name(item)} 옮김(${termName(from)}에서 ${termName(item.term)}로)`),
-    ...removed.map((item) => `${name(item)} 뺌`),
-  ];
-  return parts.length === 0 ? "과목과 학기는 그대로입니다." : parts.slice(0, 6).join(", ") + (parts.length > 6 ? ` 외 ${parts.length - 6}개` : "");
 }
