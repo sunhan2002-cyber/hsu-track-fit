@@ -52,7 +52,7 @@ def save(conn, scope, change, now):
         version, saved = _stored(conn, scope)
         course = next((c for c in _told(history.get(conn, scope)) if _key(c) == _key(change)), None)
         if change["reflection"] and course is None:
-            raise ApiError(400, "UNKNOWN_COURSE", "내 이력에 없는 과목입니다. 이력을 다시 불러온 뒤 소감을 남기세요.")
+            raise ApiError(400, "UNKNOWN_COURSE", "지금 내 이력에 없는 과목입니다. 화면을 새로 고친 뒤 다시 남겨 주세요.")
         saved = [row for row in saved if _key(row) != _key(change)]
         if change["reflection"]:
             saved.append({"term": course["term"], "courseCode": course["courseCode"], "title": course["title"], "reflection": change["reflection"]})

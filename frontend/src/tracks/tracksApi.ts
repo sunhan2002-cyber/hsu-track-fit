@@ -119,6 +119,7 @@ export function createTracksApi(client: ApiClient, studentId: string) {
 }
 export type TracksApi = ReturnType<typeof createTracksApi>;
 
+export const comboStatus: Record<ComboStatus, string> = { open: "따로 붙은 조건 없음", conditional: "확인할 조건 있음", blocked: "고를 수 없는 조합" };
 export const kindLabels: Record<ComboKind, string> = { fusion: "전공융합 유형", same_college: "전공심화·확대 유형" };
 export const stateLabels: Record<CourseState, string> = { completed: "들음", planned: "계획", none: "아직" };
 export const comboName = ([first, second]: readonly TrackName[]) => `${first!.name} + ${second!.name}`;

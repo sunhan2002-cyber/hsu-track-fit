@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { isApiError, STUDENT_CHANGED } from "../api/client";
 import { paths } from "../app/paths";
@@ -11,7 +11,7 @@ import { useLatest } from "../session/useLatest";
 import { CheckList, TrackSelect } from "./FindCombos";
 import type { Basket } from "./TracksWorkspace";
 import {
-  comboName, kindLabels, MAX_COMBOS, stateLabels, type Combo, type Comparison, type CourseState, type Directory, type MovedCourse, type Side, type TracksApi,
+  comboName, comboStatus, kindLabels, MAX_COMBOS, stateLabels, type Combo, type Comparison, type CourseState, type Directory, type MovedCourse, type Side, type TracksApi,
 } from "./tracksApi";
 
 /** 추천 결과의 '비교 보기'가 여기로 온다. */
@@ -115,12 +115,11 @@ function AddCombo({ directory: { held, tracks }, basket }: Pick<Props, "director
   );
 }
 
-const statusText = { open: "따로 붙은 조건 없음", conditional: "확인할 조건 있음", blocked: "고를 수 없는 조합" } as const;
 const short = (name: string) => name.replace(/트랙$/, "");
 
 function ComboTable({ comparison: { combos }, onUse }: { comparison: Comparison; onUse?(combo: Combo): void }) {
   const others = combos.filter((combo) => !combo.isCurrent);
-  const rows: CompareRow<Combo>[] = [["남은 전공 학점", (combo) => <Remaining combo={combo} />]];
+  const rows: CompareRow<Combo>[] = [["남은 전공 학점", (combo) => <Remaining combo={combo}>{combo.tracks.map((side) => <TrackMeter key={side.code} side={side} />)}</Remaining>]];
   // 지금 조합이 있을 때만 무엇이 달라지는지 견줄 수 있다.
   if (others.some((combo) => combo.remainingChange !== null)) rows.push(["전공에서 빠지는 과목", (combo) => <Moved combo={combo} courses={combo.lost} />]);
   if (others.some((combo) => combo.gained.length > 0)) rows.push(["새로 전공이 되는 과목", (combo) => <Moved combo={combo} courses={combo.gained} />]);
@@ -152,7 +151,11 @@ function ComboTable({ comparison: { combos }, onUse }: { comparison: Comparison;
   return <CompareTable columns={columns} rows={rows} testId="combo-table" />;
 }
 
-function Remaining({ combo: { remaining, afterPlan, remainingChange, isCurrent, tracks } }: { combo: Combo }) {
+/** 남은 전공 학점과 지금 조합과의 차이. */
+export function Remaining({ combo: { remaining, afterPlan, remainingChange, isCurrent }, children }: {
+  combo: Pick<Combo, "remaining" | "afterPlan" | "remainingChange" | "isCurrent">;
+  children?: ReactNode;
+}) {
   return (
     <>
       <p className="combo-left">
@@ -162,7 +165,7 @@ function Remaining({ combo: { remaining, afterPlan, remainingChange, isCurrent, 
       {!isCurrent && remainingChange !== null && (
         <p className="sub">{remainingChange === 0 ? "지금 조합과 같음" : `지금 조합보다 ${credits(Math.abs(remainingChange))} ${remainingChange > 0 ? "많음" : "적음"}`}</p>
       )}
-      {tracks.map((side) => <TrackMeter key={side.code} side={side} />)}
+      {children}
     </>
   );
 }
@@ -229,7 +232,7 @@ function Conditions({ combo }: { combo: Combo }) {
   return (
     <>
       <p data-status={combo.status}>
-        <b>{combo.isCurrent ? "지금 쓰는 조합" : statusText[combo.status]}</b>
+        <b>{combo.isCurrent ? "지금 쓰는 조합" : comboStatus[combo.status]}</b>
       </p>
       <p className="sub">{kindLabels[combo.kind]}</p>
       {main.length > 0 && <CheckList checks={main} />}

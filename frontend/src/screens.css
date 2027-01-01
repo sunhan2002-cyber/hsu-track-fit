@@ -383,6 +383,20 @@
   .signup-step { gap: 16px; }
   .signup-step .headline { max-width: 560px; }
 
+  /* 학기 돌아보기 */
+  .reflections { border-top: 1px solid var(--line); }
+  .reflections > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .reflections .row-text b { font-weight: 700; }
+  .reflections details { grid-column: 1 / -1; }
+  .reflections summary { font-weight: 500; }
+  .reflection-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 6px; }
+  .reflection-detail h3 { margin-bottom: 8px; }
+  .ranks { display: grid; gap: 10px; font-size: 14px; }
+  h3 + .ranks { margin-top: 6px; }
+  .ranks b { margin-right: 4px; }
+  .ranks span { color: var(--sub); }
+  .ranks small { display: block; }
+
   /* 실험 */
   .lab { display: grid; gap: 20px; }
   .lab h1 { margin-bottom: 8px; }
@@ -429,6 +443,9 @@
     .files .row-actions .hint { max-width: none; text-align: left; }
     :is(.document-panel, .quiz-card, .course-survey, .school-import) { padding: 18px; border-radius: 22px; }
     .quiz-options legend { font-size: 23px; }
+    .reflections > li { grid-template-columns: minmax(0, 1fr); }
+    .reflections .filter { gap: 6px; }
+    .reflections .filter button { padding-inline: 12px; }
     .award-year li { grid-template-columns: minmax(0, 1fr) 62px; gap: 0 12px; }
     .award-year time { grid-row: 2; }
     .award-year strong { grid-row: 1; grid-column: 2; }
