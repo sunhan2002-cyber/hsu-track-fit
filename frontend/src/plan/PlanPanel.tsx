@@ -49,14 +49,7 @@ export function PlanPanel() {
             계획은 대표 계획 '{plan.records.main}' 기준입니다.
           </p>
         )}
-        {(plan.failed || summary?.partial) && (
-          <p role={plan.failed ? "alert" : "status"} className="plan-note">
-            {plan.failed ? "계획을 불러오지 못했습니다." : "일부 기록을 불러오지 못했습니다."}{" "}
-            <button type="button" className="link-button" disabled={plan.loading} onClick={plan.reload}>
-              {plan.loading ? "불러오는 중…" : "다시 불러오기"}
-            </button>
-          </p>
-        )}
+        <ReloadNote partial={summary?.partial} />
         <div ref={plan.setChanges} />
         {count > 0 && (
           <ChangeList
@@ -76,6 +69,20 @@ export function PlanPanel() {
         )}
       </div>
     </aside>
+  );
+}
+
+/** 저장된 기록을 불러오지 못했거나 일부만 불러왔을 때 알리고 다시 불러온다. */
+export function ReloadNote({ partial = false }: { partial?: boolean }) {
+  const plan = usePlan();
+  if (!plan || !(plan.failed || partial)) return null;
+  return (
+    <p role={plan.failed ? "alert" : "status"} className="plan-note">
+      {plan.failed ? "계획을 불러오지 못했습니다." : "일부 기록을 불러오지 못했습니다."}{" "}
+      <button type="button" className="link-button" disabled={plan.loading} onClick={plan.reload}>
+        {plan.loading ? "불러오는 중…" : "다시 불러오기"}
+      </button>
+    </p>
   );
 }
 
@@ -178,7 +185,8 @@ function Terms({ summary: { terms, missing }, empty }: { summary: PlanSummary; e
   );
 }
 
-const state = ({ value, minimum, unit }: Progress) => (value === null ? "확인 필요" : minimum === null ? `${value}${unit}` : `${value} / ${minimum}${unit}`);
+/** 확인된 값과 기준. */
+export const rateText = ({ value, minimum, unit }: Progress) => (value === null ? "확인 필요" : minimum === null ? `${value}${unit}` : `${value} / ${minimum}${unit}`);
 
 /** blanks는 학생이 아직 고르지 않아 학점 기준을 정하지 못하게 하는 값의 수다. */
 function Checks({ summary: { parts, met }, blanks }: { summary: PlanSummary; blanks: number }) {
@@ -199,7 +207,7 @@ function Checks({ summary: { parts, met }, blanks }: { summary: PlanSummary; bla
         {parts.map((part) => (
           <div key={part.label} data-short={part.value !== null && part.minimum !== null && part.value < part.minimum}>
             <dt>{part.label}</dt>
-            <dd data-testid={`plan-${part.label}`}>{state(part)}</dd>
+            <dd data-testid={`plan-${part.label}`}>{rateText(part)}</dd>
           </div>
         ))}
       </dl>

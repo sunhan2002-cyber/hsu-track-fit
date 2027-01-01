@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, portfolio, program_catalog, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -559,6 +559,18 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def suggest_questions(body: s.ConsultationAsk, scope: Scope):
         """AI가 상담 질문을 더 제안한다. 학번·성적·들은 과목은 보내지 않는다."""
         return consultation.suggest(settings.db_path, scope, settings.policy, clock, body.model_dump(), assistant_call)
+
+    # --- 로드맵 현황 ---
+
+    @app.get("/api/progress", response_model=s.Progress)
+    def plan_progress(scope: Scope, conn: Read):
+        """대표 계획에 담은 과목과 활동을 어디까지 했는지, 학년마다 이수하고 계획한 것이 얼마인지."""
+        return progress.view(conn, scope, kst_date())
+
+    @app.put("/api/progress", response_model=s.Progress)
+    def mark_progress(body: s.ProgressMark, scope: Scope, conn: Write):
+        """계획한 것 하나에 신청이나 마침을 표시한다. 학점 계산은 바뀌지 않는다."""
+        return progress.mark(conn, scope, body.model_dump(), kst_date(), clock())
 
     # --- 포트폴리오 ---
 

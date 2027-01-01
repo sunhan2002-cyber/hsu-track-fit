@@ -16,6 +16,7 @@ export const paths = {
   tracks: "/tracks",
   consultation: "/consultation",
   today: "/today",
+  progress: "/progress",
   documents: "/documents",
   quests: "/quests",
   results: "/results",
@@ -31,7 +32,7 @@ export type NavGroup = { label: string; icon: IconName; pages: readonly [NavPage
 export const mainNav: readonly NavGroup[] = [
   { label: "물어보기", icon: "chat", pages: [{ to: paths.home, label: "물어보기" }, { to: paths.recommendations, label: "추천" }] },
   { label: "로드맵", icon: "route", pages: [{ to: paths.roadmap, label: "로드맵" }, { to: paths.explore, label: "로드맵 찾기" }, { to: paths.tracks, label: "트랙 조합" }, { to: paths.consultation, label: "상담 자료" }] },
-  { label: "이번 주", icon: "week", pages: [{ to: paths.today, label: "이번 주 할 일" }] },
+  { label: "이번 주", icon: "week", pages: [{ to: paths.today, label: "이번 주 할 일" }, { to: paths.progress, label: "로드맵 현황" }] },
   {
     label: "공부",
     icon: "book",

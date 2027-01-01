@@ -115,7 +115,7 @@ function Rail({ labEnabled }: Props) {
   );
 }
 
-/** 지금 메뉴 묶음 안의 화면들. 한 화면뿐인 묶음에서는 보이지 않는다. */
+/** 지금 메뉴 묶음 안의 화면들. 묶음에 없는 주소에서는 보이지 않는다. */
 function Tabs() {
   const { pathname } = useLocation();
   const strip = useRef<HTMLElement>(null);
@@ -127,7 +127,7 @@ function Tabs() {
     strip.current!.scrollLeft += current.left + current.width / 2 - (left + width / 2);
   }, [pathname]);
   const group = navGroupOf(pathname);
-  if (!group || group.pages.length < 2) return null;
+  if (!group) return null;
   return (
     <nav ref={strip} aria-label={`${group.label} 안의 화면`} className="tabs">
       {group.pages.map((page) => (

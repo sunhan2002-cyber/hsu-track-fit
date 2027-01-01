@@ -31,6 +31,7 @@ describe("앱 경로 (W1R2-GH-01)", () => {
     ["/tracks", "트랙 조합"],
     ["/consultation", "상담 자료"],
     ["/today", "이번 주 할 일"],
+    ["/progress", "로드맵 현황"],
     ["/documents", "학습 자료"],
     ["/quests", "문항 검수·풀이"],
     ["/results", "결과·기록"],
@@ -50,8 +51,8 @@ describe("앱 경로 (W1R2-GH-01)", () => {
     expect(tabs.getByRole("link", { name: "문항 검수·풀이" }).getAttribute("aria-current")).toBe("page");
     await act(async () => tabs.getByRole("link", { name: "결과·기록" }).click());
     expect(router.state.location.pathname).toBe("/results");
-    await act(() => router.navigate("/today"));
-    expect(screen.queryByRole("navigation", { name: /안의 화면$/ })).toBeNull(); // 한 화면뿐인 묶음에는 탭이 없다
+    await act(() => router.navigate("/no-such-page"));
+    expect(screen.queryByRole("navigation", { name: /안의 화면$/ })).toBeNull(); // 묶음에 없는 주소에는 탭이 없다
   });
 
   it("기능이 없는 화면은 '기능 미구현' 상태를 표시한다", () => {

@@ -32,7 +32,7 @@ const pick = {
   engineGeneral: "시연 발표와 토론 담기",
 };
 /** 화면 이름이 들어 있는 주요 메뉴와 그 안의 탭. 탭이 없으면 메뉴를 누르자마자 그 화면이다. */
-const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "학기 돌아보기": ["내 기록", "학기 돌아보기"], "포트폴리오": ["내 기록", "포트폴리오"], "로드맵": ["로드맵"] };
+const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "학기 돌아보기": ["내 기록", "학기 돌아보기"], "포트폴리오": ["내 기록", "포트폴리오"], "로드맵": ["로드맵"], "로드맵 현황": ["이번 주", "로드맵 현황"] };
 const REQUIRED = "major:required:SYN-BASIC-REGULAR";
 /** 합성 표본이 아니라 서버가 그 학생에게 실제로 준 후보(졸업 규칙이 고른 필수 과목)로 확인하는 승인 (W2-GH-03). */
 const REAL = {
@@ -1596,6 +1596,32 @@ export async function week2Scenarios({
         await phone.back();
         expect(kept === "" && phone.over <= 0 && tab.x >= 0 && tab.x + tab.width <= 360, "새로고침 뒤에도 이름이 남았거나, 360px에서 가로로 넘치거나 지금 화면의 탭이 잘립니다.", { kept, over: phone.over, tab });
         return { terms: stored.terms, skills: stored.skills.map(({ skill }) => skill) };
+      });
+      await step(page, "W2-PROGRESS", "계획한 것에 신청과 이수를 표시하면 새로고침 뒤에도 남고 로드맵의 진행만 올라가며, 학점과 계획은 그대로이고 학년마다 이수와 계획이 따로 모인다", async () => {
+        const source = await roadmap();
+        const graduation = await api(ctx, "GET", "/api/graduation");
+        const before = writes.length;
+        await menu(page, "로드맵 현황");
+        const first = page.locator(".marks > li").first();
+        const title = await first.locator("b").innerText();
+        await first.getByRole("button", { name: "신청", exact: true }).click();
+        await first.getByRole("button", { name: "이수", exact: true }).click();
+        await page.getByText("저장했습니다.", { exact: true }).waitFor();
+        await page.reload();
+        await first.locator('[aria-pressed="true"]', { hasText: "이수" }).waitFor();
+        const board = await api(ctx, "GET", "/api/progress");
+        const total = source.items.length + source.activities.filter(({ kind }) => kind !== "after").length;
+        expect(board.done === 1 && board.total === total && board.terms.flatMap(({ rows }) => rows).find((one) => one.title === title).state === "done", "표시가 저장되지 않았거나 계획한 수와 다릅니다.", { total, board });
+        const cell = (year) => page.getByTestId("years").getByRole("row", { name: /^교과목/ }).locator(`[data-column="${year}"]`).innerText();
+        const years = [await cell(1), await cell(2)];
+        expect(years[0].trim() === "이수 3학점" && /^계획 \d+학점$/.test(years[1].trim()), "학년마다 이수와 계획이 따로 나오지 않습니다.", years);
+        const phone = await fits(360, 780);
+        await shot(page, "w2-progress-360");
+        await phone.back();
+        expect(phone.over <= 0, "360px에서 가로로 넘칩니다.", phone.over);
+        expect(writes.length > before && writes.slice(before).every((request) => request === "PUT /api/progress"), "표시 말고 다른 것을 저장했습니다.", writes.slice(before));
+        expect(same(await roadmap(), source) && same((await api(ctx, "GET", "/api/graduation")).areas, graduation.areas), "표시했는데 계획이나 졸업 점검의 값이 바뀌었습니다.");
+        return { title, years, total };
       });
       await step(page, "W2-PLANS-DELETE", "대표 계획을 지우겠다고 확인하면 그 안만 지워지고 남은 안이 대표가 된다", async () => {
         await menu(page, "로드맵");
