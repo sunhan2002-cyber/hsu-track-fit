@@ -6,6 +6,7 @@
 """
 from collections import Counter
 from datetime import date
+from functools import lru_cache
 import json
 from pathlib import Path
 import sys
@@ -14,7 +15,7 @@ from typing import Annotated, Literal
 from pydantic import Field, ValidationError, model_validator
 
 from . import course_facts, db
-from .config import Settings
+from .config import ROOT, Settings
 from .schemas import Category, CourseCode, Credits, HttpsUrl, Id, Request, Term, Title
 
 
@@ -206,6 +207,12 @@ def track_refs(student, courses):
     codes = {code for course in courses for code in course["tracks"]} | set(mine)
     return sorted(({"code": code, "name": names.get(code, code), "slot": mine.get(code)} for code in codes),
                   key=lambda t: (t["slot"] or 9, t["name"]))
+
+
+@lru_cache(maxsize=1)
+def school_systems():
+    """학교의 학사제도. 누리집의 안내를 옮긴 사실이며 학생이 신청할 수 있는지는 판정하지 않는다."""
+    return json.loads((ROOT / "data/academic/school-systems-2026.json").read_text(encoding="utf-8"))
 
 
 def objectives(conn):

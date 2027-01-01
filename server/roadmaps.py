@@ -44,6 +44,7 @@ def catalog(conn, scope, on):
     result["courses"] = [{**c, **describe_custom(c)} if c.get("custom") else
                          {**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
     result["tracks"] = course_catalog.track_refs(student, result["courses"])
+    result["schoolSystems"] = course_catalog.school_systems()
     return result
 
 

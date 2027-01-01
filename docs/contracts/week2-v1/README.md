@@ -9,7 +9,7 @@
 | 요청 | 내용 |
 |---|---|
 | `GET /api/offerings?term=2026-2&courseId=` | 그 학기의 분반별 수업목표·이수구분·출처. `courseId`는 생략 가능. 자료가 없는 학기는 빈 배열이며 "개설 안 함"이라는 뜻이 아니다 |
-| `GET /api/catalog` | 과목에 `category`, `trackSlot`, `offerings[{term,status,sourceStatus,sourceUrl,checkedOn}]`, `curriculumTerms`(공식 교육과정의 학년과 학기, `3-1`은 3학년 1학기) 추가. 이수구분이 이 학생에게 하나로 정해지지 않으면 `null`. `offerings`가 비어 있으면 시간표에는 없고 교육과정에만 있는 과목이다 |
+| `GET /api/catalog` | 과목에 `category`, `trackSlot`, `offerings[{term,status,sourceStatus,sourceUrl,checkedOn}]`, `curriculumTerms`(공식 교육과정의 학년과 학기, `3-1`은 3학년 1학기) 추가. 이수구분이 이 학생에게 하나로 정해지지 않으면 `null`. `offerings`가 비어 있으면 시간표에는 없고 교육과정에만 있는 과목이다. `schoolSystems{checkedOn, systems[{id, name, about, who, amount, apply, noCourses, url}]}`는 학교의 학사제도이며, 누리집의 안내를 옮긴 사실이라 학생이 신청할 수 있는지는 판정하지 않는다 |
 | `GET /api/history` | 저장한 적이 없으면 `version: 0`인 빈 이력 |
 | `PATCH /api/history` | 이력 **전체**를 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다. `goal`·`interests`·`courses`·`activities`는 빠지면 400이다(빈 값으로 읽어 지우지 않는다) |
 | `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`, `trackChoices`. `roadmapId`를 생략하면 대표 계획 |
@@ -49,6 +49,7 @@
 - **트랙 조합의 학점:** 졸업 점검과 같은 기준(`graduation-w2.json`)과 같은 이수구분을 쓰므로 지금 조합의 숫자는 `GET /api/graduation`과 같다. 한 과목은 한 트랙에만 세고, 두 트랙에 모두 있는 과목은 학점이 더 모자란 쪽에 센다. `status`는 `open`(따로 붙은 조건 없음)·`conditional`(확인할 조건 있음)·`blocked`(안내에 안 된다고 적힌 조합)이며 선발이나 승인을 뜻하지 않는다.
 - **트랙을 바꾼 뒤의 이력:** 이력에 적힌 제1·제2트랙 번호는 고치지 않는다. 학생 정보의 `slotTracks`가 그 번호가 가리키던 트랙을 기억하고, 학교 자료를 다시 불러와 그 번호의 과목이 새 트랙에 더 많이 속하게 되면 새 트랙으로 읽는다.
 - **비교과 준비량:** 학교 자료를 불러온 학생은 `checks`의 `progress`가 학교가 적어 준 목표와 졸업 인정 포인트를 쓰고 `progress.sourceStatus: "verified"`가 붙는다. 시연용 규칙과 일정은 실제 교과를 쓰는 학생에게 나가지 않는다.
+- **과목이 아닌 계획:** `activities[].kind`는 `program`(비교과), `external`(교외 활동), `system`(학사제도), `after`(졸업 후 5년 계획)이다. `after`는 `term`에 졸업하고 몇 년 차인지(`G1`~`G5`), `title`에 적은 글(300자까지)을 담고 나머지는 `term`에 학기를 적는다. 학사제도와 졸업 후 계획은 학점, 포인트, 졸업 점검에 더하지 않는다. `noCourses`인 제도(휴학, 학위취득유예)를 과목이 있는 학기에 넣으면 화면이 알리고, 저장은 막지 않는다.
 - **예정 포인트:** 계획한 비교과(`kind: "program"`)에는 마치면 받을 포인트 `points`(1~1000, 모르면 `null`)를 둔다. 추천 카드의 값은 공개 공고 카드에 적힌 숫자이고 학생이 고칠 수 있다. 학교가 인정한 포인트가 아니므로 졸업 점검에서는 포인트 영역의 `projected`에만, `checks`의 `progress`에서는 `plannedPoints`와 `projectedRemainingPoints`에만 더한다. `confirmed`, `remaining`, 학기당 평균은 그대로다. 참여 기록에 이미 있는 프로그램과 지난 학기의 계획은 더하지 않는다. 편집본을 점검할 때는 `items`와 함께 `activities`를 보낸다.
 - **추천 응답의 졸업 요건:** `graduation[]`에 `metric`, `remaining`(확정 잔여), `projectedRemaining`(계획까지 이수한다고 볼 때의 잔여), `sourceStatus`를 더했다. `ruleId`로 맞추면 같은 시점의 `GET /api/graduation`과 값이 같다. `metric`이 `credits`가 아니면(과목·포인트·증빙) `remainingCredits`는 `null`이므로 단위에 맞게 `remaining`을 쓴다. 합성 규칙은 `source.kind: "synthetic"`, `url: null`로 나온다.
 - **과목 후보의 사실:** `courses[]`의 과목명·학기·`offering`·`source`는 엔진이 아니라 서버 과목 목록에서 채운다. 2026-2 목록은 `past`이고, 확인 전(`needs_review`) 목록은 출처 이름에 "(확인 필요)"가 붙는다. 실제 학생에게는 합성 과목을 주지 않는다.

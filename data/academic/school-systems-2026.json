@@ -1,0 +1,116 @@
+{
+  "checkedOn": "2027-01-02",
+  "about": "한성대학교 누리집의 제도 안내에서 옮긴 사실. 안내 글은 옮기지 않고 대상, 학점과 기간, 신청만 짧게 다시 적었다. 학생이 신청할 수 있는지는 판정하지 않는다.",
+  "systems": [
+    {
+      "id": "micro-degree",
+      "name": "Micro Degree과정",
+      "about": "한 분야의 과목을 9학점으로 묶어 이수하는 과정입니다.",
+      "who": "대상 제한이 없습니다.",
+      "amount": "과정마다 9학점입니다. 융합형·현장연계형·대학공동형은 정해진 3과목이고, 현장심화형은 두 트랙의 전공 밖에서 더 들으며 1년 안에 마칩니다.",
+      "apply": "정해진 3과목을 모두 이수하면 신청하지 않아도 인정됩니다. 현장심화형만 매 학년도 12월~1월에 한 번 종합정보시스템의 '다전공 이수신청'에서 신청합니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6215/subview.do"
+    },
+    {
+      "id": "my-semester",
+      "name": "내가그린학기",
+      "about": "교환학생, 현장실습, 창업, 진로탐색 활동으로 한 학기를 짜고 학점으로 인정받습니다.",
+      "who": "과정마다 달라 담당 부서에서 확인합니다.",
+      "amount": "한 학기에 글로벌리더 2~18학점, 산학협력 3~15학점, 창업실습 3~6학점, 진로탐색 3~9학점입니다.",
+      "apply": "과정마다 담당 부서에 문의합니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6239/subview.do"
+    },
+    {
+      "id": "exchange",
+      "name": "교환·방문학생",
+      "about": "해외 대학에서 공부하고 그 학점을 인정받습니다.",
+      "who": "파견할 때 4학기 이상 이수했고 돌아와 들을 학기가 남아 있어야 합니다. 평점은 교환 3.50, 방문 3.00 이상이고 영어권은 토플 iBT 70점(방문 61점) 이상입니다.",
+      "amount": "교환학생은 두 학기가 원칙이고, 방문학생은 한 학기나 두 학기입니다.",
+      "apply": "교환학생은 매년 1월에 정원이 정해지고 1~2월 선발에서 대부분 찹니다.",
+      "noCourses": false,
+      "url": "https://hansung.ac.kr/international/4483/subview.do"
+    },
+    {
+      "id": "ipp",
+      "name": "IPP 현장실습",
+      "about": "기업에서 2~6개월 일하며 학점을 받습니다.",
+      "who": "3~4학년입니다. 졸업유예생과 졸업생은 참여할 수 없고, 졸업 전 마지막 계절학기에도 할 수 없습니다.",
+      "amount": "학기 중 15학점(전공 12, 일반선택 3), 계절학기 6학점까지이고 성적은 PASS나 NON-PASS로 나옵니다.",
+      "apply": "그 학기의 모집 안내가 나오면 현장실습 누리집에서 신청합니다.",
+      "noCourses": false,
+      "url": "https://hansung.ac.kr/IPP/1615/subview.do"
+    },
+    {
+      "id": "third-track",
+      "name": "제3트랙",
+      "about": "두 트랙에 더해 세 번째 트랙을 이수합니다.",
+      "who": "두 트랙을 고른 3학년 진급 예정자부터 7학기를 이수한 재학생까지입니다.",
+      "amount": "21학점이나 39학점을 더 듣습니다. 8학기 안에 졸업하기 어려울 수 있습니다.",
+      "apply": "해마다 정해진 기간에 신청하며 일정은 학사공지에 올라옵니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6253/subview.do"
+    },
+    {
+      "id": "master-link",
+      "name": "학·석사연계과정",
+      "about": "학사와 석사를 5년이나 5년 반에 마칩니다.",
+      "who": "조기트랙은 5학기 이수 예정이고 평점 3.3 이상, 정규트랙은 6학기나 7학기 이수 예정이고 평점 3.0 이상입니다. 편입생과 외국인 유학생은 지원할 수 없습니다.",
+      "amount": "조기트랙은 학부 3년 반, 정규트랙은 학부 4년을 마치고 대학원을 1년 반 다닙니다.",
+      "apply": "모집 기간에 지원할 학과(전공) 사무실에 신청합니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6216/subview.do"
+    },
+    {
+      "id": "credit-exchange",
+      "name": "타대학 학점교류",
+      "about": "국내 다른 대학의 수업을 듣고 학점을 인정받습니다.",
+      "who": "3학기부터 7학기까지의 재학생이고 평점이 3.0 이상이어야 합니다. 졸업하는 학기는 우리 학교에서 들어야 합니다.",
+      "amount": "정규학기와 계절학기마다 6학점까지이며 학기당 신청 학점 상한에 들어갑니다.",
+      "apply": "교류 대학이 타대학 학생의 수강신청을 받는 기간에 종합정보시스템의 '학점교류 신청'에서 합니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6240/subview.do"
+    },
+    {
+      "id": "early-graduation",
+      "name": "조기졸업",
+      "about": "한 학기 먼저, 7학기에 졸업합니다.",
+      "who": "7학기까지 4학년 과정을 모두 이수하고 전체 평점이 4.0 이상이어야 합니다. F나 Non-pass가 있거나 F를 재수강했으면 할 수 없고, 계절학기는 3학기까지입니다.",
+      "amount": null,
+      "apply": "7학기에 다니는 동안 정해진 기간에 신청서를 냅니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6236/subview.do"
+    },
+    {
+      "id": "leave",
+      "name": "일반휴학",
+      "about": "한 학기나 두 학기를 쉽니다.",
+      "who": "신입생은 병역이나 질병 때문이 아니면 입학한 해에 휴학할 수 없습니다.",
+      "amount": "한 번에 한 학기나 두 학기, 모두 더해 여섯 학기까지입니다. 군휴학은 세지 않습니다.",
+      "apply": "방학 중에 종합정보시스템에서 신청합니다. 1학기는 2월, 2학기는 8월입니다.",
+      "noCourses": true,
+      "url": "https://www.hansung.ac.kr/hansung/6248/subview.do"
+    },
+    {
+      "id": "change-department",
+      "name": "전부(과)",
+      "about": "다른 학부나 학과로 옮깁니다.",
+      "who": "2017학년도 이후 입학자는 3~7학기 재학 중에 할 수 있습니다. 예능계열 입학자는 할 수 없습니다.",
+      "amount": null,
+      "apply": "해마다 5월과 11월에 종합정보시스템에서 신청합니다.",
+      "noCourses": false,
+      "url": "https://www.hansung.ac.kr/hansung/6246/subview.do"
+    },
+    {
+      "id": "postponed-graduation",
+      "name": "학사학위취득유예",
+      "about": "졸업요건을 채우고도 재학생 신분으로 졸업을 미룹니다.",
+      "who": "8학기 이상 등록했고 졸업요건을 모두 채울 예정이어야 합니다. 조기졸업을 신청했으면 할 수 없습니다.",
+      "amount": "학기 단위로 신청하며 두 학기까지입니다. 이 기간에는 수강신청을 할 수 없습니다.",
+      "apply": "학기 말 정해진 기간에 신청서를 냅니다.",
+      "noCourses": true,
+      "url": "https://www.hansung.ac.kr/hansung/6237/subview.do"
+    }
+  ]
+}
