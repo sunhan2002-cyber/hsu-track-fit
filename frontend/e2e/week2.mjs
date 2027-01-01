@@ -1444,6 +1444,34 @@ export async function week2Scenarios({
         expect(checked.basis.roadmapId === main.roadmapId, "졸업 점검이 대표 계획을 쓰지 않습니다.", checked.basis);
         return { names, main: plan(main), other: plan(other), writes: [...writes] };
       });
+      await step(page, "W2-SYSTEM-AFTER", "학사제도를 학교 안내를 보며 골라 넣고 졸업 후 계획을 글로 적어 함께 저장하면, 새로고침 뒤에도 남고 졸업 점검의 값은 그대로다", async () => {
+        const before = await roadmap();
+        const projected = async () => (await api(ctx, "GET", "/api/graduation")).areas.map((area) => [area.areaId, area.projected]);
+        const counted = await projected();
+        const activity = page.getByRole("form", { name: "활동 추가" });
+        await activity.getByRole("combobox", { name: "종류" }).selectOption({ label: "학사제도" });
+        await activity.getByRole("combobox", { name: "제도", exact: true }).selectOption({ label: "일반휴학" });
+        const facts = await activity.getByRole("definition").count();
+        const guide = await activity.getByRole("link", { name: "학교 안내" }).getAttribute("href");
+        await activity.getByRole("combobox", { name: "학기", exact: true }).fill("2027-2");
+        await button(page, "편집본에 활동 추가").click();
+        await page.getByTestId("roadmap-activities").getByText("이 학기에 담은 과목이 있음").waitFor();
+        const after = page.getByRole("form", { name: "졸업 후 계획 추가" });
+        await after.getByRole("button", { name: "추가 자격증" }).click();
+        await page.keyboard.type("합성 기사 따기");
+        await after.getByRole("button", { name: "편집본에 계획 추가" }).click();
+        const phone = await fits(360, 780);
+        await shot(page, "w2-system-after-360");
+        await phone.back();
+        await save(page);
+        await versionIs(page, before.version + 1);
+        await page.reload();
+        await page.getByTestId("roadmap-after").getByText("추가 자격증: 합성 기사 따기").waitFor();
+        const saved = (await roadmap()).activities.map(({ kind, title, term }) => `${kind}:${title}@${term}`);
+        expect(facts === 3 && new URL(guide).hostname.endsWith("hansung.ac.kr") && phone.over <= 0, "학교 안내가 없거나 360px에서 가로로 넘칩니다.", { facts, guide, over: phone.over });
+        expect(same(saved, ["system:일반휴학@2027-2", "after:추가 자격증: 합성 기사 따기@G1"]) && same(await projected(), counted), "저장한 계획이 다르거나 졸업 점검의 값이 바뀌었습니다.", saved);
+        return { saved, guide };
+      });
       await step(page, "W2-CONSULT", "상담 자료에 대표 계획과 확인할 질문이 모이고, 뺀 질문과 더한 질문이 새로고침 뒤에도 남으며, 복사한 글과 종이에는 고른 것만 나온다", async () => {
         await page.getByRole("navigation", { name: "로드맵 안의 화면" }).getByRole("link", { name: "상담 자료", exact: true }).click();
         const list = page.getByTestId("consult-questions");
@@ -1462,7 +1490,7 @@ export async function week2Scenarios({
         await button(page, "글로 복사").click();
         await page.getByText(/^글로 복사했습니다/).waitFor();
         const text = await page.evaluate(() => navigator.clipboard.readText());
-        expect(text.includes("■ 대표 계획 '2안'") && text.includes(mine) && !text.includes(dropped) && text.includes("■ 자료 기준일"), "복사한 글이 고른 내용과 다릅니다.", text);
+        expect(text.includes("■ 대표 계획 '2안'") && text.includes("학사제도: 일반휴학") && text.includes("- 졸업 1년 차: 추가 자격증: 합성 기사 따기") && text.includes(mine) && !text.includes(dropped) && text.includes("■ 자료 기준일"), "복사한 글이 고른 내용과 다릅니다.", text);
         await page.emulateMedia({ media: "print" });
         const paper = await fits(688, 1000); // A4에서 여백을 뺀 너비
         const visible = {

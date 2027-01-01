@@ -569,7 +569,7 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     const server = roadmapServer();
     renderAt(server, "/roadmap");
     await ready();
-    expect(screen.getByTestId("activities-unsupported").textContent).toContain("아직 비교과·교외 활동 계획을 저장하지 못합니다");
+    expect(screen.getByTestId("activities-unsupported").textContent).toContain("아직 비교과·학사제도·교외 활동 계획을 저장하지 못합니다");
     expect(screen.queryByRole("form", { name: "활동 추가" })).toBeNull();
     await addCourse("SYN-COURSE-03", "2027-2");
     await confirmAndSave();
@@ -682,17 +682,131 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     store.roadmap = { ...store.roadmap, activities: [workshop] };
     renderAt(server, "/roadmap");
     await ready();
-    store.roadmap = { ...store.roadmap, version: 2, activities: [workshop, { ...workshop, activityId: "A2", title: "합성 공모전", points: 50 }] };
+    store.roadmap = { ...store.roadmap, version: 2, activities: [workshop, { ...workshop, activityId: "A2", title: "합성 공모전", points: 50 }, { activityId: "A3", kind: "after", title: "합성 대학원", term: "G2" }] };
     click("발표 실습 워크숍 2027-1 수정");
     fireEvent.change(within(screen.getByRole("form", { name: "발표 실습 워크숍 2027-1 수정" })).getByRole("spinbutton"), { target: { value: "30" } });
     click("편집본에 반영");
     await confirmAndSave();
     const latest = await screen.findByTestId("latest-items");
     expect(latest.textContent).toContain("2027-1 · 비교과 · 합성 공모전 (예정 50pt)");
+    expect(latest.textContent).toContain("졸업 2년 차 · 졸업 후 · 합성 대학원");
     click("서버 최신본에 내 변경 다시 적용");
     await confirmAndSave();
     await savedVersion("3");
-    expect(patchBodies(server)[1].activities!.map(({ title, points }) => [title, points])).toEqual([["발표 실습 워크숍", 30], ["합성 공모전", 50]]);
+    expect(patchBodies(server)[1].activities!.map(({ title, points }) => [title, points])).toEqual([["발표 실습 워크숍", 30], ["합성 공모전", 50], ["합성 대학원", undefined]]);
+  });
+
+  const schoolSystems = {
+    checkedOn: "2027-01-02",
+    systems: [
+      { id: "leave", name: "합성 휴학", about: "한 학기를 쉽니다.", who: "재학생입니다.", amount: "여섯 학기까지입니다.", apply: "방학 중에 신청합니다.", noCourses: true, url: "https://www.hansung.ac.kr/leave" },
+      { id: "early", name: "합성 조기졸업", about: "먼저 졸업합니다.", who: "평점 기준이 있습니다.", amount: null, apply: "학기 중에 신청합니다.", noCourses: false, url: "https://www.hansung.ac.kr/early" },
+    ],
+  };
+
+  it("학사제도를 학교 안내를 보며 골라 넣고, 과목을 들을 수 없는 제도가 담은 과목과 겹치면 알린다", async () => {
+    const server = roadmapServer(A, { "GET /catalog": () => json(200, { courses, rules, calendar: [], schoolSystems }) });
+    const store = server.stores[A.studentId];
+    store.roadmap = { ...store.roadmap, activities: [{ activityId: "A1", kind: "system", title: "합성 휴학", term: "2027-1" }] };
+    renderAt(server, "/roadmap");
+    await ready();
+    const row = (title: string) => within(screen.getByTestId("roadmap-activities")).getByText(title).closest("li")!;
+    expect(row("합성 휴학").textContent).toContain("2027년 1학기 · 학사제도이 학기에 담은 과목이 있음");
+    expect(within(row("합성 휴학")).getByText("대상과 신청 보기").closest("details")!.textContent).toContain("방학 중에 신청합니다.");
+    click("합성 휴학 2027-1 삭제");
+    expect(row("합성 휴학").textContent).not.toContain("담은 과목이 있음");
+    click("합성 휴학 2027-1 삭제 취소");
+
+    const form = within(screen.getByRole("form", { name: "활동 추가" }));
+    const add = () => fireEvent.click(form.getByRole("button", { name: "편집본에 활동 추가" }));
+    const pick = (label: string, value: string) => fireEvent.change(form.getByRole("combobox", { name: label }), { target: { value } });
+    expect(form.queryByRole("combobox", { name: "제도" })).toBeNull(); // 비교과는 이름을 적는다
+    pick("종류", "system");
+    expect(form.queryByRole("textbox", { name: "활동 이름" })).toBeNull();
+    expect(form.queryByRole("spinbutton")).toBeNull(); // 포인트는 비교과에만 있다
+    pick("학기", "2027-1");
+    add();
+    expect(form.getByRole("alert").textContent).toBe("학사제도를 고르세요.");
+    pick("제도", "leave");
+    expect(form.getAllByRole("definition").map(({ textContent }) => textContent)).toEqual(["재학생입니다.", "여섯 학기까지입니다.", "방학 중에 신청합니다."]);
+    expect(form.getByRole("link", { name: "학교 안내" }).getAttribute("href")).toBe("https://www.hansung.ac.kr/leave");
+    expect(form.getByText(/2027-01-02에 확인한 내용입니다. 신청할 수 있는지는 앱이 판정하지 않습니다/)).toBeTruthy();
+    add();
+    expect(form.getByRole("alert").textContent).toBe("2027-1 계획에 이미 있습니다: 합성 휴학");
+    pick("제도", "early");
+    expect(form.getAllByRole("term").map(({ textContent }) => textContent)).toEqual(["대상", "신청"]); // 모르는 칸은 비워 두지 않고 뺀다
+    add();
+    expect(form.queryByRole("definition")).toBeNull(); // 다음에 고를 수 있게 비운다
+    expect(row("합성 조기졸업").textContent).not.toContain("담은 과목이 있음"); // 과목을 들으면서 하는 제도다
+    pick("제도", "own");
+    fireEvent.change(form.getByRole("textbox", { name: "활동 이름" }), { target: { value: "합성 창업휴학" } });
+    add();
+    expect(row("합성 창업휴학").querySelector("details")).toBeNull(); // 목록에 없는 제도는 안내가 없다
+    click("합성 휴학 2027-1 수정");
+    fireEvent.change(screen.getByRole("combobox", { name: "새 학기" }), { target: { value: "2027-2" } });
+    click("편집본에 반영");
+    expect(row("합성 휴학").textContent).not.toContain("담은 과목이 있음");
+    await confirmAndSave();
+    await savedVersion("2");
+    expect(patchBodies(server)[0].activities).toEqual([
+      { activityId: "A1", kind: "system", title: "합성 휴학", term: "2027-2" },
+      { kind: "system", title: "합성 조기졸업", term: "2027-1" },
+      { kind: "system", title: "합성 창업휴학", term: "2027-1" },
+    ]);
+  });
+
+  it("졸업 후 5년 계획을 해마다 글로 적고, 학기 목록에 섞지 않는다", async () => {
+    const server = roadmapServer();
+    const store = server.stores[A.studentId];
+    store.roadmap = { ...store.roadmap, activities: [{ activityId: "A1", kind: "after", title: "합성 이직 준비", term: "G4" }, { activityId: "A2", kind: "after", title: "합성 유학", term: "G5" }] };
+    renderAt(server, "/roadmap");
+    await ready();
+    expect(screen.getByText("계획한 활동이 없습니다. 비워 두어도 됩니다.", { exact: false })).toBeTruthy();
+    const form = within(screen.getByRole("form", { name: "졸업 후 계획 추가" }));
+    const text = () => form.getByRole("textbox", { name: "하고 싶은 일" }) as HTMLTextAreaElement;
+    const add = () => fireEvent.click(form.getByRole("button", { name: "편집본에 계획 추가" }));
+    add();
+    expect(form.getByRole("alert").textContent).toBe("계획을 적으세요.");
+    fireEvent.click(form.getByRole("button", { name: "추가 자격증" }));
+    expect([text().value, document.activeElement]).toEqual(["추가 자격증: ", text()]);
+    fireEvent.change(text(), { target: { value: "추가 자격증: 합성 기사 " } });
+    fireEvent.click(form.getByRole("button", { name: "시험 응시" }));
+    expect(text().value).toBe("추가 자격증: 합성 기사\n시험 응시: ");
+    fireEvent.change(text(), { target: { value: "추가 자격증: 합성 기사\n시험 응시: 합성 영어와 합성 컴퓨터 활용 능력 시험" } });
+    add();
+    expect([form.queryByRole("alert"), text().value]).toEqual([null, ""]);
+    const short = "추가 자격증: 합성 기사 시험 응시: 합성 영어와 합성 컴퓨터 활용 능력…"; // 긴 글은 단추 이름과 바뀐 내용에 앞부분만 쓴다
+    expect(screen.getByRole("button", { name: `${short} 졸업 1년 차 삭제` })).toBeTruthy();
+    expect(screen.getByText(short)).toBeTruthy();
+    fireEvent.change(form.getByRole("combobox", { name: "언제" }), { target: { value: "G4" } });
+    fireEvent.change(text(), { target: { value: "합성 이직 준비" } });
+    add();
+    expect(form.getByRole("alert").textContent).toBe("졸업 4년 차 계획에 이미 있습니다: 합성 이직 준비");
+
+    const rows = () => within(screen.getByTestId("roadmap-after")).getAllByRole("listitem").map((row) => row.querySelector(".row-text")!.textContent);
+    expect(rows()).toEqual(["추가 자격증: 합성 기사\n시험 응시: 합성 영어와 합성 컴퓨터 활용 능력 시험졸업 1년 차새 항목 · 저장 전", "합성 이직 준비졸업 4년 차", "합성 유학졸업 5년 차"]);
+    expect([...(screen.getByRole("combobox", { name: "학기별 보기" }) as HTMLSelectElement).options].map(({ value }) => value)).toEqual(["", "2027-1"]);
+
+    click("합성 이직 준비 졸업 4년 차 수정");
+    const edit = within(screen.getByRole("form", { name: "합성 이직 준비 졸업 4년 차 수정" }));
+    fireEvent.change(edit.getByRole("textbox"), { target: { value: " " } }); // 글을 적는 칸은 하나다
+    fireEvent.click(edit.getByRole("button", { name: "편집본에 반영" }));
+    expect(edit.getByRole("alert").textContent).toBe("계획을 적으세요.");
+    fireEvent.change(edit.getByRole("textbox", { name: "하고 싶은 일" }), { target: { value: "합성 대학원 진학" } });
+    fireEvent.change(edit.getByRole("combobox", { name: "언제" }), { target: { value: "G2" } });
+    fireEvent.click(edit.getByRole("button", { name: "편집본에 반영" }));
+    expect(screen.getByText("수정 · 저장 전 (졸업 4년 차 · 합성 이직 준비에서 바꿈)")).toBeTruthy();
+    viewTerm("2027-1"); // 학기를 골라 보아도 졸업 후 계획은 그대로 보인다
+    expect(rows()).toHaveLength(3);
+    click("합성 유학 졸업 5년 차 삭제");
+    click("저장하기");
+    expect(screen.getByTestId("confirm-changes").textContent).toContain("추가: 졸업 1년 차 · 추가 자격증: 합성 기사\n시험 응시: 합성 영어와 합성 컴퓨터 활용 능력 시험수정: 졸업 4년 차 · 합성 이직 준비 → 졸업 2년 차 · 합성 대학원 진학삭제: 졸업 5년 차 · 합성 유학");
+    click("확인하고 저장");
+    await savedVersion("2");
+    expect(patchBodies(server)[0].activities).toEqual([
+      { activityId: "A1", kind: "after", title: "합성 대학원 진학", term: "G2" },
+      { kind: "after", title: "추가 자격증: 합성 기사\n시험 응시: 합성 영어와 합성 컴퓨터 활용 능력 시험", term: "G1" },
+    ]);
   });
 
   it("저장 전 편집이 있으면 다른 메뉴로 옮기기 전에 묻고, 남으면 편집본을 지킨다", async () => {

@@ -222,6 +222,7 @@
       },
       "ActivityInput": {
         "additionalProperties": false,
+        "description": "과목이 아닌 계획. program은 비교과, external은 교외 활동, system은 학사제도, after는 졸업 후 5년 계획이다.",
         "properties": {
           "activityId": {
             "anyOf": [
@@ -239,7 +240,9 @@
           "kind": {
             "enum": [
               "program",
-              "external"
+              "external",
+              "system",
+              "after"
             ],
             "title": "Kind",
             "type": "string"
@@ -255,16 +258,18 @@
                 "type": "null"
               }
             ],
-            "description": "비교과를 마치면 받을 예정 포인트. 모르면 null이고, 교외 활동에는 적지 않는다.",
+            "description": "비교과를 마치면 받을 예정 포인트. 모르면 null이고, 비교과가 아니면 적지 않는다.",
             "title": "Points"
           },
           "term": {
-            "pattern": "^\\d{4}-[12]$",
+            "description": "학기. after는 졸업하고 몇 년 차인지(G1~G5)를 적는다.",
+            "pattern": "^(\\d{4}-[12]|G[1-5])$",
             "title": "Term",
             "type": "string"
           },
           "title": {
-            "maxLength": 200,
+            "description": "이름. after는 계획을 적은 글이다.",
+            "maxLength": 300,
             "minLength": 1,
             "title": "Title",
             "type": "string"
@@ -712,6 +717,10 @@
             "title": "Rules",
             "type": "array"
           },
+          "schoolSystems": {
+            "$ref": "#/components/schemas/SchoolSystems",
+            "description": "학사제도. 학교 누리집의 안내를 옮긴 사실"
+          },
           "tracks": {
             "default": [],
             "items": {
@@ -723,6 +732,7 @@
         },
         "required": [
           "courses",
+          "schoolSystems",
           "rules",
           "calendar"
         ],
@@ -4289,6 +4299,85 @@
           "password"
         ],
         "title": "SchoolPreview",
+        "type": "object"
+      },
+      "SchoolSystem": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학점과 기간",
+            "title": "Amount"
+          },
+          "apply": {
+            "title": "Apply",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "noCourses": {
+            "description": "그 학기에는 수강신청을 할 수 없는 제도",
+            "title": "Nocourses",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "who": {
+            "description": "대상과 자격. 이 학생이 신청할 수 있는지는 판정하지 않는다.",
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "about",
+          "who",
+          "amount",
+          "apply",
+          "noCourses",
+          "url"
+        ],
+        "title": "SchoolSystem",
+        "type": "object"
+      },
+      "SchoolSystems": {
+        "properties": {
+          "checkedOn": {
+            "title": "Checkedon",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/SchoolSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checkedOn",
+          "systems"
+        ],
+        "title": "SchoolSystems",
         "type": "object"
       },
       "Section": {

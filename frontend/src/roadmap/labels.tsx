@@ -43,9 +43,14 @@ export const courseCategories: Record<string, string> = {
 /** 트랙과 무관한 이수구분. 교양과 일반선택에는 트랙을 적지 않는다. */
 export const isTrackless = (category: string) => category.startsWith("liberal") || category === "free_elective";
 
-/** 과목이 아닌 계획의 종류 (재겸 계약 week2-v1). */
-export const activityKinds: Record<string, string> = { program: "비교과", external: "교외 활동" };
-export const activityKindLabel = (kind: string) => activityKinds[kind] ?? kind;
+/** 과목이 아닌 계획의 종류 (재겸 계약 week2-v1). 졸업 후 계획(after)은 적는 칸이 따로 있어 여기에 없다. */
+export const activityKinds: Record<string, string> = { program: "비교과", system: "학사제도", external: "교외 활동" };
+export const activityKindLabel = (kind: string) => activityKinds[kind] ?? (kind === "after" ? "졸업 후" : kind);
+
+/** 줄을 바꿔 적은 글을 한 줄로. */
+export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+/** 단추 이름과 바뀐 내용에 적는 이름. 졸업 후 계획처럼 긴 글은 앞부분만 쓴다. */
+export const brief = (text: string) => (text.length > 40 ? `${oneLine(text).slice(0, 40).trimEnd()}…` : oneLine(text));
 
 export const issueStatusLabel = (status: string) =>
   ({ action_required: "조치 필요", needs_review: "확인 필요" })[status] ?? status;

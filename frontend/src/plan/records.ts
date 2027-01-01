@@ -4,6 +4,7 @@ import type { SchoolRecords } from "../history/SchoolRecordsImport";
 import { totalsOf } from "../history/schoolTotals";
 import { mainName } from "../roadmap/labels";
 import type { Catalog, Graduation, GraduationArea, Roadmap, RoadmapApi } from "../roadmap/roadmapApi";
+import { isAfter } from "../roadmap/terms";
 import type { Student } from "../session/sessionApi";
 
 /** '내 계획' 패널이 쓰는 저장된 기록. 하나를 못 불러와도 나머지는 보여 주므로, 못 불러온 것은 null로 두고 이름을 missed에 적는다. */
@@ -90,7 +91,7 @@ export function summarize({ school, graduation, roadmap, history, missed }: Plan
 
   const courses = new Map(catalog?.courses.map((course) => [course.courseId, course]));
   const items = roadmap?.items.filter((item) => item.status === "planned") ?? [];
-  const terms = [...new Set([...items, ...(roadmap?.activities ?? [])].map(({ term }) => term))].sort().map((term) => {
+  const terms = [...new Set([...items, ...(roadmap?.activities ?? [])].map(({ term }) => term))].filter((term) => !isAfter(term)).sort().map((term) => {
     const mine = items.filter((item) => item.term === term);
     return {
       term,

@@ -62,7 +62,11 @@ export type Rule = {
   [extra: string]: unknown;
 };
 
-export type Catalog = { courses: Course[]; rules: Rule[]; calendar: Record<string, unknown>[]; tracks?: Track[] };
+/** 학교의 학사제도. 누리집의 안내를 옮긴 사실이며 학생이 신청할 수 있는지는 판정하지 않는다. */
+export type SchoolSystem = { id: string; name: string; about: string; who: string; amount: string | null; apply: string; /** 그 학기에는 수강신청을 할 수 없는 제도. */ noCourses: boolean; url: string };
+export type SchoolSystems = { checkedOn: string; systems: SchoolSystem[] };
+
+export type Catalog = { courses: Course[]; rules: Rule[]; calendar: Record<string, unknown>[]; tracks?: Track[]; schoolSystems?: SchoolSystems };
 
 /** 서버가 정한 항목. `recognitionStatus`는 읽기 전용이며 요청에 넣을 수 없다. */
 export type RoadmapItem = {
@@ -74,7 +78,10 @@ export type RoadmapItem = {
   recognitionStatus: string;
 };
 
-/** 비교과(program)·교외 활동(external) 계획 (재겸 계약 week2-v1). points는 비교과를 마치면 받을 예정 포인트이며 모르면 비어 있다. */
+/**
+ * 과목이 아닌 계획 (재겸 계약 week2-v1): 비교과(program), 교외 활동(external), 학사제도(system), 졸업 후 계획(after).
+ * after는 term이 졸업하고 몇 년 차인지(G1~G5)이고 title이 적은 글이다. points는 비교과를 마치면 받을 예정 포인트이며 모르면 비어 있다.
+ */
 export type RoadmapActivity = { activityId: string; kind: string; title: string; term: string; points?: number | null };
 
 export type Roadmap = {
@@ -341,7 +348,8 @@ export function createRoadmapApi(client: ApiClient) {
       const value = await client.request<unknown>("/catalog", { signal });
       if (!isObject(value) || !Array.isArray(value.courses) || !Array.isArray(value.rules)) throw invalid("과목 목록");
       return { courses: value.courses as Course[], rules: value.rules as Rule[], calendar: (value.calendar ?? []) as Catalog["calendar"],
-        tracks: Array.isArray(value.tracks) ? (value.tracks as Track[]) : [] };
+        tracks: Array.isArray(value.tracks) ? (value.tracks as Track[]) : [],
+        schoolSystems: isObject(value.schoolSystems) && Array.isArray(value.schoolSystems.systems) ? (value.schoolSystems as SchoolSystems) : undefined };
     },
     /** 적은 글을 과목 칸으로 나눈다. 규칙으로 충분하면 AI를 부르지 않고, AI가 실패해도 읽은 만큼 돌려준다. 저장하지 않는다. */
     async parseCourses(studentId: string, text: string): Promise<ParsedCourses> {

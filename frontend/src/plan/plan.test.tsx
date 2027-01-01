@@ -84,7 +84,7 @@ it("로드맵에 계획한 과목을 학기별로 보여 주고, 목록에 없�
   const roadmap = {
     roadmapId: "RM", studentId: student.studentId, version: 2, updatedAt: "2026-12-30T00:00:00+00:00",
     items: [item("C1", "2027-1"), item("C2", "2027-1"), item("GONE", "2027-2"), item("C2", "2026-2", "completed")],
-    activities: [{ activityId: "A1", kind: "program", title: "합성 공모전", term: "2027-2" }],
+    activities: [{ activityId: "A1", kind: "program", title: "합성 공모전", term: "2027-2" }, { activityId: "A2", kind: "after", title: "합성 대학원", term: "G1" }],
   };
   const course = (courseId: string, title: string, credits: number) => ({ courseId, title, credits, sourceStatus: "synthetic", applicabilityStatus: "applies" });
   open(18, undefined, {
@@ -96,6 +96,7 @@ it("로드맵에 계획한 과목을 학기별로 보여 주고, 목록에 없�
   const second = screen.getByRole("heading", { name: "2027년 2학기 0학점" }).closest("section")!;
   expect(second.textContent).toContain("GONE");
   expect(second.textContent).toContain("합성 공모전");
+  expect(screen.queryByText("합성 대학원")).toBeNull(); // 졸업 후 계획은 학기가 아니라 여기에 넣지 않는다
   expect(basisText()).toBe("인정이 확인된 학점 · 모두 마치면 11학점 · 학점을 모르는 계획 1개는 뺐습니다");
 });
 

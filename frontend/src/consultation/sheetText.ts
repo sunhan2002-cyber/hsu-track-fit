@@ -1,6 +1,6 @@
 import { compareTerms } from "../history/terms";
-import { activityKindLabel, activityName, areaAmount, courseCategories, credits, issueStatusLabel, issueText, itemStatusLabel, plainDay } from "../roadmap/labels";
-import { termName } from "../roadmap/terms";
+import { activityKindLabel, activityName, areaAmount, courseCategories, credits, issueStatusLabel, issueText, itemStatusLabel, oneLine, plainDay } from "../roadmap/labels";
+import { isAfter, termName } from "../roadmap/terms";
 import type { Sheet, SheetArea, SheetCourse, TakenCourse } from "./consultationApi";
 
 /* 상담 자료의 글. 화면과 인쇄, 글 복사가 같은 말을 쓴다. 모르는 값은 0이나 빈칸이 아니라 모른다고 적는다. */
@@ -38,8 +38,8 @@ export const planTitle = ({ plan }: Sheet) => plan && `${plan.isMain ? "대표 �
 export function planRows({ plan }: Sheet): { term: string; credits: string; text: string }[] {
   return (plan?.terms ?? []).map(({ term, credits: amount, courses, activities }) => ({
     term: termName(term),
-    credits: credits(amount),
-    text: [...courses.map((course) => courseText(course)), ...activities.map(({ kind, title, points }) => `${activityKindLabel(kind)}: ${activityName(title, points)}`)].join(", "),
+    credits: isAfter(term) ? "" : credits(amount),
+    text: [...courses.map((course) => courseText(course)), ...activities.map(({ kind, title, points }) => (kind === "after" ? oneLine(title) : `${activityKindLabel(kind)}: ${activityName(title, points)}`))].join(", "),
   }));
 }
 
@@ -71,7 +71,7 @@ export const sourceDate = (date: string | null) => (date === null ? "날짜 없�
 export function sheetText(sheet: Sheet, questions: readonly string[], withCourses: boolean): string {
   const { plan, issues, record, sources } = sheet;
   const part = (title: string, lines: readonly string[]) => (lines.length > 0 ? [`■ ${title}`, ...lines, ""] : []);
-  const rows = (list: readonly { term: string; credits: string; text: string }[]) => list.map(({ term, credits: amount, text }) => `- ${term} ${amount}: ${text}`);
+  const rows = (list: readonly { term: string; credits: string; text: string }[]) => list.map(({ term, credits: amount, text }) => `- ${[term, amount].filter(Boolean).join(" ")}: ${text}`);
   const open = unjudged(sheet);
   const unconfirmed = unconfirmedText(sheet);
   return [

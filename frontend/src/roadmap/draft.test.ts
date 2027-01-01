@@ -240,6 +240,16 @@ describe("저장본 이력", () => {
     expect(text([before], [{ ...before, activityId: "A9" }])).toBe("과목과 학기는 그대로입니다.");
   });
 
+  it("졸업 후 계획도 되돌리고, 긴 글은 차이에 앞부분만 적는다", () => {
+    const after = (activityId: string, title: string, term: string) => ({ activityId, kind: "after", title, term });
+    const long = "정보처리기사와 빅데이터분석기사를 따고\n공공기관의 데이터 분석가로 일하면서 대학원을 알아본다.";
+    const { draft, skipped } = toVersion({ ...roadmap(2, []), activities: [] }, version(1, [], [after("A1", long, "G1")]), known);
+    expect([skipped, toActivities(draft)]).toEqual([0, [{ kind: "after", title: long, term: "G1" }]]);
+    const text = (older: RoadmapVersion["activities"], newer: RoadmapVersion["activities"]) => changeText(version(1, [], older), version(2, [], newer), String);
+    expect(text([], [after("A1", long, "G1")])).toBe("정보처리기사와 빅데이터분석기사를 따고 공공기관의 데이터 분석가로 일하면서… 넣음(졸업 1년 차)");
+    expect(text([after("A1", long, "G1")], [after("A1", "대학원 진학", "G3")])).toBe("졸업 1년 차 계획의 글을 고침, 대학원 진학 옮김(졸업 1년 차에서 졸업 3년 차로)");
+  });
+
   it("예전 저장본으로 되돌리면 그때의 예정 포인트가 돌아온다", () => {
     const now = { activityId: "A1", kind: "program", title: "공모전", term: "2027-1", points: 50 };
     const latest: Roadmap = { ...roadmap(3, []), activities: [now] };

@@ -35,16 +35,16 @@ import {
   type DraftItem,
   type ItemSlot,
 } from "./draft";
-import { activityKindLabel, activityName, credits, formatKst } from "./labels";
+import { activityKindLabel, activityName, brief, credits, formatKst } from "./labels";
 import { CustomCourseForm } from "./CustomCourseForm";
 import { PastTerms } from "./PastTerms";
-import { AddActivityForm, AddItemForm } from "./PlanForms";
+import { AddActivityForm, AddAfterForm, AddItemForm } from "./PlanForms";
 import { PlanPicker } from "./PlanPicker";
-import { ActivityRow, CourseRow, OfferingText, TermCard, type Change } from "./PlanRows";
+import { ActivityRow, AfterRow, CourseRow, OfferingText, TermCard, type Change } from "./PlanRows";
 import { ProblemsSection, showProblems } from "./Problems";
 import type { Catalog, Course, Roadmap } from "./roadmapApi";
 import { lastOffered } from "./offering";
-import { isTerm, planTermError, termName, termSuggestions } from "./terms";
+import { isAfter, isTerm, planTermError, termCode, termName, termSuggestions } from "./terms";
 import { usePlanCheck } from "./usePlanCheck";
 import { useRoadmapApi } from "./useRoadmapApi";
 import { VersionHistory } from "./VersionHistory";
@@ -191,7 +191,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
   const itemName = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : courseName(item.courseId));
   /** 저장하기 전에 확인하는 이름. 활동은 예정 포인트까지 적는다. */
   const fullName = (item: Pick<DraftItem, "courseId" | "title" | "points">) => activityName(itemName(item), item.points);
-  const shortName = (item: DraftItem) => (item.courseId === null ? itemName(item) : (courseById.get(item.courseId)?.title ?? item.courseId));
+  const shortName = (item: DraftItem) => (item.courseId === null ? brief(itemName(item)) : (courseById.get(item.courseId)?.title ?? item.courseId));
 
   // 학기별 보기는 주소(?term=)에 두어 새로고침해도 같은 학기를 본다. 보기만 바꾸며 편집본은 그대로 둔다.
   const [params, setParams] = useSearchParams();
@@ -207,7 +207,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
       },
       { replace: true },
     );
-  const viewTerms = [...new Set([...draft.items.map((item) => item.term), ...(viewTerm ? [viewTerm] : [])])].sort();
+  const viewTerms = [...new Set([...draft.items.map((item) => item.term).filter((term) => !isAfter(term)), ...(viewTerm ? [viewTerm] : [])])].sort();
   // 학기를 고친 항목은 원래 학기에서도 보이게 해서 갑자기 사라진 것처럼 보이지 않게 한다.
   const inView = (item: DraftItem) => !viewTerm || item.term === viewTerm || item.saved?.term === viewTerm;
 
@@ -271,7 +271,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
 
   const terms = termSuggestions(student.term);
   const sameTermProblem = (item: ItemSlot, exceptKey?: string) =>
-    findSame(draft, item, exceptKey) ? `${item.term} 계획에 이미 있습니다: ${itemName(item)}` : null;
+    findSame(draft, item, exceptKey) ? `${termCode(item.term)} 계획에 이미 있습니다: ${itemName(item)}` : null;
   /** 다른 학기를 보고 있었다면, 방금 넣은 항목이 보이도록 그 학기로 옮긴다. */
   const showTerm = (term: string) => {
     if (viewTerm && viewTerm !== term) setViewTerm(term);
@@ -293,7 +293,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
   const over = new Set(issues.filter(({ code }) => code.endsWith("LOAD_EXCEEDED")).map(({ itemIds }) => draft.items.find(({ key }) => key === itemIds[0])?.term));
   const rowProps = (item: DraftItem) => ({
     item,
-    name: itemName(item),
+    name: brief(itemName(item)),
     terms,
     locked,
     problem: (change: Change) => sameTermProblem({ ...item, term: change.term, title: change.title ?? item.title }, item.key),
@@ -306,7 +306,8 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
   });
   const visible = draft.items.filter(inView).sort((a, b) => a.term.localeCompare(b.term));
   const visibleCourses = visible.filter((item) => item.courseId !== null);
-  const visibleActivities = visible.filter((item) => item.courseId === null);
+  const visibleActivities = visible.filter((item) => item.courseId === null && item.kind !== "after");
+  const after = draft.items.filter((item) => item.kind === "after").sort((a, b) => a.term.localeCompare(b.term));
   // 계획이 비어 있어도 앞으로의 두 학기는 늘 보여 주어 어디에 넣을지 바로 알게 한다.
   const cards = [...new Set([...(viewTerm ? [viewTerm] : terms.slice(0, 2)), ...visibleCourses.map((item) => item.term)])].sort();
   const open = cards.filter((term) => planTermError(term) === null);
@@ -463,10 +464,10 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
       <PastTerms />
 
       <section aria-labelledby="activities-heading">
-        <h2 id="activities-heading">비교과·교외 활동 계획</h2>
+        <h2 id="activities-heading">비교과·학사제도·교외 활동 계획</h2>
         {!draft.supportsActivities ? (
           <p className="notice" data-testid="activities-unsupported">
-            이 서버는 아직 비교과·교외 활동 계획을 저장하지 못합니다. 저장 기능이 연결되면 이 자리에서 학기별로 추가·수정·삭제할 수 있습니다.
+            이 서버는 아직 비교과·학사제도·교외 활동 계획을 저장하지 못합니다. 저장 기능이 연결되면 이 자리에서 학기별로 추가·수정·삭제할 수 있습니다.
           </p>
         ) : (
           <>
@@ -475,12 +476,13 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
             ) : (
               <ul className="plan-rows" data-testid="roadmap-activities">
                 {visibleActivities.map((item) => (
-                  <ActivityRow key={item.key} {...rowProps(item)} />
+                  <ActivityRow key={item.key} {...rowProps(item)} systems={catalog.schoolSystems} busy={draft.items.some((other) => other.courseId !== null && !other.removed && other.term === item.term)} />
                 ))}
               </ul>
             )}
             <AddActivityForm
               terms={terms}
+              systems={catalog.schoolSystems}
               disabled={locked}
               problem={(kind, title, term) => sameTermProblem({ kind, courseId: null, title, term })}
               onAdd={(kind, title, term, points) => {
@@ -491,6 +493,26 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
           </>
         )}
       </section>
+
+      {draft.supportsActivities && (
+        <section aria-labelledby="after-heading">
+          <h2 id="after-heading">졸업 후 5년 계획</h2>
+          {after.length === 0 ? (
+            <p>취업하고 나서 딸 자격증, 대학원, 이직 준비처럼 졸업하고 5년 안에 하고 싶은 일을 적어 두세요. 비워 두어도 됩니다.</p>
+          ) : (
+            <ul className="plan-rows after-rows" data-testid="roadmap-after">
+              {after.map((item) => (
+                <AfterRow key={item.key} {...rowProps(item)} />
+              ))}
+            </ul>
+          )}
+          <AddAfterForm
+            disabled={locked}
+            problem={(title, year) => sameTermProblem({ kind: "after", courseId: null, title, term: year })}
+            onAdd={(title, year) => edit((d) => addActivity(d, "after", title, year))}
+          />
+        </section>
+      )}
 
       <GraduationSection student={student} roadmap={saved} />
       <CheckDetails check={check} roadmap={saved} catalog={catalog} heading="학점과 비교과 준비량" dirty={dirty} onRemainingTerms={setRemainingTerms} />
@@ -533,7 +555,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
                   ))}
                   {conflict.latest.activities?.map((activity) => (
                     <li key={activity.activityId}>
-                      {activity.term} · {activityKindLabel(activity.kind)} · {activityName(activity.title, activity.points)}
+                      {termCode(activity.term)} · {activityKindLabel(activity.kind)} · {activityName(activity.title, activity.points)}
                     </li>
                   ))}
                 </ul>
@@ -589,7 +611,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
               <ul>
                 {changed.added.map((item) => (
                   <li key={item.key}>
-                    추가: {item.term} · {fullName(item)}
+                    추가: {termCode(item.term)} · {fullName(item)}
                     {item.courseId !== null && (
                       <>
                         {" "}
@@ -600,7 +622,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
                 ))}
                 {changed.edited.map((item) => (
                   <li key={item.key}>
-                    수정: {item.saved!.term} · {fullName({ ...item, ...item.saved })} → {item.term} · {fullName(item)}
+                    수정: {termCode(item.saved!.term)} · {fullName({ ...item, ...item.saved })} → {termCode(item.term)} · {fullName(item)}
                     {item.courseId !== null && (
                       <>
                         {" "}
@@ -611,7 +633,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
                 ))}
                 {changed.removed.map((item) => (
                   <li key={item.key}>
-                    삭제: {item.term} · {itemName(item)}
+                    삭제: {termCode(item.term)} · {itemName(item)}
                   </li>
                 ))}
               </ul>

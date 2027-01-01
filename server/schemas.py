@@ -104,16 +104,19 @@ Items = Annotated[list[ItemInput], Field(max_length=200)]
 
 
 class ActivityInput(Request):
+    """과목이 아닌 계획. program은 비교과, external은 교외 활동, system은 학사제도, after는 졸업 후 5년 계획이다."""
     activityId: Id | None = None
-    kind: Literal["program", "external"]
-    title: Title
-    term: Term
-    points: Annotated[int, Field(ge=1, le=1000)] | None = Field(None, description="비교과를 마치면 받을 예정 포인트. 모르면 null이고, 교외 활동에는 적지 않는다.")
+    kind: Literal["program", "external", "system", "after"]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] = Field(description="이름. after는 계획을 적은 글이다.")
+    term: Annotated[str, Field(pattern=r"^(\d{4}-[12]|G[1-5])$", description="학기. after는 졸업하고 몇 년 차인지(G1~G5)를 적는다.")]
+    points: Annotated[int, Field(ge=1, le=1000)] | None = Field(None, description="비교과를 마치면 받을 예정 포인트. 모르면 null이고, 비교과가 아니면 적지 않는다.")
 
     @model_validator(mode="after")
-    def points_from_school_programs(self):
+    def fits_the_kind(self):
         if self.points is not None and self.kind != "program":
             raise ValueError("only school programs give points")
+        if (self.kind == "after") != self.term.startswith("G"):
+            raise ValueError("only plans after graduation use G1 to G5")
         return self
 
 
@@ -435,9 +438,26 @@ class TrackRef(BaseModel):
     slot: Literal[1, 2] | None = Field(description="내 제1·제2트랙이면 그 번호")
 
 
+class SchoolSystem(BaseModel):
+    id: str
+    name: str
+    about: str
+    who: str = Field(description="대상과 자격. 이 학생이 신청할 수 있는지는 판정하지 않는다.")
+    amount: str | None = Field(description="학점과 기간")
+    apply: str
+    noCourses: bool = Field(description="그 학기에는 수강신청을 할 수 없는 제도")
+    url: str
+
+
+class SchoolSystems(BaseModel):
+    checkedOn: str
+    systems: list[SchoolSystem]
+
+
 class Catalog(BaseModel):
     courses: list[Course]
     tracks: list[TrackRef] = []
+    schoolSystems: SchoolSystems = Field(description="학사제도. 학교 누리집의 안내를 옮긴 사실")
     rules: list[dict[str, Any]]
     calendar: list[dict[str, Any]]
 
