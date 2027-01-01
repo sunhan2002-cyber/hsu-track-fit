@@ -306,6 +306,22 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
     expect(screen.queryByRole("button", { name: /승인하고/ })).toBeNull(); // 저장한 승인을 다시 보낼 수 없다
   });
 
+  it("계획이 여러 안이면 대표 계획에 넣는다는 것과 그 이름을 알리고, 대표 계획에만 저장한다", async () => {
+    const other = { ...roadmapOf(A.studentId, 7, [["SYN-COURSE-02", "2028-1"]]), roadmapId: "RM-OTHER", name: "2안", isMain: false };
+    const server = planServer({ overrides: { "GET /roadmaps": () => json(200, [{ ...server.stores[A.studentId], name: "빅데이터 중심" }, other]) } });
+    open(server);
+    await preview(pick.major);
+    expect(screen.getByTestId("approval-plan").textContent).toBe("대표 계획 '빅데이터 중심'에 넣습니다. 대표는 로드맵에서 바꿀 수 있습니다.");
+    await click("승인하고 1개 저장");
+    await screen.findByTestId("approval-done");
+    expect(screen.getByTestId("approval-plan").textContent).toContain("'빅데이터 중심'에 넣었습니다");
+    expect(server.calls.filter(({ method }) => method === "PATCH").map(({ path }) => path)).toEqual([`/roadmaps/RM-${A.studentId}`]);
+    cleanup();
+    open(planServer());
+    await preview(pick.major);
+    expect(screen.queryByTestId("approval-plan")).toBeNull(); // 하나뿐이면 어느 계획인지 적지 않는다
+  });
+
   it("저장한 뒤 같은 후보를 다시 골라도 이미 있는 계획이라 다시 저장하지 않는다", async () => {
     const server = planServer();
     open(server);

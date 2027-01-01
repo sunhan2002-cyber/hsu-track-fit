@@ -660,7 +660,7 @@ async function week1Scenarios(browser) {
     await step(pB, "LAYOUT-360", "360px 너비(데스크톱 브라우저 흉내, 실제 모바일 아님)에서 가로 넘침 없음", async () => {
       await pB.setViewportSize({ width: 360, height: 800 });
       const pages = {};
-      for (const route of ["/", "/history", "/recommendations", "/roadmap", "/today", "/documents", "/quests?mode=play", "/results"]) {
+      for (const route of ["/", "/history", "/recommendations", "/roadmap", "/tracks", "/consultation", "/today", "/documents", "/quests?mode=play", "/results"]) {
         await pB.goto(base + route);
         await pB.locator("main").waitFor();
         await pB.waitForTimeout(500);

@@ -54,6 +54,11 @@ function plansServer(count = 2, overrides: Record<string, Handler> = {}) {
     },
     ...overrides,
   };
+  const remove = (id: string, version: number) => () => {
+    if (one(id).version !== version) return apiError(409, "VERSION_CONFLICT", "다른 곳에서 먼저 수정됐습니다.");
+    store.plans = store.plans.filter(({ roadmapId }) => roadmapId !== id).map((other, index) => ({ ...other, isMain: index === 0 }));
+    return json(204, undefined);
+  };
   const wire = (id: string) =>
     Object.assign(routes, {
       [`GET /roadmaps/${id}`]: () => json(200, one(id)),
@@ -64,10 +69,8 @@ function plansServer(count = 2, overrides: Record<string, Handler> = {}) {
         if (change.isMain) store.plans = [one(id), ...store.plans.filter(({ roadmapId }) => roadmapId !== id).map((other) => ({ ...other, isMain: false }))];
         return put({ ...one(id), ...change });
       },
-      [`DELETE /roadmaps/${id}?expectedVersion=1`]: () => {
-        store.plans = store.plans.filter(({ roadmapId }) => roadmapId !== id).map((other, index) => ({ ...other, isMain: index === 0 }));
-        return json(204, undefined);
-      },
+      [`DELETE /roadmaps/${id}?expectedVersion=1`]: remove(id, 1),
+      [`DELETE /roadmaps/${id}?expectedVersion=2`]: remove(id, 2),
       [`POST /roadmaps/${id}/checks`]: () =>
         json(200, {
           studentId: A.studentId, roadmapId: id, version: one(id).version,
@@ -235,10 +238,14 @@ describe("계획을 여러 안으로 두기", () => {
     fireEvent.click(within(box).getByRole("button", { name: "지우지 않기" }));
     expect(server.calls.some(({ method }) => method === "DELETE")).toBe(false);
 
+    removeData();
+    click("저장하기");
+    click("확인하고 저장");
+    await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("2"));
     click("지우기");
     fireEvent.click(within(screen.getByRole("group", { name: "계획 지우기 확인" })).getByRole("button", { name: "지우기" }));
     await waitFor(() => expect(shownPlan()).toBe("P2"));
-    expect(server.count("DELETE", "/roadmaps/P1?expectedVersion=1")).toBe(1);
+    expect(server.calls.filter(({ method }) => method === "DELETE").map(({ path }) => path)).toEqual(["/roadmaps/P1?expectedVersion=2"]); // 방금 저장한 것까지 본 뒤 지운다
     expect(names()).toEqual(["웹 중심대표", "3안"]);
   });
 
@@ -291,6 +298,20 @@ describe("계획을 나란히 비교하기", () => {
     click("웹 중심 대표로 정하기");
     await waitFor(() => expect(cell("대표와 다른 점", "P2").textContent).toBe("기준"));
     expect(server.bodies("PATCH", "/roadmaps/P2/settings")).toEqual([{ isMain: true }]);
+  });
+
+  it("비교를 펼친 채 한 안을 지우면, 다시 계산하는 동안에도 지운 안을 보여 주지 않는다", async () => {
+    const server = plansServer(3);
+    const third = (): ComparedPlan => ({ roadmap: server.store.plans.at(-1)!, plannedCredits: 0, plannedCreditsByTerm: {}, issues: [], areas: areas(0, null) });
+    server.routes["GET /roadmaps/comparison?id=P1&id=P2&id=P3"] = () => json(200, { studentId: A.studentId, plans: [...compared(server), third()] });
+    server.routes["GET /roadmaps/comparison?id=P2&id=P3"] = () => deferred<Response>().promise;
+    await open(server);
+    click("나란히 비교");
+    await screen.findByTestId("plan-table");
+    click("지우기");
+    fireEvent.click(within(screen.getByRole("group", { name: "계획 지우기 확인" })).getByRole("button", { name: "지우기" }));
+    await waitFor(() => expect(names()).toEqual(["웹 중심대표", "3안"]));
+    expect(within(screen.getByTestId("plan-table")).getAllByRole("columnheader").map(({ textContent }) => textContent!.trim())).toEqual(["항목", "웹 중심 대표", "3안"]);
   });
 
   it("넷 이상이면 대표와 지금 보는 안을 먼저 놓고, 세 개까지 고른다", async () => {

@@ -138,6 +138,14 @@ class RecordSheetTests(RealAccountCase):
         self.assertEqual("choose-track", first["questions"][0]["id"])
         self.assertNotIn("certification", asked(first))
 
+    def test_a_failed_course_is_asked_only_until_it_is_taken_again(self):
+        row = {"credits": 3, "category": "major_elective", "trackSlot": None, "status": "failed"}
+        courses = [{**row, "term": "2025-1", "courseCode": "V020901", "title": "합성 공통 선택"}, {**row, "term": "2026-1", "courseCode": "V020901", "title": "합성 공통 선택", "status": "completed"},
+                   {**row, "term": "2025-1", "courseCode": "V022901", "title": "합성 데이터 필수"}, {**row, "term": "2025-1", "courseCode": "CTA9009", "title": "합성 다시 들을 과목"}]
+        self.ok(self.client.patch("/api/history", json=history_change(courses=courses)))
+        self.plan("V022901")  # 다시 듣기로 계획한 과목
+        self.assertEqual("이수하지 못한 합성 다시 들을 과목을 다시 들어야 하나요, 다른 과목으로 대신할 수 있나요?", asked(self.sheet())["retake"])
+
     def newcomer(self, **profile):
         client = self.guest()
         self.ok(client.post("/api/auth/register", json={"username": f"new{profile.get('year', 1)}", "password": "fixture-password-123", "year": 1,

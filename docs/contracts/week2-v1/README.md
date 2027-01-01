@@ -12,19 +12,25 @@
 | `GET /api/catalog` | 과목에 `category`, `trackSlot`, `offerings[{term,status,sourceStatus,sourceUrl,checkedOn}]`, `curriculumTerms`(공식 교육과정의 학년과 학기, `3-1`은 3학년 1학기) 추가. 이수구분이 이 학생에게 하나로 정해지지 않으면 `null`. `offerings`가 비어 있으면 시간표에는 없고 교육과정에만 있는 과목이다 |
 | `GET /api/history` | 저장한 적이 없으면 `version: 0`인 빈 이력 |
 | `PATCH /api/history` | 이력 **전체**를 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다. `goal`·`interests`·`courses`·`activities`는 빠지면 400이다(빈 값으로 읽어 지우지 않는다) |
-| `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`, `trackChoices`. `roadmapId`를 생략하면 가장 최근에 고친 로드맵 |
+| `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`, `trackChoices`. `roadmapId`를 생략하면 대표 계획 |
 | `PATCH /api/students/me` | 가입한 계정만. 졸업 규칙을 고르는 `cohortYear`·`admissionType`·`exceptionStatus`·`graduationMonth`와 `courseTracks`(과목코드 → 제1트랙 1, 제2트랙 2, 내 트랙 아님 0)를 **모두** 보내 한 번에 바꾼다. `null`은 모른다는 뜻이다 |
-| `GET /api/tracks` | 트랙 목록, 지금 쓰는 두 트랙(`held`, 가상 트랙이면 빈 배열), 모든 조합에 걸리는 안내(`notes`)와 출처 |
+| `GET /api/tracks` | 트랙 목록, 지금 쓰는 두 트랙(`held`, 가상 트랙이면 빈 배열), 모든 조합에 걸리는 안내(`notes`)와 출처. `counsel`은 학교의 트랙 상담 제도와 공고 `notices[{title, organizer, url, status, opensAt, closesAt}]`이며, 목록을 확인한 날은 `listedOn`이다 |
 | `GET /api/tracks/comparison?combo=V021-V022&combo=` | 조합(제1트랙-제2트랙)을 세 개까지 비교한다. 선택 조건 `checks[{level}]`, 트랙별 이수·계획·남은 학점, 필수 과목, 겹치는 과목, 지금 조합에서 빠지거나(`lost`) 더해지는(`gained`) 전공. **아무것도 저장하지 않는다** |
 | `POST /api/tracks/recommendations` | 적은 말(`text`)과 그대로 둘 트랙(`primaryTrackCode`·`secondaryTrackCode`, 찾아 달라는 쪽은 `null`)으로 조합을 찾는다. `useAi`면 규칙이 추린 조합의 트랙 이름·진로·역량만 AI에 보내고, 못 쓰면 `mode: "rules"`와 `notice`로 답한다 |
 | `PUT /api/students/me/tracks` | 가입한 계정만. 앱에서 쓰는 두 트랙을 바꾼다. 학교의 트랙선택·변경 신청이 아니며 이력과 로드맵의 과목은 그대로 둔다 |
 | `GET /api/recommendations` | 우영 `RecommendationData` 모양과 `basis`, `engineStatus`. **아무것도 저장하지 않는다** |
-| `POST /api/roadmaps` | `studentId`(선택) 추가. 화면이 확인한 학생을 보내면, 그사이 학생이 바뀐 경우 409 `STUDENT_CHANGED` |
+| `GET /api/roadmaps` | 계획을 여러 안으로 둔다(10개까지). 대표 계획이 맨 앞이고 나머지는 최근에 고친 순서다. 계획마다 `name`, `isMain`, `maxCredits`가 온다 |
+| `POST /api/roadmaps` | `studentId`, `name`, `copyFrom`, `activities`, `reason`(모두 선택) 추가. 화면이 확인한 학생을 보내면, 그사이 학생이 바뀐 경우 409 `STUDENT_CHANGED`. `copyFrom`만 보내면 그 계획의 과목과 활동을 복사하고, 고친 `items`를 함께 보내면 그 내용으로 새 안을 만든다. 첫 계획만 대표가 된다 |
+| `GET /api/roadmaps/comparison?id=&id=` | 계획을 세 개까지 나란히 비교한다. 학기별 학점, 졸업 영역, 문제는 그 계획을 따로 점검한 값과 같다. **아무것도 저장하지 않는다** |
+| `DELETE /api/roadmaps/{id}?expectedVersion=` | 계획과 저장본 이력을 지운다. 대표를 지우면 가장 최근에 고친 다른 계획이 대표가 된다 |
 | `PATCH /api/roadmaps/{id}` | `activities`(빠지면 지금 활동 유지), `expectedHistoryVersion`(선택), `reason`(선택, 저장본 이력에 남길 바꾼 이유) 추가. 과목과 활동은 한 번에 저장되고 version도 하나다 |
 | `GET /api/roadmaps/{id}/versions` | 저장본 이력 `[{version, savedAt, reason, items, activities}]`. 최근 것부터 30개까지 남긴다. 되돌리기 전용 요청은 없다. 화면이 예전 내용을 편집본에 올리고 `PATCH`로 새 저장본을 만든다 |
-| `PUT /api/roadmaps/{id}/limit` | 학생이 정한 학기당 최대 학점 `maxCredits`(정하지 않으면 `null`). 로드맵 응답에도 `maxCredits`가 온다. 계획의 내용이 아니므로 version은 그대로다 |
+| `PATCH /api/roadmaps/{id}/settings` | 이름 `name`, 대표 지정 `isMain: true`, 학생이 정한 학기당 최대 학점 `maxCredits`(`null`이면 정하지 않음) 가운데 **보낸 칸만** 바꾼다. 계획의 내용이 아니므로 version은 그대로다. 예전의 `PUT /api/roadmaps/{id}/limit`을 대신한다 |
 | `POST /api/roadmaps/{id}/checks` | `items`(저장하지 않은 편집본)를 보내면 저장본 대신 그 계획을 점검한다. 문제마다 `key`, `fixes[]`, `fixedWith`를, `checks.limits`에 학점 상한과 출처를 더했다. `maxCredits`가 빠지면 저장해 둔 값을 쓴다. **아무것도 저장하지 않는다** |
 | `POST /api/roadmaps/{id}/fixes/explanation` | `key`가 가리키는 문제의 수정안을 서버가 다시 만들어 설명한다. AI에는 문제의 종류와 수정안에 나온 과목 이름·학기·학점만 보내고, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. 편집본을 점검했으면 같은 `items`를 보낸다 |
+| `GET /api/consultation?roadmapId=&grades=` | 상담 자료 한 장: 목표, 계획, 이수 현황, 졸업 영역, 확인할 질문 `questions[{id, text, why}]`, 자료 기준일 `sources[{label, date, url}]`, 상담 안내 `counsel`. `roadmapId`를 생략하면 대표 계획이고, 계획이 없으면 `plan: null`. 성적과 평균평점은 `grades=true`일 때만 온다. **아무것도 저장하지 않는다** |
+| `PUT /api/consultation/notes` | 자료에서 뺀 질문 `hidden[]`과 직접 적은 질문 `own[]`(10개까지)을 보낸 값으로 모두 바꾼다 |
+| `POST /api/consultation/questions` | AI에게 질문을 더 제안받는다. 저장하지 않으며, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. AI에는 목표·관심 분야·트랙 이름·질문과 그 까닭만 보내고, 들은 과목의 이름이 든 질문과 성적, 학번은 보내지 않는다 |
 
 - **개설 확정:** `offerings[].status`가 `confirmed`여도 **그 `term`에 한한 말**이다. 2026-2 목록만 있으면 2027-1 항목은 없다.
 - **인정 여부:** `recognitionStatus`는 서버가 정하고 보낼 수 없다. 서버의 학교 원장과 학기·과목코드·학점·이수구분·트랙·상태가 모두 같은 행만 `approved`, 나머지는 `needs_review`다. 원장은 지금 합성 학생 `SYN-STU-02`에만 있다.
@@ -32,6 +38,8 @@
 - **실제 학생의 졸업 점검:** 총학점과 비교과 포인트는 학교 화면에서 불러온 본인 기준과 값을 쓴다. 성적에 없는 이수구분과 트랙은 과목 목록에서 하나로 정해질 때만 채우고, 정해지지 않는 과목은 `trackChoices[{courseCode, slot, suggestedSlot}]`로 돌려준다. 학생이 고르기 전에는 그 과목이 걸린 영역의 `remaining`이 `null`이고 이유에 학점을 적는다. `suggestedSlot`은 계산에 쓰지 않는다.
 - **전공필수 누락:** `missingRequirements[]`에 공식 교육과정과 최근 시간표에서 내 트랙의 전공필수인데 이력(이수·수강 중)과 계획에 없는 과목을 `credits`, `curriculumTerms`, `suggestedTerm`(교육과정과 내 학년으로 본 첫 학기)과 함께 더한다. 학번별 지정 과목표가 아니므로 항상 `sourceStatus: "needs_review"`다. 교육과정에는 기준 학점보다 많은 과목이 올라 있어, 계획까지 더해 기준을 채운 트랙은 내지 않는다. `POST /api/roadmaps/{id}/checks`와 `GET /api/today`에는 트랙마다 `REQUIRED_COURSE_MISSING` 한 줄로 나온다. 실제 학생은 이력을 불러오기 전에는 내지 않는다.
 - **수정안:** `fixes[]`는 문제마다 두 개(`A`, `B`)까지다. `changes[{op: add|move|remove, courseId, itemId, from, to, text, note, sourceUrl}]`의 `itemId`는 점검할 때 보낸 항목의 것이고, 새로 넣는 과목이면 `null`이다. 서버가 적용한 계획을 같은 규칙으로 다시 점검해 `solved`(이 문제가 사라지는지), `alsoSolved`, `newIssues`, `left`(넣을 자리를 찾지 못한 과목), `terms[{term, before, after}]`, `requirement`(전공필수 학점의 전후)를 붙인다. 앞 문제와 수정안이 똑같으면 `fixes`를 비우고 `fixedWith`에 그 문제의 `key`를 준다. 이미 신청했거나 들은 과목은 옮기거나 빼자고 하지 않는다.
+- **대표 계획:** 졸업 점검, 이번 주 할 일, 추천의 승인은 `roadmapId`가 없으면 대표 계획을 쓴다. 계획이 있으면 대표는 늘 하나다.
+- **계획의 예상 학점:** 트랙이나 이수구분이 정해지지 않은 계획 과목은 총학점의 `projected`에만 더한다. 어느 영역의 학점인지는 정해지기 전까지 세지 않는다.
 - **학기와 학점 상한:** 교육과정과 다른 학기에 담으면 `OFFERING_MISMATCH`다. 다음 학기 시간표로 확인한 것이 아니므로 항상 `needs_review`다. 학교의 신청 상한([course-load-2026.json](../../../data/academic/course-load-2026.json))을 넘으면 `SCHOOL_LOAD_EXCEEDED`이고, 성적이나 이월로 더 들을 수 있는 범위면 `needs_review`, 그마저 넘으면 `action_required`다. 학생이 정한 상한은 `USER_LOAD_EXCEEDED`로 따로 나온다.
 - **트랙 조합의 학점:** 졸업 점검과 같은 기준(`graduation-w2.json`)과 같은 이수구분을 쓰므로 지금 조합의 숫자는 `GET /api/graduation`과 같다. 한 과목은 한 트랙에만 세고, 두 트랙에 모두 있는 과목은 학점이 더 모자란 쪽에 센다. `status`는 `open`(따로 붙은 조건 없음)·`conditional`(확인할 조건 있음)·`blocked`(안내에 안 된다고 적힌 조합)이며 선발이나 승인을 뜻하지 않는다.
 - **트랙을 바꾼 뒤의 이력:** 이력에 적힌 제1·제2트랙 번호는 고치지 않는다. 학생 정보의 `slotTracks`가 그 번호가 가리키던 트랙을 기억하고, 학교 자료를 다시 불러와 그 번호의 과목이 새 트랙에 더 많이 속하게 되면 새 트랙으로 읽는다.
@@ -52,6 +60,7 @@
 | 400 | `UNKNOWN_TRACK`, `SAME_TRACK`, `NOTHING_TO_FIND` 두 트랙을 모두 정해 두고 추천을 물음, `TRACK_PAIR_BLOCKED` 안내에 안 된다고 적힌 조합으로 바꿈 | |
 | 403 | `ACCOUNT_ONLY` 가상 학생의 학적과 트랙은 바꿀 수 없다 | |
 | 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |
+| 409 | `PLAN_LIMIT` 계획이 이미 10개, `PLAN_NAME_TAKEN` 같은 이름의 계획이 있음 | `PLAN_LIMIT`은 `{maximum}` |
 | 409 | `PLAN_CHANGED` 설명을 물은 수정안이 계획이 바뀌어 없어졌다. 다시 점검한다 | |
 
 ## 과목 목록 파일

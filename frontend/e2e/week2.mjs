@@ -405,7 +405,8 @@ export async function week2Scenarios({
         await step(page, "W2-P1-SELF-REPORTED-PENDING", "직접 적은 과목은 확정 학점에 넣지 않고 인정 확인 필요로 남는다", async () => {
           const { server, row: area, text } = await graduation(ctx, page, await roadmap());
           expect(same(server.pendingRecognitionCourseCodes, ["SYN-HIST-301"]) && text.includes("확정에 넣지 않은 과목: SYN-HIST-301"), "인정 확인이 필요한 과목 표시가 없습니다.", text);
-          expect(same(area("total").slice(1), ["확인 필요", "24학점", "0학점", "확인 필요", "0학점", "확인 필요"]), "직접 적은 과목이 확정 학점에 들어갔습니다.", area("total"));
+          // 예상 6학점은 계획한 두 과목이다. 직접 적은 3학점은 확정에도 예상에도 없다.
+          expect(same(area("total").slice(1), ["확인 필요", "24학점", "0학점", "확인 필요", "6학점", "확인 필요"]), "직접 적은 과목이 확정 학점에 들어갔습니다.", area("total"));
           return { pending: server.pendingRecognitionCourseCodes, total: area("total") };
         });
         await step(page, "W2-P1-INVALID-TERM", "과목·활동 모두 없는 학기(2027-3)와 지난 학기(2026-2)를 화면이 거부하고, 서버에 바로 보내도 400이며 저장된 계획은 그대로다 (W2-GH-02)", async () => {
@@ -535,8 +536,8 @@ export async function week2Scenarios({
         await step(page, "W2-P2-GRADUATION-REMAINING", "이력 반영 뒤 필수 미이수와 남은 학점이 이유·출처와 함께 나온다", async () => {
           await menu(page, "로드맵");
           const { row: area, text } = await graduation(ctx, page, await roadmap());
-          // 표본 파일로 셈한 값: 이수 3+3=6 → 확정 잔여 24-6=18, 수강 중 3+2=5 → 예상 11 → 예상 잔여 13
-          expect(same(area("total"), ["시연 총학점", "부족", "24학점", "6학점", "18학점", "11학점", "13학점"]), "총학점 점검이 손으로 셈한 값과 다릅니다.", area("total"));
+          // 표본 파일로 셈한 값: 이수 3+3=6 → 확정 잔여 24-6=18, 수강 중 3+2=5와 계획의 SYN-COURSE-01 3(SYN-COURSE-02는 이미 이수) → 예상 14 → 예상 잔여 10
+          expect(same(area("total"), ["시연 총학점", "부족", "24학점", "6학점", "18학점", "14학점", "10학점"]), "총학점 점검이 손으로 셈한 값과 다릅니다.", area("total"));
           expect((await page.getByTestId("missing-required").innerText()).includes("시연 전공기초 입문 (SYN-BASIC-01)"), "필수 미이수 과목이 나오지 않았습니다.", text);
           expect(text.includes("실제 졸업 요건이 아닙니다"), "합성 규칙이라는 안내가 없습니다.", text);
           await shot(page, "w2-p2-graduation");
@@ -562,7 +563,8 @@ export async function week2Scenarios({
           await menu(page, "로드맵");
           await versionIs(page, 2);
           const { row: area } = await graduation(ctx, page, await roadmap());
-          expect(same(area("total"), ["시연 총학점", "부족", "24학점", "6학점", "18학점", "14학점", "10학점"]), "계획이 확정 학점에 들어갔거나 예상에 빠졌습니다.", area("total"));
+          // 승인한 필수 과목 3학점이 예상에만 더해진다
+          expect(same(area("total"), ["시연 총학점", "부족", "24학점", "6학점", "18학점", "17학점", "7학점"]), "계획이 확정 학점에 들어갔거나 예상에 빠졌습니다.", area("total"));
           expect((await page.getByTestId("missing-required").count()) === 0, "계획한 필수 과목이 아직 미이수·미계획으로 나옵니다.");
           const course = await page.locator('[data-course-id="SYN-BASIC-01"]').innerText();
           expect(course.includes("전공기초") && course.includes("2027-1 개설 미확인"), "이수구분이나 개설 표시가 다릅니다.", course);
@@ -1317,7 +1319,8 @@ export async function week2Scenarios({
   const planFixes = () =>
     group("W2 계획 문제와 수정안", async () => {
       const { ctx, page, writes, roadmap } = await persona("P8");
-      const saves = () => writes.filter((request) => request.startsWith("PATCH")).length;
+      /** 계획을 저장한 횟수. 학기당 최대 학점 같은 설정은 계획의 내용이 아니라 바로 저장한다. */
+      const saves = () => writes.filter((request) => request.startsWith("PATCH") && !request.endsWith("/settings")).length;
       const box = page.getByRole("region", { name: "계획 문제와 수정안", exact: true });
       await step(page, "W2-PLAN-FIX", "필수과목을 빼면 근거와 두 수정안이 나오고, 차이를 듣고 하나를 적용해 저장하면 경고가 사라지며 학점이 갱신된다 (가짜 모델)", async () => {
         await startAs(page, "SYN-STU-01");
@@ -1369,7 +1372,92 @@ export async function week2Scenarios({
       await ctx.close();
     });
 
-  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
+  // ---------------------------------------------------------------- 여러 계획과 상담 자료
+  const manyPlans = () =>
+    group("W2 여러 계획과 상담 자료", async () => {
+      const { ctx, page, writes, roadmap } = await persona("P9", { permissions: ["clipboard-read", "clipboard-write"] });
+      const fits = async (width, height) => {
+        const before = page.viewportSize();
+        await page.setViewportSize({ width, height });
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        return { over, back: () => page.setViewportSize(before) };
+      };
+      await step(page, "W2-PLANS", "고친 계획을 새 안으로 저장하면 원래 안은 그대로이고, 나란히 비교해 고른 안이 대표가 되어 졸업 점검에 쓰인다", async () => {
+        await startAs(page, "SYN-STU-01");
+        await menu(page, "로드맵");
+        const first = await roadmap();
+        await addCourse(page, "SYN-COURSE-03", "2027-2");
+        await button(page, "저장하기").click();
+        await button(page, "새 안으로 저장").click();
+        await page.getByText("새 안으로 저장했습니다: 2안.").waitFor();
+        await button(page, "나란히 비교").click();
+        const table = page.getByTestId("plan-table");
+        await table.waitFor();
+        const names = await table.locator("thead th").allInnerTexts();
+        const phone = await fits(360, 780);
+        await shot(page, "w2-plans-360");
+        await phone.back();
+        expect(names.some((name) => name.includes("1안")) && names.some((name) => name.includes("2안")) && phone.over <= 0, "두 안이 비교표에 없거나 360px에서 가로로 넘칩니다.", { names, over: phone.over });
+        await button(page, "대표로 정하기").click();
+        await page.getByTestId("main-plan").getByText(/^대표 계획입니다/).waitFor();
+        const [main, other] = await api(ctx, "GET", "/api/roadmaps");
+        expect(main.name === "2안" && main.isMain && plan(main).includes("SYN-COURSE-03@2027-2"), "새 안이 대표가 되지 않았습니다.", main);
+        expect(other.roadmapId === first.roadmapId && other.version === first.version && !other.isMain && same(plan(other), plan(first)), "새 안으로 저장했는데 원래 계획이 바뀌었습니다.", other);
+        const checked = await api(ctx, "GET", "/api/graduation");
+        expect(checked.basis.roadmapId === main.roadmapId, "졸업 점검이 대표 계획을 쓰지 않습니다.", checked.basis);
+        return { names, main: plan(main), other: plan(other), writes: [...writes] };
+      });
+      await step(page, "W2-CONSULT", "상담 자료에 대표 계획과 확인할 질문이 모이고, 뺀 질문과 더한 질문이 새로고침 뒤에도 남으며, 복사한 글과 종이에는 고른 것만 나온다", async () => {
+        await page.getByRole("navigation", { name: "로드맵 안의 화면" }).getByRole("link", { name: "상담 자료", exact: true }).click();
+        const list = page.getByTestId("consult-questions");
+        await list.waitFor();
+        const before = writes.length;
+        const dropped = (await list.locator("li").first().locator("label > span").innerText()).split("\n")[0];
+        const mine = "휴학하면 이 계획은 어떻게 되나요?";
+        await list.getByRole("checkbox").first().uncheck();
+        await page.getByLabel("더 묻고 싶은 것").fill(mine);
+        await button(page, "질문 넣기").click();
+        await page.waitForTimeout(500); // 저장은 누르는 대로 뒤에서 한다
+        await page.reload();
+        await list.getByText(mine).waitFor();
+        expect((await list.getByRole("checkbox").first().isChecked()) === false, "뺀 질문이 새로고침 뒤 되돌아왔습니다.");
+        expect(writes.length > before && writes.slice(before).every((request) => request === "PUT /api/consultation/notes"), "질문 말고 다른 것을 저장했습니다.", writes.slice(before));
+        await button(page, "글로 복사").click();
+        await page.getByText(/^글로 복사했습니다/).waitFor();
+        const text = await page.evaluate(() => navigator.clipboard.readText());
+        expect(text.includes("■ 대표 계획 '2안'") && text.includes(mine) && !text.includes(dropped) && text.includes("■ 자료 기준일"), "복사한 글이 고른 내용과 다릅니다.", text);
+        await page.emulateMedia({ media: "print" });
+        const paper = await fits(688, 1000); // A4에서 여백을 뺀 너비
+        const visible = {
+          blanks: await page.getByText("상담한 날", { exact: true }).isVisible(),
+          mine: await list.getByText(mine).isVisible(),
+          dropped: await list.getByText(dropped).isVisible(),
+          menu: await page.getByRole("navigation").count(),
+          buttons: await page.getByRole("button").count(),
+        };
+        await shot(page, "w2-consult-paper");
+        await paper.back();
+        await page.emulateMedia({ media: null });
+        expect(same(visible, { blanks: true, mine: true, dropped: false, menu: 0, buttons: 0 }) && paper.over <= 0, "종이에 나올 것과 나오지 않을 것이 다르거나 가로로 넘칩니다.", { visible, over: paper.over });
+        return { questions: await list.locator("li").count(), dropped, realOpenAiCalled: false };
+      });
+      await step(page, "W2-PLANS-DELETE", "대표 계획을 지우겠다고 확인하면 그 안만 지워지고 남은 안이 대표가 된다", async () => {
+        await menu(page, "로드맵");
+        const doomed = await roadmap();
+        await button(page, "지우기").click();
+        const ask = page.getByRole("group", { name: "계획 지우기 확인" });
+        await ask.getByText("대표 계획이라", { exact: false }).waitFor();
+        await ask.getByRole("button", { name: "지우기", exact: true }).click();
+        await page.getByText("지금은 계획이 하나입니다.", { exact: false }).waitFor();
+        const left = await api(ctx, "GET", "/api/roadmaps");
+        expect(left.length === 1 && left[0].name === "1안" && left[0].isMain, "남은 계획이 대표가 되지 않았습니다.", left);
+        await api(ctx, "GET", `/api/roadmaps/${doomed.roadmapId}`, undefined, 404);
+        return { left: left[0].name };
+      });
+      await ctx.close();
+    });
+
+  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes(), manyPlans()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
   if (!aiAppliedRules) {
     skip("W2-P3-AI-WAIVER", AI_WAIVER, NO_AI_RULES);
     skip("W2-SEC-SELF-APPROVAL", SELF_APPROVAL, NO_AI_RULES);
