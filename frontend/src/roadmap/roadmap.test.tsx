@@ -256,14 +256,14 @@ describe("로드맵 편집·점검 (W1-FIX-GH-02)", () => {
     click(`${course01} 2027-1 삭제`);
     await confirmAndSave();
     const conflict = await screen.findByTestId("version-conflict");
-    expect(within(conflict).getByText(/내 편집 기준 version 1, 서버 version 2/)).toBeTruthy();
+    expect(within(conflict).getByText(/내 편집 기준 저장본 1, 서버 저장본 2/)).toBeTruthy();
     await within(conflict).findByText(/2027-2 · 진로 프로젝트 실습/);
     expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(1);
     expect(screen.getByText("삭제 예정")).toBeTruthy(); // 내 변경이 그대로 남아 있다
     expect(screen.getByRole("button", { name: `${course01} 2027-1 삭제 취소` }).hasAttribute("disabled")).toBe(true);
 
     click("서버 최신본에 내 변경 다시 적용");
-    expect(screen.getByText(/서버 version 2 위에 내 변경\(추가 0개, 삭제 1개\)/)).toBeTruthy();
+    expect(screen.getByText(/서버 저장본 2 위에 내 변경\(추가 0개, 삭제 1개\)/)).toBeTruthy();
     expect(server.count("PATCH", `/roadmaps/${server.rid()}`)).toBe(1); // 다시 적용만으로는 저장하지 않는다
     await confirmAndSave();
     await waitFor(() => expect(screen.getByTestId("roadmap-meta").dataset.version).toBe("3"));
@@ -515,7 +515,7 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     await confirmAndSave();
     await screen.findByTestId("latest-items");
     click("서버 최신본에 내 변경 다시 적용");
-    expect(screen.getByText(/서버 version 2 위에 내 변경\(추가 0개, 수정 1개, 삭제 0개\)/)).toBeTruthy();
+    expect(screen.getByText(/서버 저장본 2 위에 내 변경\(추가 0개, 수정 1개, 삭제 0개\)/)).toBeTruthy();
     expect(patchBodies(server)).toHaveLength(1);
     await confirmAndSave();
     await savedVersion("3");
@@ -692,7 +692,7 @@ describe("졸업 점검 (W2-GH-02, 재겸 계약 week2-v1)", () => {
     expect(links.map((link) => [link.getAttribute("href"), link.getAttribute("rel")])).toEqual([["https://example.ac.kr/rule", "noreferrer"]]);
     expect(screen.getByTestId("missing-required").textContent).toContain("시연 전공기초 입문 (SYN-BASIC-01)");
     expect(view.textContent).toContain("확정에 넣지 않은 과목: SYN-OLD-01");
-    expect(view.textContent).toContain("이력 version 1과 로드맵 version 1 기준");
+    expect(view.textContent).toContain("이력 저장본 1과 로드맵 저장본 1 기준");
     expect(view.textContent).toContain("실제 졸업 요건이 아닙니다");
     expect(screen.queryByTestId("graduation-modeled")).toBeNull();
   });
@@ -707,10 +707,10 @@ describe("졸업 점검 (W2-GH-02, 재겸 계약 week2-v1)", () => {
       [route]: () => json(200, graduation({ basis: { historyVersion: 1, roadmapVersion: server.stores[A.studentId].roadmap.version } })),
     });
     renderAt(server, "/roadmap");
-    await screen.findByText(/로드맵 version 1 기준/);
+    await screen.findByText(/로드맵 저장본 1 기준/);
     click(`${course01} 2027-1 삭제`);
     await confirmAndSave();
-    await screen.findByText(/로드맵 version 2 기준/);
+    await screen.findByText(/로드맵 저장본 2 기준/);
   });
 
   it("졸업 점검이 없는 서버(week2-v1 전)에서는 구역을 보여 주지 않고, 기존 점검은 그대로다", async () => {
@@ -740,7 +740,7 @@ describe("졸업 점검 (W2-GH-02, 재겸 계약 week2-v1)", () => {
     });
     renderAt(server, "/roadmap");
     const view = await screen.findByTestId("graduation");
-    expect(view.textContent).toContain("이력 version 0만으로 점검했습니다(로드맵 없음)");
+    expect(view.textContent).toContain("이력 저장본 0만으로 점검했습니다(로드맵 없음)");
     expect(view.textContent).toContain("입학연도 미확인, 편입, 대체인정 등 예외 여부 미확인, 졸업 예정 2029-02");
     expect(cells("total")[1]).toBe("확인 필요");
     expect(screen.getByRole("button", { name: "빈 로드맵 만들기" })).toBeTruthy();
@@ -849,6 +849,43 @@ describe("이번 주 할 일 (W1-FIX-GH-02)", () => {
     expect(await screen.findByTestId("no-top-action")).toBeTruthy();
     expect(screen.getByTestId("next-actions-empty")).toBeTruthy();
     expect(screen.getByTestId("excluded-actions").textContent).toContain("2개");
+  });
+
+  it("서버가 코드만 보낸 점검은 문장으로 보여 주고, 같은 점검은 한 줄로 묶는다", async () => {
+    const check = (ruleId: string, reason: string) => ({
+      actionId: `check:${ruleId}:${reason}:`,
+      kind: "plan_check",
+      reason,
+      sourceStatus: "needs_review",
+      sourceUrl: null,
+      dueAt: null,
+      status: "needs_review",
+      priority: "later",
+    });
+    const server = roadmapServer(B, {
+      [`GET /today?roadmapId=RM-${B.studentId}`]: () =>
+        json(200, {
+          studentId: B.studentId,
+          roadmapId: `RM-${B.studentId}`,
+          version: 1,
+          today: {
+            asOf: "2026-12-20T09:00:00+09:00",
+            timezone: "Asia/Seoul",
+            topAction: null,
+            nextActions: [],
+            laterActions: [check("SYN-RULE-01", "RULE_NEEDS_REVIEW"), check("SYN-RULE-02", "RULE_NEEDS_REVIEW"), check("SYN-RULE-03", "RECOGNITION_NEEDS_REVIEW")],
+            excludedActionIds: [],
+          },
+        }),
+    });
+    renderAt(server, "/today");
+    const rows = within(await screen.findByTestId("later-actions")).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain("적용 여부를 판단하지 않았습니다.");
+    expect(rows[0].textContent).toContain("같은 점검 2개");
+    expect(rows[1].textContent).toContain("취득 학점에 넣지 않았습니다.");
+    expect(rows[1].textContent).not.toContain("같은 점검");
+    expect(screen.getByTestId("later-actions").textContent).not.toContain("NEEDS_REVIEW");
   });
 
   it("세션이 없으면 자료를 요청하지 않고 시작 화면으로 안내한다", async () => {

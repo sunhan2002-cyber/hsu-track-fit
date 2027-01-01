@@ -583,7 +583,7 @@ async function week1Scenarios(browser) {
       await pA.waitForTimeout(800);
       await pA.unroute("**/api/roadmaps/*");
       const shown = (await roadmapId(pA)).trim();
-      const savedNotice = await pA.getByText(/저장했습니다\(version 2\)/).count();
+      const savedNotice = await pA.getByText(/저장했습니다\(저장본 2\)/).count();
       expect(shown === facts.roadmapA && savedNotice === 0, "늦게 온 B 응답이 A 화면에 반영됐습니다.", { shown, savedNotice });
       return { roadmapShown: shown, lateNoticeShown: savedNotice };
     });

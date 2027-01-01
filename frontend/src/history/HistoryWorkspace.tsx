@@ -130,7 +130,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
         return send(toChange(draft), signal);
       },
       (next) => {
-        replace(next, fromHistory(next), `이력을 저장했습니다(version ${next.version}).`);
+        replace(next, fromHistory(next), `이력을 저장했습니다(저장본 ${next.version}).`);
         reloadPlan();
       },
       () => setConfirming(false),
@@ -142,7 +142,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
     replace(
       latest,
       next,
-      `서버 version ${latest.version} 위에 내 변경을 다시 올렸습니다. 확인한 뒤 저장하세요.` +
+      `서버 저장본 ${latest.version} 위에 내 변경을 다시 올렸습니다. 확인한 뒤 저장하세요.` +
         (dropped > 0 ? ` 서버에서 이미 지워진 이력 ${dropped}개의 수정·삭제는 뺐습니다.` : "") +
         (skipped > 0 ? ` 서버에 이미 있는 이력 ${skipped}개는 다시 넣지 않았습니다.` : ""),
     );
@@ -364,7 +364,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
           <div className="error-notice" role="alert" data-testid="history-conflict">
             <p className="error-title">다른 곳에서 이력이 먼저 수정됐습니다</p>
             <p>
-              내 편집 기준 version {draft.baseVersion}, 서버 version {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에 그대로 남아 있습니다.
+              내 편집 기준 저장본 {draft.baseVersion}, 서버 저장본 {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에 그대로 남아 있습니다.
             </p>
             {conflict.latest && (
               <>
@@ -379,7 +379,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
                   onClick={() => {
                     const latest = conflict.latest!;
                     guard.clearConflict();
-                    replace(latest, fromHistory(latest), `내 변경을 버리고 서버 최신본(version ${latest.version})을 불러왔습니다.`);
+                    replace(latest, fromHistory(latest), `내 변경을 버리고 서버 최신본(저장본 ${latest.version})을 불러왔습니다.`);
                   }}
                 >
                   내 변경 버리고 최신본 보기
@@ -416,7 +416,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
           )}
           {changed.dirty && supported && confirming && !conflict && (
             <div className="confirm-box" data-testid="confirm-history">
-              <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
+              <p>아래 변경을 저장할까요? (기준 저장본 {draft.baseVersion})</p>
               <ul>
                 {changed.goal && (
                   <li>
@@ -460,7 +460,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
             </div>
           )}
           {guard.error !== null && <ErrorNotice title="이력을 저장하지 못했습니다. 적은 내용은 그대로 있습니다" error={guard.error} />}
-          {guard.unsure && <p className="hint">저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다.</p>}
+          {guard.unsure && <p className="hint">저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 저장본 번호로 확인합니다.</p>}
         </section>
       </SaveDock>
     </div>

@@ -78,7 +78,7 @@ export function RoadmapWorkspace({ student }: { student: Student }) {
           <select value={selected.roadmapId} onChange={(e) => setSelectedId(e.target.value)}>
             {roadmaps.map((r) => (
               <option key={r.roadmapId} value={r.roadmapId}>
-                {r.roadmapId} · version {r.version}
+                {r.roadmapId} · 저장본 {r.version}
               </option>
             ))}
           </select>
@@ -197,7 +197,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
         setSaved(next);
         setDraft(fromRoadmap(next));
         setConfirming(false);
-        setNotice(`저장했습니다(version ${next.version}). 졸업 점검도 새 계획으로 다시 불러왔습니다.`);
+        setNotice(`저장했습니다(저장본 ${next.version}). 졸업 점검도 새 계획으로 다시 불러왔습니다.`);
         reloadPlan();
       },
       () => setConfirming(false),
@@ -211,7 +211,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
     setDraft(result.draft);
     guard.clearConflict();
     setNotice(
-      `서버 version ${latest.version} 위에 내 변경(${countText(next)})을 다시 올렸습니다. 확인한 뒤 저장하세요.` +
+      `서버 저장본 ${latest.version} 위에 내 변경(${countText(next)})을 다시 올렸습니다. 확인한 뒤 저장하세요.` +
         (result.droppedRemovals > 0 ? ` 서버에서 이미 지워진 항목 ${result.droppedRemovals}개는 삭제 목록에서 뺐습니다.` : "") +
         (result.droppedEdits > 0 ? ` 서버에서 지워진 항목 ${result.droppedEdits}개는 수정할 수 없어 뺐습니다.` : "") +
         (result.skippedAdds > 0 ? ` 서버에 이미 있는 과목·학기 ${result.skippedAdds}개는 다시 추가하지 않았습니다.` : ""),
@@ -222,7 +222,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
     setSaved(latest);
     setDraft(fromRoadmap(latest));
     guard.clearConflict();
-    setNotice(`내 변경을 버리고 서버 최신본(version ${latest.version})을 불러왔습니다.`);
+    setNotice(`내 변경을 버리고 서버 최신본(저장본 ${latest.version})을 불러왔습니다.`);
   };
 
   /** 학생이 편집하면 이전 저장 오류는 지운다. 편집본은 그대로 둔다. */
@@ -410,12 +410,12 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
           <div className="error-notice" role="alert" data-testid="version-conflict">
             <p className="error-title">다른 곳에서 이 로드맵이 먼저 수정됐습니다</p>
             <p>
-              내 편집 기준 version {draft.baseVersion}, 서버 version {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에
+              내 편집 기준 저장본 {draft.baseVersion}, 서버 저장본 {conflict.currentVersion ?? "확인 중"}. 내 변경은 저장되지 않았고 화면에
               그대로 남아 있습니다. 자동으로 덮어쓰지 않습니다.
             </p>
             {conflict.latest && (
               <>
-                <p>서버 최신본 (version {conflict.latest.version}):</p>
+                <p>서버 최신본 (저장본 {conflict.latest.version}):</p>
                 <ul data-testid="latest-items">
                   {conflict.latest.items.length === 0 && <li>계획한 과목 없음</li>}
                   {conflict.latest.items.map((item) => (
@@ -469,7 +469,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
           )}
           {dirty && confirming && !conflict && (
             <div className="confirm-box" data-testid="confirm-changes">
-              <p>아래 변경을 저장할까요? (기준 version {draft.baseVersion})</p>
+              <p>아래 변경을 저장할까요? (기준 저장본 {draft.baseVersion})</p>
               <ul>
                 {changed.added.map((item) => (
                   <li key={item.key}>
@@ -512,7 +512,7 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
           )}
           {guard.unsure && (
             <p className="hint">
-              저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 version으로 확인합니다(이미 저장됐다면 version 충돌로 알려 줍니다).
+              저장됐는지 확인하지 못했습니다. 다시 저장하면 서버가 저장본 번호로 확인합니다(이미 저장됐다면 충돌로 알려 줍니다).
             </p>
           )}
         </section>

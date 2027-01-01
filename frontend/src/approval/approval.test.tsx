@@ -272,7 +272,7 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
     expect((await items()).textContent).toContain("문제 해결 과정을 구조화하는 전공 후보입니다.");
     expect((await items()).textContent).toContain("2027-1 개설 미확인 (2026-2 개설 참고)");
     const diff = screen.getByTestId("approval-diff").textContent!;
-    expect(diff).toContain("변경 전 (version 1)");
+    expect(diff).toContain("변경 전 (저장본 1)");
     expect(diff).toContain("진로 프로젝트 실습"); // 지금 계획
     expect(diff).toContain("자료구조 학습 실습 (SYN-COURSE-01), 소프트웨어 검증 실습 (SYN-COURSE-02)"); // 추가될 것
     expect(document.activeElement?.textContent).toBe("로드맵에 넣기 전 확인"); // 키보드·화면낭독기 위치를 옮긴다
@@ -324,7 +324,7 @@ describe("추천 승인 화면 (W2-GH-03)", () => {
     await showSamples();
     server.stores[A.studentId] = roadmapOf(A.studentId, 4, [["SYN-COURSE-02", "2027-1"]]); // 다른 탭에서 저장
     await preview(pick.major, pick.general);
-    expect((await screen.findByTestId("approval-stale")).textContent).toContain("version 1에서 4(으)로");
+    expect((await screen.findByTestId("approval-stale")).textContent).toContain("저장본 1에서 4(으)로");
     expect((await items()).querySelector('[data-key="general:demo-general"]')!.textContent).toContain("이미 있습니다");
     await click("승인하고 1개 저장");
     await screen.findByTestId("approval-done");
@@ -460,7 +460,7 @@ describe("저장 이력에서 추천 시작 (W2-GH-01·03)", () => {
 
   it("저장한 목표와 학생이 고른 역량을 추천에 넘기고, 역량을 고르지 않은 활동은 쓰지 않는다", async () => {
     open(planServer({ history }));
-    expect((await screen.findByTestId("history-basis")).textContent).toContain("과목 1개, 활동 2개(version 2)");
+    expect((await screen.findByTestId("history-basis")).textContent).toContain("과목 1개, 활동 2개(저장본 2)");
     expect(await screen.findByText(`학생 ${A.studentId} · 현재 목표 UX 리서처`)).toBeTruthy();
     expect(await screen.findByText(/더 연습하고 싶은 역량: 발표/)).toBeTruthy();
     expect(screen.queryByText(/합성 산악 동아리/)).toBeNull();
