@@ -11,8 +11,17 @@ export const FIRST_PLAN_TERM = "2027-1";
 const TERM = /^\d{4}-[12]$/;
 export const isTerm = (value: string) => TERM.test(value);
 
-/** 화면에 크게 적는 학기 이름. 예: 2027-1 → 2027년 1학기, 2026-S → 2026년 하계 계절학기 */
-export const termName = (term: string) => (/^\d{4}-[12SW]$/.test(term) ? `${term.slice(0, 4)}년 ${semesterName(term)}` : term);
+/** 졸업하고 몇 년 차인지. 졸업 후 5년 계획은 학기 자리에 이 값을 적으며, 어느 학기보다 뒤에 온다. */
+export const AFTER_YEARS = ["G1", "G2", "G3", "G4", "G5"];
+export const isAfter = (term: string) => AFTER_YEARS.includes(term);
+
+/** 화면에 크게 적는 학기 이름. 예: 2027-1 → 2027년 1학기, 2026-S → 2026년 하계 계절학기, G1 → 졸업 1년 차 */
+export function termName(term: string): string {
+  if (isAfter(term)) return `졸업 ${term[1]}년 차`;
+  return /^\d{4}-[12SW]$/.test(term) ? `${term.slice(0, 4)}년 ${semesterName(term)}` : term;
+}
+/** 목록과 단추에 짧게 적는 학기. 졸업 후는 값이 아니라 이름을 적는다. */
+export const termCode = (term: string) => (isAfter(term) ? termName(term) : term);
 
 /** 계획에 쓸 수 없는 학기면 이유를, 쓸 수 있으면 null을 돌려준다. */
 export function planTermError(value: string): string | null {

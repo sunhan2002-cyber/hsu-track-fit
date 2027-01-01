@@ -1,10 +1,11 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode, type Ref } from "react";
 import { isEdited, type DraftItem } from "./draft";
 import { categoryText, customDetail } from "./categories";
-import { activityKindLabel, credits, expected, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
+import { activityKindLabel, brief, credits, expected, itemStatusLabel, recognitionLabel, safeSourceUrl, SourceBadge } from "./labels";
 import { offeringFor, offeringText } from "./offering";
-import type { Course, Track } from "./roadmapApi";
-import { planTermError, termName } from "./terms";
+import type { Course, SchoolSystems, Track } from "./roadmapApi";
+import { SystemFacts } from "./SystemFacts";
+import { AFTER_YEARS, isAfter, planTermError, termCode, termName } from "./terms";
 
 /** 계획 학기의 개설 확인 상태. 저장하지 않고 볼 때마다 과목 자료에서 읽는다. */
 export function OfferingText({ course, term }: { course: Course | undefined; term: string }) {
@@ -99,11 +100,34 @@ export function CourseRow({ course, tracks, ...row }: RowProps & { course: Cours
   );
 }
 
-/** 비교과·교외 활동 한 줄. */
-export function ActivityRow(row: RowProps) {
+/** 비교과·학사제도·교외 활동 한 줄. 학교 목록에 있는 제도에는 그 안내를 접어 둔다. */
+export function ActivityRow({ systems, busy, ...row }: RowProps & {
+  systems?: SchoolSystems;
+  /** 그 학기에 담은 과목이 있는지. 휴학처럼 과목을 들을 수 없는 제도와 어긋나면 알린다. */
+  busy: boolean;
+}) {
+  const { kind, term, title, points, removed } = row.item;
+  const system = systems?.systems.find(({ name }) => name === title);
   return (
-    <PlanRow {...row} title={row.name}>
-      {[termName(row.item.term), activityKindLabel(row.item.kind), expected(row.item.points)].filter(Boolean).join(" · ")}
+    <PlanRow {...row} title={title!} more={system && (
+      <>
+        {system.noCourses && busy && !removed && <span className="tag">이 학기에 담은 과목이 있음</span>}
+        <details>
+          <summary>대상과 신청 보기</summary>
+          <SystemFacts system={system} checkedOn={systems!.checkedOn} />
+        </details>
+      </>
+    )}>
+      {[termName(term), activityKindLabel(kind), expected(points)].filter(Boolean).join(" · ")}
+    </PlanRow>
+  );
+}
+
+/** 졸업 후 계획 한 줄. 적은 글을 그대로 보여 준다. */
+export function AfterRow(row: RowProps) {
+  return (
+    <PlanRow {...row} title={row.item.title!}>
+      {termName(row.item.term)}
     </PlanRow>
   );
 }
@@ -131,19 +155,20 @@ function StateTags({ item, repeated, offTerm }: Pick<RowProps, "item" | "repeate
 /** 저장된 학기. 이름이나 예정 포인트가 바뀌었으면 그것도 함께 적는다. */
 function savedText({ saved, title, points }: DraftItem) {
   if (!saved) return "";
-  return [saved.term, title !== saved.title && saved.title, points !== saved.points && (expected(saved.points) ?? "예정 포인트 없음")].filter(Boolean).join(" · ");
+  return [termCode(saved.term), title !== saved.title && saved.title && brief(saved.title), points !== saved.points && (expected(saved.points) ?? "예정 포인트 없음")].filter(Boolean).join(" · ");
 }
 
-function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, children }: RowProps & { title: string; children: ReactNode }) {
+function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, more, children }: RowProps & { title: string; more?: ReactNode; children: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const state = rowState(item);
-  const label = `${name} ${item.term}`;
+  const label = `${name} ${termCode(item.term)}`;
   return (
     <li data-state={state} data-course-id={item.courseId ?? undefined}>
       <div className="row-text">
         <b>{item.removed ? <del>{title}</del> : title}</b>
         <small>{children}</small>
         <StateTags item={item} repeated={repeated} offTerm={offTerm} />
+        {more}
       </div>
       <div className="row-actions">
         {item.removed ? (
@@ -202,22 +227,27 @@ function EditForm({ label, item: { kind, term, title, points }, terms, disabled,
   const [nextTitle, setNextTitle] = useState(title ?? "");
   const [nextPoints, setNextPoints] = useState(String(points ?? ""));
   const [error, setError] = useState<string | null>(null);
+  const after = isAfter(term);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const change: Change = title === null ? { term: nextTerm.trim() } : { term: nextTerm.trim(), title: nextTitle.trim(), points: pointsOf(nextPoints) };
-    const found = (change.title === "" ? "활동 이름을 입력하세요." : null) ?? planTermError(change.term) ?? problem(change);
+    const found = (change.title === "" ? (after ? "계획을 적으세요." : "활동 이름을 입력하세요.") : null) ?? (after ? null : planTermError(change.term)) ?? problem(change);
     if (found) return setError(found);
     onApply(change);
   };
   return (
     <form className="add-item" onSubmit={submit} aria-label={`${label} 수정`}>
-      {title !== null && (
+      {title !== null && !after && (
         <label>
           활동 이름
           <input value={nextTitle} onChange={(e) => setNextTitle(e.target.value)} disabled={disabled} maxLength={200} />
         </label>
       )}
-      <TermInput label="새 학기" value={nextTerm} onChange={setNextTerm} terms={terms} disabled={disabled} />
+      {after ? (
+        <AfterFields year={nextTerm} onYear={setNextTerm} text={nextTitle} onText={setNextTitle} disabled={disabled} />
+      ) : (
+        <TermInput label="새 학기" value={nextTerm} onChange={setNextTerm} terms={terms} disabled={disabled} />
+      )}
       {kind === "program" && <PointsInput value={nextPoints} onChange={setNextPoints} disabled={disabled} />}
       <button type="submit" disabled={disabled}>
         편집본에 반영
@@ -244,6 +274,35 @@ export function PointsInput({ value, onChange, disabled }: { value: string; onCh
       예정 포인트 (선택)
       <input type="number" inputMode="numeric" min={1} max={1000} step={1} placeholder="예: 20" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
     </label>
+  );
+}
+
+/** 졸업 후 계획의 두 칸: 졸업하고 몇 년 차인지와 그때 할 일. */
+export function AfterFields({ year, onYear, text, onText, disabled, box }: {
+  year: string;
+  onYear(value: string): void;
+  text: string;
+  onText(value: string): void;
+  disabled: boolean;
+  box?: Ref<HTMLTextAreaElement>;
+}) {
+  return (
+    <>
+      <label>
+        언제
+        <select value={year} onChange={(e) => onYear(e.target.value)} disabled={disabled}>
+          {AFTER_YEARS.map((value) => (
+            <option key={value} value={value}>
+              {termName(value)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="wide after-text">
+        하고 싶은 일
+        <textarea ref={box} value={text} onChange={(e) => onText(e.target.value)} disabled={disabled} maxLength={300} placeholder="예: 정보처리기사를 따고 데이터 분석가로 일하기" />
+      </label>
+    </>
   );
 }
 

@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { categoryText, kindsOf, MINE, UNKNOWN, type TrackScope } from "./categories";
 import { activityKinds, courseCategories, credits } from "./labels";
 import { curriculumText } from "./offering";
-import { PointsInput, pointsOf, TermInput } from "./PlanRows";
-import type { Catalog } from "./roadmapApi";
-import { FIRST_PLAN_TERM, planTermError } from "./terms";
+import { AfterFields, PointsInput, pointsOf, TermInput } from "./PlanRows";
+import type { Catalog, SchoolSystems } from "./roadmapApi";
+import { SystemFacts } from "./SystemFacts";
+import { AFTER_YEARS, FIRST_PLAN_TERM, planTermError } from "./terms";
 
 type CommonProps = { terms: string[]; disabled: boolean };
 
@@ -152,29 +153,40 @@ export function AddItemForm({
   );
 }
 
-/** 비교과·교외 활동 추가. 서버가 활동 저장을 지원할 때만 보여 준다. */
+/** 제도를 고르는 칸에서 이름을 직접 적겠다는 값. */
+const OWN = "own";
+
+/** 비교과·학사제도·교외 활동 추가. 서버가 활동 저장을 지원할 때만 보여 준다. */
 export function AddActivityForm({
   terms,
+  systems,
   disabled,
   problem,
   onAdd,
 }: CommonProps & {
+  /** 학교의 학사제도. 없으면 제도 이름을 직접 적는다. */
+  systems?: SchoolSystems;
   problem(kind: string, title: string, term: string): string | null;
   onAdd(kind: string, title: string, term: string, points: number | null): void;
 }) {
   const [kind, setKind] = useState("program");
+  const [systemId, setSystemId] = useState("");
   const [title, setTitle] = useState("");
   const [term, setTerm] = useState("");
   const [points, setPoints] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const listed = kind === "system" && systems !== undefined;
+  const system = listed ? systems.systems.find(({ id }) => id === systemId) : undefined;
+  const own = !listed || systemId === OWN;
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const name = title.trim();
-    const found = (name ? null : "활동 이름을 입력하세요.") ?? planTermError(term) ?? problem(kind, name, term.trim());
+    const name = own ? title.trim() : (system?.name ?? "");
+    const found = (name ? null : own ? "활동 이름을 입력하세요." : "학사제도를 고르세요.") ?? planTermError(term) ?? problem(kind, name, term.trim());
     setError(found);
     if (found) return;
     onAdd(kind, name, term.trim(), kind === "program" ? pointsOf(points) : null);
     setTitle("");
+    setSystemId("");
     setPoints("");
   };
   return (
@@ -189,16 +201,83 @@ export function AddActivityForm({
           ))}
         </select>
       </label>
-      <label>
-        활동 이름
-        <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={disabled} maxLength={200} />
-      </label>
+      {listed && (
+        <label>
+          제도
+          <select value={systemId} onChange={(e) => setSystemId(e.target.value)} disabled={disabled}>
+            <option value="">학사제도 고르기</option>
+            {systems.systems.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+            <option value={OWN}>목록에 없음 (직접 적기)</option>
+          </select>
+        </label>
+      )}
+      {own && (
+        <label>
+          활동 이름
+          <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={disabled} maxLength={200} />
+        </label>
+      )}
+      {system && <SystemFacts system={system} checkedOn={systems!.checkedOn} />}
       <TermInput label="학기" value={term} onChange={setTerm} terms={terms} disabled={disabled} />
       {kind === "program" && <PointsInput value={points} onChange={setPoints} disabled={disabled} />}
       <button type="submit" disabled={disabled}>
         편집본에 활동 추가
       </button>
       {kind === "program" && <p className="hint">예정 포인트에는 학교 공고에 적힌 값을 적습니다. 모르면 비워 두세요. 추천에서 넣은 비교과에는 공고의 값이 들어갑니다.</p>}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** 누르면 적는 칸에 첫머리를 넣어 준다. */
+const STARTS = ["추가 자격증", "시험 응시", "대학원 진학", "이직 준비"];
+
+/** 졸업 후 5년 계획 추가. 해마다 하고 싶은 일을 글로 적는다. */
+export function AddAfterForm({ disabled, problem, onAdd }: Pick<CommonProps, "disabled"> & {
+  problem(title: string, year: string): string | null;
+  onAdd(title: string, year: string): void;
+}) {
+  const [year, setYear] = useState(AFTER_YEARS[0]!);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const found = (text.trim() ? null : "계획을 적으세요.") ?? problem(text.trim(), year);
+    setError(found);
+    if (found) return;
+    onAdd(text.trim(), year);
+    setText("");
+  };
+  return (
+    <form className="add-item" onSubmit={submit} aria-label="졸업 후 계획 추가">
+      <AfterFields year={year} onYear={setYear} text={text} onText={setText} disabled={disabled} box={box} />
+      <div className="chips wide" role="group" aria-label="첫머리 넣기">
+        {STARTS.map((start) => (
+          <button
+            key={start}
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              setText((now) => `${now.trim() && `${now.trimEnd()}\n`}${start}: `);
+              box.current?.focus();
+            }}
+          >
+            {start}
+          </button>
+        ))}
+      </div>
+      <button type="submit" disabled={disabled}>
+        편집본에 계획 추가
+      </button>
       {error && (
         <p className="field-error" role="alert">
           {error}

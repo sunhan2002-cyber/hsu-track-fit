@@ -1,6 +1,6 @@
-import { points as pointsText } from "./labels";
+import { brief, points as pointsText } from "./labels";
 import type { ActivityInput, CheckItem, FixChange, ItemInput, Roadmap, RoadmapActivity, RoadmapItem, RoadmapVersion } from "./roadmapApi";
-import { planTermError, termName } from "./terms";
+import { isAfter, planTermError, termName } from "./terms";
 
 /**
  * 저장 전 로드맵 편집본. 학생이 확인하고 저장할 때까지 서버에 보내지 않는다.
@@ -11,12 +11,13 @@ export type DraftItem = {
   key: string;
   /** 서버 ID(과목은 itemId, 활동은 activityId). 새 항목(삭제 후 다시 넣은 항목 포함)은 없다. */
   itemId?: string;
-  /** course=과목, program=비교과, external=교외 활동. */
+  /** course=과목, program=비교과, external=교외 활동, system=학사제도, after=졸업 후 계획. */
   kind: string;
   /** 과목만 있다. 활동은 null. */
   courseId: string | null;
   /** 활동만 있다. 과목 이름은 과목 목록에서 읽는다. */
   title: string | null;
+  /** 학기. 졸업 후 계획은 졸업하고 몇 년 차인지(G1~G5). */
   term: string;
   /** 비교과를 마치면 받을 예정 포인트. 모르거나 비교과가 아니면 null. */
   points: number | null;
@@ -90,7 +91,7 @@ export function addItem(draft: Draft, courseId: string, term: string): Draft {
   return append(draft, { kind: "course", courseId, title: null, term: term.trim(), points: null });
 }
 
-/** 새 비교과(program)·교외 활동(external) 계획. */
+/** 과목이 아닌 새 계획. */
 export function addActivity(draft: Draft, kind: string, title: string, term: string, points: number | null = null): Draft {
   return append(draft, { kind, courseId: null, title: title.trim(), term: term.trim(), points });
 }
@@ -201,7 +202,7 @@ export function toVersion(latest: Roadmap, version: RoadmapVersion, known: (cour
     const alike = draft.items.filter((item) => !kept.has(item.key) && item.kind === old.kind && item.courseId === old.courseId && item.status === old.status);
     const same = alike.find((item) => item.key === old.key) ?? alike.find((item) => item.term === old.term && item.title === old.title) ?? (old.courseId === null ? undefined : alike[0]);
     if (same) kept.set(same.key, { ...same, term: old.term, title: old.title, points: old.points });
-    else if ((old.courseId !== null && !known(old.courseId)) || (old.status === "planned" && planTermError(old.term) !== null)) skipped += 1;
+    else if ((old.courseId !== null && !known(old.courseId)) || (old.status === "planned" && !isAfter(old.term) && planTermError(old.term) !== null)) skipped += 1;
     else added.push({ kind: old.kind, courseId: old.courseId, title: old.title, term: old.term, points: old.points, status: old.status, key: newKey(), removed: false });
   }
   return { draft: { ...draft, items: [...draft.items.map((item) => kept.get(item.key) ?? { ...item, removed: true }), ...added] }, skipped };
@@ -237,11 +238,11 @@ const changedPoints = (from: number | null, to: number | null) =>
 /** 두 계획의 차이를 한 줄로. */
 export function changeText(older: Contents, newer: Contents, nameOf: (courseId: string) => string): string {
   const { added, edited, removed } = compareVersions(older, newer);
-  const name = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? (item.title ?? "") : nameOf(item.courseId));
+  const name = (item: Pick<DraftItem, "courseId" | "title">) => (item.courseId === null ? brief(item.title ?? "") : nameOf(item.courseId));
   const parts = [
     ...added.map((item) => `${name(item)} 넣음(${termName(item.term)})`),
     ...edited.flatMap(({ item, old }) => [
-      ...(old.title === item.title ? [] : [`${name(old)}의 이름을 '${name(item)}'(으)로 바꿈`]),
+      ...(old.title === item.title ? [] : [item.kind === "after" ? `${termName(old.term)} 계획의 글을 고침` : `${name(old)}의 이름을 '${name(item)}'(으)로 바꿈`]),
       ...(old.term === item.term ? [] : [`${name(item)} 옮김(${termName(old.term)}에서 ${termName(item.term)}로)`]),
       ...(old.points === item.points ? [] : [`${name(item)} ${changedPoints(old.points, item.points)}`]),
     ]),

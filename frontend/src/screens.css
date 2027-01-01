@@ -127,7 +127,12 @@
   .ledger [data-now] { font-weight: 700; }
   .course-discovery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1 0 100%; gap: 14px; }
   .course-discovery label { display: grid; align-content: start; gap: 6px; font-weight: 700; }
-  .add-item > :is(.course-choice, .wide) { flex: 1 0 100%; }
+  .add-item > :is(.course-choice, .wide, .system-facts) { flex: 1 0 100%; }
+  .add-item > .after-text textarea { height: 88px; }
+  .add-item > .chips.wide button { background: #fff; }
+  .system-facts { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: #fff; font-size: 14px; }
+  .plan-rows .system-facts { background: var(--soft); }
+  .after-rows .row-text b { white-space: pre-line; }
   .custom-course { gap: 12px; }
   .course-survey { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 24px; border-radius: 24px; background: var(--soft); }
   .course-survey h3 { font-size: 18px; }
