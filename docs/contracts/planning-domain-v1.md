@@ -40,6 +40,8 @@ CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 
 | `calculate_progress(target_points=...,point_records=...,remaining_terms=...)` | 목표 또는 null, 승인/예정 기록 배열, 남은 학기 정수 또는 null | 승인합계, 미달량, 올림 평균 또는 null, 상태 |
 | `rank_actions(now=...,actions=...)` | 시간대 있는 ISO 시각 또는 datetime, 중복 없는 actionId 배열 | topAction 한 개 또는 null, nextActions, laterActions, excludedActionIds |
 | `evaluate_roadmap(profile,plan,data,now=...,max_credits=None,point_records=None,remaining_terms=None,learning_actions=None,target_points=None,requirement_issues=None)` | 위 입력을 조합. `target_points`는 학교가 적어 준 본인 목표라 규칙의 목표 대신 쓴다. `requirement_issues`는 졸업 점검이 찾은 부족으로 `checks.issues` 맨 앞에 넣고 할 일에도 올린다 | studentId/roadmapId/version, checks/progress/today. 입력 변경 없음 |
+| `fixes.term_issues(items,facts,cohort=None)` | 계획의 과목, 과목 사실 `{courseId: {title, credits, kind, trackName, curriculum, opens, last, sourceUrl}}`, 입학연도 | 교육과정과 다른 학기(`OFFERING_MISMATCH`)와 학교 신청 상한을 넘은 학기(`SCHOOL_LOAD_EXCEEDED`). `check_plan`의 issues와 같은 모양에 `sourceUrl`을 더한다 |
+| `fixes.propose(need,items,facts,timeline,limit=None)` | 고칠 문제(`required`·`load`·`term`·`repeat`), 계획의 과목, 과목 사실, `Timeline`, 한 학기에 채울 수 있는 학점 | 수정안 `[{title, changes, items, left}]` 두 개까지. 적용한 계획을 다시 점검하는 일은 부르는 쪽이 한다. 입력 변경 없음 |
 | `build_seed(fixture,academic)` | isSynthetic=true fixture와 합성 규칙·일정 | planning-seed-1; 학생·과목·계획·규칙·일정만 포함 |
 | `apply_seed(bundle,upsert)` | bundle과 backend upsert callback | 테이블별 처리 건수. 예외를 삼키지 않고 전파 |
 
@@ -60,6 +62,8 @@ calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과
 - now는 반드시 시간대를 포함한다. 내부 정렬은 한국시간. 현재부터 7일 이내 마감이 우선, 기한 없는 계획 점검·선행학습, 기한 없는 학습 순서다. 같은 조건은 actionId로 정렬한다. 이는 W1 구현 기준이며 확정된 학교 정책이 아니다.
 - dueAt과 정확히 같은 순간까지 접수 행동을 보여준다. deadline 모집 종료 후 제외하며, 마감 지난 learning은 미완료 작업으로 유지한다. completed/cancelled 제외. 아직 모집 전·7일 이후·미확인 자료는 laterActions다. 임의의 마감을 만들지 않는다.
 - laterActions도 원본 문자열 대신 실제 시각으로 정렬한다. 동일 시각은 actionId 순이며 기한 없는 항목은 마지막이다. 반환 dueAt 원문은 유지한다.
+- 수정안은 과목을 넣고 옮기고 빼는 목록이다. 필수과목은 교육과정의 학기와 학년에 맞는 첫 학기에 넣고, 자리가 없으면 그 학기의 전공선택·일반선택·교양을 적은 수부터 다른 학기로 옮긴다. 전공필수와 필수교양, 이미 신청했거나 들은 과목은 다른 과목의 자리를 만들려고 옮기지 않는다. 남은 학기에 자리가 없으면 넣지 않고 `left`로 돌려준다. 없는 과목이나 학기를 만들지 않는다.
+- 학교의 학기당 신청 상한은 2016학번부터 18학점(조건을 채우면 21학점), 2015학번까지 20학점(23학점)이다. 학번을 모르면 앞의 기준이다. 근거와 확인일은 `data/academic/course-load-2026.json`에 있다.
 - 합성 일정 sourceUrl=null을 실제 링크처럼 표시하지 않는다. 실제 공식 규칙·일정을 적재할 때 검증된 원본 링크와 적용 범위를 채워야 한다.
 
 ## 재겸에게 연결 요청
@@ -88,5 +92,7 @@ calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과
 ## 2026-12-18 실제 연결 확인
 
 `server.seed.load_bundle → build_seed → apply_seed → server.seed.make_upsert`를 실제 migration SQLite와 transaction에서 실행했다. sourceStatus는 record_json으로 보존된다. `server.roadmaps.catalog`는 list_applicable_catalog, `server.roadmaps.evaluate`는 evaluate_roadmap을 호출한다. 원격 HTTP·동의·소유권·expectedVersion 검사는 기존 서버에 맡긴다. 화면은 기존 공통 client와 RoadmapWorkspace/TodayWorkspace를 그대로 사용한다.
+
+2027-01-01부터 점검은 `server.plan_checks.check`가 맡는다. 졸업 점검과 `term_issues`의 결과를 `evaluate_roadmap`에 넘기고, 문제마다 `propose`의 수정안을 적용해 다시 점검한 결과를 붙인다.
 
 같은 SHA에서 로드맵 삭제→문제 발생→today 갱신→복원→문제 해소를 확인했다. [실행 증거·한계](../week-01/submissions/sunhan/v2/INTEGRATION-20261218.md). 위의 ‘현재는 도메인만 실행’은 이전 시점의 기록이다. 전원 합의·HTTPS·실 OpenAI·전체 PDF/풀이 경로 검증까지 완료됐다는 뜻은 아니다.
