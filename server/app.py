@@ -486,6 +486,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def plan_options(body):
         """점검할 계획(items가 있으면 편집본)과 학점 상한. 보내지 않은 상한은 저장해 둔 값을 쓴다."""
         return {"items": None if body.items is None else [item.model_dump() for item in body.items],
+                "activities": None if body.activities is None else [activity.model_dump() for activity in body.activities],
                 **({"max_credits": body.maxCredits} if "maxCredits" in body.model_fields_set else {})}
 
     @app.post("/api/roadmaps/{roadmap_id}/checks", response_model=s.Checks)

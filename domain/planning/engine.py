@@ -262,14 +262,17 @@ def check_plan(profile, plan, data, *, on, max_credits=None):
 
 
 def calculate_progress(*, target_points, point_records, remaining_terms):
+    """승인된 포인트만 채운 것으로 본다. 예정 포인트는 섞지 않고 따로 더해, 계획대로 받았을 때 남는 양을 알리는 데만 쓴다."""
     require(remaining_terms is None or (type(remaining_terms) is int and remaining_terms >= 0), "remainingTerms must be non-negative integer or null")
     records = indexed(point_records, "recordId")
-    approved = Decimal(0)
+    approved = planned = Decimal(0)
     for record in records.values():
         value = number(record.get("points"), "points")
         enum_value(record.get("status"), {"approved", "planned", "rejected", "needs_review"}, "points status")
         if record["status"] == "approved":
             approved += value
+        elif record["status"] == "planned":
+            planned += value
     target = number(target_points, "targetPoints") if target_points is not None else None
     remaining = max(Decimal(0), target - approved) if target is not None else None
     average = None
@@ -283,6 +286,7 @@ def calculate_progress(*, target_points, point_records, remaining_terms):
         status = "in_progress"
     return {"targetPoints": float(target) if target is not None else None,
             "approvedPoints": float(approved), "remainingPoints": float(remaining) if remaining is not None else None,
+            "plannedPoints": float(planned), "projectedRemainingPoints": float(max(Decimal(0), remaining - planned)) if remaining is not None else None,
             "remainingTerms": remaining_terms, "averagePerTerm": average, "status": status}
 
 

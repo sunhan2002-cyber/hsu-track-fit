@@ -168,12 +168,12 @@ def _credits_summary(rule, completed, future):
 def _amounts(rule, completed, future, points, evidence):
     if rule["metric"] in {"course", "credits"}:
         return _credits_summary(rule, completed, future)
-    if rule["metric"] == "points":
-        value = sum(number(row["points"], "points") for row in points.values()
-                    if row["status"] == "approved")
-    else:
-        value = int(any(row.get("evidenceCode") == rule["evidenceCode"]
-                        and row["status"] == "approved" for row in evidence.values()))
+    if rule["metric"] == "points":  # 예정 포인트는 예상치에만 더한다.
+        approved, planned = (sum(number(row["points"], "points") for row in points.values() if row["status"] == status)
+                             for status in ("approved", "planned"))
+        return approved, approved + planned
+    value = int(any(row.get("evidenceCode") == rule["evidenceCode"]
+                    and row["status"] == "approved" for row in evidence.values()))
     return value, value
 
 

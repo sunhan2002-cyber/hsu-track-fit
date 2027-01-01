@@ -67,7 +67,7 @@ def _load(conn, row, is_main):
             "sourceRoadmapId": row["source_roadmap_id"], "updatedAt": row["updated_at"], "maxCredits": row["max_credits"],
             "items": [{"itemId": i["item_id"], "courseId": i["course_id"], "term": i["term"], "kind": i["kind"],
                        "status": i["status"], "recognitionStatus": i["recognition_status"]} for i in items],
-            "activities": [{"activityId": a["activity_id"], "kind": a["kind"], "title": a["title"], "term": a["term"]}
+            "activities": [{"activityId": a["activity_id"], "kind": a["kind"], "title": a["title"], "term": a["term"], "points": a["points"]}
                            for a in activities]}
 
 
@@ -125,8 +125,8 @@ def _merge_activities(current, incoming):
 
 def _save_activities(conn, roadmap_id, activities):
     conn.execute("DELETE FROM roadmap_activities WHERE roadmap_id = ?", (roadmap_id,))
-    conn.executemany("INSERT INTO roadmap_activities VALUES (?, ?, ?, ?, ?, ?)", [
-        (a["activityId"], roadmap_id, n, a["kind"], a["title"], a["term"]) for n, a in enumerate(activities)])
+    conn.executemany("INSERT INTO roadmap_activities VALUES (?, ?, ?, ?, ?, ?, ?)", [
+        (a["activityId"], roadmap_id, n, a["kind"], a["title"], a["term"], a["points"]) for n, a in enumerate(activities)])
 
 
 def _save(conn, scope, roadmap_id, version, items):

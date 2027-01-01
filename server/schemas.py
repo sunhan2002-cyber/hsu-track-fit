@@ -108,6 +108,13 @@ class ActivityInput(Request):
     kind: Literal["program", "external"]
     title: Title
     term: Term
+    points: Annotated[int, Field(ge=1, le=1000)] | None = Field(None, description="비교과를 마치면 받을 예정 포인트. 모르면 null이고, 교외 활동에는 적지 않는다.")
+
+    @model_validator(mode="after")
+    def points_from_school_programs(self):
+        if self.points is not None and self.kind != "program":
+            raise ValueError("only school programs give points")
+        return self
 
 
 Activities = Annotated[list[ActivityInput], Field(max_length=200)]
@@ -270,6 +277,7 @@ class PlanToCheck(Request):
     maxCredits: Annotated[float, Field(ge=0, le=100)] | None = Field(None, description="빠지면 로드맵에 저장해 둔 값을 쓰고, null이면 상한 없이 점검한다.")
     items: Items | None = Field(None, description="저장하지 않은 편집본. 보내면 저장본 대신 이 계획을 점검한다. "
                                                   "itemId는 화면이 정한 값도 되며 결과의 itemIds와 수정안이 그 값을 그대로 쓴다. 아무것도 저장하지 않는다.")
+    activities: Activities | None = Field(None, description="items와 함께 보내는 편집본의 활동. 예정 포인트를 더하는 데만 쓰고, 빠지면 저장된 활동을 쓴다.")
 
 
 class CheckRequest(PlanToCheck):
@@ -429,6 +437,7 @@ class Activity(BaseModel):
     kind: str
     title: str
     term: str
+    points: int | None = Field(None, description="예정 포인트. 공고에 적힌 값이거나 학생이 적은 값이고, 학교가 인정한 포인트가 아니다.")
 
 
 class Roadmap(BaseModel):
@@ -660,7 +669,7 @@ class ComparedPlan(BaseModel):
     plannedCredits: float
     plannedCreditsByTerm: dict[str, float]
     issues: list[dict[str, str]] = Field(description="그 계획의 문제 [{message, status}]. 급한 것부터다.")
-    areas: list[dict[str, Any]] = Field(description="졸업 점검의 학점 항목 [{areaId, label, minimum, projected}]. projected는 들은 과목에 이 계획을 더한 값이다.")
+    areas: list[dict[str, Any]] = Field(description="졸업 점검의 학점과 비교과 포인트 항목 [{areaId, label, metric, minimum, projected}]. projected는 지금까지의 값에 이 계획을 더한 값이다.")
 
 
 class PlanComparison(BaseModel):

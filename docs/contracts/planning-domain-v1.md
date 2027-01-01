@@ -37,7 +37,7 @@ CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 
 | `list_applicable_catalog(profile,data,on=YYYY-MM-DD)` | studentId와 nullable cohortYear/collegeId/trackIds/goal | courses/rules/calendar, 항목별 applicabilityStatus=applies/needs_review. 명확한 불일치는 제외 |
 | `calculate_credits(profile,plan,courses)` | 동일 studentId의 version>=1 계획, 과목 배열 | plannedCredits/ByTerm, earnedCredits, issues |
 | `check_plan(profile,plan,data,on=...,max_credits=None)` | 조회와 같은 적용일, 학생 부담 한도 | ruleId/sourceStatus/itemIds/status를 포함한 issues, credits, coverage, graduationDecision |
-| `calculate_progress(target_points=...,point_records=...,remaining_terms=...)` | 목표 또는 null, 승인/예정 기록 배열, 남은 학기 정수 또는 null | 승인합계, 미달량, 올림 평균 또는 null, 상태 |
+| `calculate_progress(target_points=...,point_records=...,remaining_terms=...)` | 목표 또는 null, 승인/예정 기록 배열, 남은 학기 정수 또는 null | 승인합계, 미달량, 올림 평균 또는 null, 상태. 예정 합계(`plannedPoints`)와 계획대로 받았을 때의 미달량(`projectedRemainingPoints`)은 따로 주며 승인합계·평균·상태를 바꾸지 않는다 |
 | `rank_actions(now=...,actions=...)` | 시간대 있는 ISO 시각 또는 datetime, 중복 없는 actionId 배열 | topAction 한 개 또는 null, nextActions, laterActions, excludedActionIds |
 | `evaluate_roadmap(profile,plan,data,now=...,max_credits=None,point_records=None,remaining_terms=None,learning_actions=None,target_points=None,requirement_issues=None)` | 위 입력을 조합. `target_points`는 학교가 적어 준 본인 목표라 규칙의 목표 대신 쓴다. `requirement_issues`는 졸업 점검이 찾은 부족으로 `checks.issues` 맨 앞에 넣고 할 일에도 올린다 | studentId/roadmapId/version, checks/progress/today. 입력 변경 없음 |
 | `fixes.term_issues(items,facts,cohort=None)` | 계획의 과목, 과목 사실 `{courseId: {title, credits, kind, trackName, curriculum, opens, last, sourceUrl}}`, 입학연도 | 교육과정과 다른 학기(`OFFERING_MISMATCH`)와 학교 신청 상한을 넘은 학기(`SCHOOL_LOAD_EXCEEDED`). `check_plan`의 issues와 같은 모양에 `sourceUrl`을 더한다 |

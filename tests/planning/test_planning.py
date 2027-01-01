@@ -189,6 +189,8 @@ class PlanningTests(unittest.TestCase):
             {"recordId": "P1", "points": 200, "status": "approved"},
             {"recordId": "P2", "points": 600, "status": "planned"}])
         self.assertEqual(result["averagePerTerm"], 200)
+        # 예정 포인트는 따로 더하고, 그것만으로 목표를 채웠다고 하지 않는다.
+        self.assertEqual((200, 600, 600, 0, "in_progress"), tuple(result[k] for k in ("approvedPoints", "remainingPoints", "plannedPoints", "projectedRemainingPoints", "status")))
         result = calculate_progress(target_points=10, remaining_terms=3, point_records=[])
         self.assertEqual(result["averagePerTerm"], 4)
 
@@ -197,10 +199,11 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(result["status"], "no_remaining_terms")
         self.assertIsNone(result["averagePerTerm"])
         result = calculate_progress(target_points=100, remaining_terms=0, point_records=[{"recordId": "P", "points": 120, "status": "approved"}])
-        self.assertEqual((result["remainingPoints"], result["averagePerTerm"]), (0, 0))
+        self.assertEqual((result["remainingPoints"], result["projectedRemainingPoints"], result["averagePerTerm"]), (0, 0, 0))
 
     def test_points_unknown_and_invalid(self):
-        self.assertEqual(calculate_progress(target_points=None, remaining_terms=None, point_records=[])["status"], "needs_review")
+        unknown = calculate_progress(target_points=None, remaining_terms=None, point_records=[{"recordId": "P", "points": 30, "status": "planned"}])
+        self.assertEqual(("needs_review", 30, None), tuple(unknown[k] for k in ("status", "plannedPoints", "projectedRemainingPoints")))
         for target, terms in ((-1, 3), (100, -1), (100, True), (100, 1.5)):
             with self.assertRaises(PlanningError):
                 calculate_progress(target_points=target, remaining_terms=terms, point_records=[])
