@@ -159,14 +159,16 @@ class Case:
                         planned=[i["term"] for i in (plan or {"items": []})["items"] if i["term"] >= FIRST_PLAN_TERM])
 
     def _plans(self, plan):
-        """approved는 '예상치에 넣을 만큼 과목 분류가 정해졌다'는 뜻이다. 개설이나 졸업 인정을 확인했다는 뜻이 아니다."""
+        """approved는 '예상치에 넣는다'는 뜻이다. 개설이나 졸업 인정을 확인했다는 뜻이 아니다.
+
+        트랙이나 이수구분이 정해지지 않은 과목은 총학점에만 들어가고, 정해지기 전까지 어느 영역에도 들어가지 않는다.
+        """
         result = []
         for item in plan["items"]:
             course = self.courses[item["courseId"]]
             category, slot = self.allocation(course, item["status"])
-            clear = category is not None and (slot is not None or schemas.trackless(category))
             result.append({"courseCode": item["courseId"], "credits": course["credits"], "category": category, "trackSlot": slot, "status": item["status"],
-                           "recognitionStatus": "approved" if clear and (course["sourceStatus"] != "synthetic" or self.synthetic) else "needs_review"})
+                           "recognitionStatus": "approved" if course["sourceStatus"] != "synthetic" or self.synthetic else "needs_review"})
         return result
 
     def allocation(self, course, status="planned"):

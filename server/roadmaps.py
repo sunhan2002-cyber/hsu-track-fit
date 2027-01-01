@@ -162,7 +162,7 @@ def create(conn, scope, new, now):
             raise ApiError(409, "PLAN_LIMIT", f"계획은 {MAX_PLANS}개까지 둘 수 있습니다. 쓰지 않는 계획을 지우고 다시 만드세요.", {"maximum": MAX_PLANS})
         source = get(conn, scope, new["copyFrom"]) if new["copyFrom"] else {"items": [], "activities": [], "maxCredits": None}
         names = {plan["name"] for plan in mine}
-        name = _unused(new["name"], mine) if new["name"] else next(f"{n}안" for n in count(1) if f"{n}안" not in names)
+        name = _unused(new["name"], mine) if new["name"] else next(f"{n}안" for n in count(len(mine) + 1) if f"{n}안" not in names)
         items = source["items"] if new["items"] is None else _merge(source["items"], new["items"])
         activities = source["activities"] if new["activities"] is None else _merge_activities(source["activities"], new["activities"])
         conn.execute("INSERT INTO roadmaps VALUES (?, ?, ?, 1, NULL, ?)",

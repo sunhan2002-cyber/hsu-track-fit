@@ -68,7 +68,7 @@ class AlternativeTests(PlanCase):
         second, third = self.add(), self.add()
         self.assertEqual(["1안", "2안", "3안"], [self.roadmap["name"], second["name"], third["name"]])
         self.assertEqual("빅데이터 중심", self.ok(self.change(second, name=" 빅데이터 중심 "))["name"])
-        self.assertEqual("2안", self.add()["name"])  # 비어 있는 가장 앞의 이름
+        self.assertEqual("4안", self.add()["name"])  # 세 안이 있으니 네 번째 이름을 쓴다
         for name in ("1안", "빅데이터 중심"):
             self.fails(self.change(third, name=name), 409, "PLAN_NAME_TAKEN")
             self.fails(self.client.post("/api/roadmaps", json={"name": name}), 409, "PLAN_NAME_TAKEN")

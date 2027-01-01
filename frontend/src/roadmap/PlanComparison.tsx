@@ -40,8 +40,7 @@ export function PlanComparison({ plans, selected, main, nameOf, working, onMain 
       value: { ...row, roadmap: plan },
       head: (
         <>
-          <span>{plan.name}</span>
-          {plan === main && <span className="tag">대표</span>}
+          {plan.name} {plan === main && <span className="tag">대표</span>}
         </>
       ),
     }];

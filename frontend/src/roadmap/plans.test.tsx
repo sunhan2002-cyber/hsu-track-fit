@@ -232,7 +232,7 @@ describe("계획을 여러 안으로 두기", () => {
     click("지우기");
     const box = screen.getByRole("group", { name: "계획 지우기 확인" });
     expect(box.textContent).toMatch(/'1안'.*되돌릴 수 없습니다.*다른 안이 대표가 됩니다/);
-    fireEvent.click(within(box).getByRole("button", { name: "그대로 두기" }));
+    fireEvent.click(within(box).getByRole("button", { name: "지우지 않기" }));
     expect(server.calls.some(({ method }) => method === "DELETE")).toBe(false);
 
     click("지우기");

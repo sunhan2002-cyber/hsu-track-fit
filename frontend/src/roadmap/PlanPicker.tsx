@@ -113,14 +113,14 @@ export function PlanPicker({ plans, selected, nameOf, onChange }: Props) {
       {asking === "delete" && (
         <div className="confirm-box" role="group" aria-label="계획 지우기 확인">
           <p>
-            '{selected.name}'을(를) 지울까요? 담은 과목과 저장본 이력이 함께 지워지고 되돌릴 수 없습니다.
+            '{selected.name}' 계획을 지울까요? 담은 과목과 저장본 이력이 함께 지워지고 되돌릴 수 없습니다.
             {selected === main && " 대표 계획이라, 지우면 가장 최근에 고친 다른 안이 대표가 됩니다."}
           </p>
           <button type="button" className="primary" disabled={working} onClick={remove}>
             {working ? "지우는 중…" : "지우기"}
           </button>
           <button type="button" disabled={working} onClick={close}>
-            그대로 두기
+            지우지 않기
           </button>
         </div>
       )}

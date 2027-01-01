@@ -196,7 +196,7 @@
   .compare-table thead th:first-child { width: 104px; }
   .compare-table tbody th { font-size: 13px; color: var(--sub); }
   .compare-table td > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .compare-table summary { min-height: 32px; font-size: 14px; font-weight: 500; }
+  .compare-table summary { min-height: 32px; margin-block: -5px; font-size: 14px; font-weight: 500; }
   .compare-table [data-status="blocked"] { color: var(--coral); }
   .combo-left b { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; }
   .track-meter { display: grid; gap: 4px; }
