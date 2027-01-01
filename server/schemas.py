@@ -143,6 +143,22 @@ class RoadmapUpdate(Request):
     reason: Reason | None = Field(None, description="저장본 이력에 남길 바꾼 이유. 예: 적용한 수정안의 이름")
 
 
+class SameStudent(Request):
+    """화면이 확인한 학생. 그사이 학생이 바뀌었으면 409로 거부한다."""
+    studentId: Id
+
+
+class ShareInput(Request):
+    """공개할 계획에 붙이는 글과 함께 공개할 것. 미리 본 저장본(expectedVersion)만 공개한다."""
+    studentId: Id
+    expectedVersion: int
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=40)]
+    job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = Field("", description="희망 진로")
+    intro: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = Field("", description="소개")
+    activities: bool = Field(description="비교과, 학사제도, 교외 활동도 공개할지")
+    after: bool = Field(description="졸업 후 5년 계획도 공개할지")
+
+
 class RoadmapSettings(Request):
     """보낸 칸만 바꾼다."""
     name: PlanName | None = None
@@ -499,6 +515,51 @@ class RoadmapVersion(BaseModel):
     reason: str | None
     items: list[Item]
     activities: list[Activity]
+
+
+class SharedCard(BaseModel):
+    """목록에 보이는 공개 로드맵. 누가 공개했는지는 싣지 않는다."""
+    shareId: str
+    kind: Literal["school", "student"] = Field(description="school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵")
+    mine: bool
+    roadmapId: str | None = Field(description="내가 공개한 것이면 그 계획. 다른 학생이 공개한 것이면 null")
+    hidden: bool = Field(description="신고가 모여 목록에서 내려갔는지. 공개한 학생에게만 true로 온다.")
+    popular: bool = Field(description="많이 가져간 로드맵 세 개 안에 드는지")
+    title: str
+    job: str = Field(description="희망 진로. 학교 추천 로드맵은 학교가 안내하는 트랙의 진로다.")
+    intro: str
+    tracks: list[str]
+    courseCount: int
+    credits: float
+    activityCount: int
+    views: int = Field(description="연 계정의 수. 공개한 학생과 시연 계정은 세지 않는다.")
+    imports: int = Field(description="가져간 계정의 수")
+    publishedAt: str | None
+
+
+class SharedRoadmap(SharedCard):
+    terms: list[dict[str, Any]] = Field(description="[{level, courses: [{courseId, title, credits, category, track}], activities: [{kind, title, points}]}]. "
+                                                    "level은 학년과 학기(2-1은 2학년 1학기)이고, 학생이 직접 적은 과목은 courseId가 null이다.")
+    after: list[dict[str, Any]] = Field(description="졸업 후 계획 [{term, title}]. term은 G1~G5다.")
+
+
+class SharedList(BaseModel):
+    total: int = Field(description="조건에 맞는 학생 공개 로드맵의 수. shared에는 앞의 60개까지 온다.")
+    shared: list[SharedCard]
+    school: list[SharedCard]
+
+
+class ShareDraft(BaseModel):
+    roadmapId: str
+    version: int
+    preview: SharedRoadmap = Field(description="지금 저장된 계획을 공개하면 보일 내용. 제목과 소개는 비어 있다.")
+    published: SharedRoadmap | None = Field(description="이미 공개한 내용. 공개하지 않았으면 null")
+
+
+class Brought(BaseModel):
+    roadmap: Roadmap
+    moved: list[str] = Field(description="내게는 지난 학기라 가장 가까운 같은 학기로 옮긴 필수 과목과 활동")
+    left: list[dict[str, str]] = Field(description="넣지 않은 과목 [{title, reason}]")
 
 
 class CourseRecord(HistoryCourse):

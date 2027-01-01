@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { Icon } from "../components/Icon";
 import { useReloadPlan } from "../plan/PlanProvider";
@@ -109,11 +110,14 @@ export function PlanPicker({ plans, selected, nameOf, onChange }: Props) {
       ) : (
         asking !== "new" && <p className="sub">지금은 계획이 하나입니다. 다른 안을 만들면 학점과 문제를 나란히 비교하고 하나를 대표로 정할 수 있습니다.</p>
       )}
+      <p className="sub">
+        <Link to={paths.explore}>다른 로드맵을 찾아</Link> 계획안으로 가져오거나, 이 계획을 <Link to={{ pathname: paths.explore, search: `?${new URLSearchParams({ share: selected.roadmapId })}` }}>익명으로 공개</Link>할 수 있습니다.
+      </p>
       {asking === "name" && <NameForm key={selected.roadmapId} plan={selected} working={working} onRename={rename} onCancel={close} />}
       {asking === "delete" && (
         <div className="confirm-box" role="group" aria-label="계획 지우기 확인">
           <p>
-            '{selected.name}' 계획을 지울까요? 담은 과목과 저장본 이력이 함께 지워지고 되돌릴 수 없습니다.
+            '{selected.name}' 계획을 지울까요? 담은 과목과 저장본 이력이 함께 지워지고 되돌릴 수 없습니다. 이 계획을 공개했다면 공개한 것도 함께 내려갑니다.
             {selected === main && " 대표 계획이라, 지우면 가장 최근에 고친 다른 안이 대표가 됩니다."}
           </p>
           <button type="button" className="primary" disabled={working} onClick={remove}>

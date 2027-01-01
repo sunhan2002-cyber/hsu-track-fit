@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from "react-router";
 import { api as defaultApi, type ApiClient } from "../api/client";
 import { ConsultationPage } from "../pages/ConsultationPage";
 import { DocumentsPage } from "../pages/DocumentsPage";
+import { ExplorePage } from "../pages/ExplorePage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { HomePage } from "../pages/HomePage";
 import { MyPage } from "../pages/MyPage";
@@ -40,6 +41,7 @@ export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi 
     { path: "portfolio", Component: PortfolioPage },
     { path: "recommendations", Component: RecommendationsPage },
     { path: "roadmap", Component: RoadmapPage },
+    { path: "explore", Component: ExplorePage },
     { path: "tracks", Component: TracksPage },
     { path: "consultation", Component: ConsultationPage },
     { path: "today", Component: TodayPage },

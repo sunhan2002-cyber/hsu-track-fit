@@ -215,6 +215,9 @@
   .track-cards article > p { color: var(--sub); }
   .track-cards a { display: inline-block; margin-left: 8px; }
   .track-notes { display: grid; gap: 8px; padding-left: 18px; list-style: disc; font-size: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 2px; }
+  .shared-list .job { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .shared-list + .next-due { padding-top: 0; border-top: 0; }
 
   /* 상담 자료. 화면에 보이는 그대로 종이에 옮긴다. */
   .paper-head { display: none; }
