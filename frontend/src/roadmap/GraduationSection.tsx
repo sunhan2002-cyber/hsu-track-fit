@@ -1,7 +1,9 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { useSessionResource } from "../session/SessionProvider";
+import { canEditAcademics } from "../session/academics";
+import { useAcademicsKey, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
+import { AcademicsForm } from "./AcademicsForm";
 import { safeSourceUrl, SourceBadge } from "./labels";
 import type { Graduation, GraduationArea, Roadmap } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
@@ -10,6 +12,8 @@ const statusLabels: Record<string, string> = { met: "충족", missing: "부족",
 const exceptionLabels: Record<string, string> = { standard: "예외 없음", approved_substitution: "대체인정 승인" };
 const units: Record<string, string> = { credits: "학점", points: "pt", course: "과목", evidence: "건" };
 const amount = (value: number | null, metric: string | null) => (value === null ? "확인 필요" : `${value}${units[metric ?? ""] ?? ""}`);
+
+const NO_CHOICES: NonNullable<Graduation["trackChoices"]> = [];
 
 /** 숫자가 하나도 확인되지 않은 영역. 같은 말('확인 필요')을 칸마다 되풀이하지 않고 판정 하나로 보여 준다. */
 const unknown = ({ minimum, confirmed, remaining, projected, projectedRemaining }: GraduationArea) =>
@@ -21,13 +25,18 @@ const unknown = ({ minimum, confirmed, remaining, projected, projectedRemaining 
  */
 export function GraduationSection({ student, roadmap }: { student: Student; roadmap: Roadmap | null }) {
   const roadmapApi = useRoadmapApi();
-  const result = useSessionResource((signal) => roadmapApi.graduation(roadmap?.roadmapId ?? null, signal), [roadmap?.roadmapId, roadmap?.version]);
+  const result = useSessionResource((signal) => roadmapApi.graduation(roadmap?.roadmapId ?? null, signal), [roadmap?.roadmapId, roadmap?.version, useAcademicsKey()]);
+  // 다시 점검하는 동안에도 적던 양식과 저장 알림이 사라지지 않게 마지막 선택지를 둔다.
+  const [choices, setChoices] = useState<Graduation["trackChoices"] | null>(null);
+  const latest = result.status === "ready" ? (result.value?.trackChoices ?? NO_CHOICES) : choices;
+  if (latest !== choices) setChoices(latest);
   if (result.status === "ready" && result.value === null) return null;
   return (
     <section aria-labelledby="graduation-heading">
       <h2 id="graduation-heading">졸업 점검</h2>
       {(result.status === "idle" || result.status === "loading") && <p role="status">졸업 요건을 점검하는 중…</p>}
       {result.status === "error" && <ErrorNotice title="졸업 요건을 점검하지 못했습니다" error={result.error} onRetry={result.reload} />}
+      {latest && canEditAcademics(student) && <AcademicsForm student={student} choices={latest} />}
       {result.status === "ready" && result.value && <GraduationView graduation={result.value} student={student} />}
     </section>
   );
@@ -49,6 +58,7 @@ function GraduationView({ graduation, student }: { graduation: Graduation; stude
         <p data-testid="missing-required">
           아직 이수하지도 계획하지도 않은 필수 과목:{" "}
           <strong>{missingRequirements.map((need) => `${need.courseTitle ?? need.courseCode} (${need.courseCode})`).join(", ")}</strong>
+          {missingRequirements.some((need) => need.sourceStatus === "needs_review") && ". 최근 시간표의 전공필수로 찾은 것이라, 내 학번의 지정 과목인지는 학과 이수표에서 확인하세요."}
         </p>
       )}
       {pendingRecognitionCourseCodes.length > 0 && <p>인정 여부가 확인되지 않아 확정에 넣지 않은 과목: {pendingRecognitionCourseCodes.join(", ")}</p>}

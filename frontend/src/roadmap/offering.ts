@@ -22,7 +22,7 @@ export type Offering = {
  * referenceTerm은 추천 후보처럼 과목 자료 밖에서 알게 된 실제 개설 학기다. 미확인 학기는 참고로도 넘기지 않는다.
  */
 export function offeringFor(course: Course | undefined, term: string, referenceTerm: string | null = null): Offering {
-  const rows = Array.isArray(course?.offerings) ? (course.offerings as { term?: unknown; status?: unknown; sourceUrl?: unknown }[]) : [];
+  const rows = offeringsOf(course);
   const exact = rows.find((row) => row?.term === term && row.status === "confirmed");
   const sourceUrl = exact ? safeSourceUrl(exact.sourceUrl) : null;
   if (sourceUrl && course?.sourceStatus === "verified") return { confirmed: true, sourceUrl, pastTerm: null };
@@ -30,6 +30,14 @@ export function offeringFor(course: Course | undefined, term: string, referenceT
     .filter((value): value is string => typeof value === "string" && isTerm(value) && value < term)
     .sort();
   return { confirmed: false, sourceUrl: null, pastTerm: past[past.length - 1] ?? null };
+}
+
+type OfferingRow = { term?: unknown; status?: unknown; sourceUrl?: unknown };
+const offeringsOf = (course: Course | undefined) => (Array.isArray(course?.offerings) ? (course.offerings as OfferingRow[]) : []);
+
+/** 과목 자료에 나온 가장 최근 학기. 다음에 열릴 학기를 정할 때 참고만 한다. */
+export function lastOffered(course: Course | undefined): string | null {
+  return offeringsOf(course).map((row) => row?.term).filter((term): term is string => typeof term === "string" && isTerm(term)).sort().at(-1) ?? null;
 }
 
 export function offeringText(offering: Offering, term: string): string {

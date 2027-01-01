@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useMemo, useState, type ReactNode } fr
 import type { PlanCandidate } from "../features/recommendations/model";
 import type { Catalog } from "../roadmap/roadmapApi";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
-import { useSession, useSessionResource } from "../session/SessionProvider";
+import { useAcademicsKey, useSession, useSessionResource } from "../session/SessionProvider";
 import { loadRecords, type PlanRecords } from "./records";
 
 /** 담아 둔 추천. 화면을 옮겨 다녀도 남고, 로드맵에 넣기 전까지는 서버에 저장하지 않는다. */
@@ -69,7 +69,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const roadmapApi = useRoadmapApi();
   const owner = state.status === "active" ? `${state.student.studentId}:${epoch}` : "";
   const [revision, setRevision] = useState(0);
-  const loaded = useSessionResource((signal, student) => loadRecords(api, roadmapApi, signal, student), [revision]);
+  const loaded = useSessionResource((signal, student) => loadRecords(api, roadmapApi, signal, student), [revision, useAcademicsKey()]);
   const [kept, setKept] = useState<{ owner: string; value: PlanRecords } | null>(null);
   if (loaded.status === "ready" && kept?.value !== loaded.value) setKept({ owner, value: loaded.value });
   const records = kept?.owner === owner ? kept.value : null;

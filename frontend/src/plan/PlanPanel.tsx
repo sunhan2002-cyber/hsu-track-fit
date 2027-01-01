@@ -3,7 +3,10 @@ import { Link, useLocation } from "react-router";
 import { paths } from "../app/paths";
 import { Icon } from "../components/Icon";
 import { ChangeList } from "../components/SaveDock";
+import { ACADEMICS_ID, blanksOf } from "../roadmap/AcademicsForm";
 import { termName } from "../roadmap/terms";
+import { canEditAcademics } from "../session/academics";
+import { useSession } from "../session/SessionProvider";
 import { usePicks, usePlan } from "./PlanProvider";
 import { summarize, type PlanSummary, type Progress } from "./records";
 
@@ -16,12 +19,15 @@ const kindNames = { major: "전공", general: "교양·일반선택", program: "
 export function PlanPanel() {
   const plan = usePlan();
   const picks = usePicks();
+  const { state: session } = useSession();
   const { pathname } = useLocation();
   const [openAt, setOpenAt] = useState<string | null>(null);
   if (!plan) return null;
   const open = openAt === pathname; // 다른 화면으로 옮기면 접는다
   const summary = plan.records ? summarize(plan.records, plan.catalog) : null;
   const count = picks.items.length;
+  const graduation = plan.records?.graduation;
+  const blanks = graduation && session.status === "active" && canEditAcademics(session.student) ? blanksOf(session.student, graduation.trackChoices ?? []).length : 0;
   const noRoadmap = plan.records !== null && !plan.records.roadmap && !plan.records.missed.includes("roadmap");
   const empty = noRoadmap ? "아직 로드맵이 없습니다." : plan.records?.roadmap ? "아직 계획한 과목이 없습니다." : null;
   // 휴대폰에서는 저장할 것이 있는 화면에서만 아래 막대를 보인다.
@@ -54,7 +60,7 @@ export function PlanPanel() {
           />
         )}
         {summary && pathname !== paths.roadmap && <Terms summary={summary} empty={empty} />}
-        {summary && <Checks summary={summary} />}
+        {summary && <Checks summary={summary} blanks={blanks} />}
       </div>
       <div className="plan-dock">
         <div ref={plan.setDock} />
@@ -158,19 +164,26 @@ function Terms({ summary: { terms, missing }, empty }: { summary: PlanSummary; e
           필수 과목 {title}을(를) 아직 안 넣었어요
         </p>
       ))}
+      {missing.length > 3 && <p className="plan-note">이 밖에 필수 과목 {missing.length - 3}개가 더 있습니다.</p>}
     </div>
   );
 }
 
 const state = ({ value, minimum, unit }: Progress) => (value === null ? "확인 필요" : minimum === null ? `${value}${unit}` : `${value} / ${minimum}${unit}`);
 
-function Checks({ summary: { parts, met } }: { summary: PlanSummary }) {
+/** blanks는 학생이 아직 고르지 않아 학점 기준을 정하지 못하게 하는 값의 수다. */
+function Checks({ summary: { parts, met }, blanks }: { summary: PlanSummary; blanks: number }) {
   return (
     <section className="plan-checks" aria-labelledby="plan-checks-title">
       <h3 id="plan-checks-title">졸업 점검</h3>
       {met && (
         <p className="plan-note">
           등록된 점검 {met.total}개 중 {met.count}개를 채웠습니다.
+        </p>
+      )}
+      {blanks > 0 && (
+        <p className="plan-note">
+          <Link to={`${paths.roadmap}#${ACADEMICS_ID}`}>내 정보 빈칸 {blanks}개</Link>를 채우면 트랙별 학점을 계산합니다.
         </p>
       )}
       <dl>
