@@ -19,6 +19,9 @@
 | `POST /api/tracks/recommendations` | 적은 말(`text`)과 그대로 둘 트랙(`primaryTrackCode`·`secondaryTrackCode`, 찾아 달라는 쪽은 `null`)으로 조합을 찾는다. `useAi`면 규칙이 추린 조합의 트랙 이름·진로·역량만 AI에 보내고, 못 쓰면 `mode: "rules"`와 `notice`로 답한다 |
 | `PUT /api/students/me/tracks` | 가입한 계정만. 앱에서 쓰는 두 트랙을 바꾼다. 학교의 트랙선택·변경 신청이 아니며 이력과 로드맵의 과목은 그대로 둔다 |
 | `GET /api/recommendations` | 우영 `RecommendationData` 모양과 `basis`, `engineStatus`. **아무것도 저장하지 않는다** |
+| `GET /api/reflections` | 이력의 과목마다 남긴 소감 `reflection{feeling, liked[], disliked[], topic, note}`. 이력에서 없어진 과목의 소감은 `status: null`로 오며 추천에 쓰지 않는다 |
+| `PUT /api/reflections` | `term`, `courseCode`로 가리킨 **과목 하나**의 소감만 바꾼다. `reflection: null`이면 지운다. 다른 과목의 소감은 그대로여서 `expectedVersion`을 받지 않는다 |
+| `GET /api/reflections/effect?term=` | 그 학기의 이수 결과와 소감이 추천을 바꾼 것: 남은 학점 `areas[{label, before, after}]`, 앞으로 온 과목 `up[]`, 뒤로 간 과목 `down[]`, 지금 조합과 제2트랙을 바꾸는 안 `options[]`. **아무것도 저장하지 않는다** |
 | `GET /api/roadmaps` | 계획을 여러 안으로 둔다(10개까지). 대표 계획이 맨 앞이고 나머지는 최근에 고친 순서다. 계획마다 `name`, `isMain`, `maxCredits`가 온다 |
 | `POST /api/roadmaps` | `studentId`, `name`, `copyFrom`, `activities`, `reason`(모두 선택) 추가. 화면이 확인한 학생을 보내면, 그사이 학생이 바뀐 경우 409 `STUDENT_CHANGED`. `copyFrom`만 보내면 그 계획의 과목과 활동을 복사하고, 고친 `items`를 함께 보내면 그 내용으로 새 안을 만든다. 첫 계획만 대표가 된다 |
 | `GET /api/roadmaps/comparison?id=&id=` | 계획을 세 개까지 나란히 비교한다. 학기별 학점, 졸업 영역, 문제는 그 계획을 따로 점검한 값과 같다. **아무것도 저장하지 않는다** |
@@ -46,6 +49,8 @@
 - **비교과 준비량:** 학교 자료를 불러온 학생은 `checks`의 `progress`가 학교가 적어 준 목표와 졸업 인정 포인트를 쓰고 `progress.sourceStatus: "verified"`가 붙는다. 시연용 규칙과 일정은 실제 교과를 쓰는 학생에게 나가지 않는다.
 - **추천 응답의 졸업 요건:** `graduation[]`에 `metric`, `remaining`(확정 잔여), `projectedRemaining`(계획까지 이수한다고 볼 때의 잔여), `sourceStatus`를 더했다. `ruleId`로 맞추면 같은 시점의 `GET /api/graduation`과 값이 같다. `metric`이 `credits`가 아니면(과목·포인트·증빙) `remainingCredits`는 `null`이므로 단위에 맞게 `remaining`을 쓴다. 합성 규칙은 `source.kind: "synthetic"`, `url: null`로 나온다.
 - **과목 후보의 사실:** `courses[]`의 과목명·학기·`offering`·`source`는 엔진이 아니라 서버 과목 목록에서 채운다. 2026-2 목록은 `past`이고, 확인 전(`needs_review`) 목록은 출처 이름에 "(확인 필요)"가 붙는다. 실제 학생에게는 합성 과목을 주지 않는다.
+- **과목 소감과 추천 순서:** 소감은 같은 묶음 안의 순서만 바꾼다. 전공필수, 재수강, 부족한 영역, 목표와 관심에 맞는 역량의 과목이 먼저라는 규칙과 졸업 점검의 숫자는 그대로다. 후보마다 `notes[{effect, text}]`에 어느 소감 때문에 앞이나 뒤로 갔는지 적는다. 쓰는 것은 잘 맞았는지(`feeling`, 이름이 이어지는 과목), 잘 맞은 방식과 힘들었던 방식(`liked`·`disliked`, 수업목표와 강의계획서의 평가 비율), 더 배우고 싶은 주제(`topic`)다. 메모(`note`)는 쓰지 않으며, 소감은 AI에 보내지 않는다. 규칙은 `domain/planning/reflections.py`에 있다.
+- **학기 전후 비교:** `GET /api/reflections/effect`의 `before`는 그 학기 과목을 아직 듣는 중이고 그 학기의 소감이 없다고 보고 같은 규칙으로 다시 고른 추천이다. `before`와 `after`는 추천 화면의 전공 또는 교양 가운데 몇 번째인지이고, 근거가 더해졌지만 자리는 그대로인 과목도 온다. 다른 과목이 움직여 밀려나기만 한 과목은 넣지 않는다. `areas`는 남은 학점이 달라진 졸업 영역이고, 총학점은 이력의 학점 합이 학교의 취득학점과 같을 때만 온다.
 - **응답 헤더:** `/api/*`는 `Cache-Control: no-store`, 모든 응답은 `X-Content-Type-Options: nosniff`, 화면 파일은 `Content-Security-Policy`와 `X-Frame-Options: DENY`가 붙는다. 화면이 다른 주소의 스크립트·글꼴·이미지·API를 쓰면 막히므로, 필요하면 `server/app.py`의 `PAGE_HEADERS`에 그 주소를 더해야 한다.
 - **오래된 결과 막기:** 추천을 받을 때의 `basis.historyVersion`을 `expectedHistoryVersion`으로 보내면, 그 사이 이력이 바뀐 경우 409 `HISTORY_CHANGED`로 거부한다. 이력을 저장할 때 `studentId`를 함께 보내면 다른 탭에서 학생이 바뀐 경우를 막는다.
 

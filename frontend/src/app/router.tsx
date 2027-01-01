@@ -9,6 +9,7 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { QuestsPage } from "../pages/QuestsPage";
 import { RecommendationsPage } from "../pages/RecommendationsPage";
 import { ResultsPage } from "../pages/ResultsPage";
+import { ReviewPage } from "../pages/ReviewPage";
 import { RoadmapPage } from "../pages/RoadmapPage";
 import { TodayPage } from "../pages/TodayPage";
 import { TracksPage } from "../pages/TracksPage";
@@ -34,6 +35,7 @@ export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi 
     { index: true, Component: HomePage },
     { path: "mypage", Component: MyPage },
     { path: "history", Component: HistoryPage },
+    { path: "review", Component: ReviewPage },
     { path: "recommendations", Component: RecommendationsPage },
     { path: "roadmap", Component: RoadmapPage },
     { path: "tracks", Component: TracksPage },

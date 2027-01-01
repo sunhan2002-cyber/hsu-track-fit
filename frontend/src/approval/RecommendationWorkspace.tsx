@@ -258,7 +258,8 @@ function HistoryBasis({ history }: { history: History | null }) {
   return (
     <p data-testid="history-basis">
       저장한 이력: 과목 {history.courses.length}개, 활동 {history.activities.length}개(저장본 {history.version}). 과목은 이미 들은 과목을 빼는 데 쓰고, 과목·활동 이름은 관련 주제를 찾는 데
-      씁니다. 활동의 역량은 직접 고른 것만 반영합니다. {link}에서 고칠 수 있습니다.
+      씁니다. 활동의 역량은 직접 고른 것만 반영합니다. {link}에서 고칠 수 있습니다. <Link to={paths.review}>학기 돌아보기</Link>에 과목 소감을 남기면 잘 맞은 방식과 더 배우고 싶은 주제에 가까운 과목을 앞에
+      둡니다.
     </p>
   );
 }

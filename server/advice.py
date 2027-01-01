@@ -10,10 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from trackfit_courses.engine import SKILLS
 
-from . import assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, recommendations, roadmaps, sessions
+from . import assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, recommendations, reflections, roadmaps, sessions
 from . import schemas as s
 from .config import FIRST_PLAN_TERM
 from .errors import ApiError
+from .topics import words
 
 MAX_PICKS = 6
 MAX_ROWS_BYTES = 7000
@@ -22,17 +23,7 @@ GOALS = {"easy": "평가 부담이 적은 과목", "no_exam": "시험 비중이 
 SKILL_GOALS = tuple(SKILLS)
 SAID = {"easy": r"꿀|수월|쉬운|쉽게|널널|편한|학점\s*(?:을\s*)?(?:잘|따|높|채)|부담\s*(?:이\s*)?(?:없|적|덜)",
         "no_exam": r"시험\s*\S{0,4}\s*(?:없|적|낮|싫|안)", "light_work": r"(?:과제|발표|팀플|조별)\s*\S{0,4}\s*(?:없|적|낮|싫|안)"}
-STOP = {"과목", "수업", "강의", "추천", "관련", "관심", "분야", "학점", "시험", "과제", "교양", "전공", "선택", "필수", "비중", "필수교양", "전공선택",
-        "전공필수", "선택필수교양", "일반선택", "쉬운", "수월한", "듣고", "싶어", "싶은", "싶어요", "싶습니다", "해줘", "해주세요", "추천해줘", "배우고", "좋은",
-        "있는", "없는", "적은", "많은", "위한", "위해", "역량", "능력", "비교과", "프로그램", "활동", "학기", "다음", "내년", "키우고", "키울", "필요한", "도움", "되는",
-        "무엇", "어떤", "어떻게", "낮은", "높은", "맞는", "이번", "내가", "제가", "저는", "하면", "들으면", "들을까", "들을까요", "좋을까", "좋을까요", "할까요", "채울까요",
-        "있을까", "있을까요", "찾고", "찾아줘", "골라줘", "알려줘", "알려주세요", "궁금해요"}
 AREAS = {"program": "비교과", "general": "교양", "major": "전공"}
-PARTICLE = re.compile(r"(?:으로|에서|에게|하고|이랑|처럼|까지|부터|을|를|이|가|은|는|의|에|로|과|와|도|만|랑)$")
-RELATED = {"코딩": ("프로그래밍", "소프트웨어"), "개발": ("프로그래밍", "소프트웨어", "프로젝트"), "앱": ("모바일", "프로그래밍"),
-           "인공지능": ("AI", "머신러닝", "딥러닝", "기계학습"), "ai": ("인공지능", "머신러닝", "딥러닝"), "데이터": ("통계", "분석"),
-           "디자인": ("UX", "UI", "시각"), "취업": ("진로", "인턴", "직무"), "영어": ("English", "토익"), "보안": ("해킹", "암호"),
-           "마케팅": ("브랜드", "광고", "소비자"), "창업": ("스타트업", "비즈니스"), "심리": ("마음", "상담"), "운동": ("스포츠", "건강", "체육")}
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "picks"], "properties": {
     "summary": {"type": "string"},
     "picks": {"type": "array", "maxItems": MAX_PICKS, "items": {
@@ -56,18 +47,6 @@ class Advice(BaseModel):
     model_config = ConfigDict(extra="forbid")
     summary: str = Field(max_length=600)
     picks: list[Pick] = Field(max_length=MAX_PICKS)
-
-
-def words(text):
-    """적은 말에서 찾을 낱말. 조사와 흔한 말을 빼고 비슷한 말을 더한다."""
-    found = []
-    for word in re.findall(r"[가-힣]{2,}|[A-Za-z][A-Za-z+#]{1,}", text or ""):
-        plain = PARTICLE.sub("", word) if len(word) > 2 else word
-        if len(plain) >= 2 and plain not in STOP and word not in STOP:
-            found.append(plain.casefold())
-    for word in list(found):
-        found += [r.casefold() for key, related in RELATED.items() if key in word for r in related]
-    return list(dict.fromkeys(found))
 
 
 def said_goals(text):
@@ -189,7 +168,7 @@ def _reason(item, goals, text_goals, broad, closest):
         return f"적은 내용과 제목이 맞습니다: {', '.join(item['hits'][:3])}" if item["hits"] and not broad else item["program"]["matchReason"]
     parts = []
     if item["hits"]:
-        parts.append(f"과목명·수업목표에 {'저장한 목표·관심의 ' if broad else ''}'{', '.join(item['hits'][:3])}'이(가) 있습니다")
+        parts.append(f"과목명·수업목표에 {'저장한 목표·관심·소감의 ' if broad else ''}'{', '.join(item['hits'][:3])}'이(가) 있습니다")
     matched = [GOALS[t] for t in item["tags"] if t in goals]
     if matched:
         parts.append(f"수업목표에 {', '.join(matched)} 활동이 있습니다")
@@ -229,7 +208,7 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
     with db.opened(path) as conn, db.snapshot(conn):
         sessions.expect_student(scope, body["studentId"])
         saved = history.get(conn, scope)
-        liked = words(" ".join([saved["goal"] or "", *saved["interests"]]))
+        liked = words(" ".join([saved["goal"] or "", *saved["interests"], *(row["topic"] for row in reflections.rows(conn, scope, saved))]))
         broad = not asked and not goals  # '비교과 추천'처럼 찾을 낱말도 조건도 없으면 저장한 목표·관심을 대신 찾는다.
         topic = liked if broad else asked
         courses, mine, plan = _courses(conn, scope, focus, topic, liked, goals, on) if focus != "program" else ([], saved, None)

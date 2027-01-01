@@ -96,6 +96,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
             offeredTerm: course.term, offering: displayOffering(course),
           })}>
           <p>{course.reason}</p>
+          <ReflectionNotes notes={course.notes} />
           <Evidence source={course.source} tags={course.tags}>
             <RelatedGraduationArea ruleId={course.ruleId} panel={panel} />
             {client && <CourseSyllabus client={client} studentId={profile.studentId} courseId={course.courseId} term={course.term} />}
@@ -165,6 +166,15 @@ function Evidence({ source, tags = [], children }: { source: Source; tags?: read
     {url && <p><a href={url} target="_blank" rel="noreferrer">출처 열기 (새 탭)</a></p>}
     {children}
   </details>;
+}
+
+/** 학기 돌아보기에 남긴 소감 가운데 이 과목의 순서를 바꾼 것. */
+function ReflectionNotes({ notes = [] }: { notes?: CourseCandidate["notes"] }) {
+  const of = (effect: "up" | "down") => notes.filter((note) => note.effect === effect).map((note) => note.text).join(" · ");
+  return <>
+    {of("up") && <p className="sub">소감과 맞는 점 · {of("up")}</p>}
+    {of("down") && <p className="sub">소감과 다른 점 · {of("down")}</p>}
+  </>;
 }
 
 /** 긴 목록은 앞의 몇 개만 보여 준다. 순서가 추천 순서라 앞쪽이 먼저 볼 후보다. */

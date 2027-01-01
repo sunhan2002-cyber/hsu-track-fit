@@ -91,7 +91,9 @@ function Records({ student, history, school }: { student: Student; history: Hist
       <section aria-labelledby="my-courses">
         <header className="section-head">
           <h2 id="my-courses">학기별 과목</h2>
-          <Link className="more-button" to={paths.history}>과목 고치기</Link>
+          <p>
+            <Link to={paths.review}>과목 소감 남기기</Link> · <Link to={paths.history}>과목 고치기</Link>
+          </p>
         </header>
         {courses.length ? <CourseTerms courses={courses} summaries={grades?.termSummaries} profileYear={year} />
           : <p className="empty-box">저장된 수강과목이 없습니다. {importLink}</p>}

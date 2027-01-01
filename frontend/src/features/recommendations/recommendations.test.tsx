@@ -63,6 +63,20 @@ it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴
   });
 });
 
+it("과목 소감이 순서를 바꾼 까닭을 맞는 점과 다른 점으로 나눠 적고, 반영한 소감이 없으면 적지 않는다", async () => {
+  const load: RecommendationLoader = async (mine, signal) => {
+    const data = await loadDemoRecommendations(mine, signal);
+    const notes = [{ effect: "down", text: "합성 시험 근거" }, { effect: "up", text: "합성 과제 근거" }, { effect: "up", text: "합성 주제 근거" }] as const;
+    return { ...data, courses: data.courses.map((course, index) => ({ ...course, notes: index === 0 ? notes : [] })) };
+  };
+  render(<Recommendations profile={profile} load={load} />);
+  const [first] = (await loadDemoRecommendations(profile, new AbortController().signal)).courses;
+  const row = (await screen.findByRole("heading", { name: first!.title })).closest("article")!;
+  expect(within(row).getByText("소감과 맞는 점 · 합성 과제 근거 · 합성 주제 근거")).toBeTruthy();
+  expect(within(row).getByText("소감과 다른 점 · 합성 시험 근거")).toBeTruthy();
+  expect(screen.getAllByText(/^소감과/)).toHaveLength(2);
+});
+
 it("연결 응답의 잔여 구분과 수치를 변경하지 않고 오류 뒤 재시도한다", async () => {
   const { courses } = await loadDemoRecommendations(profile, new AbortController().signal);
   const [candidate, past] = courses;

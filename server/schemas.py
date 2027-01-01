@@ -9,6 +9,7 @@ Text = Annotated[str, Field(min_length=1, max_length=2000)]
 Id = Annotated[str, Field(min_length=1, max_length=100)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Term = Annotated[str, Field(pattern=r"^\d{4}-[12]$")]
+TakenTerm = Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")]  # 이력에는 계절학기(하계 S, 동계 W)도 있다.
 CourseCode = Annotated[str, Field(pattern=r"^\S{1,40}$")]
 Credits = Annotated[float, Field(ge=0, le=99.5, multiple_of=0.5)]
 HttpsUrl = Annotated[str, Field(pattern=r"^https://\S+$", max_length=2000)]
@@ -187,7 +188,7 @@ class TrackChange(Request):
 
 
 class HistoryCourse(Request):
-    term: Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")]
+    term: TakenTerm
     courseCode: CourseCode
     title: Title
     credits: Credits
@@ -207,7 +208,7 @@ class HistoryCourse(Request):
 class HistoryActivity(Request):
     type: Literal["club", "program", "contest", "certificate", "portfolio"]
     title: Title
-    term: Annotated[str, Field(pattern=r"^\d{4}-[12SW]$")] | None = None
+    term: TakenTerm | None = None
     url: HttpsUrl | None = None
     summary: Annotated[str, Field(max_length=500)] | None = None
     skill: Skill | None = None
@@ -236,6 +237,33 @@ class HistoryUpdate(Request):
     interests: Annotated[list[Annotated[str, Field(min_length=1, max_length=100)]], Field(max_length=50)]
     courses: Annotated[list[HistoryCourseInput], Field(max_length=1000)]
     activities: Annotated[list[HistoryActivityInput], Field(max_length=500)]
+
+
+# 발표·협업·글쓰기·자료 조사·포트폴리오는 수업목표에서, 과제·시험·발표는 강의계획서의 평가 비율에서 찾는다(domain/planning/reflections.py WAYS).
+Way = Skill | Literal["assignment", "exam"]
+
+
+class Reflection(Request):
+    """과목 소감. 추천에는 note를 뺀 나머지를 쓰고, AI에는 아무것도 보내지 않는다."""
+    feeling: Literal["good", "neutral", "bad"] = Field(description="나와 잘 맞았는지")
+    liked: Annotated[list[Way], Field(max_length=7)] = Field([], description="잘 맞은 수업 방식")
+    disliked: Annotated[list[Way], Field(max_length=7)] = Field([], description="힘들었던 수업 방식")
+    topic: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = Field("", description="더 배우고 싶은 주제")
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = Field("", description="나만 보는 메모. 추천에 쓰지 않는다.")
+
+    @model_validator(mode="after")
+    def one_side(self):
+        if set(self.liked) & set(self.disliked):
+            raise ValueError("a way is either liked or disliked")
+        self.liked, self.disliked = list(dict.fromkeys(self.liked)), list(dict.fromkeys(self.disliked))
+        return self
+
+
+class ReflectionUpdate(Request):
+    studentId: Id
+    term: TakenTerm
+    courseCode: CourseCode
+    reflection: Reflection | None = Field(description="null이면 이 과목의 소감을 지운다")
 
 
 class PlanToCheck(Request):
@@ -483,6 +511,11 @@ class Evidence(BaseModel):
     kind: Literal["official", "synthetic"]
 
 
+class ReflectionNote(BaseModel):
+    effect: Literal["up", "down"]
+    text: str
+
+
 class CourseCandidate(BaseModel):
     """우영 화면의 CourseCandidate에 졸업 규칙 연결(ruleId)을 더한 것. 과목 추천 엔진도 이 모양으로 돌려준다."""
     id: str
@@ -495,6 +528,7 @@ class CourseCandidate(BaseModel):
     reason: str
     source: Evidence
     ruleId: str | None = None
+    notes: list[ReflectionNote] = Field([], description="이 과목의 순서에 반영한 과목 소감. up은 앞으로, down은 뒤로 보냈다는 뜻이다.")
 
 
 class HistorySignal(BaseModel):
@@ -529,6 +563,72 @@ class Recommendations(BaseModel):
     observed: list[HistorySignal]
     courses: list[CourseCandidate]
     graduation: list[RequirementView]
+
+
+class ReflectedCourse(BaseModel):
+    """이력에서 지운 과목의 소감도 오며, 그때는 credits와 status가 null이고 추천에 쓰지 않는다."""
+    term: str
+    courseCode: str
+    title: str
+    credits: float | None
+    category: Category | None
+    trackSlot: Literal[1, 2] | None
+    status: Literal["completed", "registered", "failed"] | None
+    reflection: Reflection | None
+
+
+class Reflections(BaseModel):
+    """저장할 때마다 version이 1씩 늘고, 저장한 적이 없으면 0이다. courses는 취소한 과목을 뺀 이력의 모든 과목이다."""
+    studentId: str
+    version: int
+    courses: list[ReflectedCourse]
+
+
+class RankChange(BaseModel):
+    courseId: str
+    title: str
+    kind: Literal["major", "general"]
+    reason: str
+    before: int | None = Field(description="학기 전의 추천에서 전공 또는 교양 가운데 몇 번째였는지. 목록에 없었으면 null")
+    after: int | None = Field(description="지금 몇 번째인지. 목록에서 빠졌으면 null")
+    notes: list[str] = Field(description="이 학기의 소감 가운데 이 과목의 자리를 바꾼 것")
+
+
+class RemainingChange(BaseModel):
+    label: str
+    before: float
+    after: float
+
+
+class TrackOption(BaseModel):
+    """제2트랙을 이어 가거나 바꾸는 안. 학점은 GET /api/tracks/comparison과 같은 값이다."""
+    combo: str
+    isCurrent: bool
+    primary: dict[str, str]
+    secondary: dict[str, str]
+    status: Literal["open", "conditional", "blocked"]
+    checks: list[dict[str, Any]]
+    mood: dict[str, list[str]] = Field(description="{good, bad}. 소감을 남긴 과목 가운데 이 제2트랙의 과목")
+    completed: float = Field(description="들은 과목 가운데 이 제2트랙의 전공으로 세는 학점")
+    remaining: float
+    remainingChange: float | None
+    afterPlan: float
+    required: list[str] = Field(description="아직 듣지도 계획하지도 않은 제2트랙의 전공필수")
+    reasons: list[dict[str, str]]
+    next: list[dict[str, Any]] = Field(description="이 제2트랙에서 먼저 볼 과목 {title, category, notes}")
+
+
+class ReflectionEffect(BaseModel):
+    """한 학기의 이수 결과와 소감이 추천을 바꾼 것. 그 학기 과목을 아직 듣는 중이라고 보고 고른 추천과 견준다. 아무것도 저장하지 않는다."""
+    studentId: str
+    term: str
+    engineStatus: Literal["not_connected", "ready", "failed"]
+    basis: dict[str, int | None] = Field(description="{historyVersion, roadmapVersion, reflections}. reflections는 반영한 소감의 수")
+    areas: list[RemainingChange]
+    up: list[RankChange] = Field(description="근거가 더해진 과목. 자리가 그대로인 과목은 뒤에 온다.")
+    down: list[RankChange]
+    more: int = Field(description="up과 down에 다 적지 못한 과목 수")
+    options: list[TrackOption] | None = Field(description="지금 조합이 맨 앞이다. 트랙을 고르지 않았으면 null")
 
 
 class FixLine(BaseModel):

@@ -24,6 +24,8 @@ export type CourseCandidate = {
   id: string; courseId: string; title: string; kind: "major" | "general"; term: string;
   offering: "confirmed" | "past" | "unverified";
   tags: readonly Skill[]; reason: string; source: Source; ruleId?: string | null;
+  /** 이 과목의 순서에 반영한 과목 소감(학기 돌아보기). up은 앞으로, down은 뒤로 보냈다. */
+  notes?: readonly { effect: "up" | "down"; text: string }[];
 };
 export type GraduationRequirement = {
   ruleId: string; area: string; status: string; remainingCredits: number | null; explanation: string; source?: Source;

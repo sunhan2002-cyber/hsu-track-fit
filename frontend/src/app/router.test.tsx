@@ -23,6 +23,7 @@ describe("앱 경로 (W1R2-GH-01)", () => {
     ["/", "시작하기"],
     ["/mypage", "마이페이지"],
     ["/history", "내 이력"],
+    ["/review", "학기 돌아보기"],
     ["/recommendations", "추천"],
     ["/roadmap", "로드맵"],
     ["/tracks", "트랙 조합"],

@@ -32,7 +32,7 @@ const pick = {
   engineGeneral: "시연 발표와 토론 담기",
 };
 /** 화면 이름이 들어 있는 주요 메뉴와 그 안의 탭. 탭이 없으면 메뉴를 누르자마자 그 화면이다. */
-const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "로드맵": ["로드맵"] };
+const places = { "추천": ["물어보기", "추천"], "내 이력": ["내 기록", "내 이력"], "학기 돌아보기": ["내 기록", "학기 돌아보기"], "로드맵": ["로드맵"] };
 const REQUIRED = "major:required:SYN-BASIC-REGULAR";
 /** 합성 표본이 아니라 서버가 그 학생에게 실제로 준 후보(졸업 규칙이 고른 필수 과목)로 확인하는 승인 (W2-GH-03). */
 const REAL = {
@@ -49,6 +49,7 @@ const AI_WAIVER = "AI응용학과 25학번·2027-02 졸업 예정: 6학기 면�
 const SELF_APPROVAL = "면제 승인을 기다리는 학생이 활동 이름이나 요청에 승인 증빙 코드를 적어도 면제가 되지 않는다";
 const REAL_ENGINE = "원광 엔진이 준 전공·교양과 비교과 선택 → 취소 0회 → 승인한 것만 2027-1에 한 번 저장·복원 (목표 없는 학생의 직접 입력, 모델 호출 없음)";
 const REAL_REQUIRED = "원광 엔진: 졸업 점검의 필수 미이수가 같은 규칙·이유로 맨 앞에 나오고, 승인하면 필수 후보에서 빠지며 확정 잔여는 그대로다";
+const REVIEW = "원광 엔진: 한 과목의 소감만 저장되고, 더 배우고 싶은 주제의 과목이 앞으로 간 까닭이 학기 돌아보기와 추천에 같게 나오며, 새로고침해도 남고 다른 학생에게는 보이지 않는다";
 const PDF_AGAIN = "과목 추천 엔진이 실패한 서버·같은 브라우저에서 PDF → 문항 확인 → 풀이 → 결과가 되고, 서버를 다시 띄워도 결과와 이력·계획이 남는다 (가짜 모델)";
 const NO_API = "서버에 week2-v1 API가 없음(재겸 W2-JG-01·02·03 병합 전)";
 const NO_AI_RULES = "서버에 AI응용학과 졸업 규칙이 없음(선한 PR #9의 d540fb6 병합 전)";
@@ -1206,6 +1207,38 @@ export async function week2Scenarios({
         }
         return { relistedButBlocked: relisted, required: { courseId: first.courseId, ruleId: first.ruleId, reason: first.reason }, before: before.courses.map((c) => c.courseId), after: after.courses.map((c) => c.courseId), major1: [major.confirmed, major.remaining, major.projectedRemaining] };
       });
+      await step(page, "W2-REVIEW", REVIEW, async () => {
+        const general = async () => (await api(ctx, "GET", "/api/recommendations")).courses.filter((c) => c.kind === "general");
+        const [before, count] = [await general(), writes.length];
+        await menu(page, "학기 돌아보기");
+        await page.getByText("2026학년도 1학기는 어땠나요?").waitFor(); // 2026-2 과목은 아직 수강 중이다
+        const course = page.getByTestId("reflections").locator('[data-course="SYN-LIBERAL"]');
+        await course.getByRole("button", { name: "잘 맞았어요", exact: true }).click();
+        await course.locator("summary").click();
+        await course.getByRole("group", { name: "힘들었던 방식" }).getByRole("checkbox", { name: "발표" }).check();
+        await course.getByLabel("더 배우고 싶은 주제").fill("이야기");
+        await course.getByRole("button", { name: "주제와 메모 저장", exact: true }).click();
+        const moved = (list, courseId, place) => page.getByRole("list", { name: list }).locator(`[data-course="${courseId}"]`).getByText(place, { exact: true }).waitFor();
+        await moved("앞으로 온 과목", "SYN-LIBERAL-12", "교양 2번째에서 1번째로");
+        await moved("뒤로 간 과목", "SYN-LIBERAL-11", "교양 1번째에서 2번째로");
+        await page.setViewportSize({ width: 360, height: 780 });
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        await shot(page, "w2-review-360");
+        await page.setViewportSize({ width: 1280, height: 900 });
+        expect(over <= 0, "360px에서 가로로 넘칩니다.", { over });
+        await page.reload();
+        await course.getByText("힘들었던 방식 발표 · 배우고 싶은 주제 이야기", { exact: false }).waitFor();
+        const after = await general();
+        expect(same(before.map((c) => c.courseId), ["SYN-LIBERAL-11", "SYN-LIBERAL-12"]) && same(after.map((c) => c.courseId), ["SYN-LIBERAL-12", "SYN-LIBERAL-11"]), "소감이 추천 순서를 바꾸지 않았습니다.", { before, after });
+        expect(writes.length > count && writes.slice(count).every((request) => request === "PUT /api/reflections"), "소감 말고 다른 것을 저장했습니다.", writes.slice(count));
+        await menu(page, "추천");
+        await showAll(page);
+        await page.locator(".recommendation article").filter({ has: page.getByRole("heading", { name: after[0].title, exact: true }) }).getByText(`소감과 맞는 점 · ${after[0].notes[0].text}`, { exact: true }).waitFor();
+        await switchTo(page, "SYN-STU-02");
+        const other = await api(ctx, "GET", "/api/reflections");
+        expect(other.version === 0 && other.courses.every((c) => c.reflection === null), "다른 학생에게 소감이 보입니다.", other);
+        return { before: before.map((c) => c.courseId), after: after.map((c) => [c.courseId, ...c.notes.map((n) => n.text)]), writes: writes.slice(count).length };
+      });
       await ctx.close();
     });
   const engineFailure = () =>
@@ -1470,6 +1503,7 @@ export async function week2Scenarios({
   } else {
     skip("W2-INT01-REAL-ENGINE", REAL_ENGINE, NO_ENGINE);
     skip("W2-INT02-REAL-ENGINE", REAL_REQUIRED, NO_ENGINE);
+    skip("W2-REVIEW", REVIEW, NO_ENGINE);
   }
   if (week2Api) {
     await restartWithEngine("stand_in");
