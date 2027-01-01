@@ -3,7 +3,7 @@ import json
 
 from domain.planning import apply_seed, build_seed
 
-from . import catalog, db
+from . import catalog, course_facts, db
 from .config import ROOT, Settings
 
 
@@ -62,10 +62,23 @@ def seed_week2(conn):
     return catalog.load(conn, catalog.parse(listed), db.utcnow(), allow_older=True)
 
 
+def seed_curriculum(conn):
+    """시간표는 한 학기뿐이라, 공식 교육과정에만 있는 과목(주로 1학기 과목)도 계획할 수 있게 넣는다.
+
+    시간표에 있는 과목은 시간표의 이름과 학점을 그대로 둔다. 나중에 시간표를 적재하면 그 값이 이 값을 대신한다.
+    """
+    listed = {row["course_id"] for row in conn.execute("SELECT DISTINCT course_id FROM offerings")}
+    rows = [{"courseId": code, "title": row["title"], "credits": row["credits"], "sourceStatus": "verified"}
+            for code, row in course_facts.curriculum().items() if code not in listed]
+    conn.executemany("INSERT INTO courses VALUES (?, ?) ON CONFLICT (course_id) DO UPDATE SET record_json = excluded.record_json",
+                     [(row["courseId"], json.dumps(row, ensure_ascii=False)) for row in rows])
+    return len(rows)
+
+
 def seed(path):
     db.migrate(path)
     with db.opened(path) as conn, db.transaction(conn):
-        return {**apply_seed(load_bundle(), make_upsert(conn)), "week2": seed_week2(conn)}
+        return {**apply_seed(load_bundle(), make_upsert(conn)), "week2": seed_week2(conn), "curriculum": seed_curriculum(conn)}
 
 
 if __name__ == "__main__":

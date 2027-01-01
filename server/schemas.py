@@ -121,6 +121,12 @@ class RoadmapUpdate(Request):
         None, description="빠지면 지금 활동을 그대로 둔다. 빈 배열이면 모두 지운다.")
     expectedHistoryVersion: int | None = Field(
         None, description="추천을 만들 때의 이력 version(basis.historyVersion). 보내면 그 뒤 이력이 바뀌었을 때 409로 거부한다.")
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = Field(
+        None, description="저장본 이력에 남길 바꾼 이유. 예: 적용한 수정안의 이름")
+
+
+class RoadmapLimit(Request):
+    maxCredits: Annotated[float, Field(ge=1, le=100)] | None = Field(description="학생이 정한 학기당 최대 학점. null이면 정하지 않는다.")
 
 
 class CustomCourseText(Request):
@@ -222,9 +228,18 @@ class HistoryUpdate(Request):
     activities: Annotated[list[HistoryActivityInput], Field(max_length=500)]
 
 
-class CheckRequest(Request):
-    maxCredits: Annotated[float, Field(ge=0, le=100)] | None = None
+class PlanToCheck(Request):
+    maxCredits: Annotated[float, Field(ge=0, le=100)] | None = Field(None, description="빠지면 로드맵에 저장해 둔 값을 쓰고, null이면 상한 없이 점검한다.")
+    items: Items | None = Field(None, description="저장하지 않은 편집본. 보내면 저장본 대신 이 계획을 점검한다. "
+                                                  "itemId는 화면이 정한 값도 되며 결과의 itemIds와 수정안이 그 값을 그대로 쓴다. 아무것도 저장하지 않는다.")
+
+
+class CheckRequest(PlanToCheck):
     remainingTerms: Annotated[int, Field(ge=0, le=20)] | None = None
+
+
+class FixQuestion(PlanToCheck):
+    key: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] = Field(description="점검 결과의 문제 key")
 
 
 class GenerateRequest(Request):
@@ -316,7 +331,9 @@ class Course(BaseModel):
     trackSlot: Literal[1, 2] | None = Field(description="이 과목이 속한 내 트랙. 제1·제2트랙 모두면 null이고 trackSlots에 둘 다 온다")
     trackSlots: list[Literal[1, 2]] = []
     tracks: dict[str, Category] = Field({}, description="트랙 코드별 이수구분. 가장 최근 목록 기준이며 트랙과 무관한 과목은 비어 있다")
-    offerings: list[Offering]
+    curriculumTerms: list[Annotated[str, Field(pattern=r"^[1-4]-[12]$")]] = Field(
+        [], description="공식 교육과정에 적힌 학년과 학기(3-1은 3학년 1학기). 내 트랙의 표를 먼저 쓴다. 그 학기에 개설된다는 확인은 아니다.")
+    offerings: list[Offering] = Field(description="비어 있으면 시간표에는 없고 공식 교육과정에만 있는 과목이다")
 
 
 class Allocation(BaseModel):
@@ -369,6 +386,16 @@ class Roadmap(BaseModel):
     version: int
     sourceRoadmapId: str | None
     updatedAt: str
+    maxCredits: float | None = Field(None, description="학생이 정한 학기당 최대 학점. 정하지 않았으면 null")
+    items: list[Item]
+    activities: list[Activity]
+
+
+class RoadmapVersion(BaseModel):
+    """저장본 하나의 내용 전체. 되돌릴 때는 화면이 이 내용을 편집본에 올리고 학생이 새 저장본으로 저장한다."""
+    version: int
+    savedAt: str
+    reason: str | None
     items: list[Item]
     activities: list[Activity]
 
@@ -409,12 +436,12 @@ class TrackChoice(BaseModel):
     category: Category | None
     status: Literal["completed", "registered", "planned", "failed", "cancelled"]
     slot: Literal[0, 1, 2] | None = Field(description="학생이 고른 값. 아직 고르지 않았으면 null")
-    suggestedSlot: Literal[1, 2] | None = Field(description="과목코드로 미루어 본 트랙. 학생이 저장하기 전에는 계산에 쓰지 않는다.")
+    suggestedSlot: Literal[1, 2] | None = Field(description="미루어 본 트랙. 이수한 과목은 학생이 저장하기 전에는 계산에 쓰지 않고, 계획한 과목은 전공필수인 트랙으로 예상치를 센다.")
 
 
 class Graduation(BaseModel):
     """basis와 trackChoices 밖은 domain/planning/graduation.py의 결과다. 실제 학생의 총학점·포인트는 학교 화면 값을,
-    전공필수 누락은 최근 시간표의 구분을 서버가 더한다."""
+    전공필수 누락은 공식 교육과정과 최근 시간표의 구분을 서버가 더한다."""
     basis: Basis
     rulesVersion: str
     status: str
@@ -479,8 +506,23 @@ class Recommendations(BaseModel):
     graduation: list[RequirementView]
 
 
+class FixLine(BaseModel):
+    id: Literal["A", "B"]
+    text: str
+
+
+class FixExplanation(BaseModel):
+    """수정안의 차이 설명. mode가 rules면 AI 없이 계산한 값으로 쓴 것이고, 까닭이 notice에 온다."""
+    mode: Literal["ai", "cached", "rules"]
+    notice: str | None
+    usage: dict[str, int | None] | None
+    remainingToday: int
+    summary: str
+    options: list[FixLine]
+
+
 class Checks(BaseModel):
-    """checks·progress는 docs/contracts/planning-domain-v1.md의 도메인 결과 그대로다."""
+    """checks·progress는 docs/contracts/planning-domain-v1.md의 도메인 결과다. 서버가 checks.limits와 문제마다 key·fixes·fixedWith를 더한다."""
     studentId: str
     roadmapId: str
     version: int

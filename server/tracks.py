@@ -125,7 +125,7 @@ class _Mine:
             if course["sourceStatus"] == "synthetic" and self.held:
                 continue  # 시연용 가상 과목은 실제 트랙의 학점이 아니다.
             custom = course.get("custom")
-            placed = (custom["category"], custom["trackSlot"]) if custom else self.resolver.resolve(item["courseId"], course["title"], course["credits"], item["status"])
+            placed = (custom["category"], custom["trackSlot"]) if custom else self.resolver.plan(course, item["status"])
             add(item["courseId"], course["title"], course["credits"], item["status"], placed,
                 *([names.get(custom["trackSlot"]) or custom.get("trackCode"), custom["category"]] if custom else []), checked=not custom)
         return rows

@@ -29,20 +29,38 @@ def plain(title):
 
 @lru_cache(maxsize=1)
 def _curriculum():
+    """공식 교육과정 표의 과목을 코드로 찾는 표와 이름으로 찾는 표. 값은 {"title", "credits", "tracks": {트랙: 이수구분}, "terms": {트랙: ["2-2"]}}다."""
     by_code, by_title = {}, {}
     for track in load_facts()["tracks"]:
-        for code, title, _, kind, _ in track["courses"]:
-            if kind and code:
-                by_code.setdefault(code, {})[track["code"]] = kind
-            if kind:
-                by_title.setdefault(plain(title), {})[track["code"]] = kind
+        for code, title, credits, kind, terms in track["courses"]:
+            for table, key in ((by_code, code), (by_title, plain(title))):
+                if key:
+                    row = table.setdefault(key, {"title": title, "credits": credits, "tracks": {}, "terms": {}})
+                    row["credits"] = row["credits"] or credits
+                    row["terms"].setdefault(track["code"], terms)
+                    if kind:
+                        row["tracks"].setdefault(track["code"], kind)
     return by_code, by_title
+
+
+def curriculum():
+    """공식 교육과정에 과목코드와 학점이 모두 적힌 과목 {과목코드: 내용}. 1학기 과목까지 있다."""
+    return {code: row for code, row in _curriculum()[0].items() if row["credits"]}
 
 
 def curriculum_tracks(course_id, title=None):
     """공식 교육과정 표에서 이 과목이 속한 {트랙: 이수구분}. 코드가 어느 표에도 없을 때만 이름이 같은 과목을 찾는다."""
     by_code, by_title = _curriculum()
-    return by_code.get(course_id.upper()) or (by_title.get(plain(title), {}) if title else {})
+    found = by_code.get(course_id.upper(), {}).get("tracks")
+    return found or (by_title.get(plain(title), {}).get("tracks", {}) if title else {})
+
+
+def curriculum_terms(course_id, title, tracks=()):
+    """공식 교육과정에 적힌 학년과 학기 ["2-2"]. 내 트랙의 표에 있으면 그 값만, 없으면 모든 트랙의 값을 모은다. 표에 없으면 비어 있다."""
+    by_code, by_title = _curriculum()
+    terms = (by_code.get(course_id.upper()) or by_title.get(plain(title)) or {"terms": {}})["terms"]
+    rows = [terms[track] for track in tracks if track in terms] or terms.values()
+    return sorted({term for row in rows for term in row})
 
 
 def category(course_id, term):

@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, graduation, history, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, program_catalog, quests, recommendations, roadmaps, schemas as s, sessions, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -451,13 +451,33 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def update_roadmap(roadmap_id: str, body: s.RoadmapUpdate, scope: Scope, conn: Write):
         return roadmaps.update(conn, scope, roadmap_id, body.model_dump(), clock())
 
+    @app.get("/api/roadmaps/{roadmap_id}/versions", response_model=list[s.RoadmapVersion])
+    def roadmap_versions(roadmap_id: str, scope: Scope, conn: Read):
+        """저장본 이력. 최근 것부터 30개까지 남긴다."""
+        return roadmaps.versions(conn, scope, roadmap_id)
+
+    @app.put("/api/roadmaps/{roadmap_id}/limit", response_model=s.Roadmap)
+    def set_roadmap_limit(roadmap_id: str, body: s.RoadmapLimit, scope: Scope, conn: Write):
+        return roadmaps.set_limit(conn, scope, roadmap_id, body.maxCredits)
+
     @app.delete("/api/roadmaps/{roadmap_id}", status_code=204)
     def delete_roadmap(roadmap_id: str, expectedVersion: int, scope: Scope, conn: Write):
         roadmaps.delete(conn, scope, roadmap_id, expectedVersion)
 
+    def plan_options(body):
+        """점검할 계획(items가 있으면 편집본)과 학점 상한. 보내지 않은 상한은 저장해 둔 값을 쓴다."""
+        return {"items": None if body.items is None else [item.model_dump() for item in body.items],
+                **({"max_credits": body.maxCredits} if "maxCredits" in body.model_fields_set else {})}
+
     @app.post("/api/roadmaps/{roadmap_id}/checks", response_model=s.Checks)
     def check_roadmap(roadmap_id: str, body: s.CheckRequest, scope: Scope, conn: Read):
-        return graduation.check(conn, scope, roadmap_id, clock(), body.maxCredits, body.remainingTerms)
+        """저장본이나 편집본의 점검과 문제마다의 수정안. 아무것도 저장하지 않는다."""
+        return plan_checks.check(conn, scope, roadmap_id, clock(), remaining_terms=body.remainingTerms, **plan_options(body))
+
+    @app.post("/api/roadmaps/{roadmap_id}/fixes/explanation", response_model=s.FixExplanation)
+    def explain_fixes(roadmap_id: str, body: s.FixQuestion, scope: Scope):
+        """같은 계획을 다시 점검해 그 문제의 수정안을 설명한다. AI를 쓸 수 없으면 규칙이 계산한 값으로 설명한다."""
+        return fix_advice.explain(settings.db_path, scope, settings.policy, clock, roadmap_id, body.key, assistant_call, **plan_options(body))
 
     @app.get("/api/today", response_model=s.Today)
     def today(scope: Scope, conn: Read, roadmapId: str | None = None):
@@ -466,7 +486,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             if not (existing := roadmaps.list_all(conn, scope)):
                 raise not_found("ROADMAP")
             roadmapId = existing[0]["roadmapId"]
-        return graduation.check(conn, scope, roadmapId, clock())
+        return plan_checks.check(conn, scope, roadmapId, clock(), fixes=False)
 
     # --- 문서·작업 ---
 

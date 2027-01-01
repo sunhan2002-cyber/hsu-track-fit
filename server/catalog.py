@@ -155,21 +155,32 @@ def slots(student):
     return {code: slot for slot, key in ((1, "primaryTrackCode"), (2, "secondaryTrackCode")) if (code := student.get(key))}
 
 
+def _place(found, mine):
+    """트랙별 이수구분 {(트랙, 구분)}에서 이 학생에게 하나로 정해지는 값."""
+    relevant = {(category, mine.get(track)) for track, category in found if track is None or track in mine}
+    categories, my_slots = {c for c, _ in relevant}, sorted({slot for _, slot in relevant if slot})
+    return {"category": categories.pop() if len(categories) == 1 else None,
+            "trackSlot": my_slots[0] if len(my_slots) == 1 and len(relevant) == 1 else None, "trackSlots": my_slots,
+            "tracks": {track: category for track, category in sorted(found, key=lambda a: (a[0] or "", a[1])) if track}}
+
+
 def describe(conn, student):
     """과목별 개설 학기와, 이 학생에게 하나로 정해지는 이수구분·트랙. 여러 가지로 읽히면 null로 둔다.
 
     제1·제2트랙에서 이수구분이 같으면(둘 다 전공선택) 구분은 정해진 것이고, 어느 트랙 학점인지만 정해지지 않은 것이다.
     tracks에는 다른 트랙까지 트랙별 이수구분을 그대로 담아, 화면이 '전공선택'을 골랐을 때 빠지는 과목이 없게 한다.
+    시간표에 없는 과목은 공식 교육과정의 이수구분을 쓰고 offerings를 비워 둔다. curriculumTerms는 교육과정에 적힌 학년과 학기다.
     """
     result, mine = {}, slots(student)
     for row in _rows(conn, ""):  # 학기 오름차순이라 마지막에 남는 구분이 가장 최근 학기의 것이다.
-        entry = result.setdefault(row["course_id"], {"offerings": {}, "allocations": {}})
+        entry, record = result.setdefault(row["course_id"], {"offerings": {}, "allocations": {}}), json.loads(row["record_json"])
+        entry["title"] = record["title"]
         offering = entry["offerings"].get(row["term"])
         if offering is None or offering["status"] != "confirmed":
             entry["offerings"][row["term"]] = {"term": row["term"], "status": _status(row), "sourceStatus": row["source_status"],
                                                "sourceUrl": row["source_url"], "checkedOn": row["checked_on"]}
         if row["listed"]:
-            allocations = json.loads(row["record_json"])["allocations"]
+            allocations = record["allocations"]
             if not allocations and row["source_status"] != "synthetic":
                 known = course_facts.category(row["course_id"], row["term"])
                 allocations = [{"trackCode": None, "category": known}] if known else []
@@ -177,18 +188,16 @@ def describe(conn, student):
     described = {}
     for course_id, entry in result.items():
         found = entry["allocations"][max(entry["allocations"])] if entry["allocations"] else set()
-        relevant = {(category, mine.get(track)) for track, category in found if track is None or track in mine}
-        categories, my_slots = {c for c, _ in relevant}, sorted({slot for _, slot in relevant if slot})
-        described[course_id] = {"category": categories.pop() if len(categories) == 1 else None,
-                                "trackSlot": my_slots[0] if len(my_slots) == 1 and len(relevant) == 1 else None,
-                                "trackSlots": my_slots,
-                                "tracks": {track: category for track, category in sorted(
-                                    found, key=lambda a: (a[0] or "", a[1])) if track},
-                                "offerings": list(entry["offerings"].values())}
+        described[course_id] = {**_place(found, mine), "offerings": list(entry["offerings"].values()),
+                                "curriculumTerms": course_facts.curriculum_terms(course_id, entry["title"], mine)}
+    for code, row in course_facts.curriculum().items():
+        if code not in described:
+            described[code] = {**_place(set(row["tracks"].items()), mine), "offerings": [],
+                               "curriculumTerms": course_facts.curriculum_terms(code, row["title"], mine)}
     return described
 
 
-UNDESCRIBED = {"category": None, "trackSlot": None, "trackSlots": [], "tracks": {}, "offerings": []}
+UNDESCRIBED = {"category": None, "trackSlot": None, "trackSlots": [], "tracks": {}, "offerings": [], "curriculumTerms": []}
 
 
 def track_refs(student, courses):

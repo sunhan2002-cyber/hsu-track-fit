@@ -1,12 +1,14 @@
 """로드맵 저장과 선한 도메인(domain.planning) 호출. 학사 규칙은 여기서 계산하지 않는다."""
 import json
 
-from domain.planning import calculate_credits, evaluate_roadmap, list_applicable_catalog
+from domain.planning import calculate_credits, list_applicable_catalog
 
 from . import catalog as course_catalog, db, history, sessions
 from .config import FIRST_PLAN_TERM
 from .errors import ApiError, not_found
 from .seed import write_items
+
+KEPT_VERSIONS = 30
 
 
 def dataset(conn, scope=None):
@@ -21,7 +23,7 @@ def dataset(conn, scope=None):
             "rules": rows("rules"), "calendar": rows("calendar")}
 
 
-def _own_rules(student, data):
+def own_rules(student, data):
     """실제 교과를 쓰는 학생에게는 시연용 규칙과 일정을 적용하지 않는다."""
     if student.get("catalogMode") != "school_reference":
         return data
@@ -30,10 +32,13 @@ def _own_rules(student, data):
 
 def catalog(conn, scope, on):
     student = sessions.student(conn, scope.student_id)
-    result = list_applicable_catalog(student, _own_rules(student, dataset(conn, scope)), on=on)
-    if student.get("catalogMode") == "school_reference":
-        result["courses"] = [c for c in result["courses"] if c["sourceStatus"] != "synthetic" or c.get("custom")]
     described = course_catalog.describe(conn, student)
+    data = own_rules(student, dataset(conn, scope))
+    if student.get("catalogMode") == "school_reference":
+        data["courses"] = [c for c in data["courses"] if c["sourceStatus"] != "synthetic" or c.get("custom")]
+    else:  # 시연용 학생에게는 시간표에 없는 공식 교육과정 과목을 섞지 않는다.
+        data["courses"] = [c for c in data["courses"] if c.get("custom") or described.get(c["courseId"], {}).get("offerings") or c["sourceStatus"] == "synthetic"]
+    result = list_applicable_catalog(student, data, on=on)
     result["courses"] = [{**c, **describe_custom(c)} if c.get("custom") else
                          {**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
     result["tracks"] = course_catalog.track_refs(student, result["courses"])
@@ -49,8 +54,9 @@ def describe_custom(course):
 def _load(conn, row):
     items = conn.execute("SELECT * FROM roadmap_items WHERE roadmap_id = ? ORDER BY position", (row["roadmap_id"],))
     activities = conn.execute("SELECT * FROM roadmap_activities WHERE roadmap_id = ? ORDER BY position", (row["roadmap_id"],))
+    settings = conn.execute("SELECT max_credits FROM roadmap_settings WHERE roadmap_id = ?", (row["roadmap_id"],)).fetchone()
     return {"roadmapId": row["roadmap_id"], "studentId": row["student_id"], "version": row["version"],
-            "sourceRoadmapId": row["source_roadmap_id"], "updatedAt": row["updated_at"],
+            "sourceRoadmapId": row["source_roadmap_id"], "updatedAt": row["updated_at"], "maxCredits": settings and settings["max_credits"],
             "items": [{"itemId": i["item_id"], "courseId": i["course_id"], "term": i["term"], "kind": i["kind"],
                        "status": i["status"], "recognitionStatus": i["recognition_status"]} for i in items],
             "activities": [{"activityId": a["activity_id"], "kind": a["kind"], "title": a["title"], "term": a["term"]}
@@ -129,8 +135,35 @@ def _expect(current, expected):
                        {"currentVersion": current["version"]})
 
 
+def _keep(conn, roadmap, reason=None):
+    """저장본 하나를 이력에 남긴다. 이미 남긴 저장본은 고치지 않는다."""
+    record = {"items": roadmap["items"], "activities": roadmap["activities"]}
+    conn.execute("INSERT INTO roadmap_versions VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                 (roadmap["roadmapId"], roadmap["version"], roadmap["updatedAt"], reason, json.dumps(record, ensure_ascii=False)))
+
+
+def versions(conn, scope, roadmap_id):
+    """저장본 이력, 최근 것부터. 이 기능이 생기기 전의 저장본은 지금 것만 있다."""
+    current = get(conn, scope, roadmap_id)
+    rows = [{"version": r["version"], "savedAt": r["saved_at"], "reason": r["reason"], **json.loads(r["record_json"])} for r in conn.execute(
+        "SELECT * FROM roadmap_versions WHERE roadmap_id = ? ORDER BY version DESC", (roadmap_id,))]
+    if not rows or rows[0]["version"] != current["version"]:
+        rows.insert(0, {"version": current["version"], "savedAt": current["updatedAt"], "reason": None,
+                        "items": current["items"], "activities": current["activities"]})
+    return rows
+
+
+def set_limit(conn, scope, roadmap_id, max_credits):
+    """학생이 정한 학기당 최대 학점. 계획의 내용이 아니므로 version은 그대로다."""
+    with db.transaction(conn):
+        get(conn, scope, roadmap_id)
+        conn.execute("INSERT INTO roadmap_settings (roadmap_id, max_credits) VALUES (?, ?) ON CONFLICT (roadmap_id) DO UPDATE SET "
+                     "max_credits = excluded.max_credits", (roadmap_id, max_credits))
+    return get(conn, scope, roadmap_id)
+
+
 def update(conn, scope, roadmap_id, change, now):
-    """과목과 활동을 한 transaction, 한 version으로 저장한다. 추천을 승인할 때도 이 경로만 쓴다."""
+    """과목과 활동을 한 transaction, 한 version으로 저장한다. 추천을 승인할 때도 이 경로만 쓴다. 바꾸기 전 저장본은 이력에 남는다."""
     expected = change["expectedVersion"]
     with db.transaction(conn):
         current = get(conn, scope, roadmap_id)
@@ -140,12 +173,16 @@ def update(conn, scope, roadmap_id, change, now):
             if version != change["expectedHistoryVersion"]:
                 raise ApiError(409, "HISTORY_CHANGED", "추천을 받은 뒤 이력이 바뀌었습니다. 추천을 다시 불러오세요.",
                                {"currentHistoryVersion": version})
+        _keep(conn, current)
         _save(conn, scope, roadmap_id, expected + 1, _merge(current["items"], change["items"]))
         if change["activities"] is not None:
             _save_activities(conn, roadmap_id, current["activities"], change["activities"])
         conn.execute("UPDATE roadmaps SET version = ?, updated_at = ? WHERE roadmap_id = ?",
                      (expected + 1, db.iso(now), roadmap_id))
-    return get(conn, scope, roadmap_id)
+        saved = get(conn, scope, roadmap_id)
+        _keep(conn, saved, change["reason"])
+        conn.execute("DELETE FROM roadmap_versions WHERE roadmap_id = ? AND version <= ?", (roadmap_id, saved["version"] - KEPT_VERSIONS))
+    return saved
 
 
 def delete(conn, scope, roadmap_id, expected):
@@ -154,7 +191,7 @@ def delete(conn, scope, roadmap_id, expected):
         conn.execute("DELETE FROM roadmaps WHERE roadmap_id = ?", (roadmap_id,))
 
 
-def _learning_actions(conn, scope):
+def learning_actions(conn, scope):
     """승인됐지만 아직 풀지 않은 문항을 과목별 학습 행동으로 도메인에 넘긴다."""
     rows = conn.execute("""
         SELECT q.course_id, count(*) AS n FROM quests q
@@ -169,17 +206,3 @@ def _learning_actions(conn, scope):
 def point_records(conn, scope):
     return [{"recordId": r["record_id"], "points": r["points"], "status": r["status"]} for r in conn.execute(
         "SELECT * FROM point_records WHERE owner_id = ? AND student_id = ?", (scope.owner_id, scope.student_id))]
-
-
-def evaluate(conn, scope, roadmap_id, now, max_credits=None, remaining_terms=None, issues=None, points=None):
-    """points는 이 학생의 비교과 기준과 학교가 인정한 포인트다(졸업 점검의 points 영역). 있으면 앱의 규칙 대신 쓴다."""
-    student, plan = sessions.student(conn, scope.student_id), get(conn, scope, roadmap_id)
-    records = point_records(conn, scope) if points is None else [
-        {"recordId": "recognized-points", "points": points["confirmed"], "status": "approved"}]
-    result = evaluate_roadmap(student, plan, _own_rules(student, dataset(conn, scope)), now=now,
-                              max_credits=max_credits, point_records=records, remaining_terms=remaining_terms,
-                              learning_actions=_learning_actions(conn, scope),
-                              target_points=points and points["minimum"], requirement_issues=issues)
-    if points is not None:
-        result["progress"]["sourceStatus"] = points["sourceStatus"]
-    return result
