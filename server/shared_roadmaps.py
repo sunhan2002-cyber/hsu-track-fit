@@ -14,7 +14,8 @@ from .config import FIRST_PLAN_TERM
 from .errors import ApiError, not_found
 
 HIDDEN_AFTER = 3  # 서로 다른 계정이 이만큼 신고하면 목록에서 내려간다.
-MAX_LISTED, MAX_POPULAR, MAX_JOBS = 60, 3, 6
+MAX_LISTED, MAX_POPULAR = 60, 3
+_REQUIRED = ("major_basic", "major_required", "liberal_required")
 SCHOOL_INTRO = ("학교 교육과정표의 전공기초와 전공필수를 적힌 학기에 모두 넣고, 전공선택은 기준 학점을 채울 만큼 학기마다 고르게 골랐습니다. "
                 "전공선택은 다른 과목으로 바꾸어도 됩니다. 교양은 들어 있지 않습니다.")
 
@@ -44,7 +45,7 @@ def _school(codes):
     jobs = [facts[code]["jobs"] for code in codes]
     both = [job for job in jobs[0] if job in jobs[-1]]
     return {"title": f"{' + '.join(facts[code]['name'] for code in codes)} 추천 로드맵", "intro": SCHOOL_INTRO, "tracks": list(codes), "after": [],
-            "job": ", ".join(list(dict.fromkeys(both + [job for pair in zip(*jobs) for job in pair]))[:MAX_JOBS]),
+            "job": ", ".join(dict.fromkeys([*both, *jobs[0], *jobs[-1]])),
             "terms": [{"level": term["level"], "activities": [], "courses": [{"courseId": c["code"], **{key: c[key] for key in ("title", "credits", "category", "trackCode")}}
                                                                              for c in term["courses"]]}
                       for term in pathways.pathway([facts[code] for code in codes], minimums())]}
@@ -74,13 +75,13 @@ def _visible(conn, scope):
     return [{**row, "popular": n < MAX_POPULAR and row["imports"] > 0} for n, row in enumerate(seen)]
 
 
-_UNSHARED = {"mine": False, "hidden": False, "popular": False, "views": 0, "imports": 0, "published_at": None}
+_UNSHARED = {"mine": False, "hidden": False, "popular": False, "views": 0, "imports": 0, "published_at": None, "roadmap_id": None}
 
 
 def _card(share_id, record, row=None):
     """row가 없으면 학교 교육과정으로 만든 로드맵이다."""
     courses, about = [course for term in record["terms"] for course in term["courses"]], row or _UNSHARED
-    return {"shareId": share_id, "kind": "student" if row else "school", "publishedAt": about["published_at"],
+    return {"shareId": share_id, "kind": "student" if row else "school", "publishedAt": about["published_at"], "roadmapId": about["roadmap_id"] if about["mine"] else None,
             **{key: about[key] for key in ("mine", "hidden", "popular", "views", "imports")}, **{key: record[key] for key in ("title", "job", "intro")},
             "tracks": [course_facts.track_names().get(code, code) for code in record["tracks"]], "courseCount": len(courses),
             "credits": sum(course["credits"] for course in courses), "activityCount": sum(len(term["activities"]) for term in record["terms"])}
@@ -153,7 +154,10 @@ def _name(title, taken):
 
 
 def bring(conn, scope, share_id, on, now):
-    """공개 로드맵으로 내 계획안을 새로 만든다. 이미 들은 과목과 내 과목 목록에 없는 과목은 빼고, 지난 학기의 과목은 가장 가까운 같은 학기로 옮긴다."""
+    """공개 로드맵으로 내 계획안을 새로 만든다. 이미 들은 과목과 내 과목 목록에 없는 과목은 뺀다.
+
+    내게는 지난 학기인 것 가운데 필수 과목과 활동은 가장 가까운 같은 학기로 옮기고, 나머지 과목은 한 학기에 몰리지 않게 뺀다.
+    """
     record, row = _find(conn, scope, share_id)
     term, year = _standing(sessions.student(conn, scope.student_id))
     known = {course["courseId"] for course in roadmaps.catalog(conn, scope, on)["courses"]}
@@ -165,7 +169,8 @@ def bring(conn, scope, share_id, on, now):
         for course in part["courses"]:
             code = course["courseId"]
             reason = ("공개한 학생이 직접 적은 과목" if code is None else "이미 들었거나 듣고 있는 과목" if code.upper() in taken
-                      else "내 과목 목록에 없는 과목" if code not in known else None)
+                      else "내 과목 목록에 없는 과목" if code not in known
+                      else "지난 학기의 과목이고 필수로 표시되지 않음" if late and course["category"] not in _REQUIRED else None)
             if reason:
                 left.append({"title": course["title"], "reason": reason})
             elif code not in items:
@@ -173,9 +178,10 @@ def bring(conn, scope, share_id, on, now):
                 if late:
                     moved.append(course["title"])
         activities += [{"activityId": None, "term": mine, **activity} for activity in part["activities"]]
+        moved += [activity["title"] for activity in part["activities"] if late]
     activities += [{"activityId": None, "kind": "after", "points": None, **plan} for plan in record["after"]]
     if not items and not activities:
-        raise ApiError(409, "NOTHING_TO_BRING", "가져올 수 있는 과목이 없습니다. 모두 이미 들었거나 내 과목 목록에 없는 과목입니다.")
+        raise ApiError(409, "NOTHING_TO_BRING", "가져올 과목이 없습니다. 모두 이미 들었거나, 내 과목 목록에 없거나, 지난 학기의 선택 과목입니다.")
     made = roadmaps.create(conn, scope, {"copyFrom": None, "items": list(items.values()), "activities": activities, "reason": f"'{record['title']}'에서 가져옴",
                                          "name": _name(record["title"], {plan["name"] for plan in roadmaps.list_all(conn, scope)})}, now)
     _used(conn, scope, row, imported=1)

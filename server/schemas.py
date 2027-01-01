@@ -522,6 +522,7 @@ class SharedCard(BaseModel):
     shareId: str
     kind: Literal["school", "student"] = Field(description="school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵")
     mine: bool
+    roadmapId: str | None = Field(description="내가 공개한 것이면 그 계획. 다른 학생이 공개한 것이면 null")
     hidden: bool = Field(description="신고가 모여 목록에서 내려갔는지. 공개한 학생에게만 true로 온다.")
     popular: bool = Field(description="많이 가져간 로드맵 세 개 안에 드는지")
     title: str
@@ -557,7 +558,7 @@ class ShareDraft(BaseModel):
 
 class Brought(BaseModel):
     roadmap: Roadmap
-    moved: list[str] = Field(description="지난 학기의 과목이라 가장 가까운 같은 학기로 옮긴 과목")
+    moved: list[str] = Field(description="내게는 지난 학기라 가장 가까운 같은 학기로 옮긴 필수 과목과 활동")
     left: list[dict[str, str]] = Field(description="넣지 않은 과목 [{title, reason}]")
 
 

@@ -60,7 +60,7 @@ def pathway(tracks, needed):
     while any(amount > 0 for amount in short.values()):
         for track in tracks:
             code = track["code"]
-            left = [row for row in rows[code] if row[3] == "major_elective" and row[0] not in chosen]
+            left = [row for row in rows[code] if row[0] not in chosen]  # 전공기초와 전공필수는 이미 모두 담았다
             if short[code] > 0 and left:
                 row = min(left, key=best)
                 add(track, row)
@@ -68,4 +68,4 @@ def pathway(tracks, needed):
             else:
                 short[code] = 0
     return [{"level": level, "courses": [{key: value for key, value in course.items() if key != "level"} for course in chosen.values() if course["level"] == level]}
-            for level in sorted({course["level"] for course in chosen.values()}, key=order)]
+            for level in sorted({course["level"] for course in chosen.values()})]

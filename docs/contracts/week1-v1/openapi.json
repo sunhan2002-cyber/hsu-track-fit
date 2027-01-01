@@ -684,7 +684,7 @@
             "type": "array"
           },
           "moved": {
-            "description": "지난 학기의 과목이라 가장 가까운 같은 학기로 옮긴 과목",
+            "description": "내게는 지난 학기라 가장 가까운 같은 학기로 옮긴 필수 과목과 활동",
             "items": {
               "type": "string"
             },
@@ -4713,6 +4713,18 @@
             ],
             "title": "Publishedat"
           },
+          "roadmapId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "내가 공개한 것이면 그 계획. 다른 학생이 공개한 것이면 null",
+            "title": "Roadmapid"
+          },
           "shareId": {
             "title": "Shareid",
             "type": "string"
@@ -4738,6 +4750,7 @@
           "shareId",
           "kind",
           "mine",
+          "roadmapId",
           "hidden",
           "popular",
           "title",
@@ -4855,6 +4868,18 @@
             ],
             "title": "Publishedat"
           },
+          "roadmapId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "내가 공개한 것이면 그 계획. 다른 학생이 공개한 것이면 null",
+            "title": "Roadmapid"
+          },
           "shareId": {
             "title": "Shareid",
             "type": "string"
@@ -4889,6 +4914,7 @@
           "shareId",
           "kind",
           "mine",
+          "roadmapId",
           "hidden",
           "popular",
           "title",

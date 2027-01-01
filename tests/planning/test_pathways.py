@@ -65,6 +65,18 @@ def test_a_course_of_both_tracks_is_planned_once():
     assert sorted(placed.values()).count("T2") == 3  # 전공필수 하나와 기준만큼의 전공선택 두 과목
 
 
+def test_a_fixed_course_may_go_to_the_first_year():
+    assert rows(pathway([track("T4", ("B1", "기초", 3.0, "major_basic", ["1-2", "2-1"]))], NEEDED)) == [("1-2", ["B1"])]
+
+
+def test_each_track_stops_at_its_own_standard():
+    def electives(code, credits):
+        return track(code, *((f"{code}{n}", "선택", credits, "major_elective", ["2-1", "2-2"]) for n in range(5)))
+
+    found = [course["trackCode"] for term in pathway([electives("T5", 3.0), electives("T6", 2.0)], NEEDED) for course in term["courses"]]
+    assert (found.count("T5"), found.count("T6")) == (2, 3)  # 3학점 두 과목과 2학점 세 과목이 모두 6학점이다
+
+
 def test_rows_that_cannot_be_planned_are_left_out():
     bare = track("T3", (None, "코드 없음", 3.0, "major_required", ["2-1"]), ("X1", "학점 없음", None, "major_required", ["2-1"]), ("X2", "구분 없음", 3.0, None, ["2-1"]))
     assert pathway([bare], NEEDED) == []

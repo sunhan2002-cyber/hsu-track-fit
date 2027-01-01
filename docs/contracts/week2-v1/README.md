@@ -33,6 +33,13 @@
 | `PATCH /api/roadmaps/{id}/settings` | 이름 `name`, 대표 지정 `isMain: true`, 학생이 정한 학기당 최대 학점 `maxCredits`(`null`이면 정하지 않음) 가운데 **보낸 칸만** 바꾼다. 계획의 내용이 아니므로 version은 그대로다. 예전의 `PUT /api/roadmaps/{id}/limit`을 대신한다 |
 | `POST /api/roadmaps/{id}/checks` | `items`와 `activities`(저장하지 않은 편집본)를 보내면 저장본 대신 그 계획을 점검한다. 문제마다 `key`, `fixes[]`, `fixedWith`를, `checks.limits`에 학점 상한과 출처를 더했다. `maxCredits`가 빠지면 저장해 둔 값을 쓴다. **아무것도 저장하지 않는다** |
 | `POST /api/roadmaps/{id}/fixes/explanation` | `key`가 가리키는 문제의 수정안을 서버가 다시 만들어 설명한다. AI에는 문제의 종류와 수정안에 나온 과목 이름·학기·학점만 보내고, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. 편집본을 점검했으면 같은 `items`를 보낸다 |
+| `GET /api/roadmaps/{id}/share` | 이 계획을 공개하면 다른 학생에게 보일 내용 `preview`와 이미 공개한 내용 `published`(없으면 `null`). **아무것도 공개하지 않는다** |
+| `PUT /api/roadmaps/{id}/share` | 계획을 익명으로 공개한다. `studentId`, 미리 본 저장본 `expectedVersion`, `title`, `job`, `intro`, 활동과 졸업 후 계획도 공개할지(`activities`, `after`)를 보낸다. 다시 보내면 같은 `shareId`의 내용을 바꾸고 신고를 지운다. 공개한 뒤 계획을 고쳐도 다시 공개하기 전에는 바뀌지 않는다 |
+| `DELETE /api/roadmaps/{id}/share` | 공개를 거둔다. 다른 학생이 이미 가져간 계획안은 그대로다. 계획을 지워도 함께 내려간다 |
+| `GET /api/shared-roadmaps?q=&primary=&secondary=&sort=` | 학생이 공개한 로드맵 `shared[]`(60개까지, 모두 몇 개인지는 `total`)와 학교 교육과정으로 만든 추천 로드맵 `school[]`. `q`의 낱말은 제목, 진로, 소개, 트랙, 과목, 활동 이름에서 찾는다. `sort`는 `imports`(기본), `views`, `new`다 |
+| `GET /api/shared-roadmaps/{shareId}` | 공개 로드맵 하나: 학년과 학기별 `terms[{level, courses[], activities[]}]`와 `after[]`. `level`의 `2-1`은 2학년 1학기다. 추천 로드맵의 `shareId`는 트랙 코드(`V021`, `V021-V022`)다 |
+| `POST /api/shared-roadmaps/{shareId}/imports` | 공개 로드맵으로 내 계획안을 **새로** 만든다. 지금 계획은 바꾸지 않는다. 옮긴 것 `moved[]`와 넣지 않은 과목 `left[{title, reason}]`을 함께 준다 |
+| `POST /api/shared-roadmaps/{shareId}/reports` | 신고한다. 가입한 계정만 된다. 나에게는 바로, 세 계정이 신고하면 모두에게 보이지 않는다 |
 | `GET /api/consultation?roadmapId=&grades=` | 상담 자료 한 장: 목표, 계획, 이수 현황, 졸업 영역, 확인할 질문 `questions[{id, text, why}]`, 자료 기준일 `sources[{label, date, url}]`, 상담 안내 `counsel`. `roadmapId`를 생략하면 대표 계획이고, 계획이 없으면 `plan: null`. 성적과 평균평점은 `grades=true`일 때만 온다. **아무것도 저장하지 않는다** |
 | `PUT /api/consultation/notes` | 자료에서 뺀 질문 `hidden[]`과 직접 적은 질문 `own[]`(10개까지)을 보낸 값으로 모두 바꾼다 |
 | `POST /api/consultation/questions` | AI에게 질문을 더 제안받는다. 저장하지 않으며, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. AI에는 목표·관심 분야·트랙 이름·질문과 그 까닭만 보내고, 들은 과목의 이름이 든 질문과 성적, 학번은 보내지 않는다 |
@@ -54,6 +61,8 @@
 - **추천 응답의 졸업 요건:** `graduation[]`에 `metric`, `remaining`(확정 잔여), `projectedRemaining`(계획까지 이수한다고 볼 때의 잔여), `sourceStatus`를 더했다. `ruleId`로 맞추면 같은 시점의 `GET /api/graduation`과 값이 같다. `metric`이 `credits`가 아니면(과목·포인트·증빙) `remainingCredits`는 `null`이므로 단위에 맞게 `remaining`을 쓴다. 합성 규칙은 `source.kind: "synthetic"`, `url: null`로 나온다.
 - **과목 후보의 사실:** `courses[]`의 과목명·학기·`offering`·`source`는 엔진이 아니라 서버 과목 목록에서 채운다. 2026-2 목록은 `past`이고, 확인 전(`needs_review`) 목록은 출처 이름에 "(확인 필요)"가 붙는다. 실제 학생에게는 합성 과목을 주지 않는다.
 - **과목 소감과 추천 순서:** 소감은 같은 묶음 안의 순서만 바꾼다. 전공필수, 재수강, 부족한 영역, 목표와 관심에 맞는 역량의 과목이 먼저라는 규칙과 졸업 점검의 숫자는 그대로다. 후보마다 `notes[{effect, text}]`에 어느 소감 때문에 앞이나 뒤로 갔는지 적는다. 쓰는 것은 잘 맞았는지(`feeling`, 이름이 이어지는 과목), 잘 맞은 방식과 힘들었던 방식(`liked`·`disliked`, 수업목표와 강의계획서의 평가 비율), 더 배우고 싶은 주제(`topic`)다. 메모(`note`)는 쓰지 않으며, 소감은 AI에 보내지 않는다. 규칙은 `domain/planning/reflections.py`에 있다.
+- **공개하는 것:** `status`가 `planned`인 과목과, 학생이 고른 경우에만 활동과 졸업 후 계획이다. 이름, 학번, 입학연도, 성적, 이수했거나 신청한 과목, 계획의 id는 저장하지도 보내지도 않는다. 학생이 직접 적은 과목은 이름과 학점만 나가고 `courseId`는 `null`이다. `roadmapId`는 내가 공개한 것에만 온다. 시연 계정이 공개한 것은 그 시연 안에서만 보인다. 본 수와 가져간 수는 가입한 계정을 한 번씩만 세고 공개한 학생과 시연 계정은 세지 않는다.
+- **가져올 때:** 학기는 공개한 학생의 달력이 아니라 학년과 학기를 내 학년에 맞춘다. 이미 들었거나 듣고 있는 과목, 내 과목 목록에 없는 과목, 직접 적은 과목은 넣지 않는다. 내게는 지난 학기인 것 가운데 전공기초, 전공필수, 필수교양과 활동은 다음에 오는 같은 학기로 옮기고 나머지 과목은 넣지 않는다. 추천 로드맵은 교육과정표의 전공기초와 전공필수를 모두, 전공선택을 기준 학점만큼 담으며 교양은 없다. 규칙은 `domain/planning/pathways.py`에 있고 AI를 쓰지 않는다.
 - **학기 전후 비교:** `GET /api/reflections/effect`의 `before`는 그 학기 과목을 아직 듣는 중이고 그 학기의 소감이 없다고 보고 같은 규칙으로 다시 고른 추천이다. `before`와 `after`는 추천 화면의 전공 또는 교양 가운데 몇 번째인지이고, 근거가 더해졌지만 자리는 그대로인 과목도 온다. 다른 과목이 움직여 밀려나기만 한 과목은 넣지 않는다. `areas`는 남은 학점이 달라진 졸업 영역이고, 총학점은 이력의 학점 합이 학교의 취득학점과 같을 때만 온다.
 - **포트폴리오에 싣는 것:** 이수한 과목만 싣고 미이수, 취소, 수강 중인 과목은 싣지 않는다. 다시 들은 과목은 마지막에 이수한 것만 센다. 취득 학점은 학교 성적 화면의 값이 있으면 그 값(`fromSchool: true`)이고 없으면 이력의 합이다. 역량의 근거는 수업목표, 강의계획서의 평가 비율, 학생이 '활용 경험'으로 적은 활동이며 능력을 평가한 값이 아니다. 이력에서 없어진 기록의 글은 학생이 지울 때까지 `entries`에 남는다. AI를 쓰지 않는다. 규칙은 `domain/planning/portfolio.py`에 있다.
 - **응답 헤더:** `/api/*`는 `Cache-Control: no-store`, 모든 응답은 `X-Content-Type-Options: nosniff`, 화면 파일은 `Content-Security-Policy`와 `X-Frame-Options: DENY`가 붙는다. 화면이 다른 주소의 스크립트·글꼴·이미지·API를 쓰면 막히므로, 필요하면 `server/app.py`의 `PAGE_HEADERS`에 그 주소를 더해야 한다.
@@ -68,9 +77,10 @@
 | 400 | `UNKNOWN_ACTIVITY` | |
 | 409 | `VERSION_CONFLICT`(이력에도 같음) | `{currentVersion}` |
 | 400 | `UNKNOWN_TRACK`, `SAME_TRACK`, `NOTHING_TO_FIND` 두 트랙을 모두 정해 두고 추천을 물음, `TRACK_PAIR_BLOCKED` 안내에 안 된다고 적힌 조합으로 바꿈 | |
-| 403 | `ACCOUNT_ONLY` 가상 학생의 학적과 트랙은 바꿀 수 없다 | |
+| 403 | `ACCOUNT_ONLY` 가상 학생의 학적과 트랙은 바꿀 수 없고 공개 로드맵을 신고할 수 없다 | |
 | 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |
 | 409 | `PLAN_LIMIT` 계획이 이미 10개, `PLAN_NAME_TAKEN` 같은 이름의 계획이 있음 | `PLAN_LIMIT`은 `{maximum}` |
+| 409 | `NOTHING_TO_SHARE` 공개할 과목이나 활동이 없음, `NOTHING_TO_BRING` 가져올 수 있는 것이 없음, `SCHOOL_YEAR_NEEDED` 지금 학년을 몰라 학년과 학기를 맞추지 못함 | |
 | 409 | `PLAN_CHANGED` 설명을 물은 수정안이 계획이 바뀌어 없어졌다. 다시 점검한다 | |
 
 ## 과목 목록 파일

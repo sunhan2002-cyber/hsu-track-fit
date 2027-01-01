@@ -1,7 +1,7 @@
 """로드맵 공개, 찾기, 가져오기. 공개한 사람과 이수한 과목은 응답 어디에도 나오지 않는다."""
 import json
 
-from server import db, shared_roadmaps
+from server import db
 from tests.server.support import STUDENT_1
 from tests.server.test_plan_checks import PlanCheckCase
 from tests.server.test_real_account_checks import RealAccountCase
@@ -55,8 +55,8 @@ class PublishTests(SharedCase):
         draft = self.ok(self.client.get(f"/api/roadmaps/{plan['roadmapId']}/share"))
         self.assertEqual((2, None, 0), (draft["version"], draft["published"], self.listed()["total"]))
         shown = self.share(plan)
-        self.assertEqual({**{k: draft["preview"][k] for k in ("terms", "after", "courseCount", "credits", "activityCount", "tracks")}, "mine": True},
-                         {k: shown[k] for k in ("terms", "after", "courseCount", "credits", "activityCount", "tracks", "mine")})
+        self.assertEqual({**{k: draft["preview"][k] for k in ("terms", "after", "courseCount", "credits", "activityCount", "tracks")}, "mine": True, "roadmapId": plan["roadmapId"]},
+                         {k: shown[k] for k in ("terms", "after", "courseCount", "credits", "activityCount", "tracks", "mine", "roadmapId")})
         # 3학년 학생의 2027-2는 4학년 2학기다. 이수했거나 신청한 과목은 없고, 직접 적은 과목은 코드를 알리지 않는다.
         self.assertEqual([("4-2", 3, ["합성 발표 모임"]), ("5-1", 0, ["합성 학사제도"])],
                          [(t["level"], len(t["courses"]), [a["title"] for a in t["activities"]]) for t in shown["terms"]])
@@ -70,7 +70,7 @@ class PublishTests(SharedCase):
             self.assertIn(TEXT["title"], text)
             for secret in (*owner.values(), plan["roadmapId"], custom["courseId"], "student1", "2024", "cohort", "합성 글쓰기", "합성 다른 트랙 필수", "합성 교양"):
                 self.assertNotIn(secret, text)
-        self.assertFalse(self.listed()["shared"][0]["mine"])
+        self.assertEqual((False, None), (self.listed()["shared"][0]["mine"], self.listed()["shared"][0]["roadmapId"]))
 
     def test_activities_and_after_plans_can_be_kept_back(self):
         shown = self.share(self.make(), activities=False, after=False)
@@ -89,6 +89,14 @@ class PublishTests(SharedCase):
             with self.subTest(bad):
                 self.share(plan, status=400, code="INVALID_INPUT", **bad)
         self.assertEqual([], self.sql("SELECT * FROM shared_roadmaps"))
+
+    def test_my_goal_is_offered_as_the_job_when_it_is_short_enough(self):
+        plan = self.make()
+        for goal, job in ((None, ""), ("합성 데이터 분석가", "합성 데이터 분석가"), ("합" * 41, "")):
+            with self.subTest(goal):
+                version = self.ok(self.client.get("/api/history"))["version"]
+                self.ok(self.client.patch("/api/history", json={"expectedVersion": version, "goal": goal, "interests": [], "courses": [], "activities": []}))
+                self.assertEqual(job, self.ok(self.client.get(f"/api/roadmaps/{plan['roadmapId']}/share"))["preview"]["job"])
 
     def test_later_edits_stay_private_until_i_publish_again(self):
         plan = self.make()
@@ -131,12 +139,19 @@ class FindTests(SharedCase):
         self.assertEqual(["합성 가"], self.titles(self.third, q="합성데이터  분석가"))
         self.assertEqual(["합성 가"], self.titles(self.third, q="발표 모임"))
         self.assertEqual(["합성 나"], self.titles(self.third, q="웹필수"))
+        self.assertEqual(["합성 가", "합성 다"], self.titles(self.third, q="합성소개"))
+        self.assertEqual(["합성 다"], self.titles(self.third, q="모바일소프트웨어트랙"))
         self.assertEqual([], self.titles(self.third, q="합성 없는말"))
         self.assertEqual(["합성 다"], self.titles(self.third, primary="V022"))
         self.assertEqual(["합성 가", "합성 나"], self.titles(self.third, primary="V024", secondary="V022"))
         self.assertEqual(["합성 다"], self.titles(self.third, secondary="V021"))
         self.fails(self.third.get(LIST, params={"sort": "other"}), 400, "INVALID_INPUT")
         self.assertEqual(last["shareId"], self.listed(self.third, primary="V022")["shared"][0]["shareId"])
+
+    def test_only_the_three_most_taken_stand_out(self):
+        for n in range(4):
+            self.bring(self.share(self.make(courses=MINE[:1]), title=f"합성 {n}")["shareId"])
+        self.assertEqual([True, True, True, False], [card["popular"] for card in self.listed()["shared"]])
 
     def test_accounts_are_counted_once_and_the_author_never(self):
         shown = self.share(self.make())
@@ -193,7 +208,7 @@ class BringTests(SharedCase):
         with db.opened(self.settings.db_path) as conn, db.transaction(conn):
             record = json.loads(conn.execute("SELECT record_json FROM shared_roadmaps").fetchone()[0])
             record["terms"][0]["courses"].append({"courseId": "X999999", "title": "합성 없어진 과목", "credits": 3, "category": None, "trackCode": None})
-            record["terms"][0]["courses"].append(record["terms"][0]["courses"][0])
+            record["terms"][1]["courses"].append(record["terms"][0]["courses"][0])  # 두 학기에 적힌 과목은 앞 학기에 한 번만 담는다.
             conn.execute("UPDATE shared_roadmaps SET record_json = ?", (json.dumps(record),))
         brought = self.bring(shown["shareId"], young)
         plan = brought["roadmap"]
@@ -211,10 +226,18 @@ class BringTests(SharedCase):
 
     def test_past_grades_move_and_nothing_left_is_told(self):
         young = self.register("student4", year=2)
-        shown = self.share(self.make(young, courses=["V022901"], activities=[], term="2027-1"), young)  # 3학년 1학기
+        plan = self.make(young, courses=["V022901", "V021901", "V020901"], activities=ACTIVITIES[:1], term="2027-1")  # 3학년 1학기
+        shown = self.share(plan, young)
+        kinds = {c["title"]: c["category"] for t in shown["terms"] for c in t["courses"]}
         senior = self.register("student5", year=4)
         brought = self.bring(shown["shareId"], senior)
-        self.assertEqual((["합성 데이터 필수"], ["2027-1"]), (brought["moved"], [i["term"] for i in brought["roadmap"]["items"]]))
+        # 지난 학기의 필수 과목과 활동은 다음에 오는 같은 학기로 옮기고, 필수로 표시되지 않은 과목은 빼고 알린다.
+        self.assertEqual((["합성 데이터 필수", "합성 발표 모임"], ["2027-1"], ["2027-2"]),
+                         (brought["moved"], [i["term"] for i in brought["roadmap"]["items"]], [a["term"] for a in brought["roadmap"]["activities"]]))
+        self.assertEqual({title: "지난 학기의 과목이고 필수로 표시되지 않음" for title, kind in kinds.items() if kind != "major_required"},
+                         {row["title"]: row["reason"] for row in brought["left"]})
+        self.assertEqual(2, len(brought["left"]))
+        shown = self.share(self.make(young, courses=["V022901"], activities=[], term="2027-1"), young)
         self.school([{"term": "2026-1", "courseCode": "V022901", "title": "합성 데이터 필수", "credits": 3.0, "category": "major_required", "trackSlot": None,
                       "status": "completed", "grade": "A0"}], client=senior)
         before = len(self.ok(senior.get("/api/roadmaps")))
@@ -224,9 +247,12 @@ class BringTests(SharedCase):
         self.bring("no-such-id", status=404, code="SHARED_ROADMAP_NOT_FOUND")
 
     def test_a_long_title_still_makes_a_name(self):
-        shown = self.share(self.make(), title="합성 " + "가" * 37)
+        plan = self.make(courses=[])  # 활동만 있는 계획도 공개하고 가져갈 수 있다.
+        shown = self.share(plan, title="합성 " + "가" * 37)
         names = [self.bring(shown["shareId"])["roadmap"]["name"] for _ in range(2)]
         self.assertEqual(["합성 " + "가" * 27, "합성 " + "가" * 24 + " 2"], names)
+        self.share(plan, title="합성 " + "나" * 26 + " 다라")
+        self.assertEqual("합성 " + "나" * 26, self.bring(shown["shareId"])["roadmap"]["name"])
 
 
 class SchoolPathwayTests(PlanCheckCase):
@@ -240,12 +266,20 @@ class SchoolPathwayTests(PlanCheckCase):
         self.assertEqual({("school", 0, 0, None, False)}, {(c["kind"], c["views"], c["imports"], c["publishedAt"], c["mine"]) for c in cards})
         self.assertEqual("모바일소프트웨어트랙 + 빅데이터트랙 추천 로드맵", cards[0]["title"])
         self.assertIn("데이터베이스 개발자", cards[0]["job"])
-        self.assertLessEqual(len(cards[0]["job"].split(", ")), shared_roadmaps.MAX_JOBS)
+        jobs = [card["job"].split(", ") for card in cards[:3]]
+        self.assertEqual(({*jobs[1], *jobs[2]}, len(set(jobs[0]))), (set(jobs[0]), len(jobs[0])))  # 두 트랙의 진로를 모두, 한 번씩
+        self.assertEqual([cards[0]["shareId"]], [c["shareId"] for c in self.school(primary="V021", secondary="V022", q=jobs[0][-1])])
+
+    def test_jobs_of_both_tracks_come_first(self):
+        pair, web, data = (self.school(**tracks)[0]["job"].split(", ") for tracks in ({"primary": "V024", "secondary": "V022"}, {"primary": "V024"}, {"primary": "V022"}))
+        both = [job for job in web if job in data]
+        self.assertEqual((both, True), (pair[:len(both)], 0 < len(both) < len(web)))
 
     def test_tracks_and_words_choose_which_one(self):
         self.assertEqual(["V022-V021"], [c["shareId"] for c in self.school(primary="V022", secondary="V021")])
         self.assertEqual(["V024"], [c["shareId"] for c in self.school(secondary="V024")])
         self.assertEqual([], self.school(primary="V023"))  # 학교 누리집에 과목 표가 없는 트랙
+        self.assertEqual([], self.school(primary="V021", secondary="V023"))
         self.assertEqual([], self.school(primary="V021", secondary="V021"))
         found = [c["shareId"] for c in self.school(q="데이터마이닝")]
         self.assertIn("V021-V022", found)
