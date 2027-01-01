@@ -4,7 +4,7 @@ import logging
 import sqlite3
 import time
 import traceback
-from typing import Annotated
+from typing import Annotated, Literal
 import uuid
 
 from fastapi import Cookie, Depends, FastAPI, Query, Request, Response
@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, portfolio, program_catalog, quests, recommendations, reflections, roadmaps, schemas as s, sessions, term_review, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, portfolio, program_catalog, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -482,6 +482,42 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.delete("/api/roadmaps/{roadmap_id}", status_code=204)
     def delete_roadmap(roadmap_id: str, expectedVersion: int, scope: Scope, conn: Write):
         roadmaps.delete(conn, scope, roadmap_id, expectedVersion)
+
+    # --- 로드맵 공개: 미리 보기 → 학생 확인 → 공개 → 다른 학생이 찾아 가져가기 ---
+
+    @app.get("/api/roadmaps/{roadmap_id}/share", response_model=s.ShareDraft)
+    def share_draft(roadmap_id: str, scope: Scope, conn: Read):
+        """이 계획을 공개하면 다른 학생에게 보일 내용. 아직 아무것도 공개하지 않는다."""
+        return shared_roadmaps.draft(conn, scope, roadmap_id, kst_date())
+
+    @app.put("/api/roadmaps/{roadmap_id}/share", response_model=s.SharedRoadmap)
+    def share_roadmap(roadmap_id: str, body: s.ShareInput, scope: Scope, conn: Write):
+        return shared_roadmaps.publish(conn, scope, roadmap_id, body.model_dump(), kst_date(), clock())
+
+    @app.delete("/api/roadmaps/{roadmap_id}/share", status_code=204)
+    def withdraw_roadmap(roadmap_id: str, scope: Scope, conn: Write):
+        shared_roadmaps.withdraw(conn, scope, roadmap_id)
+
+    @app.get("/api/shared-roadmaps", response_model=s.SharedList)
+    def browse_shared(scope: Scope, conn: Read, q: Annotated[str, Query(max_length=100)] = "", primary: str | None = None, secondary: str | None = None,
+                      sort: Literal["imports", "views", "new"] = "imports"):
+        """학생이 공개한 로드맵과, 학교 교육과정으로 만든 트랙 추천 로드맵."""
+        return shared_roadmaps.browse(conn, scope, q, primary or None, secondary or None, sort)
+
+    @app.get("/api/shared-roadmaps/{share_id}", response_model=s.SharedRoadmap)
+    def view_shared(share_id: str, scope: Scope, conn: Write):
+        return shared_roadmaps.view(conn, scope, share_id)
+
+    @app.post("/api/shared-roadmaps/{share_id}/imports", response_model=s.Brought, status_code=201)
+    def bring_shared(share_id: str, body: s.SameStudent, scope: Scope, conn: Write):
+        """공개 로드맵으로 내 계획안을 새로 만든다. 지금 계획은 바꾸지 않는다."""
+        sessions.expect_student(scope, body.studentId)
+        return shared_roadmaps.bring(conn, scope, share_id, kst_date(), clock())
+
+    @app.post("/api/shared-roadmaps/{share_id}/reports", status_code=204)
+    def report_shared(share_id: str, body: s.SameStudent, scope: Scope, conn: Write):
+        sessions.expect_student(scope, body.studentId)
+        shared_roadmaps.report(conn, scope, share_id)
 
     def plan_options(body):
         """점검할 계획(items가 있으면 편집본)과 학점 상한. 보내지 않은 상한은 저장해 둔 값을 쓴다."""

@@ -670,6 +670,39 @@
         "title": "Basis",
         "type": "object"
       },
+      "Brought": {
+        "properties": {
+          "left": {
+            "description": "넣지 않은 과목 [{title, reason}]",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Left",
+            "type": "array"
+          },
+          "moved": {
+            "description": "지난 학기의 과목이라 가장 가까운 같은 학기로 옮긴 과목",
+            "items": {
+              "type": "string"
+            },
+            "title": "Moved",
+            "type": "array"
+          },
+          "roadmap": {
+            "$ref": "#/components/schemas/Roadmap"
+          }
+        },
+        "required": [
+          "roadmap",
+          "moved",
+          "left"
+        ],
+        "title": "Brought",
+        "type": "object"
+      },
       "CareerRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4239,6 +4272,23 @@
         "title": "RoadmapVersion",
         "type": "object"
       },
+      "SameStudent": {
+        "additionalProperties": false,
+        "description": "화면이 확인한 학생. 그사이 학생이 바뀌었으면 409로 거부한다.",
+        "properties": {
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId"
+        ],
+        "title": "SameStudent",
+        "type": "object"
+      },
       "SchoolApply": {
         "additionalProperties": false,
         "properties": {
@@ -4508,6 +4558,353 @@
           "studentId"
         ],
         "title": "SessionRequest",
+        "type": "object"
+      },
+      "ShareDraft": {
+        "properties": {
+          "preview": {
+            "$ref": "#/components/schemas/SharedRoadmap",
+            "description": "지금 저장된 계획을 공개하면 보일 내용. 제목과 소개는 비어 있다."
+          },
+          "published": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedRoadmap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이미 공개한 내용. 공개하지 않았으면 null"
+          },
+          "roadmapId": {
+            "title": "Roadmapid",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "roadmapId",
+          "version",
+          "preview",
+          "published"
+        ],
+        "title": "ShareDraft",
+        "type": "object"
+      },
+      "ShareInput": {
+        "additionalProperties": false,
+        "description": "공개할 계획에 붙이는 글과 함께 공개할 것. 미리 본 저장본(expectedVersion)만 공개한다.",
+        "properties": {
+          "activities": {
+            "description": "비교과, 학사제도, 교외 활동도 공개할지",
+            "title": "Activities",
+            "type": "boolean"
+          },
+          "after": {
+            "description": "졸업 후 5년 계획도 공개할지",
+            "title": "After",
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "intro": {
+            "default": "",
+            "description": "소개",
+            "maxLength": 200,
+            "title": "Intro",
+            "type": "string"
+          },
+          "job": {
+            "default": "",
+            "description": "희망 진로",
+            "maxLength": 40,
+            "title": "Job",
+            "type": "string"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "expectedVersion",
+          "title",
+          "activities",
+          "after"
+        ],
+        "title": "ShareInput",
+        "type": "object"
+      },
+      "SharedCard": {
+        "description": "목록에 보이는 공개 로드맵. 누가 공개했는지는 싣지 않는다.",
+        "properties": {
+          "activityCount": {
+            "title": "Activitycount",
+            "type": "integer"
+          },
+          "courseCount": {
+            "title": "Coursecount",
+            "type": "integer"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "hidden": {
+            "description": "신고가 모여 목록에서 내려갔는지. 공개한 학생에게만 true로 온다.",
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "imports": {
+            "description": "가져간 계정의 수",
+            "title": "Imports",
+            "type": "integer"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "job": {
+            "description": "희망 진로. 학교 추천 로드맵은 학교가 안내하는 트랙의 진로다.",
+            "title": "Job",
+            "type": "string"
+          },
+          "kind": {
+            "description": "school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵",
+            "enum": [
+              "school",
+              "student"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "popular": {
+            "description": "많이 가져간 로드맵 세 개 안에 드는지",
+            "title": "Popular",
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishedat"
+          },
+          "shareId": {
+            "title": "Shareid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tracks",
+            "type": "array"
+          },
+          "views": {
+            "description": "연 계정의 수. 공개한 학생과 시연 계정은 세지 않는다.",
+            "title": "Views",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shareId",
+          "kind",
+          "mine",
+          "hidden",
+          "popular",
+          "title",
+          "job",
+          "intro",
+          "tracks",
+          "courseCount",
+          "credits",
+          "activityCount",
+          "views",
+          "imports",
+          "publishedAt"
+        ],
+        "title": "SharedCard",
+        "type": "object"
+      },
+      "SharedList": {
+        "properties": {
+          "school": {
+            "items": {
+              "$ref": "#/components/schemas/SharedCard"
+            },
+            "title": "School",
+            "type": "array"
+          },
+          "shared": {
+            "items": {
+              "$ref": "#/components/schemas/SharedCard"
+            },
+            "title": "Shared",
+            "type": "array"
+          },
+          "total": {
+            "description": "조건에 맞는 학생 공개 로드맵의 수. shared에는 앞의 60개까지 온다.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "shared",
+          "school"
+        ],
+        "title": "SharedList",
+        "type": "object"
+      },
+      "SharedRoadmap": {
+        "properties": {
+          "activityCount": {
+            "title": "Activitycount",
+            "type": "integer"
+          },
+          "after": {
+            "description": "졸업 후 계획 [{term, title}]. term은 G1~G5다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "courseCount": {
+            "title": "Coursecount",
+            "type": "integer"
+          },
+          "credits": {
+            "title": "Credits",
+            "type": "number"
+          },
+          "hidden": {
+            "description": "신고가 모여 목록에서 내려갔는지. 공개한 학생에게만 true로 온다.",
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "imports": {
+            "description": "가져간 계정의 수",
+            "title": "Imports",
+            "type": "integer"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "job": {
+            "description": "희망 진로. 학교 추천 로드맵은 학교가 안내하는 트랙의 진로다.",
+            "title": "Job",
+            "type": "string"
+          },
+          "kind": {
+            "description": "school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵",
+            "enum": [
+              "school",
+              "student"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "popular": {
+            "description": "많이 가져간 로드맵 세 개 안에 드는지",
+            "title": "Popular",
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishedat"
+          },
+          "shareId": {
+            "title": "Shareid",
+            "type": "string"
+          },
+          "terms": {
+            "description": "[{level, courses: [{courseId, title, credits, category, track}], activities: [{kind, title, points}]}]. level은 학년과 학기(2-1은 2학년 1학기)이고, 학생이 직접 적은 과목은 courseId가 null이다.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tracks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tracks",
+            "type": "array"
+          },
+          "views": {
+            "description": "연 계정의 수. 공개한 학생과 시연 계정은 세지 않는다.",
+            "title": "Views",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shareId",
+          "kind",
+          "mine",
+          "hidden",
+          "popular",
+          "title",
+          "job",
+          "intro",
+          "tracks",
+          "courseCount",
+          "credits",
+          "activityCount",
+          "views",
+          "imports",
+          "publishedAt",
+          "terms",
+          "after"
+        ],
+        "title": "SharedRoadmap",
         "type": "object"
       },
       "Source": {
@@ -7937,6 +8334,153 @@
         "summary": "Set Roadmap Settings"
       }
     },
+    "/api/roadmaps/{roadmap_id}/share": {
+      "delete": {
+        "operationId": "withdraw_roadmap_api_roadmaps__roadmap_id__share_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roadmap_id",
+            "required": true,
+            "schema": {
+              "title": "Roadmap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Withdraw Roadmap"
+      },
+      "get": {
+        "description": "이 계획을 공개하면 다른 학생에게 보일 내용. 아직 아무것도 공개하지 않는다.",
+        "operationId": "share_draft_api_roadmaps__roadmap_id__share_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roadmap_id",
+            "required": true,
+            "schema": {
+              "title": "Roadmap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Share Draft"
+      },
+      "put": {
+        "operationId": "share_roadmap_api_roadmaps__roadmap_id__share_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roadmap_id",
+            "required": true,
+            "schema": {
+              "title": "Roadmap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRoadmap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Share Roadmap"
+      }
+    },
     "/api/roadmaps/{roadmap_id}/versions": {
       "get": {
         "description": "저장본 이력. 최근 것부터 30개까지 남긴다.",
@@ -8159,6 +8703,266 @@
           }
         },
         "summary": "Cancel School Preview"
+      }
+    },
+    "/api/shared-roadmaps": {
+      "get": {
+        "description": "학생이 공개한 로드맵과, 학교 교육과정으로 만든 트랙 추천 로드맵.",
+        "operationId": "browse_shared_api_shared_roadmaps_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "primary",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Primary"
+            }
+          },
+          {
+            "in": "query",
+            "name": "secondary",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Secondary"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "imports",
+              "enum": [
+                "imports",
+                "views",
+                "new"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Browse Shared"
+      }
+    },
+    "/api/shared-roadmaps/{share_id}": {
+      "get": {
+        "operationId": "view_shared_api_shared_roadmaps__share_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "title": "Share Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRoadmap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "View Shared"
+      }
+    },
+    "/api/shared-roadmaps/{share_id}/imports": {
+      "post": {
+        "description": "공개 로드맵으로 내 계획안을 새로 만든다. 지금 계획은 바꾸지 않는다.",
+        "operationId": "bring_shared_api_shared_roadmaps__share_id__imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "title": "Share Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SameStudent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brought"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Bring Shared"
+      }
+    },
+    "/api/shared-roadmaps/{share_id}/reports": {
+      "post": {
+        "operationId": "report_shared_api_shared_roadmaps__share_id__reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "title": "Share Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SameStudent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Report Shared"
       }
     },
     "/api/students/me": {

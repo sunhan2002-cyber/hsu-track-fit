@@ -176,7 +176,7 @@ def create(conn, scope, new, now):
     return get(conn, scope, roadmap_id)
 
 
-def _expect(current, expected):
+def expect_version(current, expected):
     if current["version"] != expected:
         raise ApiError(409, "VERSION_CONFLICT", "다른 곳에서 먼저 수정됐습니다. 다시 불러온 뒤 수정하세요.",
                        {"currentVersion": current["version"]})
@@ -218,7 +218,7 @@ def update(conn, scope, roadmap_id, change, now):
     expected = change["expectedVersion"]
     with db.transaction(conn):
         current = get(conn, scope, roadmap_id)
-        _expect(current, expected)
+        expect_version(current, expected)
         if change["expectedHistoryVersion"] is not None:
             version = history.get(conn, scope)["version"]
             if version != change["expectedHistoryVersion"]:
@@ -239,7 +239,7 @@ def update(conn, scope, roadmap_id, change, now):
 def delete(conn, scope, roadmap_id, expected):
     """대표 계획을 지우면 남은 것 가운데 가장 최근에 고친 계획이 대표가 된다."""
     with db.transaction(conn):
-        _expect(get(conn, scope, roadmap_id), expected)
+        expect_version(get(conn, scope, roadmap_id), expected)
         conn.execute("DELETE FROM roadmaps WHERE roadmap_id = ?", (roadmap_id,))
         if rest := _rows(conn, scope):
             _set_main(conn, scope, rest[0]["roadmap_id"])
