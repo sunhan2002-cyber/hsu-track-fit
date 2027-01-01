@@ -5,7 +5,7 @@ import { ErrorNotice } from "../components/ErrorNotice";
 import { useAcademicsKey, useSessionResource } from "../session/SessionProvider";
 import { useLatest } from "../session/useLatest";
 import { changeText } from "./draft";
-import { credits, issueStatusLabel } from "./labels";
+import { credits, issueStatusLabel, issueText } from "./labels";
 import { planLink } from "./PlanPicker";
 import type { ComparedPlan, Roadmap } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
@@ -71,7 +71,7 @@ export function PlanComparison({ plans, selected, main, nameOf, working, onMain 
         <ul className="combo-courses">
           {issues.map(({ message, status }, index) => (
             <li key={index}>
-              <b>{issueStatusLabel(status)}</b> {message}
+              <b>{issueStatusLabel(status)}</b> {issueText(message)}
             </li>
           ))}
         </ul>

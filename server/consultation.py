@@ -196,8 +196,8 @@ def sheet(conn, scope, now, roadmap_id=None, with_grades=False):
 
 
 def _payload(sheet, text):
-    """AI에 보내는 것. 들은 과목이 드러나는 재수강 질문은 뺀다."""
-    rows = [q for q in sheet["questions"] if q["id"] != "retake"]
+    """AI에 보내는 것. 들은 과목의 이름이 드러나는 질문은 뺀다."""
+    rows = [q for q in sheet["questions"] if q["id"] not in ("retake", "track-choice")]
     return {"want": careers.clean(text, 300), "goal": sheet["goal"] or "", "interests": [careers.clean(i, 40) for i in sheet["interests"][:6]],
             "tracks": sheet["student"]["tracks"], "needs": [careers.clean(q["why"], 120) for q in rows],
             "already": [careers.clean(q, 120) for q in [*(q["text"] for q in rows), *sheet["notes"]["own"]]]}

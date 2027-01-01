@@ -155,7 +155,8 @@ class RecordSheetTests(RealAccountCase):
         self.assertEqual(before, self.dump("ai_cache", "ai_ledger"))  # 제안은 학생이 담을 때까지 저장하지 않는다.
         sent = json.dumps(self.sent, ensure_ascii=False)
         self.assertIn("대학원에 가고 싶어요", sent)
-        for secret in ("1234567", "me@example.com", "합성 다시 들을 과목", "합성 글쓰기", "A0", "4.0", "student1", self.me()["studentId"]):
+        self.assertIn("track-choice", asked(self.sheet()))  # 화면에는 들은 과목의 이름이 든 질문이 있다.
+        for secret in ("1234567", "me@example.com", "A0", "4.0", "student1", self.me()["studentId"], *(c["title"] for c in (*COURSES, self.FAILED))):
             self.assertNotIn(secret, sent)
         again = self.ask("대학원에 가고 싶어요. 제 학번은 1234567이고 메일은 me@example.com입니다.")
         self.assertEqual(("cached", answer["questions"], answer["remainingToday"]), (again["mode"], again["questions"], again["remainingToday"]))
