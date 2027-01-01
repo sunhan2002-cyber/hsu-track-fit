@@ -124,6 +124,7 @@ describe("과목 소감", () => {
     fireEvent.click((await row("합성 웹개발")).getByRole("button", { name: "주제와 메모 저장" }));
     await waitFor(() => expect(sent().map((body) => body.reflection)).toEqual([reflection({ topic: "인공지능" })]));
     expect(await screen.findByText(/소감을 저장했습니다/)).toBeTruthy();
+    expect((await field()).value).toBe("인공지능"); // 저장한 그대로 보인다
     fireEvent.click(screen.getByRole("link", { name: "내 이력" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/history")); // 저장했으면 묻지 않는다
   });
@@ -192,6 +193,14 @@ describe("과목 소감", () => {
     await waitFor(() => expect(count("GET", "/demo/sessions/current")).toBeGreaterThan(before));
   });
 
+  it("학생이 바뀌어 저장이 거절되면 서버의 학생을 다시 확인한다", async () => {
+    const { count } = open("/review", { save: () => apiError(409, "STUDENT_CHANGED", "합성 학생이 바뀌었습니다.") });
+    await screen.findByText("합성 웹개발", { selector: "b" });
+    const before = count("GET", "/demo/sessions/current");
+    await feel("합성 웹개발", "잘 맞았어요");
+    await waitFor(() => expect(count("GET", "/demo/sessions/current")).toBeGreaterThan(before));
+  });
+
   it("이력이 비어 있으면 내 이력으로 안내하고 비교를 부르지 않는다", async () => {
     const { calls } = open("/review", { courses: [] });
     const box = await screen.findByText(/아직 내 이력에 과목이 없습니다/);
@@ -209,6 +218,15 @@ describe("과목 소감", () => {
 });
 
 describe("달라진 추천과 트랙 비교", () => {
+  it("학기를 바꾸면 그 학기로 다시 비교한다", async () => {
+    open("/review", { effect: { areas: [{ label: "총 졸업학점", before: 121, after: 118 }] } });
+    expect(await screen.findByText(/^2026학년도 2학기 과목을 아직 듣는 중이고/)).toBeTruthy();
+    expect(screen.getByText("121학점에서 118학점")).toBeTruthy();
+    expect(screen.getByText(/순서가 바뀐 추천 과목은 아직 없습니다/)).toBeTruthy(); // 남은 학점만 달라졌어도 알린다
+    fireEvent.change(screen.getByLabelText("학기"), { target: { value: "2026-1" } });
+    expect(await screen.findByText(/^2026학년도 1학기 과목을 아직 듣는 중이고/)).toBeTruthy();
+  });
+
   it("남은 학점의 변화와 앞뒤로 간 과목을 자리와 까닭으로 적는다", async () => {
     open("/review", {
       effect: {

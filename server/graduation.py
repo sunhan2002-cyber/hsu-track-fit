@@ -105,14 +105,18 @@ def _passed(courses):
     return {c["courseCode"].upper(): c["credits"] for c in courses if c["status"] == "completed" and c["recognitionStatus"] == "approved"}
 
 
-def _apply_school_totals(areas, school, passed, upcoming):
-    """학교 누적성적 화면에 적힌 이 학생의 기준과 값을 그대로 쓴다. 학번별 규칙을 추측하지 않는다."""
+def _apply_school_totals(areas, school, passed, upcoming, unearned=0):
+    """학교 누적성적 화면에 적힌 이 학생의 기준과 값을 그대로 쓴다. 학번별 규칙을 추측하지 않는다.
+
+    unearned는 한 학기 전을 볼 때 취득학점에서 빼는 그 학기의 학점이다.
+    """
     summary = school["grades"]["summary"]
     combined = school["grades"].get("combined")
+    earned = (combined or summary).get("earnedCredits")
     added = sum(value for code, value in upcoming.items() if code not in passed)
     for area_id, label, metric, required, confirmed, later in (
             ("points", "비교과 졸업 인정 포인트", "points", summary.get("requiredPoints"), (school.get("points") or {}).get("recognizedPoints"), 0),
-            ("total", "총 졸업학점", "credits", summary.get("requiredCredits"), (combined or summary).get("earnedCredits"), added)):
+            ("total", "총 졸업학점", "credits", summary.get("requiredCredits"), earned and earned - unearned, added)):
         if required is None or confirmed is None:
             continue
         area = next((a for a in areas if a["areaId"] == area_id), None)
@@ -143,7 +147,7 @@ class Case:
         self.demo = self.synthetic and self.student.get("programPath") == "demo_dual"  # 시연용 규칙을 쓰는 가상 학생
         ledger, self.school = history.ledger(conn, scope.student_id), school_records.view(conn, scope)
         self.complete, self.points = set(_complete(ledger, self.mine["courses"])), roadmaps.point_records(conn, scope)
-        self.evidence, self.passed = ledger["evidence"], _passed(self.mine["courses"])
+        self.evidence, self.passed, self.unearned = ledger["evidence"], _passed(self.mine["courses"]), 0
         if self.school["status"] == "ready":
             grades = self.school.get("grades")
             if self.school.get("points"):
@@ -162,6 +166,8 @@ class Case:
         earlier = copy(self)
         earlier.mine, earlier.taken = {**self.mine, "courses": waiting(self.mine["courses"])}, waiting(self.taken)
         earlier.passed = _passed(earlier.mine["courses"])
+        if "courses" in self.complete:  # 이력의 학점이 학교의 취득학점과 같을 때만 그 학기의 학점을 안다.
+            earlier.unearned = sum(self.passed.values()) - sum(earlier.passed.values())
         return earlier
 
     def timeline(self, plan):
@@ -197,7 +203,7 @@ class Case:
             points=self.points, evidence=self.evidence, ledger_complete=list(self.complete), synthetic=self.demo)
         if self.school["status"] == "ready" and self.school.get("grades"):
             upcoming = {c["courseCode"].upper(): c["credits"] for c in [*self.taken, *plans] if c["status"] in ("registered", "planned")}
-            _apply_school_totals(result["areas"], self.school, self.passed, upcoming)
+            _apply_school_totals(result["areas"], self.school, self.passed, upcoming, self.unearned)
             result["status"] = "needs_review"  # A cumulative reference page is not a final graduation decision.
         if not self.demo:
             result["missingRequirements"] += self._unlisted_required(result["areas"], plan)

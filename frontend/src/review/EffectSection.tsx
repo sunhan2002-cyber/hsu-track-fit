@@ -11,14 +11,7 @@ import { TrackOptions } from "./TrackOptions";
 
 /** 소감을 잇달아 고르는 동안에는 추천을 다시 계산하지 않고 이만큼 기다린다. */
 const SETTLE_MS = 700;
-const settle = (signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, SETTLE_MS);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    });
-  });
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, SETTLE_MS));
 
 const kinds: Record<RankChange["kind"], string> = { major: "전공", general: "교양" };
 /** 추천 목록에서 자리가 어떻게 바뀌었는지. 전공과 교양을 따로 센다. */
@@ -33,7 +26,7 @@ export function EffectSection({ api, term, version }: { api: ReviewApi; term: st
   const first = useRef(version);
   const loaded = useSessionResource(
     async (signal) => {
-      if (version !== first.current) await settle(signal);
+      if (version !== first.current) await settle(); // 기다리는 사이 또 바뀌면 signal이 취소되어 아래에서 부르지 않는다
       return api.effect(term, signal);
     },
     [term, version],

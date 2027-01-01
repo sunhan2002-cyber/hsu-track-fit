@@ -39,10 +39,10 @@ def _changes(past, now):
 
 
 def _areas(past, now):
-    """이 학기 결과로 남은 학점이 줄어든 졸업 영역. 총학점은 학교가 적어 준 값이라 학기 전의 값을 알 수 없어 뺀다."""
+    """이 학기 결과로 남은 학점이 줄어든 졸업 영역."""
     before = {area["areaId"]: area["remaining"] for area in past["areas"]}
     return [{"label": area["label"], "before": before[area["areaId"]], "after": area["remaining"]} for area in now["areas"]
-            if area["metric"] == "credits" and area["areaId"] != "total" and None not in (area["remaining"], before.get(area["areaId"]))
+            if area["metric"] == "credits" and None not in (area["remaining"], before.get(area["areaId"]))
             and area["remaining"] != before[area["areaId"]]]
 
 

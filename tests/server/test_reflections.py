@@ -2,7 +2,7 @@
 import json
 from unittest.mock import patch
 
-from server import catalog, course_facts, db
+from server import catalog, course_facts, db, term_review
 from tests.server.support import STUDENT_2, ServerCase
 from tests.server.test_history import COURSE, change as history_change
 from tests.server.test_real_account_checks import RealAccountCase, grade, section
@@ -41,6 +41,12 @@ class ReflectionCase(RealAccountCase):
         facts = patch.object(course_facts, "evaluation", evaluation)
         facts.start()
         self.addCleanup(facts.stop)
+
+    def offer(self, *offerings, term="2026-1"):
+        """다른 학기의 합성 시간표를 더한다."""
+        with db.opened(self.settings.db_path) as conn, db.transaction(conn):
+            catalog.load(conn, catalog.parse({"catalogId": "TEST-MORE", "term": term, "version": "1", "sourceStatus": "needs_review",
+                                              "checkedOn": "2026-12-26", "offerings": list(offerings)}), self.clock())
 
     def reflect(self, code, feeling="neutral", client=None, term=TERM, status=200, **extra):
         client = client or self.client
@@ -175,9 +181,7 @@ class EffectTests(ReflectionCase):
 
     def test_the_term_is_compared_with_the_recommendation_before_it(self):
         # 소감이 없어도 미이수 과목이 다시 나오고 남은 학점이 줄어든 것은 이 학기의 결과다.
-        with db.opened(self.settings.db_path) as conn, db.transaction(conn):
-            catalog.load(conn, catalog.parse({"catalogId": "TEST-RETAKE", "term": "2026-1", "version": "1", "sourceStatus": "needs_review", "checkedOn": "2026-12-26",
-                                              "offerings": [section("V024921", "서버구축", ("V024", "major_elective"))]}), self.clock())
+        self.offer(section("V024921", "서버구축", ("V024", "major_elective")))
         before = self.dump()
         plain = self.effect()
         self.assertEqual(before, self.dump())
@@ -186,7 +190,7 @@ class EffectTests(ReflectionCase):
         self.assertIn("미이수", plain["up"][0]["reason"])
         areas = {a["label"]: (a["before"], a["after"]) for a in plain["areas"]}
         self.assertEqual((36.0, 33.0), areas["제2트랙 전공 전체 학점"])  # 39학점 가운데 네트워크는 앞 학기에, 데이터통신은 이 학기에 들었다.
-        self.assertNotIn("총 졸업학점", areas)
+        self.assertEqual((127.0, 121.0), areas["총 졸업학점"])  # 미이수한 서버구축은 더하지 않는다.
 
         self.reflect("V022921", "good", liked=["assignment"], disliked=["exam"])
         self.reflect("V020911", "bad", term="2025-2", disliked=["presentation"])
@@ -204,6 +208,24 @@ class EffectTests(ReflectionCase):
         # 자리는 추천 화면의 자리와 같다.
         rows = [r["courseId"] for r in self.ok(self.client.get("/api/recommendations"))["courses"] if r["kind"] == "major"]
         self.assertEqual(rows.index("V022912") + 1, ups["V022912"]["after"])
+
+    def test_fallen_courses_keep_the_order_they_had(self):
+        self.reflect("V022921", disliked=["exam", "presentation"])
+        with patch.dict(SHARES, {"V022911": (40, 30, 0, 20), "V022912": (40, 40, 0, 0)}):  # 앞 과목에는 힘들었던 방식이 둘, 뒤 과목에는 하나 있다.
+            down = self.effect()["down"]
+        places = {r["courseId"]: (r["before"], r["after"]) for r in down}
+        self.assertEqual(["V022911", "V022912", "V022913"], list(places)[:3])
+        self.assertGreater(places["V022911"][1], places["V022913"][1])
+
+    def test_a_course_pushed_out_of_the_visible_list_is_said_to_leave_it(self):
+        self.offer(*(section(f"V0229{n}", f"합성 선택 {n}", ("V022", "major_elective")) for n in range(30, 70)))
+        self.reflect("V022921", disliked=["exam"])
+        fallen = self.effect()["down"][0]
+        shown = [r["courseId"] for r in self.ok(self.client.get("/api/recommendations"))["courses"]]
+        self.assertEqual(term_review.LISTED, len(shown))
+        self.assertNotIn("V022911", shown)
+        self.assertEqual(("V022911", None), (fallen["courseId"], fallen["after"]))
+        self.assertLessEqual(fallen["before"], term_review.LISTED)
 
     def test_many_changes_are_counted_and_a_broken_engine_is_said(self):
         self.reflect("V022921", "good", disliked=["exam"])
@@ -242,6 +264,57 @@ class EffectTests(ReflectionCase):
             self.assertEqual(combo["tracks"][1]["completed"], option["completed"])
             self.assertEqual([r["title"] for r in combo["tracks"][1]["required"] if r["state"] == "none"], option["required"])
             self.assertLessEqual(len(option["next"]), 3)
+
+
+class TermResultTests(ReflectionCase):
+    def test_an_area_the_failed_course_would_have_filled_was_not_short_before(self):
+        # 교양 31학점 가운데 28학점을 들었고 나머지 3학점을 이 학기에 놓쳤다. 학기 전에는 교양이 부족하지 않아 일반선택이 앞에 있었다.
+        self.school([grade("2025-2", "GEN9100", "지난 교양", "liberal_required", 28.0),
+                     {**grade(TERM, "GEN9103", "글쓰기", "liberal_required"), "status": "failed", "grade": "F"}], earnedCredits=28.0)
+        self.ok(self.tell())
+        self.offer(section("AAA9100", "자유 선택", (None, "free_elective")))
+        self.reflect("GEN9103", topic="인공지능")
+        effect = self.effect()
+        self.assertEqual([], effect["areas"])  # 미이수한 학기라 남은 학점은 그대로다.
+        general = [r["courseId"] for r in self.ok(self.client.get("/api/recommendations"))["courses"] if r["kind"] == "general"]
+        self.assertEqual(["GEN9101", "AAA9100"], [general[0], general[-1]])
+        self.assertEqual([("GEN9101", 3, 1)], [(r["courseId"], r["before"], r["after"]) for r in effect["up"] if r["kind"] == "general"])
+
+    def test_the_total_is_left_alone_when_the_history_does_not_add_up_to_the_school_total(self):
+        self.school(RECORD, earnedCredits=12.0)
+        self.assertNotIn("총 졸업학점", [a["label"] for a in self.effect()["areas"]])
+
+
+class SecondTrackTests(ReflectionCase):
+    """공개 교육과정에 있는 과목 이름으로 어느 트랙의 과목인지 찾는다."""
+
+    def setUp(self):
+        super().setUp()
+        self.school([grade("2025-2", "V020008", "데이터통신", "major_elective"), grade(TERM, "V022921", "영상처리론", "major_elective")])
+        self.ok(self.tell(courseTracks={"V020008": 2, "V022921": 2}))
+
+    def options(self):
+        return {o["combo"]: o for o in self.effect()["options"]}
+
+    def test_only_related_tracks_are_offered_in_the_order_of_fit(self):
+        alone = self.options()
+        self.assertEqual(["V024-V022"], list(alone))  # 관심도 소감도 없으면 바꾸는 안을 만들지 않는다.
+        self.assertEqual((6.0, ["두 트랙이 함께 준비하는 진로"]), (alone["V024-V022"]["completed"], [line["label"] for line in alone["V024-V022"]["reasons"]]))
+        self.reflect("V022921", topic="보안")
+        self.assertEqual(["V024-V022", "V024-Y040", "V024-V021"], list(self.options()))  # 융합보안학과가 모바일소프트웨어트랙보다 가깝다.
+        self.reflect("V020008", "bad", term="2025-2")
+        self.assertNotIn("V024-V021", self.options())  # 맞지 않았다고 한 과목이 있는 트랙은 뒤로 간다.
+        self.reflect("V020008", "good", term="2025-2")
+        self.assertEqual({"good": ["데이터통신"], "bad": []}, self.options()["V024-V021"]["mood"])
+        self.reflect("V022921", None)
+        self.assertEqual(["V024-V022", "V024-V021"], list(self.options()))  # 잘 맞은 과목이 있으면 관심을 적지 않아도 찾는다.
+
+    def test_the_next_courses_follow_the_reflections_inside_each_category(self):
+        self.reflect("V022921", topic="ios")
+        mobile = self.options()["V024-V021"]["next"]
+        self.assertEqual(["Ios프로그래밍", "모바일&스마트시스템", "안드로이드프로그래밍"], [c["title"] for c in mobile])
+        self.assertEqual([["더 배우고 싶은 'Ios'(과목 이름)"], [], []], [c["notes"] for c in mobile])
+        self.assertEqual({"major_required"}, {c["category"] for c in mobile})
 
 
 class DemoTests(ServerCase):
