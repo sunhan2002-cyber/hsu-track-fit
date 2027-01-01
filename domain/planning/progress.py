@@ -4,7 +4,6 @@
 """
 from .portfolio import _order, attended, finished
 
-MARKS = ("planned", "applied", "done")  # 학생이 고르는 표시: 계획만 함, 신청했거나 하는 중, 마침
 _RESULTS = ("done", "applied", "failed", "cancelled")  # 기록이 여럿이면 앞의 것을 결과로 본다
 
 
