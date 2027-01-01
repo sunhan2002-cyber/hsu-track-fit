@@ -10,6 +10,7 @@ const shapes = {
   up: "M12 19V5M6 11l6-6 6 6",
   open: "M6 15l6-6 6 6",
   out: "M9 6h9v9M18 6L6.5 17.5",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
   refresh: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 3.5v4h-4",
 } as const;
 export type IconName = keyof typeof shapes;
