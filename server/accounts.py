@@ -88,3 +88,14 @@ def login(conn, body, now):
 
 def is_account(conn,scope):
     return conn.execute('SELECT 1 FROM accounts WHERE owner_id=?',(scope.owner_id,)).fetchone() is not None
+
+
+def update_academics(conn, scope, body):
+    """졸업 규칙을 고르는 값만 바꾼다. 모두 학생이 직접 고른 값이며 학교가 확인한 학적이 아니다."""
+    sessions.expect_student(scope, body.studentId)
+    if not is_account(conn, scope):  # 가상 학생의 학적은 모든 시연 세션이 함께 쓴다.
+        raise ApiError(403, 'ACCOUNT_ONLY', '가입한 계정에서만 학적 정보를 고칠 수 있습니다.')
+    with db.transaction(conn):
+        record = {**sessions.student(conn, scope.student_id), **body.model_dump(exclude={'studentId'})}
+        conn.execute('UPDATE students SET record_json=? WHERE student_id=?', (json.dumps(record, ensure_ascii=False), scope.student_id))
+    return record

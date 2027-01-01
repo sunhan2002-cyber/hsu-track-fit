@@ -12,7 +12,8 @@
 | `GET /api/catalog` | 과목에 `category`, `trackSlot`, `offerings[{term,status,sourceStatus,sourceUrl,checkedOn}]` 추가. 이수구분이 이 학생에게 하나로 정해지지 않으면 `null` |
 | `GET /api/history` | 저장한 적이 없으면 `version: 0`인 빈 이력 |
 | `PATCH /api/history` | 이력 **전체**를 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다. `goal`·`interests`·`courses`·`activities`는 빠지면 400이다(빈 값으로 읽어 지우지 않는다) |
-| `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`. `roadmapId`를 생략하면 가장 최근에 고친 로드맵 |
+| `GET /api/graduation?roadmapId=` | 선한 졸업 점검 결과와 `basis`, `trackChoices`. `roadmapId`를 생략하면 가장 최근에 고친 로드맵 |
+| `PATCH /api/students/me` | 가입한 계정만. 졸업 규칙을 고르는 `cohortYear`·`admissionType`·`exceptionStatus`·`graduationMonth`와 `courseTracks`(과목코드 → 제1트랙 1, 제2트랙 2, 내 트랙 아님 0)를 **모두** 보내 한 번에 바꾼다. `null`은 모른다는 뜻이다 |
 | `GET /api/recommendations` | 우영 `RecommendationData` 모양과 `basis`, `engineStatus`. **아무것도 저장하지 않는다** |
 | `POST /api/roadmaps` | `studentId`(선택) 추가. 화면이 확인한 학생을 보내면, 그사이 학생이 바뀐 경우 409 `STUDENT_CHANGED` |
 | `PATCH /api/roadmaps/{id}` | `activities`(빠지면 지금 활동 유지), `expectedHistoryVersion`(선택) 추가. 과목과 활동은 한 번에 저장되고 version도 하나다 |
@@ -20,6 +21,9 @@
 - **개설 확정:** `offerings[].status`가 `confirmed`여도 **그 `term`에 한한 말**이다. 2026-2 목록만 있으면 2027-1 항목은 없다.
 - **인정 여부:** `recognitionStatus`는 서버가 정하고 보낼 수 없다. 서버의 학교 원장과 학기·과목코드·학점·이수구분·트랙·상태가 모두 같은 행만 `approved`, 나머지는 `needs_review`다. 원장은 지금 합성 학생 `SYN-STU-02`에만 있다.
 - **잔여 학점:** 원장의 모든 행이 이력에 인정된 채로 있을 때만 숫자가 나온다. 아니면 `remaining: null`, `needs_review`다. CSV를 저장했다는 사실만으로 켜지지 않는다.
+- **실제 학생의 졸업 점검:** 총학점과 비교과 포인트는 학교 화면에서 불러온 본인 기준과 값을 쓴다. 성적에 없는 이수구분과 트랙은 과목 목록에서 하나로 정해질 때만 채우고, 정해지지 않는 과목은 `trackChoices[{courseCode, slot, suggestedSlot}]`로 돌려준다. 학생이 고르기 전에는 그 과목이 걸린 영역의 `remaining`이 `null`이고 이유에 학점을 적는다. `suggestedSlot`은 계산에 쓰지 않는다.
+- **전공필수 누락:** `missingRequirements[]`에 가장 최근 시간표에서 내 트랙의 전공필수인데 이력(이수·수강 중)과 계획에 없는 과목을 더한다. 학번별 지정 과목표가 아니므로 항상 `sourceStatus: "needs_review"`다. 같은 내용이 `POST /api/roadmaps/{id}/checks`의 `REQUIRED_COURSE_MISSING`과 `GET /api/today`, 추천 맨 위에 나온다. 이력을 불러오기 전에는 내지 않는다.
+- **비교과 준비량:** 학교 자료를 불러온 학생은 `checks`의 `progress`가 학교가 적어 준 목표와 졸업 인정 포인트를 쓰고 `progress.sourceStatus: "verified"`가 붙는다. 시연용 규칙과 일정은 실제 교과를 쓰는 학생에게 나가지 않는다.
 - **추천 응답의 졸업 요건:** `graduation[]`에 `metric`, `remaining`(확정 잔여), `projectedRemaining`(계획까지 이수한다고 볼 때의 잔여), `sourceStatus`를 더했다. `ruleId`로 맞추면 같은 시점의 `GET /api/graduation`과 값이 같다. `metric`이 `credits`가 아니면(과목·포인트·증빙) `remainingCredits`는 `null`이므로 단위에 맞게 `remaining`을 쓴다. 합성 규칙은 `source.kind: "synthetic"`, `url: null`로 나온다.
 - **과목 후보의 사실:** `courses[]`의 과목명·학기·`offering`·`source`는 엔진이 아니라 서버 과목 목록에서 채운다. 2026-2 목록은 `past`이고, 확인 전(`needs_review`) 목록은 출처 이름에 "(확인 필요)"가 붙는다. 실제 학생에게는 합성 과목을 주지 않는다.
 - **응답 헤더:** `/api/*`는 `Cache-Control: no-store`, 모든 응답은 `X-Content-Type-Options: nosniff`, 화면 파일은 `Content-Security-Policy`와 `X-Frame-Options: DENY`가 붙는다. 화면이 다른 주소의 스크립트·글꼴·이미지·API를 쓰면 막히므로, 필요하면 `server/app.py`의 `PAGE_HEADERS`에 그 주소를 더해야 한다.
@@ -33,6 +37,7 @@
 | 400 | `PLAN_TERM_PAST` 새로 넣거나 바꾼 `planned`가 2027-1 이전. 이미 저장된 계획은 그대로 둘 수 있다 | `{firstPlanTerm}` |
 | 400 | `UNKNOWN_ACTIVITY` | |
 | 409 | `VERSION_CONFLICT`(이력에도 같음) | `{currentVersion}` |
+| 403 | `ACCOUNT_ONLY` 가상 학생의 학적은 고칠 수 없다 | |
 | 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |
 
 ## 과목 목록 파일

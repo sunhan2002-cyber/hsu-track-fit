@@ -125,6 +125,45 @@ def test_official_common_rules_limit_scope_and_keep_special_requirements_open(ex
     assert area(evaluate(example, rules), "total")["status"] == "needs_review"
 
 
+@pytest.mark.parametrize(("cohort", "liberal", "required", "total"), [
+    (2026, 31, 15, 130), (2024, 31, 15, 130), (2023, 28, 15, 130), (2019, 28, 15, 130), (2018, 22, 15, 130),
+    (2017, 22, 15, 130), (2016, None, None, 130), (2015, None, None, None), (2027, None, None, None),
+])
+def test_official_credits_follow_the_cohort_tables(cohort, liberal, required, total):
+    """학교 안내의 표가 학점을 적은 학번에만 숫자를 낸다. 16학번 이전은 전공 39+39만 있고 전공필수 구분이 없다."""
+    result = student_check(official_profile(cohortYear=cohort))
+    assert area(result, "liberal")["minimum"] == liberal
+    assert area(result, "majorRequired1")["minimum"] == area(result, "majorRequired2")["minimum"] == required
+    assert area(result, "total")["minimum"] == total
+    assert area(result, "major1")["minimum"] == (39 if total else None)
+    assert area(result, "points")["minimum"] == (800 if total else None)
+
+
+def taken(code, category, slot, credits=3):
+    return {"courseCode": code, "credits": credits, "category": category, "trackSlot": slot,
+            "status": "completed", "recognitionStatus": "approved"}
+
+
+def test_credits_without_a_track_are_neither_zero_nor_counted():
+    first = taken("SYN-A", "major_required", 1)
+    result = student_check(official_profile(), courses=[first, taken("SYN-B", "major_elective", None), taken("SYN-C", None, None, 2)])
+    major = area(result, "major1")
+    assert (major["confirmed"], major["remaining"], major["status"]) == (3, None, "needs_review")
+    assert "5학점 더" in major["reason"]
+    assert area(result, "majorRequired2")["remaining"] is None  # 구분을 모르는 과목이 전공필수일 수 있다.
+    assert area(result, "total")["remaining"] == 122  # 총학점은 구분과 상관없이 센다.
+    result = student_check(official_profile(), courses=[first, taken("SYN-B", "major_elective", 2), taken("SYN-C", "liberal_elective", None, 2)])
+    assert [area(result, key)["remaining"] for key in ("major1", "major2", "majorRequired2", "liberal")] == [36, 36, 15, 29]
+
+
+def test_a_general_elective_is_mentioned_but_not_counted_as_liberal():
+    courses = [taken("SYN-L", "liberal_required", None, 28), taken("SYN-F", "free_elective", None)]
+    liberal = area(student_check(official_profile(), courses=courses), "liberal")
+    assert (liberal["confirmed"], liberal["remaining"]) == (28, 3)
+    assert "일반선택 과목도 교양의 자율선택 학점으로 인정될 수 있어" in liberal["reason"]
+    assert "일반선택" not in area(student_check(official_profile(), courses=courses[:1]), "liberal")["reason"]
+
+
 def test_official_hotel_rule_applies_to_correct_cohort_and_approved_evidence(example):
     rules = load_rules("hotel-capstone")
     example["profile"] = {"cohortYear": 2024, "primaryTrackCode": "W020",

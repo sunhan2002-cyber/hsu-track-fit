@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { ApiError, isAbortError, isApiError, SESSION_REQUIRED, STUDENT_CHANGED, type ApiClient } from "../api/client";
+import { academicsKey } from "./academics";
 import { createSessionApi, type SessionApi, type SessionInfo, type Student } from "./sessionApi";
 import { announceSessionChange, onSessionChange } from "./scopeEvents";
 
@@ -61,6 +62,8 @@ export type SessionContextValue = {
   isCurrentEpoch(epoch: number): boolean;
   /** 응답의 학생이 화면 학생과 다를 때 부른다. 서버의 현재 학생으로 다시 맞춘다. */
   verifyWithServer(): void;
+  /** 저장한 학적 값을 화면의 학생에 반영한다. 학생이 그대로라 epoch도, 저장하지 않은 편집도 그대로 둔다. */
+  replaceStudent(student: Student): void;
   /**
    * 서버에 현재 세션을 다시 묻는다. 학생·범위가 바뀌었으면 서버 세션으로 맞추고 epoch를 올린다.
    * 같은 범위인지(ScopeCheck)를 돌려준다. 401이면 세션 만료로 바뀌고 오류로 끝난다.
@@ -263,6 +266,11 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
     void resync("화면의 학생과 서버의 현재 학생이 달라, 서버의 현재 학생으로 다시 맞췄습니다.");
   }, [resync]);
 
+  const replaceStudent = useCallback((student: Student) => {
+    const current = stateRef.current;
+    if (current.status === "active" && current.student.studentId === student.studentId) commit({ ...current, student });
+  }, [commit]);
+
   const value = useMemo<SessionContextValue>(
     () => ({
       state,
@@ -275,11 +283,12 @@ export function SessionProvider({ api, children }: { api: ApiClient; children: R
       retry,
       isCurrentEpoch,
       verifyWithServer,
+      replaceStudent,
       revalidateScope,
       sessionApi,
       api,
     }),
-    [state, epoch, pending, actionError, notice, start, switchTo, retry, isCurrentEpoch, verifyWithServer, revalidateScope, sessionApi, api],
+    [state, epoch, pending, actionError, notice, start, switchTo, retry, isCurrentEpoch, verifyWithServer, replaceStudent, revalidateScope, sessionApi, api],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -289,6 +298,12 @@ export function useSession(): SessionContextValue {
   const value = useContext(SessionContext);
   if (!value) throw new Error("useSession은 SessionProvider 안에서만 쓸 수 있습니다.");
   return value;
+}
+
+/** 졸업 점검이 쓰는 학적 값. useSessionResource의 deps에 넣으면 학생이 그 값을 고쳤을 때 점검을 새로 불러온다. */
+export function useAcademicsKey(): string {
+  const { state } = useSession();
+  return state.status === "active" ? academicsKey(state.student) : "";
 }
 
 /**

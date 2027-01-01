@@ -25,7 +25,7 @@ COPY tools/server/import_school_catalog.py tools/server/import_school_catalog.py
 RUN useradd --create-home app && mkdir /data && chown app /data
 USER app
 ARG TRACKFIT_COMMIT_SHA=unknown
-ENV TRACKFIT_COMMIT_SHA=$TRACKFIT_COMMIT_SHA TRACKFIT_DATA_DIR=/data TRACKFIT_COOKIE_SECURE=true PYTHONUNBUFFERED=1
+ENV TRACKFIT_COMMIT_SHA=$TRACKFIT_COMMIT_SHA TRACKFIT_DATA_DIR=/data TRACKFIT_COOKIE_SECURE=true TRACKFIT_PROGRAM_REFRESH=true PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8000
 CMD ["sh", "-c", "python -m server.seed && exec uvicorn server.app:app --host 0.0.0.0 --port ${PORT:-8000}"]

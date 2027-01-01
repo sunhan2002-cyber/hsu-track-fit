@@ -1,4 +1,5 @@
 import { ApiError, type ApiClient } from "../api/client";
+import type { AcademicProfile } from "./academics";
 
 /**
  * 가상 학생 학적 프로필(CONTRACT Student). `studentId`는 학적 프로필이고 세션 소유자(ownerId)가 아니다.
@@ -72,6 +73,12 @@ export function createSessionApi(client: ApiClient) {
     /** 현재 세션 학생의 학적 프로필. */
     async me(signal?: AbortSignal): Promise<Student> {
       const value = await client.request<unknown>("/students/me", { signal });
+      if (!isStudent(value)) throw invalid();
+      return value;
+    },
+    /** 졸업 점검에 쓸 학적 값을 바꾼다. 가입한 계정만 된다(가상 학생은 403 ACCOUNT_ONLY). */
+    async updateAcademics(studentId: string, profile: AcademicProfile): Promise<Student> {
+      const value = await client.request<unknown>("/students/me", { method: "PATCH", body: { studentId, ...profile } });
       if (!isStudent(value)) throw invalid();
       return value;
     },

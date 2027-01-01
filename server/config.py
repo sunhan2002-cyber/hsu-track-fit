@@ -39,6 +39,8 @@ class Settings:
     frontend_dist: Path | None = field(
         default_factory=lambda: Path(v) if (v := os.environ.get("TRACKFIT_FRONTEND_DIST")) else None)
     commit_sha: str = field(default_factory=_commit_sha)
+    # 켜면 학교의 공개 비교과 공고를 하루에 한 번 새로 읽는다. 배포 이미지에서만 켜고 개발·검사는 저장소에 담긴 목록을 쓴다.
+    program_refresh: bool = field(default_factory=lambda: os.environ.get("TRACKFIT_PROGRAM_REFRESH", "").lower() == "true")
     policy: dict = field(default_factory=lambda: POLICY)
 
     @property

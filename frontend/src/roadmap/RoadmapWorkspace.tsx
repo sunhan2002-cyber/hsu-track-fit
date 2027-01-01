@@ -37,6 +37,7 @@ import { PastTerms } from "./PastTerms";
 import { AddActivityForm, AddItemForm } from "./PlanForms";
 import { ActivityRow, CourseRow, OfferingText, TermCard } from "./PlanRows";
 import type { Catalog, Course, Roadmap } from "./roadmapApi";
+import { lastOffered } from "./offering";
 import { isTerm, planTermError, termName, termSuggestions } from "./terms";
 import { useRoadmapApi } from "./useRoadmapApi";
 
@@ -266,8 +267,12 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
   const visibleActivities = visible.filter((item) => item.courseId === null);
   // 계획이 비어 있어도 앞으로의 두 학기는 늘 보여 주어 어디에 넣을지 바로 알게 한다.
   const cards = [...new Set([...(viewTerm ? [viewTerm] : terms.slice(0, 2)), ...visibleCourses.map((item) => item.term)])].sort();
-  const firstOpen = cards.find((term) => planTermError(term) === null);
-  const gaps = missing.filter(({ courseCode }) => !draft.items.some((item) => !item.removed && item.courseId === courseCode));
+  const open = cards.filter((term) => planTermError(term) === null);
+  // 아직 안 넣은 필수 과목은 마지막으로 열린 학기와 같은 학기(1·2학기)의 카드에 둔다.
+  const gaps = missing.filter(({ courseCode }) => !draft.items.some((item) => !item.removed && item.courseId === courseCode)).map((gap) => {
+    const last = lastOffered(courseById.get(gap.courseCode));
+    return { ...gap, term: open.find((term) => last !== null && term.slice(-1) === last.slice(-1)) ?? open[0] };
+  });
   const pending: PendingChange[] = [
     ...changed.added.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.term)}에 새로 넣음`, undo: "빼기", onUndo: () => edit((d) => removeItem(d, item.key)) })),
     ...changed.edited.map((item) => ({ key: item.key, title: shortName(item), note: `${termName(item.saved!.term)}에서 고침`, undo: "되돌리기", onUndo: () => edit((d) => undoEdit(d, item.key)) })),
@@ -322,8 +327,9 @@ function RoadmapEditor({ initial, catalog: loaded, student }: { initial: Roadmap
                 {mine.map((item) => (
                   <CourseRow key={item.key} {...rowProps(item)} course={courseById.get(item.courseId!)} tracks={catalog.tracks} />
                 ))}
-                {term === firstOpen &&
-                  gaps.slice(0, 3).map(({ courseCode, courseTitle }) => (
+                {gaps
+                  .filter((gap) => gap.term === term)
+                  .map(({ courseCode, courseTitle }) => (
                     <li key={courseCode} className="gap">
                       <div className="row-text">
                         <b>{courseTitle ?? courseCode}</b>

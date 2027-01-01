@@ -13,7 +13,9 @@ import { PointsPanel } from "../history/PointsPanel";
 import type { SchoolRecords } from "../history/SchoolRecordsImport";
 import { totalsNote, totalsOf } from "../history/schoolTotals";
 import { calendarName, CURRENT_TERM } from "../history/terms";
+import { ACADEMICS_ID } from "../roadmap/AcademicsForm";
 import { termName } from "../roadmap/terms";
+import { canEditAcademics } from "../session/academics";
 import { RequireSession } from "../session/RequireSession";
 import { useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -111,8 +113,18 @@ function Records({ student, history, school }: { student: Student; history: Hist
           <div><dt>단과대학</dt><dd>{studentText.college(student)}</dd></div>
           <div><dt>트랙</dt><dd>{studentText.tracks(student)}</dd></div>
           <div><dt>목표 직무</dt><dd>{history?.goal ?? studentText.goal(student)}</dd></div>
+          {canEditAcademics(student) && (
+            <>
+              <div><dt>신입·편입</dt><dd>{studentText.admission(student)}</dd></div>
+              <div><dt>졸업요건 예외</dt><dd>{studentText.exception(student)}</dd></div>
+              <div><dt>졸업 예정</dt><dd>{studentText.graduation(student)}</dd></div>
+            </>
+          )}
         </dl>
-        <p className="hint">가입할 때 직접 입력한 값이며 학교 학적과 다를 수 있습니다. 목표 직무는 <Link to={paths.history}>내 이력</Link>에서 바꿀 수 있습니다.</p>
+        <p className="hint">
+          직접 입력한 값이며 학교 학적과 다를 수 있습니다. 목표 직무는 <Link to={paths.history}>내 이력</Link>에서
+          {canEditAcademics(student) && <>, 입학 연도와 졸업 점검에 쓰는 값은 <Link to={`${paths.roadmap}#${ACADEMICS_ID}`}>로드맵의 졸업 점검</Link>에서</>} 바꿀 수 있습니다.
+        </p>
       </section>
     </>
   );

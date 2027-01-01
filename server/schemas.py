@@ -74,6 +74,23 @@ class AccountRegister(AccountLogin):
         return self
 
 
+class AcademicProfile(Request):
+    """졸업 규칙을 고르는 값. 학생이 직접 고르며 null은 모른다는 뜻이다. 네 값과 트랙 선택을 모두 보내 한 번에 바꾼다."""
+    studentId: Id
+    cohortYear: Annotated[int, Field(ge=1990, le=2030)] | None
+    admissionType: Literal["freshman", "transfer"] | None
+    exceptionStatus: Literal["standard", "approved_substitution"] | None
+    graduationMonth: Annotated[int, Field(ge=202602, le=209908, description="졸업 예정 연월(YYYYMM). 2월이나 8월이다.")] | None
+    courseTracks: Annotated[dict[CourseCode, Literal[0, 1, 2]], Field(
+        max_length=300, description="제1트랙 1, 제2트랙 2, 내 트랙 과목이 아님 0. 빠진 과목은 아직 모른다.")]
+
+    @model_validator(mode="after")
+    def february_or_august(self):
+        if self.graduationMonth is not None and self.graduationMonth % 100 not in (2, 8):
+            raise ValueError("graduation is in February or August")
+        return self
+
+
 class ItemInput(Request):
     itemId: Id | None = None
     courseId: Id
@@ -369,14 +386,27 @@ class Basis(BaseModel):
     catalogs: dict[str, str]
 
 
+class TrackChoice(BaseModel):
+    """제1·제2트랙 가운데 어디로 셀지 자료만으로 정해지지 않는 전공 과목. 학생이 PATCH /api/students/me의 courseTracks로 고른다."""
+    courseCode: str
+    courseTitle: str
+    credits: float
+    category: Category | None
+    status: Literal["completed", "registered", "planned", "failed", "cancelled"]
+    slot: Literal[0, 1, 2] | None = Field(description="학생이 고른 값. 아직 고르지 않았으면 null")
+    suggestedSlot: Literal[1, 2] | None = Field(description="과목코드로 미루어 본 트랙. 학생이 저장하기 전에는 계산에 쓰지 않는다.")
+
+
 class Graduation(BaseModel):
-    """basis 밖은 domain/planning/graduation.py의 evaluate_student_graduation 결과 그대로다."""
+    """basis와 trackChoices 밖은 domain/planning/graduation.py의 결과다. 실제 학생의 총학점·포인트는 학교 화면 값을,
+    전공필수 누락은 최근 시간표의 구분을 서버가 더한다."""
     basis: Basis
     rulesVersion: str
     status: str
     pendingRecognitionCourseCodes: list[str]
     areas: list[dict[str, Any]]
     missingRequirements: list[dict[str, Any]]
+    trackChoices: list[TrackChoice] = []
 
 
 class Evidence(BaseModel):

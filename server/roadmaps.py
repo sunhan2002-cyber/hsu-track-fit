@@ -21,9 +21,16 @@ def dataset(conn, scope=None):
             "rules": rows("rules"), "calendar": rows("calendar")}
 
 
+def _own_rules(student, data):
+    """실제 교과를 쓰는 학생에게는 시연용 규칙과 일정을 적용하지 않는다."""
+    if student.get("catalogMode") != "school_reference":
+        return data
+    return {**data, **{key: [r for r in data[key] if r["sourceStatus"] != "synthetic"] for key in ("rules", "calendar")}}
+
+
 def catalog(conn, scope, on):
     student = sessions.student(conn, scope.student_id)
-    result = list_applicable_catalog(student, dataset(conn, scope), on=on)
+    result = list_applicable_catalog(student, _own_rules(student, dataset(conn, scope)), on=on)
     if student.get("catalogMode") == "school_reference":
         result["courses"] = [c for c in result["courses"] if c["sourceStatus"] != "synthetic" or c.get("custom")]
     described = course_catalog.describe(conn, student)
@@ -164,9 +171,15 @@ def point_records(conn, scope):
         "SELECT * FROM point_records WHERE owner_id = ? AND student_id = ?", (scope.owner_id, scope.student_id))]
 
 
-def evaluate(conn, scope, roadmap_id, now, max_credits=None, remaining_terms=None):
-    plan = get(conn, scope, roadmap_id)
-    return evaluate_roadmap(sessions.student(conn, scope.student_id), plan, dataset(conn, scope), now=now,
-                            max_credits=max_credits, point_records=point_records(conn, scope), remaining_terms=remaining_terms,
-                            learning_actions=_learning_actions(conn, scope))
-
+def evaluate(conn, scope, roadmap_id, now, max_credits=None, remaining_terms=None, issues=None, points=None):
+    """points는 이 학생의 비교과 기준과 학교가 인정한 포인트다(졸업 점검의 points 영역). 있으면 앱의 규칙 대신 쓴다."""
+    student, plan = sessions.student(conn, scope.student_id), get(conn, scope, roadmap_id)
+    records = point_records(conn, scope) if points is None else [
+        {"recordId": "recognized-points", "points": points["confirmed"], "status": "approved"}]
+    result = evaluate_roadmap(student, plan, _own_rules(student, dataset(conn, scope)), now=now,
+                              max_credits=max_credits, point_records=records, remaining_terms=remaining_terms,
+                              learning_actions=_learning_actions(conn, scope),
+                              target_points=points and points["minimum"], requirement_issues=issues)
+    if points is not None:
+        result["progress"]["sourceStatus"] = points["sourceStatus"]
+    return result

@@ -1,14 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { ErrorNotice } from "../components/ErrorNotice";
-import { useSessionResource } from "../session/SessionProvider";
+import { useAcademicsKey, useSessionResource } from "../session/SessionProvider";
 import { credits, issueMessage, issueStatusLabel, points, SourceBadge } from "./labels";
 import type { Catalog, CheckOptions, CheckResult, Progress, Roadmap } from "./roadmapApi";
 import { useRoadmapApi } from "./useRoadmapApi";
 
-/** 서버가 만든 시스템 규칙 ID. 카탈로그에 없으므로 이름만 붙인다. */
+/** 과목 목록 응답(catalog.rules)에 없는 규칙. 이름만 붙인다. */
 const systemRules: Record<string, string> = {
   "SYSTEM-CREDIT-COUNT": "학점 계산 점검",
   "USER-MAX-CREDITS": "학생이 정한 학기당 최대 학점",
+  "HSU-REG-T1-REQUIRED-15": "졸업 점검 · 제1트랙 전공필수",
+  "HSU-REG-T2-REQUIRED-15": "졸업 점검 · 제2트랙 전공필수",
+  "CATALOG-REQUIRED-1": "최근 시간표 · 제1트랙 전공필수",
+  "CATALOG-REQUIRED-2": "최근 시간표 · 제2트랙 전공필수",
 };
 
 type Props = {
@@ -28,7 +32,7 @@ export function CheckSection({ roadmap, catalog, dirty = false, heading = "점�
   const [options, setOptions] = useState<CheckOptions>({});
   const check = useSessionResource(
     (signal) => roadmapApi.check(roadmap.roadmapId, options, signal),
-    [roadmap.roadmapId, roadmap.version, options.maxCredits ?? null, options.remainingTerms ?? null],
+    [roadmap.roadmapId, roadmap.version, options.maxCredits ?? null, options.remainingTerms ?? null, useAcademicsKey()],
   );
 
   return (
@@ -154,6 +158,8 @@ function progressStatus(progress: Progress): string {
 /** 미확인 목표를 충족으로 표시하지 않는다. "충족"은 서버 status가 target_met일 때만 쓴다. */
 export function ProgressView({ progress, catalog }: { progress: Progress; catalog: Catalog }) {
   const targets = catalog.rules.filter((rule) => rule.kind === "points_target");
+  // 학교 화면에서 읽은 목표면 그 출처를, 아니면 적용된 규칙의 출처를 보인다.
+  const source = progress.sourceStatus ?? (targets.length === 1 ? targets[0].sourceStatus : null);
   return (
     <div className="progress-view">
       <dl className="facts" data-testid="progress" data-status={progress.status}>
@@ -162,9 +168,9 @@ export function ProgressView({ progress, catalog }: { progress: Progress; catalo
         <dt>목표</dt>
         <dd>
           {progress.targetPoints === null ? "미확인 (적용 목표가 확정되지 않음)" : points(progress.targetPoints)}{" "}
-          {targets.length === 1 && <SourceBadge status={targets[0].sourceStatus} />}
+          {source && <SourceBadge status={source} />}
         </dd>
-        <dt>승인된 기록 합계</dt>
+        <dt>{progress.sourceStatus === "verified" ? "졸업 인정 포인트" : "승인된 기록 합계"}</dt>
         <dd>{points(progress.approvedPoints)}</dd>
         <dt>남은 양</dt>
         <dd>{progress.remainingPoints === null ? "계산 보류" : points(progress.remainingPoints)}</dd>
@@ -180,8 +186,10 @@ export function ProgressView({ progress, catalog }: { progress: Progress; catalo
         </dd>
       </dl>
       <p className="hint">
-        승인된 기록만 합산합니다. 예정이거나 확인되지 않은 기록은 포함하지 않습니다.
-        {targets.some((rule) => rule.sourceStatus === "synthetic") && " 목표는 시연용 합성 규칙이며 공식 기준이 아닙니다."}
+        {progress.sourceStatus === "verified"
+          ? "학교 누적성적 화면의 기준과 학교가 졸업 기준으로 인정한 포인트입니다. 예정인 비교과는 넣지 않았습니다."
+          : "승인된 기록만 합산합니다. 예정이거나 확인되지 않은 기록은 포함하지 않습니다."}
+        {source === "synthetic" && " 목표는 시연용 합성 규칙이며 공식 기준이 아닙니다."}
       </p>
     </div>
   );

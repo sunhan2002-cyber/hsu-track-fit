@@ -1,4 +1,5 @@
 import { ApiError, isApiError, type ApiClient } from "../api/client";
+import type { TrackSlot } from "../session/academics";
 
 /**
  * 로드맵·점검·today API (재겸 PR #3 `docs/contracts/week1-v1`, 결과 안쪽은 선한 `planning-domain-v1`).
@@ -129,8 +130,21 @@ export type Graduation = {
   /** 인정 여부가 확인되지 않아 확정 학점에 넣지 않은 과목. */
   pendingRecognitionCourseCodes: string[];
   areas: GraduationArea[];
-  /** 이수하지도 계획하지도 않은 필수 과목. */
-  missingRequirements: { ruleId: string; courseCode: string; courseTitle: string | null }[];
+  /** 이수하지도 계획하지도 않은 필수 과목. needs_review는 최근 시간표의 구분으로 찾은 것이라 내 학번의 지정 과목인지 확인해야 한다. */
+  missingRequirements: { ruleId: string; courseCode: string; courseTitle: string | null; sourceStatus?: SourceStatus }[];
+  /** 어느 트랙으로 셀지 자료만으로 정해지지 않는 전공 과목. */
+  trackChoices?: TrackChoice[];
+};
+
+export type TrackChoice = {
+  courseCode: string;
+  courseTitle: string;
+  credits: number;
+  status: string;
+  /** 학생이 고른 값. 아직 고르지 않았으면 null이다. */
+  slot: TrackSlot | null;
+  /** 과목코드로 미루어 본 트랙. 학생이 저장하기 전에는 계산에 쓰이지 않는다. */
+  suggestedSlot: 1 | 2 | null;
 };
 
 export type Issue = {
@@ -163,6 +177,8 @@ export type Progress = {
   remainingTerms: number | null;
   averagePerTerm: number | null;
   status: string;
+  /** 목표와 인정 포인트를 학교 화면에서 읽었으면 verified로 온다. */
+  sourceStatus?: SourceStatus;
 };
 
 export type CheckResult = { studentId: string; roadmapId: string; version: number; checks: Checks; progress: Progress };

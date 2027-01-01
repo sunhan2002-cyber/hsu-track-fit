@@ -40,14 +40,17 @@ def _choices(courses, plan, history):
 
 
 def _required(requirements, courses):
-    """부족한 필수 과목 중 과목 목록에 있는 것. 이유는 규칙이 준 문장 그대로다."""
+    """부족한 필수 과목 중 과목 목록에 있는 것. 이유는 졸업 점검이 준 문장 그대로다."""
     result = []
     for need in requirements:
+        # 졸업 점검이 최근 시간표에서 찾은 전공필수는 목록도 '확인 필요'다. 규칙이 과목을 지정한 것과 달리 그 사실을 이유와 출처에 적는다.
+        listed_only = need["sourceStatus"] == "needs_review"
         course = courses.get(need["courseCode"])
-        listed = [o for o in course["offerings"] if o["status"] == "confirmed" and o["term"] <= FIRST_PLAN_TERM] if course else []
+        listed = [o for o in course["offerings"] if (listed_only or o["status"] == "confirmed") and o["term"] <= FIRST_PLAN_TERM] if course else []
         if not listed or course["category"] is None:
             continue  # 개설 근거나 이수구분이 없으면 후보로 올리지 않는다. 부족한 요건 자체는 graduation에 나온다.
-        result.append({"id": f"required:{need['ruleId']}", "courseId": course["courseId"], **_listing(course, listed[-1]),
+        result.append({"id": f"required:{need['courseCode'] if listed_only else need['ruleId']}", "courseId": course["courseId"],
+                       **_listing(course, listed[-1]),
                        "kind": "general" if s.trackless(course["category"]) else "major",
                        "tags": [], "reason": need["reason"], "ruleId": need["ruleId"]})
     return result
@@ -76,6 +79,9 @@ def evaluate(conn, scope, engine, on):
                if synthetic or c["sourceStatus"] != "synthetic"}  # 실제 학생에게 시연용 과목을 권하지 않는다.
     roadmap_id = checked["basis"]["roadmapId"]
     choices = _choices(courses, roadmap_id and roadmaps.get(conn, scope, roadmap_id), mine)
+    for need in checked["missingRequirements"]:  # 한 트랙에서는 필수, 다른 트랙에서는 선택인 과목도 필수로 다룬다.
+        if need["areaId"].startswith("majorRequired") and (course := choices.get(need["courseCode"])) and course["category"] is None:
+            choices[need["courseCode"]] = {**course, "category": "major_required"}
     candidates, engine_status = _required(checked["missingRequirements"], choices), "not_connected"
     if engine is not None:
         try:
@@ -90,13 +96,15 @@ def evaluate(conn, scope, engine, on):
             log.error("course engine failed: %s", type(error).__name__)
             engine_status = "failed"
     plan=roadmaps.get(conn,scope,roadmap_id) if roadmap_id else None
-    programs=sorted(program_catalog.recommend(mine,plan['activities'] if plan else []),key=lambda p:(-p['relevanceScore'],p['id']))
+    listing=program_catalog.listing(conn)
+    checked_on=max((p['source']['checkedOn'] for p in listing),default='')
+    programs=sorted(program_catalog.recommend(mine,plan['activities'] if plan else [],listing),key=lambda p:(-p['relevanceScore'],p['id']))
     if synthetic:
         programs.append({'id':'SYN-SPEECH-LAB','title':'발표 실습 워크숍','organizer':'합성 시연 기관','eligibility':'all',
                          'tags':['presentation','collaboration'],'application':{'opensAt':'2026-12-24T09:00:00+09:00','closesAt':'2027-01-04T18:00:00+09:00'},
                          'source':{'kind':'synthetic','label':'트랙 fit 합성 검증 표본','checkedOn':'2026-12-24'}})
     return {"basis": checked["basis"], "engineStatus": engine_status,
-            "programs":programs,"programNotice":"공식 비교과 공고 기준입니다. 참여·계획에 이미 있는 프로그램을 제외하며, 신청 대상은 공고에서 확인하세요.",
+            "programs":programs,"programNotice":f"{checked_on}에 읽은 공식 비교과 공고입니다. 참여·계획에 이미 있는 프로그램을 제외하며, 신청 대상은 공고에서 확인하세요.",
             "kind": "synthetic" if synthetic else "connected",
             "observed": [{"type": "portfolio" if a["type"] == "portfolio" else "activity", "label": a["title"],
                           "tag": a["skill"], "level": a["level"]} for a in mine["activities"] if a["skill"]],
