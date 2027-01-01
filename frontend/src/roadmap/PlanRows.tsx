@@ -5,6 +5,7 @@ import { activityKindLabel, brief, credits, expected, itemStatusLabel, recogniti
 import { offeringFor, offeringText } from "./offering";
 import type { Course, SchoolSystems, Track } from "./roadmapApi";
 import { SystemFacts } from "./SystemFacts";
+import { Grip, type GrabPoint } from "./TermDrag";
 import { AFTER_YEARS, isAfter, planTermError, termCode, termName } from "./terms";
 
 /** 계획 학기의 개설 확인 상태. 저장하지 않고 볼 때마다 과목 자료에서 읽는다. */
@@ -27,11 +28,13 @@ export function OfferingText({ course, term }: { course: Course | undefined; ter
 }
 
 /** 한 학기의 과목 카드. 학점은 담아 둔 과목을 더한 값이고, 졸업 인정은 저장한 뒤 서버 점검으로 확인한다. */
-export function TermCard({ term, amount, over, empty, disabled, onAdd, children }: {
+export function TermCard({ term, amount, over, target, empty, disabled, onAdd, children }: {
   term: string;
   amount: string;
   /** 점검에서 학점 상한을 넘은 학기인지. */
   over: boolean;
+  /** 끌고 있는 것이 이 카드 위에 있는지. */
+  target: boolean;
   /** 담은 과목이 하나도 없는지. */
   empty: boolean;
   disabled: boolean;
@@ -41,7 +44,7 @@ export function TermCard({ term, amount, over, empty, disabled, onAdd, children 
 }) {
   const id = useId();
   return (
-    <section className="term" aria-labelledby={id} data-term={term}>
+    <section className="term" aria-labelledby={id} data-term={term} data-drop={term} data-target={target}>
       <header>
         <h3 id={id}>{termName(term)}</h3>
         <span data-over={over}>{over ? `${amount} · 상한을 넘었어요` : amount}</span>
@@ -76,6 +79,8 @@ type RowProps = {
   onUndo(): void;
   onRemove(): void;
   onRestore(): void;
+  /** 잡아 끌기 시작했을 때. 학기로 옮기지 않는 줄이면 넘기지 않는다. */
+  onGrab?(point: GrabPoint, onPress: () => void): void;
 };
 
 /** 과목 한 줄. */
@@ -158,14 +163,19 @@ function savedText({ saved, title, points }: DraftItem) {
   return [termCode(saved.term), title !== saved.title && saved.title && brief(saved.title), points !== saved.points && (expected(saved.points) ?? "예정 포인트 없음")].filter(Boolean).join(" · ");
 }
 
-function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, more, children }: RowProps & { title: string; more?: ReactNode; children: ReactNode }) {
+function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, onGrab, more, children }: RowProps & { title: string; more?: ReactNode; children: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const state = rowState(item);
   const label = `${name} ${termCode(item.term)}`;
+  // 이수했거나 신청한 과목의 학기는 계획이 아니므로 여기서 고치지 않는다.
+  const movable = item.status === "planned" && !item.removed;
   return (
     <li data-state={state} data-course-id={item.courseId ?? undefined}>
       <div className="row-text">
-        <b>{item.removed ? <del>{title}</del> : title}</b>
+        <b>
+          {movable && onGrab && <Grip locked={locked} onGrab={(point) => onGrab(point, () => setEditing(true))} />}
+          {item.removed ? <del>{title}</del> : title}
+        </b>
         <small>{children}</small>
         <StateTags item={item} repeated={repeated} offTerm={offTerm} />
         {more}
@@ -177,8 +187,7 @@ function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm,
           </button>
         ) : (
           <>
-            {/* 이수했거나 신청한 과목의 학기는 계획이 아니므로 여기서 고치지 않는다. */}
-            {item.status === "planned" && !editing && (
+            {movable && !editing && (
               <button type="button" className="small" onClick={() => setEditing(true)} disabled={locked} aria-label={`${label} 수정`}>
                 수정
               </button>

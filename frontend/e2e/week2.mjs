@@ -99,6 +99,11 @@ export async function week2Scenarios({
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const row = (page, key) => page.getByTestId("approval-items").locator(`[data-key="${key}"]`);
   const approve = (page) => page.getByRole("button", { name: /^승인하고 \d+개 저장$/ });
+  /** 화면에서 그 요소의 가운데. 끌어다 놓기에 쓴다. */
+  async function middle(locator) {
+    const { x, y, width, height } = await locator.boundingBox();
+    return [x + width / 2, y + height / 2];
+  }
 
   /** 추천에서 후보를 고르고 넣기를 눌러 승인 화면을 연다. 이미 고른 후보는 넘기지 않는다(누르면 풀린다). */
   async function openApproval(page, ...candidates) {
@@ -1076,7 +1081,7 @@ export async function week2Scenarios({
   // ---------------------------------------------------------------- 좁은 화면 (실제 기기 아님)
   const narrow = () =>
     group("W2 좁은 화면", async () => {
-      const { ctx, page } = await persona("P-360", { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
+      const { ctx, page, roadmap } = await persona("P-360", { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
       await step(page, "W2-LAYOUT-360", "360px·터치 에뮬레이션(실제 모바일 기기 아님): CSV 미리보기·승인·학기 수정 화면에 가로 넘침 없음", async () => {
         const widths = {};
         const measure = async (name) => {
@@ -1099,6 +1104,30 @@ export async function week2Scenarios({
         const over = Object.entries(widths).filter(([, v]) => v.scroll > v.width);
         expect(over.length === 0, "360px에서 가로로 넘치는 화면이 있습니다.", widths);
         return widths;
+      });
+      await step(page, "W2-DRAG-TOUCH", "360px·터치 에뮬레이션: 손가락으로 끌어도 화면이 함께 밀리지 않고, 아래 학기 줄에 놓은 학기로 저장된다", async () => {
+        const row = page.getByTestId("roadmap-items").locator("li", { hasText: "진로 프로젝트 실습" });
+        const { version } = await roadmap();
+        await page.getByTestId("roadmap-items").evaluate((element) => element.scrollIntoView());
+        const cdp = await ctx.newCDPSession(page);
+        const touch = (type, ...points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y]) => ({ x, y })) });
+        const top = () => page.evaluate(() => scrollY);
+        const start = await top();
+        const [x, y] = await middle(row.locator(".grip"));
+        await touch("touchStart", [x, y]);
+        for (let i = 1; i <= 6; i += 1) await touch("touchMove", [x + i * 5, y + i * 25]);
+        const place = await middle(page.getByTestId("drop-terms").locator('[data-drop="2028-2"]'));
+        const shifted = (await top()) - start;
+        await touch("touchMove", place);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        await page.screenshot({ path: path.join(outDir, "w2-360-drag.png") });
+        await touch("touchEnd");
+        await page.locator('[data-term="2028-2"]', { hasText: "진로 프로젝트 실습" }).waitFor();
+        await save(page);
+        await versionIs(page, version + 1);
+        const saved = plan(await roadmap());
+        expect(shifted === 0 && overflow <= 0 && saved.includes("SYN-COURSE-03@2028-2"), "끄는 동안 화면이 밀렸거나 놓은 학기로 저장되지 않았습니다.", { shifted, overflow, saved });
+        return { shifted, saved };
       });
       await ctx.close();
     });
@@ -1405,6 +1434,33 @@ export async function week2Scenarios({
         expect(same(plan(saved), ["SYN-COURSE-01@2027-1", "SYN-COURSE-02@2027-1"]) && saved.maxCredits === 6, "처음 계획으로 돌아가지 않았습니다.", saved);
         await list.locator('[data-version="3"]').waitFor();
         return { version: saved.version, plan: plan(saved), latest };
+      });
+      await step(page, "W2-DRAG", "손잡이를 잡아 다른 학기 카드와 아래 학기 줄에 끌어다 놓으면 편집본에서 옮겨지고, 저장하면 같은 항목의 학기만 바뀐다", async () => {
+        const before = await roadmap();
+        const cards = page.getByTestId("roadmap-items");
+        const grip = cards.locator("li", { hasText: "소프트웨어 검증 실습" }).locator(".grip");
+        const names = (term) => cards.locator(`[data-term="${term}"] li b`).allInnerTexts();
+        await cards.evaluate((element) => element.scrollIntoView());
+        const drag = async (place) => {
+          const [x, y] = await middle(grip);
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + 20, y + 20, { steps: 3 });
+          await page.mouse.move(...(await middle(place)), { steps: 5 });
+          await page.screenshot({ path: path.join(outDir, "w2-drag.png") }); // 전체 화면을 찍으면 창 크기가 바뀌어 끌기가 흔들린다
+          await page.mouse.up();
+        };
+        await drag(cards.locator('[data-term="2027-2"]').getByRole("heading"));
+        const moved = [await names("2027-1"), await names("2027-2")];
+        expect(same(moved[0], ["자료구조 학습 실습"]) && same(moved[1], ["소프트웨어 검증 실습"]), "놓은 카드로 옮겨지지 않았습니다.", moved);
+        await drag(page.getByTestId("drop-terms").locator('[data-drop="2028-1"]'));
+        expect(same(await names("2028-1"), ["소프트웨어 검증 실습"]) && same((await roadmap()).items, before.items), "학기 줄에 놓은 학기로 옮겨지지 않았거나 저장 전에 바뀌었습니다.");
+        await save(page);
+        await versionIs(page, before.version + 1);
+        const rows = (items) => items.map(({ itemId, courseId, term }) => `${itemId}:${courseId}@${term}`);
+        const saved = await roadmap();
+        expect(same(rows(saved.items), rows(before.items).map((row) => row.replace("SYN-COURSE-02@2027-1", "SYN-COURSE-02@2028-1"))), "끌어다 놓은 것 말고 다른 것이 바뀌었습니다.", rows(saved.items));
+        return { plan: plan(saved) };
       });
       await ctx.close();
     });
