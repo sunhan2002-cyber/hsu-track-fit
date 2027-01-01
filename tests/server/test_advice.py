@@ -2,7 +2,7 @@
 import json
 from unittest.mock import patch
 
-from server import advice, course_facts
+from server import advice, course_facts, topics
 from tests.server.fakes import fake_assistant
 from tests.server.support import STUDENT_2, ServerCase
 from tests.server.test_history import change
@@ -116,6 +116,9 @@ class WordTests(ServerCase):
         self.assertEqual(["presentation"], advice.said_goals("발표 실력을 키우고 싶어요"))
         self.assertEqual(["easy"], advice.said_goals("학점 따기 수월한 과목"))
         self.assertEqual([], advice.words("다음 학기에 어떤 과목을 들으면 좋을까요?"))
+        # 비슷한 말은 무엇 때문에 찾는지 함께 알고, 같은 말은 적은 말과 같게 본다.
+        self.assertEqual({"디자인": "디자인", "인공지능": "인공지능", "ux": "디자인", "ui": "디자인", "시각": "디자인", "ai": "ai", "머신러닝": "인공지능", "딥러닝": "인공지능",
+                          "기계학습": "인공지능"}, topics.said("디자인과 인공지능"))
         areas = {"교양 추천해줘": "general", "전공 말고 교양": "general", "교양 과목은 빼고": "any", "교양이나 비교과": "any", "비교과 활동 추천": "program", "데이터": "any"}
         self.assertEqual(areas, {text: advice.said_area(text) for text in areas})
         self.assertIsNone(advice.evaluation_text(None))

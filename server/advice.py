@@ -8,6 +8,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from domain.planning.mentions import mention
 from trackfit_courses.engine import SKILLS
 
 from . import assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, recommendations, reflections, roadmaps, sessions
@@ -105,16 +106,16 @@ def _courses(conn, scope, focus, asked, liked, goals, on):
     for code, course in choices.items():
         general = s.trackless(course["category"])
         mine_track = bool(course["trackSlots"]) or (not has_track and bool(course["tracks"]))
-        title, objective = course["title"].casefold(), (objectives.get(code) or "").casefold()
-        in_title = [w for w in asked if w in title]
+        title, objective = course["title"], objectives.get(code) or ""
+        in_title = [w for w in asked if mention(title, w)]
         if not (general if focus == "general" else mine_track if focus == "major" else general or mine_track):
             if general or not course["tracks"] or focus == "general" or not in_title:
                 continue  # 다른 트랙 과목은 이름이 적은 말과 맞을 때만 보여 준다.
         facts = course_facts.evaluation(code)
-        tags = [skill for skill, names in SKILLS.items() if any(n in objective for n in names)]
-        in_objective = [w for w in asked if w in objective and w not in in_title]
+        tags = [skill for skill, names in SKILLS.items() if any(n in objective.casefold() for n in names)]
+        in_objective = [w for w in asked if w not in in_title and mention(objective, w)]
         easy = [_ease(goal, facts) for goal in goals if goal in SAID]
-        score = (4 * min(len(in_title), 2) + 1.5 * min(len(in_objective), 3) + 0.5 * min(sum(w in title for w in liked), 2)
+        score = (4 * min(len(in_title), 2) + 1.5 * min(len(in_objective), 3) + 0.5 * min(sum(mention(title, w) is not None for w in liked), 2)
                  + 3 * len({*goals} & {*tags}) + sum(-1 if e is None else 6 * e for e in easy)
                  + (2 if code in required else 0) + (0 if general else 3 if mine_track else -2))
         fits, near = _fits(goals, facts), bool(in_title or in_objective or {*goals} & {*tags})
@@ -133,8 +134,7 @@ def _programs(conn, mine, plan, asked, goals, now):
         closes = (program["application"] or {}).get("closesAt")
         if closes and closes <= now:
             continue
-        title = program["title"].casefold()
-        hits, skills = [w for w in asked if w in title], [t for t in program["tags"] if t in goals]
+        hits, skills = [w for w in asked if mention(program["title"], w)], [t for t in program["tags"] if t in goals]
         result.append({"program": program, "hits": hits, "hit": bool(hits or skills), "tier": 0 if hits or skills else 2,
                        "score": 4 * min(len(hits), 2) + 3 * len(skills) + min(program["relevanceScore"], 100) / 100})
     return sorted(result, key=lambda r: (-r["score"], r["program"]["id"]))

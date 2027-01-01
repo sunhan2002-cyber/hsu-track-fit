@@ -7,7 +7,7 @@ from domain.planning.reflections import WAYS, course_ways, gather, notes, stems
 
 
 def told(title, feeling="neutral", liked=(), disliked=(), words=()):
-    return {"title": title, "feeling": feeling, "liked": list(liked), "disliked": list(disliked), "words": list(words)}
+    return {"title": title, "feeling": feeling, "liked": list(liked), "disliked": list(disliked), "words": dict(words) if isinstance(words, dict) else {word: word for word in words}}
 
 
 def share(**parts):
@@ -47,7 +47,7 @@ def test_opposite_reflections_on_the_same_way_cancel_out():
     felt = gather([told("가", liked=["exam", "presentation"]), told("나", disliked=["exam"]), told("다", liked=["presentation"]), told("라", disliked=["presentation"])])
     assert felt["ways"] == {"presentation": (1, ["가", "다"])}  # 더 많은 쪽의 과목만 이유로 적는다.
     assert gather([told("가상통계", "good"), told("가상통계 실습", "bad")])["names"] == {}
-    assert gather([told("가상통계", "neutral")]) == {"ways": {}, "names": {}, "words": []}
+    assert gather([told("가상통계", "neutral")]) == {"ways": {}, "names": {}, "words": {}}
 
 
 def test_notes_say_which_reflection_moves_the_course_and_how_far():
@@ -58,6 +58,17 @@ def test_notes_say_which_reflection_moves_the_course_and_how_far():
     assert texts(notes(course("통계", "Ai와 머신러닝을 배운다."), felt)) == [(1, "더 배우고 싶은 '머신러닝'(수업목표)")]
     assert texts(notes(course("가상물리실험"), felt)) == [(-1, "맞지 않았던 '가상물리'와 비슷한 과목")]
     assert notes(course("통계", "통계를 배운다.", ["presentation"]), felt) == []
+
+
+def test_a_near_word_is_looked_for_in_titles_only_and_says_what_the_student_wrote():
+    felt = gather([told("가", words={"디자인": "디자인", "ux": "디자인", "시각": "디자인"}), told("나", words={"시각": "시각"})])
+    assert felt["words"] == {"디자인": "디자인", "ux": "디자인", "시각": "시각"}  # 다른 과목에 직접 적었으면 적은 낱말이다.
+    near = gather([told("가", words={"디자인": "디자인", "ux": "디자인", "시각": "디자인"})])
+    assert texts(notes(course("UX 리서치"), near)) == [(1, "더 배우고 싶은 '디자인'과 가까운 'UX'(과목 이름)")]
+    assert notes(course("통계", "시각화와 UX를 다룬다."), near) == []
+    assert texts(notes(course("UX 리서치", "디자인을 배운다."), near)) == [(1, "더 배우고 싶은 '디자인'(수업목표)")]
+    assert notes(course("통계 캡스톤디자인", "캡스톤 디자인으로 통계를 다룬다."), near) == []
+    assert notes(course("통계 캡스톤디자인"), gather([told("디자인론", "good")])) == []
 
 
 def test_several_courses_are_named_once_and_nothing_is_changed():
