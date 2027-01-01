@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, it } from "vitest";
 import { buildRoutes } from "../../app/router";
@@ -165,9 +165,9 @@ it("같은 범위를 확인하기 전에는 기록을 숨기고, 확인 실패 �
   fireEvent.focus(window);
   expect(screen.queryByRole("textbox", { name: "문제" })).toBeNull();
   await act(async () => check.reject(new TypeError("offline")));
-  await screen.findByRole("alert");
+  const failure = within(await screen.findByRole("alert"));
   expect(screen.queryByRole("textbox", { name: "문제" })).toBeNull();
   server.routes["GET /demo/sessions/current"] = () => json(200, { student: students.noGoal, scopeId: "scope-a" });
-  fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
+  fireEvent.click(failure.getByRole("button", { name: "다시 불러오기" }));
   expect((await screen.findByRole("textbox", { name: "문제" }) as HTMLTextAreaElement).value).toBe("보존할 입력");
 });

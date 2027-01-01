@@ -13,6 +13,7 @@ import { PointsPanel } from "../history/PointsPanel";
 import type { SchoolRecords } from "../history/SchoolRecordsImport";
 import { totalsNote, totalsOf } from "../history/schoolTotals";
 import { calendarName, CURRENT_TERM } from "../history/terms";
+import { termName } from "../roadmap/terms";
 import { RequireSession } from "../session/RequireSession";
 import { useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -106,10 +107,12 @@ function Records({ student, history, school }: { student: Student; history: Hist
         <dl className="profile-grid">
           <div><dt>학년</dt><dd>{studentText.year(student)}</dd></div>
           <div><dt>입학</dt><dd>{studentText.cohort(student)}</dd></div>
+          <div><dt>현재 학기</dt><dd>{termName(studentText.term(student))}</dd></div>
           <div><dt>단과대학</dt><dd>{studentText.college(student)}</dd></div>
           <div><dt>트랙</dt><dd>{studentText.tracks(student)}</dd></div>
+          <div><dt>목표 직무</dt><dd>{history?.goal ?? studentText.goal(student)}</dd></div>
         </dl>
-        <p className="hint">가입할 때 직접 입력한 값이며 학교 학적과 다를 수 있습니다.</p>
+        <p className="hint">가입할 때 직접 입력한 값이며 학교 학적과 다를 수 있습니다. 목표 직무는 <Link to={paths.history}>내 이력</Link>에서 바꿀 수 있습니다.</p>
       </section>
     </>
   );

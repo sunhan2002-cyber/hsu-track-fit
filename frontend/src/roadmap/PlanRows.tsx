@@ -83,6 +83,8 @@ export function CourseRow({ course, tracks, ...row }: RowProps & { course: Cours
     customDetail(course),
     item.status !== "planned" && itemStatusLabel(item.status),
     (item.recognitionStatus === "approved" || item.recognitionStatus === "rejected") && recognitionLabel(item.recognitionStatus),
+    // 아직 듣지 않은 계획은 모두 확인 전이라 적지 않고, 이미 들은 과목만 알린다.
+    item.status === "completed" && item.recognitionStatus === "needs_review" && "인정 확인 전",
   ].filter(Boolean);
   return (
     <PlanRow {...row} title={course?.title ?? item.courseId!}>

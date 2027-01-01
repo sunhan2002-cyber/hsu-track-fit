@@ -451,6 +451,16 @@ describe("2027-1 이후 계획 (W2-GH-02)", () => {
     expect(within(items()).getByText("새 항목 · 저장 전")).toBeTruthy();
   });
 
+  it("이미 들은 과목은 인정이 확인되기 전이면 그렇다고 적고, 아직 듣지 않은 계획에는 적지 않는다", async () => {
+    const server = roadmapServer();
+    server.stores[A.studentId].roadmap.items[0].status = "completed";
+    renderAt(server, "/roadmap");
+    await ready();
+    const row = (courseId: string) => items().querySelector(`[data-course-id="${courseId}"] small`)!.textContent;
+    expect(row("SYN-COURSE-01")).toContain("이수 · 인정 확인 전");
+    expect(row("SYN-COURSE-02")).not.toContain("인정");
+  });
+
   it("같은 학기에 있는 과목은 다시 넣지 못하지만, 삭제 표시한 뒤 재추가는 할 수 있다", async () => {
     const server = roadmapServer();
     renderAt(server, "/roadmap");

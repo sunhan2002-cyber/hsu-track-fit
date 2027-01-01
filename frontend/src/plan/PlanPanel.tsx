@@ -22,6 +22,8 @@ export function PlanPanel() {
   const open = openAt === pathname; // 다른 화면으로 옮기면 접는다
   const summary = plan.records ? summarize(plan.records, plan.catalog) : null;
   const count = picks.items.length;
+  const noRoadmap = plan.records !== null && !plan.records.roadmap && !plan.records.missed.includes("roadmap");
+  const empty = noRoadmap ? "아직 로드맵이 없습니다." : plan.records?.roadmap ? "아직 계획한 과목이 없습니다." : null;
   // 휴대폰에서는 저장할 것이 있는 화면에서만 아래 막대를 보인다.
   const busy = plan.docked || count > 0;
   return (
@@ -36,11 +38,11 @@ export function PlanPanel() {
       <div className="plan-body" id="plan-body">
         <h2>내 계획</h2>
         {summary ? <Totals summary={summary} /> : plan.failed ? null : <p role="status">저장된 기록을 불러오는 중…</p>}
-        {plan.failed && (
-          <p role="alert" className="plan-note">
-            계획을 불러오지 못했습니다.{" "}
-            <button type="button" className="link-button" onClick={plan.reload}>
-              다시 불러오기
+        {(plan.failed || summary?.partial) && (
+          <p role={plan.failed ? "alert" : "status"} className="plan-note">
+            {plan.failed ? "계획을 불러오지 못했습니다." : "일부 기록을 불러오지 못했습니다."}{" "}
+            <button type="button" className="link-button" disabled={plan.loading} onClick={plan.reload}>
+              {plan.loading ? "불러오는 중…" : "다시 불러오기"}
             </button>
           </p>
         )}
@@ -51,14 +53,14 @@ export function PlanPanel() {
             changes={picks.items.map((item) => ({ key: `${item.kind}:${item.id}`, title: item.title, note: `${kindNames[item.kind]} · 아직 저장 전`, undo: "빼기", onUndo: () => picks.toggle(item) }))}
           />
         )}
-        {summary && pathname !== paths.roadmap && <Terms summary={summary} hasRoadmap={plan.records?.roadmap != null} />}
+        {summary && pathname !== paths.roadmap && <Terms summary={summary} empty={empty} />}
         {summary && <Checks summary={summary} />}
       </div>
       <div className="plan-dock">
         <div ref={plan.setDock} />
         {!plan.docked && (
           <Link className="button primary" to={count > 0 ? paths.recommendations : paths.roadmap}>
-            {count > 0 ? `담은 ${count}개 확인하고 넣기` : plan.records && !plan.records.roadmap ? "첫 로드맵 만들기" : "로드맵 열기"}
+            {count > 0 ? `담은 ${count}개 확인하고 넣기` : noRoadmap ? "첫 로드맵 만들기" : "로드맵 열기"}
           </Link>
         )}
       </div>
@@ -66,26 +68,29 @@ export function PlanPanel() {
   );
 }
 
-function Totals({ summary: { earned, required, studying, planned, unknown, basis, stale } }: { summary: PlanSummary }) {
+function Totals({ summary: { earned, required, left, studying, planned, unknown, basis, gpa, stale } }: { summary: PlanSummary }) {
   const width = (value: number) => ({ width: `${Math.min(100, (value / required!) * 100)}%` });
   const label = `취득 학점 ${earned === null ? "확인 필요" : `${earned}학점`}${required === null ? "" : `, 기준 ${required}학점`}`;
   return (
     <div className="plan-total">
-      <p data-testid="plan-earned">
-        {earned === null ? (
-          "취득 학점 확인 필요"
-        ) : (
-          <>
-            <b>{earned}</b>
-            {required === null ? "학점 취득" : ` / ${required}학점 취득`}
-          </>
-        )}
+      <p>
+        <span data-testid="plan-earned">
+          {earned === null ? (
+            "취득 학점 확인 필요"
+          ) : (
+            <>
+              <b>{earned}</b>
+              {required === null ? "학점 취득" : ` / ${required}학점 취득`}
+            </>
+          )}
+        </span>
+        {left !== null && <span data-testid="plan-left">{left}학점 남음</span>}
       </p>
       {required !== null && (
         <div className="meter" role="img" aria-label={label}>
           {earned !== null && <i style={width(earned)} />}
-          {studying > 0 && <i data-kind="studying" style={width(studying)} />}
-          {planned > 0 && <i data-kind="planned" style={width(planned)} />}
+          {!!studying && <i data-kind="studying" style={width(studying)} />}
+          {!!planned && <i data-kind="planned" style={width(planned)} />}
         </div>
       )}
       <p className="plan-legend">
@@ -94,16 +99,20 @@ function Totals({ summary: { earned, required, studying, planned, unknown, basis
             <i aria-hidden="true" /> 취득 {earned}
           </span>
         )}
-        <span>
-          <i data-kind="studying" aria-hidden="true" /> 수강 중 {studying}
-        </span>
-        <span>
-          <i data-kind="planned" aria-hidden="true" /> 계획 {planned}
-        </span>
+        {studying !== null && (
+          <span>
+            <i data-kind="studying" aria-hidden="true" /> 수강 중 {studying}
+          </span>
+        )}
+        {planned !== null && (
+          <span>
+            <i data-kind="planned" aria-hidden="true" /> 계획 {planned}
+          </span>
+        )}
       </p>
       <p className="plan-note" data-testid="plan-basis">
         {basis}
-        {earned !== null && studying + planned > 0 && ` · 모두 마치면 ${earned + studying + planned}학점`}
+        {earned !== null && studying !== null && planned !== null && studying + planned > 0 && ` · 모두 마치면 ${earned + studying + planned}학점`}
         {unknown > 0 && ` · 학점을 모르는 계획 ${unknown}개는 뺐습니다`}
         {earned === null && !stale && (
           <>
@@ -112,6 +121,11 @@ function Totals({ summary: { earned, required, studying, planned, unknown, basis
           </>
         )}
       </p>
+      {gpa && (
+        <p className="plan-note" data-testid="plan-gpa">
+          평균평점 <b>{gpa.value.toFixed(2)}</b> / 4.50{gpa.checkedAt && ` · ${gpa.checkedAt} 불러옴`}
+        </p>
+      )}
       {stale && (
         <p role="status" className="plan-note">
           학교 자료를 불러온 뒤 이력을 고쳤습니다. <Link to={paths.history}>성적을 다시 불러오세요.</Link>
@@ -121,7 +135,8 @@ function Totals({ summary: { earned, required, studying, planned, unknown, basis
   );
 }
 
-function Terms({ summary: { terms, missing }, hasRoadmap }: { summary: PlanSummary; hasRoadmap: boolean }) {
+/** empty는 계획한 학기가 없을 때 적는 말이다. 로드맵을 못 불러왔으면 없다고 적지 않도록 null을 받는다. */
+function Terms({ summary: { terms, missing }, empty }: { summary: PlanSummary; empty: string | null }) {
   return (
     <div className="plan-terms">
       {terms.slice(0, 4).map(({ term, credits, names }) => (
@@ -137,7 +152,7 @@ function Terms({ summary: { terms, missing }, hasRoadmap }: { summary: PlanSumma
           </ul>
         </section>
       ))}
-      {terms.length === 0 && <p className="plan-note">{hasRoadmap ? "아직 계획한 과목이 없습니다." : "아직 로드맵이 없습니다."}</p>}
+      {terms.length === 0 && empty && <p className="plan-note">{empty}</p>}
       {missing.slice(0, 3).map(({ code, title }) => (
         <p key={code} className="plan-gap">
           필수 과목 {title}을(를) 아직 안 넣었어요
@@ -149,10 +164,15 @@ function Terms({ summary: { terms, missing }, hasRoadmap }: { summary: PlanSumma
 
 const state = ({ value, minimum, unit }: Progress) => (value === null ? "확인 필요" : minimum === null ? `${value}${unit}` : `${value} / ${minimum}${unit}`);
 
-function Checks({ summary: { parts } }: { summary: PlanSummary }) {
+function Checks({ summary: { parts, met } }: { summary: PlanSummary }) {
   return (
     <section className="plan-checks" aria-labelledby="plan-checks-title">
       <h3 id="plan-checks-title">졸업 점검</h3>
+      {met && (
+        <p className="plan-note">
+          등록된 점검 {met.total}개 중 {met.count}개를 채웠습니다.
+        </p>
+      )}
       <dl>
         {parts.map((part) => (
           <div key={part.label} data-short={part.value !== null && part.minimum !== null && part.value < part.minimum}>
