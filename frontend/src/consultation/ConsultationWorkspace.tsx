@@ -2,7 +2,9 @@ import { Fragment, useId, useMemo, useRef, useState, type FormEvent, type ReactN
 import { Link, useSearchParams } from "react-router";
 import { isApiError, STUDENT_CHANGED } from "../api/client";
 import { paths } from "../app/paths";
+import { useCopyText } from "../components/CopyText";
 import { ErrorNotice } from "../components/ErrorNotice";
+import { Ledger } from "../components/Ledger";
 import { useHeadline } from "../components/Page";
 import { areaAmount, credits, issueStatusLabel, issueText, plainDay } from "../roadmap/labels";
 import { useRoadmapApi } from "../roadmap/useRoadmapApi";
@@ -71,11 +73,9 @@ function ConsultationSheet({ sheet, api, ready, grades, onGrades, children }: Sh
   const { plan, record, issues, sources } = sheet;
   const { notes, change, error, retry } = useNotes(api, sheet.notes);
   const [withCourses, setWithCourses] = useState(true);
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const questions = [...sheet.questions.filter(({ id }) => !notes.hidden.includes(id)).map(({ text }) => text), ...notes.own];
   useHeadline(questions.length > 0 ? `상담에서 물어볼 질문 ${questions.length}개를 모았어요` : "상담에 가져갈 자료를 한 장에 모았어요");
-  const text = sheetText(sheet, questions, withCourses);
-  const copy = () => navigator.clipboard.writeText(text).then(() => setCopied("done"), () => setCopied("failed"));
+  const { copy, result: copied } = useCopyText(sheetText(sheet, questions, withCourses));
   const open = unjudged(sheet);
   const unconfirmed = unconfirmedText(sheet);
 
@@ -106,26 +106,13 @@ function ConsultationSheet({ sheet, api, ready, grades, onGrades, children }: Sh
             <button type="button" className="primary" disabled={!ready} onClick={() => window.print()}>
               인쇄하거나 PDF로 저장
             </button>
-            <button
-              type="button"
-              disabled={!ready}
-              onClick={() => {
-                if (navigator.clipboard) void copy();
-                else setCopied("failed"); // 앱 안 브라우저처럼 복사를 막아 둔 곳
-              }}
-            >
+            <button type="button" disabled={!ready} onClick={copy}>
               글로 복사
             </button>
           </div>
           <p className="hint">이름과 학번은 앱이 알지 못해 종이에 빈칸으로 나옵니다.</p>
         </div>
-        {copied === "done" && <p role="status">글로 복사했습니다. 메일이나 메신저에 붙여 넣으세요.</p>}
-        {copied === "failed" && (
-          <label className="copy-box">
-            이 브라우저에서는 바로 복사하지 못했습니다. 아래 글을 길게 눌러 복사하세요.
-            <textarea readOnly rows={8} value={text} onFocus={(event) => event.target.select()} />
-          </label>
-        )}
+        {copied}
       </section>
 
       <header className="paper-head">
@@ -247,24 +234,6 @@ function ConsultationSheet({ sheet, api, ready, grades, onGrades, children }: Sh
 
       <CounselSection title="상담 신청하는 곳" counsel={sheet.counsel} />
     </>
-  );
-}
-
-/** 학기, 학점, 과목을 한 줄씩. */
-function Ledger({ rows, testId }: { rows: readonly { term: string; credits: string; text: string }[]; testId: string }) {
-  return (
-    <table className="data-table consult-ledger" data-testid={testId}>
-      <tbody>
-        {rows.map(({ term, credits: amount, text }) => (
-          <tr key={term}>
-            <th scope="row">
-              {term} <span>{amount}</span>
-            </th>
-            <td>{text}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 

@@ -28,5 +28,5 @@ export function useAction() {
       setWorking(false);
     }
   };
-  return { working, error, run };
+  return { working, error, run, clear: () => setError(null) };
 }

@@ -8,6 +8,7 @@ const ROUTES = [
   "/mypage",
   "/history",
   "/review",
+  "/portfolio",
   "/recommendations",
   "/roadmap",
   "/tracks",

@@ -109,9 +109,9 @@
   :is(.term, .plan-rows) li[data-state] > .row-text { display: contents; }
   :is(.term, .plan-rows) li[data-state] > .row-text > :not(b) { grid-column: 1 / -1; justify-self: start; }
   :is(.term, .plan-rows) li[data-state] > .row-actions { grid-area: 1 / 2; }
-  :is(.term, .plan-rows, .row-table) .row-actions { display: flex; }
+  :is(.term, .plan-rows, .row-table, .resume-list) .row-actions { display: flex; }
   :is(.term, .plan-rows) .row-actions { margin-block: -10px; }
-  :is(.term, .plan-rows, .row-table) .row-actions button { min-height: 44px; padding: 0 7px; background: none; font-size: 14px; font-weight: 500; color: var(--sub); text-decoration: underline; text-underline-offset: 4px; }
+  :is(.term, .plan-rows, .row-table, .resume-list) .row-actions button { min-height: 44px; padding: 0 7px; background: none; font-size: 14px; font-weight: 500; color: var(--sub); text-decoration: underline; text-underline-offset: 4px; }
   :is(.term, .plan-rows, .row-table) .row-actions button:last-child { margin-right: -7px; }
   :is(.term, .plan-rows, .row-table) :is([data-state="new"], [data-state="edited"]) { margin-inline: -12px; padding-inline: 12px; border-radius: 14px; border-color: transparent; background: var(--coral-bg); }
   :is([data-state="new"], [data-state="edited"]) .row-text b { font-weight: 700; }
@@ -397,6 +397,33 @@
   .ranks span { color: var(--sub); }
   .ranks small { display: block; }
 
+  /* 포트폴리오. 화면의 모양이 그대로 종이에 나온다. */
+  .resume-head { display: grid; gap: 4px; padding-bottom: 20px; border-bottom: 2px solid var(--navy); }
+  .resume-head h2 { font-family: var(--round); font-size: 28px; font-weight: 400; }
+  .resume-head .say { margin-top: 8px; }
+  .resume-blank { color: var(--sub); }
+  .resume-text { white-space: pre-wrap; }
+  .resume-list { border-top: 1px solid var(--line); }
+  .resume-list > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .resume-activities > li { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 16px; padding-block: 10px; }
+  .resume-activities p { grid-column: 1 / -1; font-size: 14px; }
+  .resume-list .row-actions { margin: 0 -7px -8px; }
+  .resume-list .add-item { margin-top: 8px; }
+  .add-item > .resume-write textarea { height: 132px; }
+  .print-only { display: none; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px 44px; margin-top: 14px; }
+  .bars { display: grid; align-content: start; gap: 10px; }
+  .bars ol { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 8px 12px; }
+  .bars ol > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; font-size: 14px; }
+  .bar { display: flex; gap: 2px; height: 16px; }
+  .bar i { flex: 0 1 0; min-width: 3px; background: var(--navy); }
+  :is(.bar, .bar-legend) [data-part="general"] { background: var(--sky); }
+  :is(.bar, .bar-legend) [data-part="other"] { background: var(--pale); }
+  .bar [data-part="rest"] { background: none; }
+  .bar i:is(:last-child, :has(+ [data-part="rest"])) { border-radius: 0 4px 4px 0; }
+  .bar-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); }
+  .bar-legend i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--navy); }
+
   /* 실험 */
   .lab { display: grid; gap: 20px; }
   .lab h1 { margin-bottom: 8px; }
@@ -446,6 +473,7 @@
     .reflections > li { grid-template-columns: minmax(0, 1fr); }
     .reflections .filter { gap: 6px; }
     .reflections .filter button { padding-inline: 12px; }
+    .resume-activities > li { grid-template-columns: minmax(0, 1fr); }
     .award-year li { grid-template-columns: minmax(0, 1fr) 62px; gap: 0 12px; }
     .award-year time { grid-row: 2; }
     .award-year strong { grid-row: 1; grid-column: 2; }
@@ -455,9 +483,20 @@
   }
 }
 
-/* 상담 자료의 종이 모양. 질문마다 답을 적을 자리를 비워 둔다. */
+/* 상담 자료와 포트폴리오의 종이 모양. 상담 자료는 질문마다 답을 적을 자리를 비워 둔다. */
 @media print {
   .campus-app {
+    .resume-head { gap: 1mm; margin-bottom: 6mm; padding-bottom: 4mm; }
+    .resume-head h2 { font-size: 20pt; }
+    .resume-blank::after { content: ""; display: inline-block; width: 50mm; margin-left: 3mm; border-bottom: .3mm solid #555; }
+    .resume-list > li { padding-block: 1.5mm; }
+    .print-only { display: block; }
+    .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5mm 8mm; }
+    .figures > * { break-inside: avoid; }
+    .page > section > .figures { margin-top: 5mm; }
+    .bar { height: 3.6mm; }
+    .bars ol > li { font-size: 9.5pt; }
+    :is(.bar, .bar-legend, .gpa) i { print-color-adjust: exact; }
     .paper-head { display: grid; gap: 1mm; margin-bottom: 6mm; }
     .paper-head h2 { font-size: 17pt; }
     .paper-blanks { display: flex; gap: 8mm; margin-top: 3mm; }

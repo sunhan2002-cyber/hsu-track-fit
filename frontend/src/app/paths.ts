@@ -9,6 +9,7 @@ export const paths = {
   mypage: "/mypage",
   history: "/history",
   review: "/review",
+  portfolio: "/portfolio",
   recommendations: "/recommendations",
   roadmap: "/roadmap",
   tracks: "/tracks",
@@ -39,7 +40,7 @@ export const mainNav: readonly NavGroup[] = [
       { to: paths.results, label: "결과·기록" },
     ],
   },
-  { label: "내 기록", icon: "user", pages: [{ to: paths.mypage, label: "마이페이지" }, { to: paths.history, label: "내 이력" }, { to: paths.review, label: "학기 돌아보기" }] },
+  { label: "내 기록", icon: "user", pages: [{ to: paths.mypage, label: "마이페이지" }, { to: paths.history, label: "내 이력" }, { to: paths.review, label: "학기 돌아보기" }, { to: paths.portfolio, label: "포트폴리오" }] },
 ];
 
 /** 이 주소가 들어 있는 메뉴 묶음. 실험·없는 주소면 undefined. */
