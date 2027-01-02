@@ -15,7 +15,7 @@ import { totalsNote, totalsOf } from "../history/schoolTotals";
 import { calendarName, CURRENT_TERM } from "../history/terms";
 import { ACADEMICS_ID } from "../roadmap/AcademicsForm";
 import { termName } from "../roadmap/terms";
-import { canEditAcademics } from "../session/academics";
+import { canEditAcademics, ownsProfile } from "../session/academics";
 import { RequireSession } from "../session/RequireSession";
 import { useSession, useSessionResource } from "../session/SessionProvider";
 import type { Student } from "../session/sessionApi";
@@ -125,7 +125,7 @@ function Records({ student, history, school }: { student: Student; history: Hist
         </dl>
         <p className="hint">
           직접 입력한 값이며 학교 학적과 다를 수 있습니다. 목표 직무는 <Link to={paths.history}>내 이력</Link>에서
-          {!student.isSynthetic && <>, 트랙은 <Link to={paths.tracks}>트랙 조합</Link>에서</>}
+          {ownsProfile(student) && <>, 트랙은 <Link to={paths.tracks}>트랙 조합</Link>에서</>}
           {canEditAcademics(student) && <>, 입학 연도와 졸업 점검에 쓰는 값은 <Link to={`${paths.roadmap}#${ACADEMICS_ID}`}>로드맵의 졸업 점검</Link>에서</>} 바꿀 수 있습니다.
         </p>
         {!student.isSynthetic && <p className="hint">서비스를 운영하는 사람에게는 학생들의 로드맵과 화면 사용을 모아 센 수만 보이고, 이름, 아이디, 성적은 보이지 않습니다.</p>}

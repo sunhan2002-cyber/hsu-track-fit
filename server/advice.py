@@ -128,9 +128,9 @@ def _courses(conn, scope, focus, asked, liked, goals, on):
     return sorted(ranked, key=lambda r: (r["tier"], -r["score"], r["code"])), mine, plan
 
 
-def _programs(conn, mine, plan, asked, goals, now):
-    result = []
-    for program in program_catalog.recommend(mine, plan["activities"] if plan else [], program_catalog.listing(conn)):
+def _programs(conn, scope, mine, plan, asked, goals, now):
+    result, college = [], sessions.student(conn, scope.student_id).get("collegeId")
+    for program in program_catalog.recommend(mine, plan["activities"] if plan else [], program_catalog.listing(conn), college):
         closes = (program["application"] or {}).get("closesAt")
         if closes and closes <= now:
             continue
@@ -214,7 +214,7 @@ def answer(path, scope, policy, clock, body, on, model_call=None):
         courses, mine, plan = _courses(conn, scope, focus, topic, liked, goals, on) if focus != "program" else ([], saved, None)
         if focus == "program":
             plan = roadmaps.main(conn, scope)
-        programs = _programs(conn, mine, plan, topic, goals, clock().isoformat()) if focus in ("program", "any") else []
+        programs = _programs(conn, scope, mine, plan, topic, goals, clock().isoformat()) if focus in ("program", "any") else []
     rows, ids = _rows(courses, programs)
     mode, notice, usage, summary, picks = "rules", None, None, None, None
     if body["useAi"] and rows:

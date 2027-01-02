@@ -183,7 +183,7 @@ function Fixes({ issueKey, fixes, roadmapId, items, disabled, onApply, onPass }:
             <ul>
               {fix.changes.map((item, index) => (
                 <li key={index}>
-                  {item.text}
+                  {item.text !== fix.title && item.text}
                   <small>{item.note}</small>
                 </li>
               ))}

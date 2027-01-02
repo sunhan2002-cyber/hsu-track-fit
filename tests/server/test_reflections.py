@@ -200,7 +200,7 @@ class EffectTests(ReflectionCase):
         self.assertEqual({"V024921", "V022912"}, set(ups))
         self.assertLess(ups["V022912"]["after"], ups["V022912"]["before"])
         self.assertEqual(["'데이터통신'에서 잘 맞은 과제(40%)"], ups["V022912"]["notes"])
-        self.assertEqual(["V022911", "GEN9102"], [r["courseId"] for r in told["down"]])
+        self.assertEqual(["V022911"], [r["courseId"] for r in told["down"]])
         self.assertGreater(told["down"][0]["after"], told["down"][0]["before"])
         # 앞 학기의 소감은 이 학기의 변화가 아니다. 그 학기를 고르면 나온다.
         self.assertNotIn("V022913", [r["courseId"] for r in told["down"]])
@@ -228,12 +228,12 @@ class EffectTests(ReflectionCase):
         self.assertLessEqual(fallen["before"], term_review.LISTED)
 
     def test_many_changes_are_counted_and_a_broken_engine_is_said(self):
-        self.reflect("V022921", "good", disliked=["exam"])
+        self.reflect("V022921", disliked=["exam", "presentation"])
+        whole = self.effect()
         with patch("server.term_review.SHOWN", 1):
             short = self.effect()
-        self.assertEqual((["V022911"], 1), ([r["courseId"] for r in short["down"]], short["more"]))  # 자리가 그대로인 과목은 뒤에 둔다.
-        same = self.effect()["down"][1]
-        self.assertEqual(("GEN9102", same["after"]), (same["courseId"], same["before"]))
+        self.assertEqual(([whole["down"][0]], len(whole["down"]) - 1), (short["down"], short["more"]))
+        self.assertGreater(short["more"], 0)
         self.shutdown()
         cookie, self.boot_engine = self.client.cookies["trackfit_session"], None
 
@@ -330,6 +330,7 @@ class DemoTests(ServerCase):
         self.assertEqual("good", saved["courses"][0]["reflection"]["feeling"])
         effect = self.ok(client.get("/api/reflections/effect", params={"term": COURSE["term"]}))
         self.assertEqual((None, "ready"), (effect["options"], effect["engineStatus"]))
-        # 이미 맨 앞이라 자리는 그대로여도 더해진 근거는 보여 준다.
-        kept = next(r for r in effect["up"] if r["before"] == r["after"])
-        self.assertEqual((1, ["'합성 교양 글쓰기'에서 잘 맞은 발표(수업목표)"]), (kept["after"], kept["notes"]))
+        # 이미 맨 앞이던 과목은 근거가 더해져도 자리가 그대로라 적지 않는다. 근거는 추천에 나온다.
+        general = [r for r in self.ok(client.get("/api/recommendations"))["courses"] if r["kind"] == "general"]
+        self.assertEqual([{"effect": "up", "text": "'합성 교양 글쓰기'에서 잘 맞은 발표(수업목표)"}], general[0]["notes"])
+        self.assertNotIn(general[0]["courseId"], [r["courseId"] for r in effect["up"]])

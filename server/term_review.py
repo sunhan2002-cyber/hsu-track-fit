@@ -18,7 +18,7 @@ def _places(rows):
 
 
 def _changes(past, now):
-    """이 학기 때문에 근거가 바뀐 과목 (앞으로 온 것, 뒤로 간 것). 자리가 그대로인 과목은 각각 뒤에 둔다.
+    """이 학기 때문에 근거와 자리가 바뀐 과목 (앞으로 온 것, 뒤로 간 것).
 
     다른 과목이 움직여 밀려나기만 한 것은 이유가 없으므로 적지 않는다.
     """
@@ -26,16 +26,16 @@ def _changes(past, now):
     for row in now:
         code = row["courseId"]
         was, place, notes = before.get(code), after.get(code), [note for note in row["notes"] if note not in old.get(code, [])]
-        if was is None and place is None:
+        if was == place:
             continue
         ups = sum(1 if note["effect"] == "up" else -1 for note in notes)
-        moved = 0 if was == place else -1 if place is None or was is not None and place > was else 1
+        later = place is None or was is not None and place > was
         change = {**{key: row[key] for key in ("courseId", "title", "kind", "reason")}, "before": was, "after": place, "notes": [note["text"] for note in notes]}
-        if moved >= 0 and (ups > 0 or code not in old):  # 듣는 중이던 과목이 미이수로 남으면 다시 후보가 된다.
+        if not later and (ups > 0 or code not in old):  # 듣는 중이던 과목이 미이수로 남으면 다시 후보가 된다.
             up.append(change)
-        elif moved <= 0 and ups < 0:
+        elif later and ups < 0:
             down.append(change)
-    return (sorted(up, key=lambda row: (row["before"] == row["after"], row["after"])), sorted(down, key=lambda row: (row["before"] == row["after"], row["before"])))
+    return sorted(up, key=lambda row: row["after"]), sorted(down, key=lambda row: row["before"])
 
 
 def _areas(past, now):

@@ -74,8 +74,8 @@ function Entrance({ demo, onRegistered }: { demo: boolean; onRegistered(studentI
           <span>
             트랙 <b>fit</b>
           </span>
-          <h2>나의 로드맵 시작하기</h2>
-          <p>계정에 로그인해 나의 학업 계획을 이어가세요.</p>
+          <h2>{demo ? "가상 학생으로 둘러보기" : "나의 로드맵 시작하기"}</h2>
+          <p>{demo ? "가입하지 않고 트랙 fit의 모든 화면을 써 볼 수 있습니다." : "계정에 로그인해 나의 학업 계획을 이어가세요."}</p>
         </header>
         {state.status === "checking" && <p role="status">세션을 확인하는 중…</p>}
         {state.status === "error" && (

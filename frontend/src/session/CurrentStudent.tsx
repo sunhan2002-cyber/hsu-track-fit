@@ -37,24 +37,39 @@ export function CurrentStudent() {
           </button>
         </p>
       ) : (
-        <dl className="meta" data-testid="student-profile" data-student-id={profile.value.studentId}>
-          <dt>학생 ID</dt>
-          <dd>{profile.value.studentId}</dd>
-          <dt>자료 구분</dt>
-          <dd>{studentText.kind(profile.value)}</dd>
-          <dt>입학·학년</dt>
-          <dd>
-            {studentText.cohort(profile.value)} · {studentText.year(profile.value)}
-          </dd>
-          <dt>현재 학기</dt>
-          <dd>{studentText.term(profile.value)}</dd>
-          <dt>단과대학</dt>
-          <dd>{studentText.college(profile.value)}</dd>
-          <dt>트랙</dt>
-          <dd>{studentText.tracks(profile.value)}</dd>
-          <dt>목표 직무</dt>
-          <dd>{studentText.goal(profile.value)}</dd>
-        </dl>
+        <>
+          {profile.value.demo && (
+            <p>
+              <b>{profile.value.demo.title}</b> {profile.value.demo.story}
+            </p>
+          )}
+          <dl className="meta" data-testid="student-profile" data-student-id={profile.value.studentId}>
+            {!profile.value.demo && (
+              <>
+                <dt>학생 ID</dt>
+                <dd>{profile.value.studentId}</dd>
+                <dt>자료 구분</dt>
+                <dd>{studentText.kind(profile.value)}</dd>
+              </>
+            )}
+            <dt>입학·학년</dt>
+            <dd>
+              {studentText.cohort(profile.value)} · {studentText.year(profile.value)}
+            </dd>
+            <dt>현재 학기</dt>
+            <dd>{studentText.term(profile.value)}</dd>
+            <dt>단과대학</dt>
+            <dd>{studentText.college(profile.value)}</dd>
+            <dt>트랙</dt>
+            <dd>{studentText.tracks(profile.value)}</dd>
+            {!profile.value.demo && (
+              <>
+                <dt>목표 직무</dt>
+                <dd>{studentText.goal(profile.value)}</dd>
+              </>
+            )}
+          </dl>
+        </>
       )}
     </section>
   );

@@ -108,7 +108,8 @@ def course_candidates(conn, scope, engine, on, checked, mine, plan, told, **opti
 
 def evaluate(conn, scope, engine, on):
     checked, mine = graduation.evaluate(conn, scope), history.get(conn, scope)
-    synthetic = _synthetic(sessions.student(conn, scope.student_id))
+    student = sessions.student(conn, scope.student_id)
+    synthetic = _synthetic(student)
     roadmap_id = checked["basis"]["roadmapId"]
     plan=roadmaps.get(conn,scope,roadmap_id) if roadmap_id else None
     told = reflections.rows(conn, scope, mine)
@@ -116,7 +117,7 @@ def evaluate(conn, scope, engine, on):
     listing=program_catalog.listing(conn)
     checked_on=max((p['source']['checkedOn'] for p in listing),default='')
     wanted={**mine,'interests':[*mine['interests'],*(row['topic'] for row in told if row['topic'])]}  # 더 배우고 싶다고 적은 주제도 관심 분야다.
-    programs=sorted(program_catalog.recommend(wanted,plan['activities'] if plan else [],listing),key=lambda p:(-p['relevanceScore'],p['id']))
+    programs=sorted(program_catalog.recommend(wanted,plan['activities'] if plan else [],listing,student.get('collegeId')),key=lambda p:(-p['relevanceScore'],p['id']))
     if synthetic:
         programs.append({'id':'SYN-SPEECH-LAB','title':'발표 실습 워크숍','organizer':'합성 시연 기관','eligibility':'all',
                          'tags':['presentation','collaboration'],'points':20,'application':{'opensAt':'2026-12-24T09:00:00+09:00','closesAt':'2027-01-04T18:00:00+09:00'},

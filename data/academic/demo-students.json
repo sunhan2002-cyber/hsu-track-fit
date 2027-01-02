@@ -1,0 +1,192 @@
+{
+  "term": "2026-2",
+  "description": "시연(?demo=1)에서 고르는 가상 학생 세 명. 이름, 성적, 포인트, 소감, 계획은 모두 지어낸 것이고 실제 학생의 기록이 아니다. 전공 과목의 코드, 이름, 학점은 track-facts-2026.json의 공식 교육과정과 같다. 교양은 학교 안내(https://www.hansung.ac.kr/bbs/hansung/2127/63121/download.do)에 나오는 과목 이름에 앱이 붙인 코드(SYN-GE)를 썼다. courses의 한 줄은 [학기, 과목코드, 과목명, 학점, 이수구분, 트랙(1·2), 등급]이고 awards의 한 줄은 [비교과, 포인트, 받은 날]이다.",
+  "students": [
+    {
+      "title": "1학년, 트랙을 고르기 전",
+      "story": "한 해 성적과 관심 분야만 있습니다. 진로 검사로 끌리는 일을 고르고, 트랙 조합을 비교해 첫 로드맵을 만들어 보세요.",
+      "profile": {
+        "studentId": "SYN-HSU-Y1", "cohortYear": 2026, "year": 1, "collegeId": "IT공과대학", "trackNames": [], "trackIds": [],
+        "primaryTrackCode": null, "secondaryTrackCode": null, "trackMappingStatus": "not_selected", "programPath": null, "graduationMonth": 203002
+      },
+      "goal": null,
+      "interests": ["데이터", "앱 서비스", "심리"],
+      "courses": [
+        ["2026-1", "CTE0001", "컴퓨터프로그래밍", 3, "major_basic", null, "B+"],
+        ["2026-1", "SYN-GE-01", "사고와 표현", 3, "liberal_required", null, "A0"],
+        ["2026-1", "SYN-GE-02", "영어커뮤니케이션 독해·작문", 2, "liberal_required", null, "B+"],
+        ["2026-1", "SYN-GE-04", "AI와 SW 기초", 3, "liberal_required", null, "A0"],
+        ["2026-1", "SYN-GE-07", "영화로 보는 사회이슈", 3, "liberal_distribution", null, "A+"],
+        ["2026-2", "CTE0002", "웹프로그래밍기초", 3, "major_basic", null, "A+"],
+        ["2026-2", "CTS0018", "비즈니스 애널리틱스의 이해", 3, "major_basic", null, "A0"],
+        ["2026-2", "SYN-GE-03", "영어커뮤니케이션 청취·회화", 2, "liberal_required", null, "A0"],
+        ["2026-2", "SYN-GE-05", "한성 이마기난스", 3, "liberal_required", null, "A+"],
+        ["2026-2", "SYN-GE-08", "20대의 심리학", 3, "liberal_distribution", null, "B+"]
+      ],
+      "awards": [["독서 토론 모임", 40, "2026-10-29"], ["신입생 전공 탐색 모임", 60, "2026-05-14"]],
+      "activities": [],
+      "reflections": [
+        {"term": "2026-2", "courseCode": "CTE0002", "feeling": "good", "liked": ["assignment"], "topic": "앱 서비스"},
+        {"term": "2026-1", "courseCode": "CTE0001", "feeling": "neutral", "disliked": ["exam"]}
+      ],
+      "plans": [],
+      "portfolio": null
+    },
+    {
+      "title": "2학년, 계획을 고쳐야 하는 학생",
+      "story": "웹공학트랙과 빅데이터트랙의 로드맵이 있습니다. 빠진 전공필수와 순서가 바뀐 과목을 수정안으로 고치고, 상담 자료를 뽑아 보세요.",
+      "profile": {
+        "studentId": "SYN-HSU-Y2", "cohortYear": 2025, "year": 2, "collegeId": "IT공과대학", "trackNames": ["웹공학트랙", "빅데이터트랙"], "trackIds": ["V024", "V022"],
+        "primaryTrackCode": "V024", "secondaryTrackCode": "V022", "trackMappingStatus": "mapped", "programPath": "regular_dual", "graduationMonth": 202902,
+        "courseTracks": {"V020012": 2, "V020013": 1, "V020026": 2, "V020038": 1, "V022003": 2}
+      },
+      "goal": "서버 개발자",
+      "interests": ["데이터", "웹 서비스"],
+      "courses": [
+        ["2025-1", "CTE0001", "컴퓨터프로그래밍", 3, "major_basic", 2, "A0"],
+        ["2025-1", "SYN-GE-01", "사고와 표현", 3, "liberal_required", null, "B+"],
+        ["2025-1", "SYN-GE-02", "영어커뮤니케이션 독해·작문", 2, "liberal_required", null, "B0"],
+        ["2025-1", "SYN-GE-04", "AI와 SW 기초", 3, "liberal_required", null, "A+"],
+        ["2025-1", "SYN-GE-07", "영화로 보는 사회이슈", 3, "liberal_distribution", null, "B+"],
+        ["2025-2", "CTE0002", "웹프로그래밍기초", 3, "major_basic", 1, "A+"],
+        ["2025-2", "V020004", "프로그래밍랩", 3, "major_elective", 1, "A0"],
+        ["2025-2", "SYN-GE-03", "영어커뮤니케이션 청취·회화", 2, "liberal_required", null, "B+"],
+        ["2025-2", "SYN-GE-05", "한성 이마기난스", 3, "liberal_required", null, "A0"],
+        ["2025-2", "SYN-GE-08", "20대의 심리학", 3, "liberal_distribution", null, "B0"],
+        ["2026-1", "V020001", "객체지향언어1", 3, "major_elective", 1, "B+"],
+        ["2026-1", "V020002", "자료구조", 3, "major_elective", 2, "B0"],
+        ["2026-1", "V020006", "확률및통계", 3, "major_elective", 2, "B+"],
+        ["2026-1", "SYN-GE-10", "논리적 사고와 토의 토론", 3, "liberal_distribution", null, "A0"],
+        ["2026-1", "SYN-GE-06", "삶과 꿈", 3, "liberal_distribution", null, "A+"],
+        ["2026-2", "V024003", "웹프로그래밍", 3, "major_required", 1, "A0"],
+        ["2026-2", "V020010", "알고리즘", 3, "major_elective", 2, "B+"],
+        ["2026-2", "V020011", "오픈소스소프트웨어", 3, "major_elective", 1, "A+"],
+        ["2026-2", "SYN-GE-09", "생성형 AI와 디자인씽킹", 3, "liberal_distribution", null, "B+"]
+      ],
+      "awards": [["데이터 분석 경진대회", 120, "2026-11-20"], ["취업 역량 강화 캠프", 80, "2026-09-11"], ["글쓰기 상담 프로그램", 40, "2025-10-30"], ["신입생 전공 탐색 모임", 60, "2025-05-08"]],
+      "activities": [
+        {"type": "certificate", "title": "SQLD", "term": "2026-2"},
+        {"type": "portfolio", "title": "학과 공지 알림 서비스", "term": "2026-2", "summary": "웹프로그래밍 수업에서 네 명이 함께 만들었습니다. 서버와 데이터베이스를 맡았습니다.", "skill": "collaboration", "level": "demonstrated"}
+      ],
+      "reflections": [
+        {"term": "2026-2", "courseCode": "V024003", "feeling": "good", "liked": ["assignment", "collaboration"], "topic": "데이터", "note": "팀 과제로 서버를 맡았을 때 가장 재미있었다."},
+        {"term": "2026-2", "courseCode": "V020010", "feeling": "bad", "disliked": ["exam"]},
+        {"term": "2026-2", "courseCode": "V020011", "feeling": "good", "liked": ["assignment"]},
+        {"term": "2026-2", "courseCode": "SYN-GE-09", "feeling": "neutral"}
+      ],
+      "plans": [
+        {
+          "name": "서버 개발자로 취업",
+          "courses": [
+            ["2027-1", "V024004"], ["2027-1", "V022003"], ["2027-1", "V020013"],
+            ["2027-2", "V020012"], ["2027-2", "V024005"], ["2027-2", "V022004"], ["2027-2", "V020038"],
+            ["2028-1", "V020026"], ["2028-1", "V024006"], ["2028-1", "V022005"], ["2028-1", "V024008"],
+            ["2028-2", "V024009"]
+          ],
+          "activities": [
+            {"kind": "program", "title": "현직자 직무 특강", "term": "2027-1", "points": 50}, {"kind": "external", "title": "정보처리기사 필기 준비", "term": "2027-1"},
+            {"kind": "program", "title": "SW 경진대회", "term": "2027-2", "points": 120}, {"kind": "system", "title": "IPP 현장실습", "term": "2028-1"},
+            {"kind": "after", "title": "웹 서비스 회사에서 서버 개발자로 일한다.", "term": "G1"}, {"kind": "after", "title": "대용량 데이터를 다루는 서비스의 서버를 맡는다.", "term": "G3"}
+          ]
+        }
+      ],
+      "portfolio": null
+    },
+    {
+      "title": "3학년, 졸업까지 두 학기 남은 학생",
+      "story": "취업과 대학원 진학의 두 계획이 있습니다. 남은 졸업 요건과 로드맵 현황을 보고, 계획을 나란히 비교하고, 포트폴리오를 확인해 보세요.",
+      "profile": {
+        "studentId": "SYN-HSU-Y3", "cohortYear": 2024, "year": 3, "collegeId": "미래융합사회과학대학", "trackNames": ["기업경영트랙", "비즈니스애널리틱스트랙"], "trackIds": ["R019", "R01G"],
+        "primaryTrackCode": "R019", "secondaryTrackCode": "R01G", "trackMappingStatus": "mapped", "programPath": "regular_dual", "graduationMonth": 202802,
+        "courseTracks": {"R010064": 2, "R019006": 1}
+      },
+      "goal": "마케팅 분석가",
+      "interests": ["마케팅", "데이터 분석", "소비자 심리"],
+      "courses": [
+        ["2024-1", "CTS0009", "경영학의 이해", 3, "major_basic", 1, "A0"],
+        ["2024-1", "M020037", "비즈니스 데이터 사이언스", 3, "major_elective", 2, "B+"],
+        ["2024-1", "SYN-GE-01", "사고와 표현", 3, "liberal_required", null, "B+"],
+        ["2024-1", "SYN-GE-02", "영어커뮤니케이션 독해·작문", 2, "liberal_required", null, "A0"],
+        ["2024-1", "SYN-GE-04", "AI와 SW 기초", 3, "liberal_required", null, "B+"],
+        ["2024-1", "SYN-GE-07", "영화로 보는 사회이슈", 3, "liberal_distribution", null, "A+"],
+        ["2024-2", "CTS0018", "비즈니스 애널리틱스의 이해", 3, "major_basic", 2, "A+"],
+        ["2024-2", "M020022", "통계로 읽어보는 빅데이터", 3, "major_elective", 2, "B+"],
+        ["2024-2", "SYN-GE-03", "영어커뮤니케이션 청취·회화", 2, "liberal_required", null, "B+"],
+        ["2024-2", "SYN-GE-05", "한성 이마기난스", 3, "liberal_required", null, "A0"],
+        ["2024-2", "SYN-GE-08", "20대의 심리학", 3, "liberal_distribution", null, "A0"],
+        ["2024-2", "SYN-GE-06", "삶과 꿈", 3, "liberal_distribution", null, "A+"],
+        ["2025-1", "R010013", "재무관리", 3, "major_elective", 1, "B0"],
+        ["2025-1", "R010056", "조직행동론", 3, "major_elective", 1, "A0"],
+        ["2025-1", "R010018", "기업윤리", 3, "major_elective", 1, "B+"],
+        ["2025-1", "R010061", "경영정보학원론", 3, "major_elective", 2, "A0"],
+        ["2025-1", "R010114", "비즈니스 애널리틱스 개론", 3, "major_elective", 2, "A+"],
+        ["2025-1", "SYN-GE-10", "논리적 사고와 토의 토론", 3, "liberal_distribution", null, "B+"],
+        ["2025-2", "R019003", "인적자원관리론", 3, "major_required", 1, "A0"],
+        ["2025-2", "R01G012", "경영데이터 베이스론", 3, "major_required", 2, "A+"],
+        ["2025-2", "R010057", "마케팅원론", 3, "major_elective", 1, "A0"],
+        ["2025-2", "R010014", "회계원리", 3, "major_elective", 1, "B0"],
+        ["2025-2", "R010063", "기업가정신", 3, "major_elective", 2, "B+"],
+        ["2025-2", "SYN-GE-09", "생성형 AI와 디자인씽킹", 3, "liberal_distribution", null, "A0"],
+        ["2026-1", "R019004", "유통관리론", 3, "major_required", 1, "B+"],
+        ["2026-1", "R019005", "경영전략", 3, "major_required", 1, "A0"],
+        ["2026-1", "R01G013", "비즈니스 애널리틱스 응용", 3, "major_required", 2, "A+"],
+        ["2026-1", "R010065", "하이테크마케팅", 3, "major_elective", 2, "A0"],
+        ["2026-1", "R010109", "사회과학 프리인턴십", 3, "major_elective", 1, "A0"],
+        ["2026-2", "R019007", "마케팅커뮤니케이션", 3, "major_required", 1, "A+"],
+        ["2026-2", "R01G016", "마케팅데이터분석", 3, "major_required", 2, "A0"],
+        ["2026-2", "R010059", "소비자행동론", 3, "major_elective", 1, "A+"],
+        ["2026-2", "R010115", "비즈니스 데이터마이닝 캡스톤디자인", 3, "major_elective", 2, "A0"]
+      ],
+      "awards": [
+        ["마케팅 데이터 분석 공모전", 150, "2026-11-27"], ["모의 면접 프로그램", 60, "2026-10-08"], ["현직자 직무 특강", 50, "2026-05-21"], ["빅데이터 분석 캠프", 120, "2025-08-22"],
+        ["리더십 워크숍", 80, "2025-05-16"], ["토익 집중 과정", 100, "2024-12-13"], ["신입생 전공 탐색 모임", 60, "2024-05-09"]
+      ],
+      "activities": [
+        {"type": "certificate", "title": "데이터분석준전문가(ADsP)", "term": "2026-1"},
+        {"type": "certificate", "title": "사회조사분석사 2급", "term": "2025-2"},
+        {"type": "portfolio", "title": "동네 카페 매출 데이터 분석", "term": "2026-2", "summary": "캡스톤디자인에서 카페 세 곳의 매출로 요일과 날씨의 영향을 분석해 할인 행사를 제안했습니다.", "skill": "research", "level": "demonstrated"},
+        {"type": "club", "title": "광고 기획 동아리", "term": "2025-2", "summary": "학교 축제 홍보물을 기획하고 반응을 정리해 발표했습니다.", "skill": "presentation", "level": "demonstrated"}
+      ],
+      "reflections": [
+        {"term": "2026-2", "courseCode": "R010115", "feeling": "good", "liked": ["collaboration", "assignment"], "topic": "데이터 분석"},
+        {"term": "2026-2", "courseCode": "R010059", "feeling": "good", "liked": ["presentation"], "topic": "소비자 심리"},
+        {"term": "2026-2", "courseCode": "R019007", "feeling": "good", "liked": ["presentation"]},
+        {"term": "2025-1", "courseCode": "R010013", "feeling": "bad", "disliked": ["exam"]}
+      ],
+      "plans": [
+        {
+          "name": "마케팅 분석가로 취업",
+          "courses": [
+            ["2027-1", "R019011"], ["2027-1", "R019012"], ["2027-1", "R019006"], ["2027-1", "R01G011"], ["2027-1", "R01G014"],
+            ["2027-2", "R01G015"], ["2027-2", "R010064"], ["2027-2", "R019009"]
+          ],
+          "activities": [
+            {"kind": "program", "title": "취업 포트폴리오 특강", "term": "2027-1", "points": 60}, {"kind": "program", "title": "채용 연계형 인턴 설명회", "term": "2027-1", "points": 40},
+            {"kind": "external", "title": "빅데이터분석기사 실기", "term": "2027-1"}, {"kind": "external", "title": "하반기 공개채용 지원", "term": "2027-2"},
+            {"kind": "after", "title": "온라인 쇼핑 회사에서 마케팅 데이터를 분석한다.", "term": "G1"}, {"kind": "after", "title": "데이터분석전문가(ADP) 자격을 딴다.", "term": "G2"},
+            {"kind": "after", "title": "분석 결과로 상품을 기획하는 팀으로 옮긴다.", "term": "G4"}
+          ]
+        },
+        {
+          "name": "대학원 진학",
+          "courses": [
+            ["2027-1", "R019011"], ["2027-1", "R019012"], ["2027-1", "R01G011"], ["2027-1", "R01G014"],
+            ["2027-2", "R01G015"], ["2027-2", "R019009"], ["2027-2", "R010064"], ["2027-2", "R010016"]
+          ],
+          "activities": [
+            {"kind": "external", "title": "학부 연구생 지원", "term": "2027-1"}, {"kind": "external", "title": "대학원 전기 모집 지원", "term": "2027-2"},
+            {"kind": "after", "title": "경영학 석사과정에서 소비자 데이터를 연구한다.", "term": "G1"}, {"kind": "after", "title": "석사 논문을 쓴다.", "term": "G2"}
+          ]
+        }
+      ],
+      "portfolio": {
+        "intro": "소비자의 행동을 숫자로 읽고 말로 풀어내는 마케팅 분석가를 준비합니다.",
+        "entries": [
+          {"record": "동네 카페 매출 데이터 분석", "text": "카페 세 곳의 석 달 매출을 요일, 날씨, 행사로 나누어 분석했습니다. 비 오는 날 오후의 할인을 제안했고, 한 곳이 실제로 해 보기로 했습니다."},
+          {"record": "R010059", "text": "대학생의 간편식 구매 이유를 설문으로 조사해 발표했습니다. 질문의 순서에 따라 답이 달라지는 것을 보고 설문을 다시 설계했습니다."},
+          {"record": "광고 기획 동아리", "text": "축제 홍보물 두 가지를 만들어 반응을 견주고, 다음 행사의 안내 방식을 바꾸자고 제안했습니다."}
+        ]
+      }
+    }
+  ]
+}

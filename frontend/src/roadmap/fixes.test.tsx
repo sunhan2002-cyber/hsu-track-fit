@@ -49,7 +49,7 @@ function problems(rows: readonly Row[]): Issue[] {
           terms: [{ term: "2027-2", before: 3, after: 3 }, { term: "2028-2", before: 2, after: 5 }],
           requirement: { label: "제1트랙 전공필수", minimum: 15, before: 12, after: 15 },
         }),
-        fix("B", "2028년 2학기에 필수 실습 넣기", [change("add", "C-MUST", null, null, "2028-2")], { solved: false, newIssues: ["새 문제입니다."] }),
+        fix("B", "2028년 2학기에 필수 실습 넣기", [{ ...change("add", "C-MUST", null, null, "2028-2"), text: "2028년 2학기에 필수 실습 넣기" }], { solved: false, newIssues: ["새 문제입니다."] }),
       ],
     }),
   ];
@@ -142,6 +142,7 @@ describe("계획 문제와 수정안", () => {
     expect(screen.getByTestId("issues").textContent).toContain("제1트랙 전공필수가 모자랍니다.");
     expect(within(screen.getByTestId("issues")).getByRole("link", { name: "공식 안내 열기" }).getAttribute("href")).toBe("https://www.hansung.ac.kr/curriculum");
     expect(option("A").textContent).toMatch(/2027년 2학기3학점 그대로.*2028년 2학기2학점에서 5학점으로.*제1트랙 전공필수12학점에서 15학점으로 \(기준 15학점\).*적용하면 이 문제가 사라집니다/);
+    expect(option("B").textContent!.split("2028년 2학기에 필수 실습 넣기")).toHaveLength(2); // 바꿀 것이 하나면 제목과 같은 말을 다시 적지 않는다
     expect(option("B").textContent).toMatch(/적용해도 이 문제의 일부가 남습니다.*새로 생기는 문제: 새 문제입니다/);
 
     click(applyA);

@@ -8,7 +8,8 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend ./
-RUN npm run build
+# 만들다 만 실험 메뉴(/lab)는 배포본에 넣지 않는다.
+RUN VITE_ENABLE_LAB=false npm run build
 
 FROM python:3.12-slim AS server
 WORKDIR /app

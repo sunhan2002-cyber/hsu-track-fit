@@ -56,8 +56,8 @@ export function Recommendations({ profile, load = loadDemoRecommendations, notic
   return <section className="recommendation" aria-labelledby="recommendation-title">
     <header className="section-head">
       <h2 id="recommendation-title">내 이력으로 고른 기본 추천</h2>
-      {/* 실제 계정의 내부 번호는 학생에게 뜻이 없어 적지 않는다. 가상 학생은 지금 누구인지 알 수 있게 적는다. */}
-      <p className="sub">{profile.studentId.startsWith("SYN-") && `학생 ${profile.studentId} · `}현재 목표 {profile.goal || "미정"}</p>
+      {/* 내부 번호는 학생에게 뜻이 없어 적지 않는다. 개발용 학생만 지금 누구인지 알 수 있게 적는다. */}
+      <p className="sub">{profile.studentId.startsWith("SYN-STU-") && `학생 ${profile.studentId} · `}현재 목표 {profile.goal || "미정"}</p>
     </header>
     {notice}
     {!data.state ? <p role="status">추천 자료를 불러오고 있습니다…</p>

@@ -14,12 +14,12 @@ MAX_PLANS = 10
 
 
 def dataset(conn, scope=None):
-    """scope를 주면 그 학생과 그 학생이 직접 적은 과목까지 넣는다. 주지 않으면 가상 학생만 있고 누구의 직접 입력 과목도 넣지 않는다."""
+    """scope를 주면 그 학생과 그 학생이 직접 적은 과목까지 넣는다. 주지 않으면 고를 수 있는 가상 학생만 있고 누구의 직접 입력 과목도 넣지 않는다."""
     def rows(table, *args):
         return [json.loads(r["record_json"]) for r in conn.execute(f"SELECT record_json FROM {table} ORDER BY rowid", args)]
     data = course_catalog.shared(conn)["data"]
     if not scope:
-        return {**data, "students": rows("students WHERE is_synthetic = 1")}
+        return {**data, "students": rows("students WHERE is_synthetic = 1 AND json_extract(record_json, '$.demo.id') IS NULL")}
     own = rows("courses WHERE course_id IN (SELECT course_id FROM custom_courses WHERE owner_id = ? AND student_id = ?)", scope.owner_id, scope.student_id)
     return {**data, "students": [sessions.student(conn, scope.student_id)], "courses": [*data["courses"], *own]}
 

@@ -90,10 +90,15 @@ def is_account(conn,scope):
     return conn.execute('SELECT 1 FROM accounts WHERE owner_id=?',(scope.owner_id,)).fetchone() is not None
 
 
+def owns_profile(conn,scope):
+    """학적을 혼자 쓰는지. 가입한 계정이거나, 시연마다 따로 만든 가상 학생이다. 나머지 가상 학생의 학적은 모든 시연이 함께 쓴다."""
+    return is_account(conn,scope) or 'id' in (sessions.student(conn,scope.student_id).get('demo') or {})
+
+
 def update_academics(conn, scope, body):
     """졸업 규칙을 고르는 값만 바꾼다. 모두 학생이 직접 고른 값이며 학교가 확인한 학적이 아니다."""
     sessions.expect_student(scope, body.studentId)
-    if not is_account(conn, scope):  # 가상 학생의 학적은 모든 시연 세션이 함께 쓴다.
+    if not owns_profile(conn, scope):
         raise ApiError(403, 'ACCOUNT_ONLY', '가입한 계정에서만 학적 정보를 고칠 수 있습니다.')
     with db.transaction(conn):
         record = {**sessions.student(conn, scope.student_id), **body.model_dump(exclude={'studentId'})}

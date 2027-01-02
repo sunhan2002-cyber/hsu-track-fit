@@ -4719,7 +4719,7 @@
             "type": "string"
           },
           "up": {
-            "description": "근거가 더해진 과목. 자리가 그대로인 과목은 뒤에 온다.",
+            "description": "근거가 더해져 자리가 앞으로 온 과목",
             "items": {
               "$ref": "#/components/schemas/RankChange"
             },
