@@ -1,6 +1,6 @@
 """로드맵 공개, 찾기, 가져오기. 학생이 계획한 것만 공개하고, 누가 공개했는지와 이수한 과목은 어디에도 싣지 않는다.
 
-학교 교육과정으로 만든 트랙 추천 로드맵을 함께 찾아 준다. 시연 계정이 공개한 것은 그 시연 안에서만 보인다. AI를 쓰지 않는다.
+학교 교육과정으로 만든 트랙 추천 로드맵과 센터가 올린 로드맵(materials.py)을 함께 찾아 준다. 시연 계정이 공개하거나 올린 것은 그 시연 안에서만 보인다. AI를 쓰지 않는다.
 """
 from functools import lru_cache
 from itertools import count
@@ -34,7 +34,7 @@ def _tracks(student):
 # --- 학교 교육과정으로 만든 추천 로드맵 ---
 
 @lru_cache(maxsize=512)
-def _school(codes):
+def school(codes):
     """트랙 하나나 둘의 추천 로드맵. 과목 표가 없는 트랙이거나 함께 고를 수 없는 두 트랙이면 None이다."""
     facts = load_facts()["byCode"]
     if any(code not in facts for code in codes) or len(codes) == 2 and check_pair(*codes)["status"] == "blocked":
@@ -67,7 +67,7 @@ _SORTS = {"imports": lambda row: (row["imports"], row["views"], row["published_a
 
 def _visible(conn, scope):
     """이 사람에게 보이는 공개 로드맵. 많이 가져간 순서다. 내가 신고한 것과 신고가 모인 것은 빠지고, 내가 공개한 것은 언제나 보인다."""
-    rows = [{**row, "mine": row["owner_id"] == scope.owner_id, "hidden": row["reports"] >= HIDDEN_AFTER, "record": json.loads(row["record_json"])} for row in conn.execute(
+    rows = [{**row, "kind": "student", "mine": row["owner_id"] == scope.owner_id, "hidden": row["reports"] >= HIDDEN_AFTER, "record": json.loads(row["record_json"])} for row in conn.execute(
         "SELECT s.*, EXISTS (SELECT 1 FROM accounts a WHERE a.owner_id = s.owner_id) AS by_account, count(u.owner_id) AS views, "
         "coalesce(sum(u.imported), 0) AS imports, coalesce(sum(u.reported), 0) AS reports, coalesce(max(u.owner_id = ? AND u.reported), 0) AS declined "
         "FROM shared_roadmaps s LEFT JOIN shared_roadmap_uses u USING (share_id) GROUP BY s.share_id", (scope.owner_id,))]
@@ -75,25 +75,35 @@ def _visible(conn, scope):
     return [{**row, "popular": n < MAX_POPULAR and row["imports"] > 0} for n, row in enumerate(seen)]
 
 
-_UNSHARED = {"mine": False, "hidden": False, "popular": False, "views": 0, "imports": 0, "published_at": None, "roadmap_id": None}
+# --- 센터가 올린 로드맵 ---
+
+def center(conn, scope, share_id=None):
+    """센터가 올린 로드맵. 많이 가져간 순서다. share_id를 주면 그 로드맵만 찾는다."""
+    return [{**row, "kind": "center", "mine": row["owner_id"] == scope.owner_id, "record": json.loads(row["record_json"])} for row in conn.execute(
+        "SELECT c.*, count(u.owner_id) AS views, coalesce(sum(u.imported), 0) AS imports FROM center_roadmaps c LEFT JOIN center_roadmap_uses u USING (share_id) "
+        "WHERE (c.owner_id = ? OR c.owner_id IN (SELECT owner_id FROM accounts)) AND c.share_id = coalesce(?, c.share_id) "
+        "GROUP BY c.share_id ORDER BY imports DESC, c.published_at DESC", (scope.owner_id, share_id))]
 
 
-def _card(share_id, record, row=None):
+_SCHOOL = {"kind": "school", "label": None, "mine": False, "hidden": False, "popular": False, "views": 0, "imports": 0, "published_at": None, "roadmap_id": None}
+
+
+def card(share_id, record, row=None):
     """row가 없으면 학교 교육과정으로 만든 로드맵이다."""
-    courses, about = [course for term in record["terms"] for course in term["courses"]], row or _UNSHARED
-    return {"shareId": share_id, "kind": "student" if row else "school", "publishedAt": about["published_at"], "roadmapId": about["roadmap_id"] if about["mine"] else None,
-            **{key: about[key] for key in ("mine", "hidden", "popular", "views", "imports")}, **{key: record[key] for key in ("title", "job", "intro")},
+    courses, about = [course for term in record["terms"] for course in term["courses"]], {**_SCHOOL, **(row or {})}
+    return {"shareId": share_id, "publishedAt": about["published_at"], "roadmapId": about["roadmap_id"] if about["mine"] else None,
+            **{key: about[key] for key in ("kind", "label", "mine", "hidden", "popular", "views", "imports")}, **{key: record[key] for key in ("title", "job", "intro")},
             "tracks": [course_facts.track_names().get(code, code) for code in record["tracks"]], "courseCount": len(courses),
             "credits": sum(course["credits"] for course in courses), "activityCount": sum(len(term["activities"]) for term in record["terms"])}
 
 
-def _fits(record, words, primary=None, secondary=None):
-    """적은 낱말이 제목, 진로, 소개, 트랙, 과목, 활동 어디에든 모두 있는지. 띄어쓰기와 대소문자는 가리지 않는다."""
+def _fits(record, words, primary=None, secondary=None, label=""):
+    """적은 낱말이 제목, 진로, 소개, 트랙, 과목, 활동, 센터가 붙인 구분 어디에든 모두 있는지. 띄어쓰기와 대소문자는 가리지 않는다."""
     first, second = [*record["tracks"], None, None][:2]
     if primary not in (None, first) or secondary not in (None, second):
         return False
     names = [course_facts.track_names().get(code, code) for code in record["tracks"]]
-    text = course_facts.plain(" ".join([record["title"], record["job"], record["intro"], *names, *(
+    text = course_facts.plain(" ".join([label, record["title"], record["job"], record["intro"], *names, *(
         row["title"] for term in record["terms"] for row in (*term["courses"], *term["activities"]))]))
     return all(word in text for word in words)
 
@@ -102,34 +112,37 @@ def browse(conn, scope, text="", primary=None, secondary=None, sort="imports"):
     words = [word for part in text.split() if (word := course_facts.plain(part))]
     found = sorted((row for row in _visible(conn, scope) if _fits(row["record"], words, primary, secondary)), key=_SORTS[sort], reverse=True)
     held = _tracks(sessions.student(conn, scope.student_id))
-    school = [("-".join(codes), record) for codes in _school_ids(held, primary, secondary) if (record := _school(codes)) and _fits(record, words)]
-    return {"total": len(found), "shared": [_card(row["share_id"], row["record"], row) for row in found[:MAX_LISTED]],
-            "school": [_card(share_id, record) for share_id, record in school]}
+    uploaded = sorted((row for row in center(conn, scope) if _fits(row["record"], words, primary, secondary, row["label"])),
+                      key=lambda row: len(set(row["record"]["tracks"]) & set(held)), reverse=True)  # 내 트랙의 로드맵부터
+    made = [("-".join(codes), record) for codes in _school_ids(held, primary, secondary) if (record := school(codes)) and _fits(record, words)]
+    return {"total": len(found), "shared": [card(row["share_id"], row["record"], row) for row in found[:MAX_LISTED]], "centerTotal": len(uploaded),
+            "center": [card(row["share_id"], row["record"], row) for row in uploaded[:MAX_LISTED]], "school": [card(share_id, record) for share_id, record in made]}
 
 
 def _find(conn, scope, share_id):
-    """(내용, 공개한 행). 학교 교육과정으로 만든 것이면 행이 없다."""
+    """(내용, 공개하거나 올린 행). 학교 교육과정으로 만든 것이면 행이 없다."""
     codes = tuple(share_id.split("-"))
-    if len(codes) <= 2 and (record := _school(codes)):
+    if len(codes) <= 2 and (record := school(codes)):
         return record, None
-    row = next((row for row in _visible(conn, scope) if row["share_id"] == share_id), None)
+    row = next((row for row in (*center(conn, scope, share_id), *_visible(conn, scope)) if row["share_id"] == share_id), None)
     if row is None:
         raise not_found("SHARED_ROADMAP")
     return row["record"], row
 
 
 def _used(conn, scope, row, **marks):
-    """가입한 계정이 남의 공개 로드맵을 열거나 가져간 일을 한 번만 센다."""
+    """가입한 계정이 남의 공개 로드맵이나 센터가 올린 로드맵을 열거나 가져간 일을 한 번만 센다."""
     if row is None or row["mine"] or not accounts.is_account(conn, scope):
         return
-    conn.execute("INSERT INTO shared_roadmap_uses (share_id, owner_id) VALUES (?, ?) ON CONFLICT DO NOTHING", (row["share_id"], scope.owner_id))
+    uses = "center_roadmap_uses" if row["kind"] == "center" else "shared_roadmap_uses"
+    conn.execute(f"INSERT INTO {uses} (share_id, owner_id) VALUES (?, ?) ON CONFLICT DO NOTHING", (row["share_id"], scope.owner_id))
     for mark, value in marks.items():
-        conn.execute(f"UPDATE shared_roadmap_uses SET {mark} = ? WHERE share_id = ? AND owner_id = ?", (value, row["share_id"], scope.owner_id))
+        conn.execute(f"UPDATE {uses} SET {mark} = ? WHERE share_id = ? AND owner_id = ?", (value, row["share_id"], scope.owner_id))
 
 
-def _full(share_id, record, row=None):
+def full(share_id, record, row=None):
     names = course_facts.track_names()
-    return {**_card(share_id, record, row), "after": record["after"], "terms": [
+    return {**card(share_id, record, row), "after": record["after"], "terms": [
         {**term, "courses": [{**{key: value for key, value in course.items() if key != "trackCode"}, "track": names.get(course["trackCode"], course["trackCode"])}
                              for course in term["courses"]]} for term in record["terms"]]}
 
@@ -137,14 +150,16 @@ def _full(share_id, record, row=None):
 def view(conn, scope, share_id):
     with db.transaction(conn):
         _used(conn, scope, _find(conn, scope, share_id)[1])
-        return _full(share_id, *_find(conn, scope, share_id))
+        return full(share_id, *_find(conn, scope, share_id))
 
 
 def report(conn, scope, share_id):
     if not accounts.is_account(conn, scope):
         raise ApiError(403, "ACCOUNT_ONLY", "가입한 계정에서만 신고할 수 있습니다.")
     with db.transaction(conn):
-        _used(conn, scope, _find(conn, scope, share_id)[1], reported=1)
+        row = _find(conn, scope, share_id)[1]
+        if row and row["kind"] == "student":  # 학교 자료로 만든 것과 센터가 올린 것은 신고로 내려가지 않는다.
+            _used(conn, scope, row, reported=1)
 
 
 def _name(title, taken):
@@ -168,7 +183,7 @@ def bring(conn, scope, share_id, on, now):
         late = pathways.level_of(mine, term, year) != part["level"]
         for course in part["courses"]:
             code = course["courseId"]
-            reason = ("공개한 학생이 직접 적은 과목" if code is None else "이미 들었거나 듣고 있는 과목" if code.upper() in taken
+            reason = (("앱의 과목 목록에 없는 과목" if row["kind"] == "center" else "공개한 학생이 직접 적은 과목") if code is None else "이미 들었거나 듣고 있는 과목" if code.upper() in taken
                       else "내 과목 목록에 없는 과목" if code not in known
                       else "지난 학기의 과목이고 필수로 표시되지 않음" if late and course["category"] not in _REQUIRED else None)
             if reason:
@@ -221,7 +236,7 @@ def _content(conn, scope, roadmap, on, with_activities=True, with_after=True):
 def _published(conn, scope, roadmap_id):
     """이 계획을 공개한 것. 공개하지 않았으면 None이다."""
     row = next((row for row in _visible(conn, scope) if row["roadmap_id"] == roadmap_id), None)
-    return row and _full(row["share_id"], row["record"], row)
+    return row and full(row["share_id"], row["record"], row)
 
 
 def draft(conn, scope, roadmap_id, on):
@@ -229,7 +244,7 @@ def draft(conn, scope, roadmap_id, on):
     roadmap = roadmaps.get(conn, scope, roadmap_id)
     goal = history.get(conn, scope)["goal"] or sessions.student(conn, scope.student_id).get("goal") or ""
     record = {"title": "", "intro": "", "job": goal if len(goal) <= 40 else "", **_content(conn, scope, roadmap, on)}
-    return {"roadmapId": roadmap_id, "version": roadmap["version"], "preview": {**_full("", record), "kind": "student"}, "published": _published(conn, scope, roadmap_id)}
+    return {"roadmapId": roadmap_id, "version": roadmap["version"], "preview": {**full("", record), "kind": "student"}, "published": _published(conn, scope, roadmap_id)}
 
 
 def publish(conn, scope, roadmap_id, change, on, now):

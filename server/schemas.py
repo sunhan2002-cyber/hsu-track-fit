@@ -157,13 +157,19 @@ class SameStudent(Request):
     studentId: Id
 
 
+ShareTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=40)]
+ShareJob = Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
+ShareIntro = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+CenterLabel = Literal["센터 추천", "우수 졸업생", "취업한 졸업생"]
+
+
 class ShareInput(Request):
     """공개할 계획에 붙이는 글과 함께 공개할 것. 미리 본 저장본(expectedVersion)만 공개한다."""
     studentId: Id
     expectedVersion: int
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=40)]
-    job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = Field("", description="희망 진로")
-    intro: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = Field("", description="소개")
+    title: ShareTitle
+    job: ShareJob = Field("", description="희망 진로")
+    intro: ShareIntro = Field("", description="소개")
     activities: bool = Field(description="비교과, 학사제도, 교외 활동도 공개할지")
     after: bool = Field(description="졸업 후 5년 계획도 공개할지")
 
@@ -586,7 +592,8 @@ class Progress(BaseModel):
 class SharedCard(BaseModel):
     """목록에 보이는 공개 로드맵. 누가 공개했는지는 싣지 않는다."""
     shareId: str
-    kind: Literal["school", "student"] = Field(description="school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵")
+    kind: Literal["school", "center", "student"] = Field(description="school은 학교 교육과정으로 만든 트랙 추천 로드맵, center는 센터가 올린 로드맵, student는 학생이 공개한 로드맵")
+    label: CenterLabel | None = Field(description="센터가 올린 로드맵의 구분. 다른 로드맵은 null")
     mine: bool
     roadmapId: str | None = Field(description="내가 공개한 것이면 그 계획. 다른 학생이 공개한 것이면 null")
     hidden: bool = Field(description="신고가 모여 목록에서 내려갔는지. 공개한 학생에게만 true로 온다.")
@@ -612,6 +619,8 @@ class SharedRoadmap(SharedCard):
 class SharedList(BaseModel):
     total: int = Field(description="조건에 맞는 학생 공개 로드맵의 수. shared에는 앞의 60개까지 온다.")
     shared: list[SharedCard]
+    centerTotal: int = Field(description="조건에 맞는 센터 로드맵의 수. center에는 내 트랙의 것부터 60개까지 온다.")
+    center: list[SharedCard]
     school: list[SharedCard]
 
 
@@ -1066,3 +1075,96 @@ class Operations(BaseModel):
     days: list[OperationsDay]
     pages: list[Tally]
     often: list[Tally] = Field(description="최근 30일 동안 쓴 날의 수")
+
+
+class FileProblem(BaseModel):
+    line: int | None = Field(description="표의 줄 번호. 파일 전체의 문제면 null")
+    message: str
+
+
+class FileReading(BaseModel):
+    """운영자가 올린 표 파일을 읽은 결과. 고칠 곳이 있으면 아무것도 저장하지 않는다."""
+    problemCount: int
+    problems: list[FileProblem] = Field(description="고칠 곳. 앞의 50개까지 온다.")
+    unread: list[str] = Field(description="쓰지 않아 읽지 않은 열의 이름")
+    saved: bool
+
+
+class RenamedCourse(BaseModel):
+    written: str = Field(description="파일에 적은 이름")
+    course: str = Field(description="과목코드가 가리키는 앱의 과목 이름")
+
+
+class RoadmapUpload(FileReading):
+    preview: SharedRoadmap | None = Field(description="학생에게 보일 모습. 고칠 곳이 있으면 null")
+    unmatched: list[str] = Field(description="앱의 과목 목록에서 찾지 못한 과목. 학생이 가져갈 때 빠진다.")
+    renamed: list[RenamedCourse]
+
+
+class UnknownValue(BaseModel):
+    column: str
+    value: str
+    rows: int
+
+
+class CatalogChanges(BaseModel):
+    term: str
+    courses: int
+    sections: int
+    added: int = Field(description="새로 들어가는 분반")
+    updated: int = Field(description="내용이 바뀌는 분반")
+    unchanged: int
+    unlisted: int = Field(description="지금 목록에는 있고 이 파일에는 없는 분반. 지우지 않고 '확인 필요'로 바꾼다.")
+    missingObjective: int = Field(description="수업목표가 없는 분반")
+    renamed: list[str] = Field(description="이름이나 학점이 바뀌는 과목")
+
+
+class CatalogUpload(FileReading):
+    changes: CatalogChanges | None
+    unknown: list[UnknownValue] = Field(description="앱이 모르는 이수구분과 트랙. 그 칸만 빼고 분반은 넣는다.")
+
+
+class LoadedCatalog(BaseModel):
+    catalogId: str
+    term: str
+    checkedOn: date
+    verified: bool = Field(description="확인한 곳의 주소가 있는 목록인지")
+    sourceUrl: str | None
+    courses: int
+    sections: int
+
+
+class GraduationRule(BaseModel):
+    label: str
+    metric: str
+    minimum: float | None
+    cohorts: list[int] | None = Field(description="적용하는 첫 입학 연도와 마지막 입학 연도. 입학 연도로 나누지 않는 기준이면 null")
+    verified: bool
+    sourceUrl: str
+
+
+class AcademicSource(BaseModel):
+    name: str
+    about: str
+    checkedOn: date
+    url: str | None
+
+
+class AiUse(BaseModel):
+    today: int
+    limit: int
+    perAccount: int
+
+
+class Materials(BaseModel):
+    """자료 올리기 화면. 누구의 기록도 담지 않는다."""
+    sample: bool = Field(description="시연인지. 시연에서는 올린 로드맵이 그 시연 안에서만 보이고 과목 목록은 넣지 않는다.")
+    roadmaps: list[SharedCard]
+    catalogs: list[LoadedCatalog]
+    nextTerm: str = Field(description="지금 계획하는 첫 학기")
+    cohorts: list[int] = Field(description="졸업 기준이 있는 첫 입학 연도와 마지막 입학 연도")
+    rules: list[GraduationRule]
+    sources: list[AcademicSource] = Field(description="앱과 함께 배포하는 학사 자료")
+    ai: AiUse
+    freeMb: int = Field(description="남은 저장 공간(MB)")
+    reservedMb: int = Field(description="남은 공간이 이보다 적으면 학습 자료를 받지 않는다(MB)")

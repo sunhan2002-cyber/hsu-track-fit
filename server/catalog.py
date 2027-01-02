@@ -78,11 +78,13 @@ def parse(data):
     return file
 
 
-def load(conn, file, now, allow_older=False):
+def load(conn, file, now, allow_older=False, save=True):
     """호출자가 연 transaction 안에서 적재한다. 다른 학기의 목록은 건드리지 않는다.
 
     allow_older는 코드와 함께 배포되는 합성 목록용이다. 서버를 예전 버전으로 되돌려도 seed가 막히지 않게 한다.
+    save가 False면 아무것도 쓰지 않고, 넣으면 무엇이 바뀌는지만 센다.
     """
+    write = conn.execute if save else lambda *_: None
     previous = conn.execute("SELECT term, checked_on FROM catalogs WHERE catalog_id = ?", (file.catalogId,)).fetchone()
     if previous and previous["term"] != file.term:
         raise CatalogError([{"code": "CATALOG_TERM_CHANGED", "at": file.catalogId}])
@@ -103,11 +105,10 @@ def load(conn, file, now, allow_older=False):
     if problems:
         raise CatalogError(problems)
 
-    conn.execute("INSERT INTO catalogs VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (catalog_id) DO UPDATE SET "
-                 "version = excluded.version, source_status = excluded.source_status, source_url = excluded.source_url, "
-                 "checked_on = excluded.checked_on, loaded_at = excluded.loaded_at",
-                 (file.catalogId, file.term, file.version, file.sourceStatus, file.sourceUrl,
-                  file.checkedOn.isoformat(), db.iso(now)))
+    write("INSERT INTO catalogs VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (catalog_id) DO UPDATE SET "
+          "version = excluded.version, source_status = excluded.source_status, source_url = excluded.source_url, "
+          "checked_on = excluded.checked_on, loaded_at = excluded.loaded_at",
+          (file.catalogId, file.term, file.version, file.sourceStatus, file.sourceUrl, file.checkedOn.isoformat(), db.iso(now)))
     changed_courses = []
     for code, row in incoming.items():
         old = courses.get(code)
@@ -116,19 +117,19 @@ def load(conn, file, now, allow_older=False):
         new = {**(old or {}), "courseId": code, "title": row.title, "credits": row.credits, "sourceStatus": file.sourceStatus}
         if old and (old["title"], old["credits"]) != (row.title, row.credits):
             changed_courses.append(code)
-        conn.execute("INSERT INTO courses VALUES (?, ?) ON CONFLICT (course_id) DO UPDATE SET record_json = excluded.record_json",
-                     (code, json.dumps(new, ensure_ascii=False)))
+        write("INSERT INTO courses VALUES (?, ?) ON CONFLICT (course_id) DO UPDATE SET record_json = excluded.record_json",
+              (code, json.dumps(new, ensure_ascii=False)))
     counts = Counter()
     for row in file.offerings:
         record = json.dumps(row.model_dump(), ensure_ascii=False)
         old = stored.pop((row.courseCode, row.section), None)
         counts["added" if old is None else "unchanged" if old["listed"] and old["record_json"] == record else "updated"] += 1
-        conn.execute("INSERT INTO offerings VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT (term, course_id, section) DO UPDATE SET "
-                     "listed = 1, record_json = excluded.record_json",
-                     (file.term, row.courseCode, row.section, file.catalogId, record))
+        write("INSERT INTO offerings VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT (term, course_id, section) DO UPDATE SET "
+              "listed = 1, record_json = excluded.record_json",
+              (file.term, row.courseCode, row.section, file.catalogId, record))
     dropped = [key for key, old in stored.items() if old["catalog_id"] == file.catalogId and old["listed"]]
-    conn.executemany("UPDATE offerings SET listed = 0 WHERE term = ? AND course_id = ? AND section = ?",
-                     [(file.term, *key) for key in dropped])
+    for key in dropped:
+        write("UPDATE offerings SET listed = 0 WHERE term = ? AND course_id = ? AND section = ?", (file.term, *key))
     return {"catalogId": file.catalogId, "term": file.term, "version": file.version,
             **{k: counts[k] for k in ("added", "updated", "unchanged")}, "unlisted": len(dropped),
             "missingObjective": sum(not row.objective for row in file.offerings), "changedCourses": changed_courses}
