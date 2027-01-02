@@ -38,6 +38,16 @@ it("직접 입력을 우선하고 이력이 상반되면 추정 근거를 제외
   expect(empty.every((item) => item.score === 0)).toBe(true);
 });
 
+it("학생 번호는 개발용 학생에게만 적는다", async () => {
+  const line = async (studentId: string) => {
+    render(<Recommendations profile={{ ...profile, studentId }} />);
+    const text = (await screen.findByText(/현재 목표/)).textContent;
+    cleanup();
+    return text;
+  };
+  expect([await line("SYN-STU-02"), await line("SYN-HSU-T1-1a2b"), await line("ACC-1")]).toEqual(["학생 SYN-STU-02 · 현재 목표 미정", "현재 목표 미정", "현재 목표 미정"]);
+});
+
 it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴다", async () => {
   const confirm = vi.fn<(preview: PlanPreview) => void>();
   render(<Recommendations profile={profile} onConfirmPreview={confirm} client={createFakeServer({"GET /careers":()=>json(200,careerFixture("A"))}).api} />);

@@ -14,6 +14,8 @@ export type Student = {
   /** 목표 직무. 미정이면 null이며, null이어도 시작할 수 있다. */
   goal: string | null;
   isSynthetic: boolean;
+  /** 기록까지 들어 있는 시연용 학생. id는 목록에서 고른 학생이고, 고르기 전에는 없다. */
+  demo?: { title: string; story: string; id?: string };
   /** 서버가 더 보낼 수 있는 필드(year 등). 화면은 알려진 필드만 쓴다. */
   [extra: string]: unknown;
 };

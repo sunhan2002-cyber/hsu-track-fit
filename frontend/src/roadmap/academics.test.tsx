@@ -112,6 +112,9 @@ it("가상 학생에게는 고칠 수 없는 학적 양식과 빈칸 안내를 �
   await screen.findByTestId("graduation");
   expect(screen.queryByRole("form", { name: "점검에 쓸 내 정보" })).toBeNull();
   expect(screen.queryByRole("link", { name: /내 정보 빈칸/ })).toBeNull();
+  cleanup();
+  open("/roadmap", { student: { ...member, isSynthetic: true, demo: { title: "합성 학생", story: "", id: "SYN-HSU-T1" } } });
+  expect(await form()).toBeTruthy(); // 기록이 든 시연용 학생은 시연마다 따로 있어 고쳐 볼 수 있다.
 });
 
 it("빠진 전공필수를 마지막으로 열린 학기와 같은 학기의 카드에 모두 두고, 확인이 필요하다고 적는다", async () => {

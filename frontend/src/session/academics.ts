@@ -23,7 +23,10 @@ export const academicsOf = ({ cohortYear, admissionType, exceptionStatus, gradua
 /** 졸업 점검이 쓰는 학적 값과 트랙. 이 글이 달라지면 점검을 새로 불러온다. */
 export const academicsKey = (student: Student) => JSON.stringify([academicsOf(student), student.trackIds]);
 
-/** 가입한 학생이 졸업 점검에 쓸 값을 직접 고를 수 있는지. 두 트랙을 정한 뒤부터 학점 기준이 있다. */
-export const canEditAcademics = (student: Student) => !student.isSynthetic && student.programPath === "regular_dual";
+/** 학적과 트랙을 바꿀 수 있는지. 시연용 학생은 시연마다 따로 있어 가입한 학생처럼 바꿔 볼 수 있다. */
+export const ownsProfile = (student: Student) => !student.isSynthetic || student.demo !== undefined;
+
+/** 졸업 점검에 쓸 값을 직접 고를 수 있는지. 두 트랙을 정한 뒤부터 학점 기준이 있다. */
+export const canEditAcademics = (student: Student) => ownsProfile(student) && student.programPath === "regular_dual";
 
 export const monthText = (month: number) => `${Math.floor(month / 100)}년 ${month % 100}월`;

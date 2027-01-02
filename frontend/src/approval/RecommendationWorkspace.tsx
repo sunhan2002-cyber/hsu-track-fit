@@ -147,7 +147,7 @@ function RecommendationFlow({ student, history, plan, load, samples, onSamples, 
       )}
       {plan && !roadmap && (
         <p className="notice">
-          이 학생의 로드맵이 아직 없어 후보를 저장할 수 없습니다. <Link to={paths.roadmap}>로드맵 만들기</Link>
+          로드맵이 아직 없어 후보를 저장할 수 없습니다. <Link to={paths.roadmap}>로드맵 만들기</Link>
         </p>
       )}
       <Recommendations profile={profile} load={loadWithHistory} onConfirmPreview={plan && roadmap ? openApproval : undefined}

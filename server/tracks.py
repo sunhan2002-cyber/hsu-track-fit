@@ -82,7 +82,7 @@ def directory(conn, scope, now):
     notes = [{"message": rule["message"], "sourceTitle": sources[rule["source"]]["title"], "sourceUrl": sources[rule["source"]]["url"]}
              for rule in (facts["unitRule"], facts["sharedRule"], facts["convertRule"], facts["changeRule"])]
     return {"studentId": scope.student_id, "checkedOn": facts["checkedOn"], "held": [_brief(code) for code in mine],
-            "homeUnit": home_of(mine), "college": college(student), "canChange": accounts.is_account(conn, scope), "notes": notes,
+            "homeUnit": home_of(mine), "college": college(student), "canChange": accounts.owns_profile(conn, scope), "notes": notes,
             "counsel": program_catalog.counselling(conn, now),
             "tracks": [{key: track[key] for key in ("code", "name", "college")} for track in facts["tracks"]]}
 
@@ -472,7 +472,7 @@ def change(conn, scope, body):
     이력에 적힌 제1·제2트랙 번호는 고치지 않고 그 번호가 가리키던 트랙(slotTracks)을 남긴다. 학생이 직접 고른 트랙은 코드로 바꿔 옮긴다.
     """
     sessions.expect_student(scope, body["studentId"])
-    if not accounts.is_account(conn, scope):
+    if not accounts.owns_profile(conn, scope):
         raise ApiError(403, "ACCOUNT_ONLY", "가입한 계정에서만 트랙을 바꿀 수 있습니다.")
     pair, tracks = (body["primaryTrackCode"], body["secondaryTrackCode"]), load_facts()["byCode"]
     if any(code not in tracks for code in pair):

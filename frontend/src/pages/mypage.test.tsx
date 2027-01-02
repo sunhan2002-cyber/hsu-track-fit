@@ -31,3 +31,12 @@ it("학적 정보에 현재 학기와 목표 직무까지 보여 주고, 내 이
 it("정하지 않은 목표는 비워 두지 않고 미정이라고 적는다", async () => {
   expect(await profile(students.noGoal, null)).toMatchObject({ "목표 직무": "미정 (목표 직무 없이 시작)" });
 });
+
+it("트랙과 입학 연도를 바꾸러 가는 길은 바꿀 수 있는 학생에게만 적는다", async () => {
+  const links = () => [...screen.getByText(/직접 입력한 값이며/).querySelectorAll("a")].map((link) => link.textContent);
+  await profile(students.withGoal, null); // 개발용 학생의 학적은 모든 시연이 함께 쓴다.
+  expect(links()).toEqual(["내 이력"]);
+  cleanup();
+  await profile({ ...students.withGoal, programPath: "regular_dual", demo: { title: "합성 학생", story: "", id: "SYN-HSU-T1" } }, null);
+  expect(links()).toEqual(["내 이력", "트랙 조합", "로드맵의 졸업 점검"]);
+});

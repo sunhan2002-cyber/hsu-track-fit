@@ -1947,7 +1947,43 @@ export async function week2Scenarios({
       await center.ctx.close();
     });
 
-  await Promise.all([operations(), directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes(), manyPlans()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
+  const readyStudents = () =>
+    group("W2 기록이 든 시연용 학생", async () => {
+      const { ctx, page } = await persona("P14");
+      await step(page, "W2-DEMO-STUDENTS", "시연 주소에서 학생을 누르면 이력과 로드맵이 채워져 있고, 문제를 고쳐 저장하고 트랙을 바꿔도 다른 시연과 학생 목록은 그대로다", async () => {
+        await page.goto(`${base}/?demo=1`);
+        await shot(page, "w2-demo-start");
+        await page.getByRole("button", { name: /^2학년, 계획을 고쳐야 하는 학생/ }).click();
+        await page.getByTestId("student-profile").waitFor();
+        await menu(page, "로드맵");
+        const issues = page.getByTestId("issues");
+        await issues.waitFor();
+        const found = await issues.locator("[data-code]").count();
+        await shot(page, "w2-demo-roadmap");
+        await issues.getByRole("button", { name: "2027년 2학기에 빅데이터기초 넣기 적용", exact: true }).click();
+        await issues.getByRole("button", { name: /^2028년 1학기로 미루기 적용$/ }).click();
+        await page.getByTestId("no-issues").waitFor();
+        await save(page);
+        const mine = (await api(ctx, "GET", "/api/students/me")).studentId;
+        await page.goto(`${base}/tracks?combo=V024-V021&combo=V024-V022`);
+        await button(page, "내 트랙으로 쓰기").first().click();
+        await page.getByRole("button", { name: /^이 조합으로 (정하기|바꾸기)$/ }).click();
+        await page.getByText(/^앱에서 쓰는 트랙을 .* 조합으로 바꿨습니다/).waitFor();
+        const other = await browser.newContext();
+        const { student } = await api(other, "POST", "/api/demo/sessions", { studentId: "SYN-HSU-Y2" }, 201);
+        const theirs = (await api(other, "GET", "/api/roadmaps"))[0];
+        const list = await api(other, "GET", "/api/demo/students");
+        const [changed, kept] = [(await api(ctx, "GET", "/api/students/me")).trackIds, (await api(ctx, "GET", "/api/roadmaps"))[0]];
+        await other.close();
+        expect(found === 2 && plan(kept).includes("V022006@2027-2") && plan(kept).includes("V020012@2028-1"), "두 문제를 고친 계획이 저장되지 않았습니다.", { found, plan: plan(kept) });
+        expect(!same(changed, student.trackIds) && !plan(theirs).includes("V022006@2027-2") && student.studentId !== mine, "한 시연에서 바꾼 것이 다른 시연에 보입니다.", { changed, theirs: student.trackIds });
+        expect(!list.some(({ studentId }) => studentId === mine), "시연마다 만든 학생이 고르는 목록에 나옵니다.");
+        return { found, changed, plan: plan(kept).length };
+      });
+      await ctx.close();
+    });
+
+  await Promise.all([operations(), readyStudents(), directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes(), manyPlans()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
   if (!aiAppliedRules) {
     skip("W2-P3-AI-WAIVER", AI_WAIVER, NO_AI_RULES);
     skip("W2-SEC-SELF-APPROVAL", SELF_APPROVAL, NO_AI_RULES);

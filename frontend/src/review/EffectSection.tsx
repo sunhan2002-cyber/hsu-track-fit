@@ -18,7 +18,7 @@ const kinds: Record<RankChange["kind"], string> = { major: "전공", general: "�
 function placeText({ kind, before, after }: RankChange) {
   if (after === null) return `${kinds[kind]} ${before}번째에서 목록 밖으로`;
   if (before === null) return `${kinds[kind]} ${after}번째로 새로 나옴`;
-  return before === after ? `${kinds[kind]} ${after}번째 그대로` : `${kinds[kind]} ${before}번째에서 ${after}번째로`;
+  return `${kinds[kind]} ${before}번째에서 ${after}번째로`;
 }
 
 /** 이 학기의 이수 결과와 소감이 추천을 바꾼 것, 그리고 지금 조합과 제2트랙을 바꾸는 안. */

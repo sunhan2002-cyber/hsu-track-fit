@@ -258,16 +258,17 @@ async function returnToTab(page) {
   return response.status();
 }
 // 뒤에 있는 탭은 화면 갱신이 초당 1회로 줄어 누르기가 느리다. 사람이 쓸 때처럼 조작할 탭을 앞으로 가져온다.
+// 개발용 학생은 접어 둔 목록에 있다. 주소에 학생을 적으면 펼쳐진다.
 async function startAs(page, studentId) {
   await page.bringToFront();
-  await page.goto(base + "/");
+  await page.goto(`${base}/?student=${studentId}`);
   await page.getByRole("radio", { name: new RegExp(studentId) }).check();
   await page.getByRole("button", { name: "이 학생으로 시작", exact: true }).click();
   await page.waitForSelector(`[data-testid="student-profile"][data-student-id="${studentId}"]`);
 }
 async function switchTo(page, studentId) {
   await page.bringToFront();
-  await page.goto(base + "/");
+  await page.goto(`${base}/?student=${studentId}`);
   await page.getByRole("radio", { name: new RegExp(studentId) }).check();
   await page.getByRole("button", { name: "이 학생으로 전환", exact: true }).click();
   await page.waitForSelector(`[data-testid="student-profile"][data-student-id="${studentId}"]`);

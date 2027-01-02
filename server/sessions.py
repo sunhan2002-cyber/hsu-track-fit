@@ -37,6 +37,24 @@ def student(conn, student_id):
     return json.loads(row["record_json"])
 
 
+def _own(conn, owner_id, student_id):
+    """고른 가상 학생 가운데 이 소유자의 것. 기록이 든 시연용 학생(demo)은 시연마다 따로 만들어, 트랙과 학적을 바꿔도 다른 시연에 보이지 않는다."""
+    record = student(conn, student_id)
+    if "demo" not in record:
+        return student_id
+    chosen = record["demo"].get("id", student_id)
+    mine = conn.execute("SELECT student_id FROM owner_profiles JOIN students USING (student_id) "
+                        "WHERE owner_id = ? AND json_extract(record_json, '$.demo.id') = ?", (owner_id, chosen)).fetchone()
+    if mine:
+        return mine["student_id"]
+    if chosen != student_id:  # 다른 시연이 쓰는 학생이다.
+        raise ApiError(400, "UNKNOWN_STUDENT", "선택할 수 없는 가상 학생입니다.")
+    own = f"{student_id}-{secrets.token_hex(4)}"
+    conn.execute("INSERT INTO students VALUES (?, 1, ?)",
+                 (own, json.dumps({**record, "studentId": own, "demo": {**record["demo"], "id": student_id}}, ensure_ascii=False)))
+    return own
+
+
 def _open_profile(conn, scope, now):
     """이 소유자가 프로필을 처음 고르면 seed 로드맵을 새 ID로 복사한다. 원본과 남의 복사본은 건드리지 않는다."""
     added = conn.execute("INSERT INTO owner_profiles VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
@@ -57,12 +75,12 @@ def _open_profile(conn, scope, now):
 
 def create(conn, student_id, now):
     token = secrets.token_urlsafe(32)
-    scope = Scope(db.new_id(), student_id, secrets.token_hex(16))
+    owner_id = db.new_id()
     with db.transaction(conn):
-        student(conn, student_id)
+        scope = Scope(owner_id, _own(conn, owner_id, student_id), secrets.token_hex(16))
         _open_profile(conn, scope, now)
         conn.execute("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
-                     (_hash(token), scope.owner_id, student_id, db.iso(now), db.iso(now + LIFETIME),
+                     (_hash(token), owner_id, scope.student_id, db.iso(now), db.iso(now + LIFETIME),
                       scope.scope_id))
     return token, scope
 
@@ -76,9 +94,8 @@ def resolve(conn, token, now):
 
 
 def switch(conn, scope, student_id, now):
-    target = replace(scope, student_id=student_id)
     with db.transaction(conn):
-        student(conn, student_id)
+        target = replace(scope, student_id=_own(conn, scope.owner_id, student_id))
         _open_profile(conn, target, now)
-        conn.execute("UPDATE sessions SET student_id = ? WHERE owner_id = ?", (student_id, scope.owner_id))
+        conn.execute("UPDATE sessions SET student_id = ? WHERE owner_id = ?", (target.student_id, scope.owner_id))
     return target

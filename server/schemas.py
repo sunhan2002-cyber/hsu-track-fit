@@ -810,7 +810,7 @@ class ReflectionEffect(BaseModel):
     engineStatus: Literal["not_connected", "ready", "failed"]
     basis: dict[str, int | None] = Field(description="{historyVersion, roadmapVersion, reflections}. reflections는 반영한 소감의 수")
     areas: list[RemainingChange]
-    up: list[RankChange] = Field(description="근거가 더해진 과목. 자리가 그대로인 과목은 뒤에 온다.")
+    up: list[RankChange] = Field(description="근거가 더해져 자리가 앞으로 온 과목")
     down: list[RankChange]
     more: int = Field(description="up과 down에 다 적지 못한 과목 수")
     options: list[TrackOption] | None = Field(description="지금 조합이 맨 앞이다. 트랙을 고르지 않았으면 null")

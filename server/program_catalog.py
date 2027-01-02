@@ -106,7 +106,8 @@ def counselling(conn,now):
     past=sorted((r for r in rows([*bundled(),*latest]) if r['status']=='closed'),key=lambda r:r['closesAt'])
     return {**load_facts()['counsel'],'listUrl':HOST+LISTING,'listedOn':max((p['source']['checkedOn'] for p in latest),default=None),'notices':notices or past[-1:]}
 
-def recommend(mine,planned=(),programs=None):
+def recommend(mine,planned=(),programs=None,college=None):
+    """college는 학생의 단과대학이다. 그 단과대학이 여는 프로그램을 활동이 비슷한 것보다 앞에 둔다."""
     programs=bundled() if programs is None else programs
     participated={a.get('url') for a in mine['activities'] if a.get('type')=='program' and a.get('url')}
     named={normalized(a['title']) for a in mine['activities'] if a.get('type')=='program' and not a.get('url')}
@@ -120,8 +121,11 @@ def recommend(mine,planned=(),programs=None):
         matched_activity=sorted(w for w in keywords(activity_text) if mention(source['title'],w))
         goal_tags=set(tags(goal));history_tags=set(tags(activity_text))
         matched=set(source['tags'])&(requested|goal_tags|history_tags)
-        score=100*len(matched_goal)+20*len(set(source['tags'])&requested)+5*len(matched_activity)+len(matched)
-        reason=('목표·관심 키워드: '+', '.join(matched_goal[:3])) if matched_goal else (
+        own=bool(college) and source['organizer'].startswith(college)
+        foreign='유학생' in source['title'] and '유학생' not in goal  # 앱은 국적을 모른다. 관심 분야에 적지 않은 학생에게 앞세우지 않는다.
+        score=0 if foreign else 100*len(matched_goal)+20*len(set(source['tags'])&requested)+10*own+5*len(matched_activity)+len(matched)
+        reason='유학생을 위한 프로그램' if foreign else ('목표·관심 키워드: '+', '.join(matched_goal[:3])) if matched_goal else (
             '보완 희망 역량과 프로그램 주제 연결' if requested&set(source['tags']) else
+            f'내 단과대학({college})에서 여는 프로그램' if own else
             '참여 활동과 관련된 프로그램 주제 탐색' if matched_activity or matched else '개인화 근거가 적은 탐색 후보')
         yield {**source,'relevanceScore':score,'matchReason':reason}

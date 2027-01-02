@@ -129,10 +129,15 @@ function NoRoadmap({ student, onCreated }: { student: Student; onCreated(): void
     });
   return (
     <div className="notice">
-      <p>이 학생의 로드맵이 아직 없습니다.</p>
-      <button type="button" className="primary" onClick={create} disabled={creating}>
-        {creating ? "만드는 중…" : "빈 로드맵 만들기"}
-      </button>
+      <p>빈 로드맵에 듣고 싶은 과목을 하나씩 넣거나, 트랙별 추천 로드맵과 선배의 로드맵을 가져와 고칠 수 있습니다.</p>
+      <div className="buttons">
+        <button type="button" className="primary" onClick={create} disabled={creating}>
+          {creating ? "만드는 중…" : "빈 로드맵 만들기"}
+        </button>
+        <Link className="button" to={paths.explore}>
+          다른 로드맵에서 시작하기
+        </Link>
+      </div>
       {error !== null && <ErrorNotice title="로드맵을 만들지 못했습니다" error={error} />}
     </div>
   );

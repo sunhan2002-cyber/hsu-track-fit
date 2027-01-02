@@ -1,4 +1,5 @@
 """합성 데모 자료 적재: python -m server.seed (여러 번 실행해도 결과가 같다)."""
+from functools import lru_cache
 import json
 
 from domain.planning import apply_seed, build_seed
@@ -75,10 +76,26 @@ def seed_curriculum(conn):
     return len(rows)
 
 
+@lru_cache(maxsize=1)
+def demo_file():
+    return json.loads((ROOT / "data/academic/demo-students.json").read_text(encoding="utf-8"))
+
+
+def seed_demo_students(conn):
+    """시연 첫 화면에서 고르는 학생. 학적만 넣고, 기록은 학생을 고를 때 채운다(demo_records.fill)."""
+    file, upsert = demo_file(), make_upsert(conn)
+    for row in file["students"]:
+        upsert("students", "studentId", {
+            "term": file["term"], "goal": None, "isSynthetic": True, "catalogMode": "school_reference", "enrollmentStatus": "enrolled",
+            "admissionType": "freshman", "exceptionStatus": "standard", **row["profile"], "demo": {"title": row["title"], "story": row["story"]}})
+    return len(file["students"])
+
+
 def seed(path):
     db.migrate(path)
     with db.opened(path) as conn, db.transaction(conn):
-        return {**apply_seed(load_bundle(), make_upsert(conn)), "week2": seed_week2(conn), "curriculum": seed_curriculum(conn)}
+        return {**apply_seed(load_bundle(), make_upsert(conn)), "week2": seed_week2(conn), "curriculum": seed_curriculum(conn),
+                "demoStudents": seed_demo_students(conn)}
 
 
 if __name__ == "__main__":

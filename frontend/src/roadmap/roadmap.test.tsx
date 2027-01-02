@@ -850,6 +850,7 @@ describe("빈 로드맵 만들기 (W2-GH-02)", () => {
     const server = emptyServer();
     renderAt(server, "/roadmap");
     doubleClick(await screen.findByRole("button", { name: "빈 로드맵 만들기" }));
+    expect(screen.getByRole("link", { name: "다른 로드맵에서 시작하기" }).getAttribute("href")).toBe("/explore");
     await screen.findByTestId("roadmap-meta");
     expect(server.created).toEqual([A.studentId]);
   });

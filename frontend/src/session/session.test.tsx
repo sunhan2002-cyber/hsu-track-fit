@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildRoutes } from "../app/router";
-import { apiError, createFakeServer, deferred, json, sessionRequired, students, type Handler } from "../test/fakeServer";
+import { apiError, createFakeServer, deferred, doubleClick, json, sessionRequired, students, type Handler } from "../test/fakeServer";
 import type { Student } from "./sessionApi";
 import { SessionProvider, useSession, type ScopeCheck, type SessionContextValue } from "./SessionProvider";
 
@@ -11,14 +11,20 @@ afterEach(cleanup);
 const A = students.noGoal; // SYN-STU-01, 목표 미정
 const B = students.withGoal; // SYN-STU-02
 
+/** 기록까지 들어 있는 시연용 학생. 고르면 서버가 그 시연만의 번호를 붙여 준다. */
+const ready = ["SYN-HSU-T1", "SYN-HSU-T2"].map((studentId, index): Student => ({
+  ...A, studentId, year: index + 1, demo: { title: `${index + 1}학년, 합성 학생`, story: `합성 이야기 ${index + 1}` },
+}));
+const opened = (student: Student): Student => (student.demo ? { ...student, studentId: `${student.studentId}-1a2b`, demo: { ...student.demo, id: student.studentId } } : student);
+
 /** 가짜 서버: 쿠키 세션의 현재 학생을 `current`로 흉내 낸다(null이면 세션 없음). */
-function sessionServer(initial: Student | null, overrides: Record<string, Handler> = {}) {
+function sessionServer(initial: Student | null, overrides: Record<string, Handler> = {}, list = [A, B]) {
   // scopeId: 서버의 세션 범위 표식(GH-R3-01 제안). null이면 지금 서버처럼 보내지 않는다.
   const box = { current: initial, scopeId: null as string | null };
   const payload = (student: Student) => (box.scopeId === null ? { student } : { student, scopeId: box.scopeId });
-  const byId = (id: unknown) => [A, B].find((s) => s.studentId === id);
+  const byId = (id: unknown) => list.filter((s) => s.studentId === id).map(opened)[0];
   const server = createFakeServer({
-    "GET /demo/students": () => json(200, [A, B]),
+    "GET /demo/students": () => json(200, list),
     "GET /demo/sessions/current": () => (box.current ? json(200, payload(box.current)) : sessionRequired()),
     "POST /demo/sessions": ({ body }) => {
       const student = byId((body as { studentId: string }).studentId);
@@ -39,8 +45,8 @@ function sessionServer(initial: Student | null, overrides: Record<string, Handle
   return { ...server, box };
 }
 
-function renderHome(server: ReturnType<typeof createFakeServer>) {
-  const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: ["/"] });
+function renderHome(server: ReturnType<typeof createFakeServer>, at = "/") {
+  const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: [at] });
   render(<RouterProvider router={router} />);
   return router;
 }
@@ -317,6 +323,65 @@ async function revalidate(ref: { current: SessionContextValue | null }): Promise
   });
   return result!;
 }
+
+describe("기록이 든 시연용 학생", () => {
+  const card = (title: string) => screen.findByRole("button", { name: new RegExp(title) });
+  const posted = (server: ReturnType<typeof sessionServer>) => server.calls.filter((call) => call.method !== "GET").map(({ method, body }) => [method, (body as { studentId: string }).studentId]);
+
+  it("한 번 눌러 시작하고, 번호 대신 어떤 학생인지 보여 준다", async () => {
+    const slow = deferred<Response>();
+    const server = sessionServer(null, {}, [A, ...ready]);
+    const answer = server.routes["POST /demo/sessions"];
+    server.routes["POST /demo/sessions"] = async (request) => {
+      await slow.promise;
+      return answer(request);
+    };
+    renderHome(server);
+    const first = await card("1학년, 합성 학생");
+    expect(first.textContent).toBe("1학년, 합성 학생합성 이야기 1");
+    doubleClick(first);
+    expect(await screen.findByText("학생의 기록을 준비하는 중…")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /2학년, 합성 학생/ }).hasAttribute("disabled")).toBe(true);
+    await act(async () => slow.resolve(json(200, {})));
+    const profile = await screen.findByTestId("student-profile");
+    expect(posted(server)).toEqual([["POST", "SYN-HSU-T1"]]);
+    expect(badge().textContent).toBe("1학년 학생 (가상)");
+    expect(profile.parentElement!.textContent).toContain("합성 이야기 1");
+    expect(document.body.textContent).not.toContain("SYN-HSU-");
+  });
+
+  it("지금 보는 학생은 누를 수 없고, 다른 학생은 같은 세션에서 바꾼다", async () => {
+    const server = sessionServer(opened(ready[0]), {}, [A, ...ready]);
+    renderHome(server);
+    const now = await screen.findByRole("button", { name: /지금 보고 있는 학생입니다/ });
+    expect([now.textContent, now.hasAttribute("disabled")]).toEqual(["1학년, 합성 학생지금 보고 있는 학생입니다.", true]);
+    fireEvent.click(await card("2학년, 합성 학생"));
+    await waitFor(() => expect(badge().textContent).toBe("2학년 학생 (가상)"));
+    expect(posted(server)).toEqual([["PUT", "SYN-HSU-T2"]]);
+  });
+
+  it("개발용 학생은 접어 두고, 주소에 적힌 학생이면 펼쳐 고른다", async () => {
+    const server = sessionServer(null, {}, [A, B, ...ready]);
+    renderHome(server);
+    const fold = (await screen.findByText("개발용 학생 2명")).closest("details")!;
+    expect(fold.open).toBe(false);
+    expect(within(fold).getAllByRole("radio", { hidden: true })).toHaveLength(2);
+    cleanup();
+    renderHome(server, "/?student=SYN-STU-02");
+    const radio = (await screen.findByRole("radio", { name: /SYN-STU-02/ })) as HTMLInputElement;
+    expect([radio.checked, radio.closest("details")!.open]).toEqual([true, true]);
+    fireEvent.click(screen.getByRole("button", { name: "이 학생으로 시작" }));
+    await profileOf("SYN-STU-02");
+  });
+
+  it("시작하지 못하면 한 번만 알리고 다시 고를 수 있다", async () => {
+    const server = sessionServer(null, { "POST /demo/sessions": () => apiError(429, "AUTH_RATE_LIMIT", "시도가 많습니다.") }, [A, ...ready]);
+    renderHome(server);
+    fireEvent.click(await card("1학년, 합성 학생"));
+    expect((await screen.findAllByRole("alert")).map((alert) => alert.textContent)).toEqual([expect.stringContaining("시도가 많습니다.")]);
+    expect((await card("1학년, 합성 학생")).hasAttribute("disabled")).toBe(false);
+  });
+});
 
 describe("세션 범위 재확인 (GH-R3-01)", () => {
   it("동일 범위 유지: 같은 학생·같은 범위 표식이면 same을 돌려주고 epoch를 올리지 않는다", async () => {

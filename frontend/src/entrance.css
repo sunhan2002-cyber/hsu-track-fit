@@ -57,6 +57,12 @@
 .entrance .account-panel [role="alert"] { font-size: 12px; color: #ad2534; }
 
 /* 시연 주소(?demo=1)에서만 나오는 가상 학생 고르기 */
+.entrance .demo-students h2 { margin: 0 0 4px; font-size: 15px; }
+.entrance .demo-students ul { display: grid; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
+.entrance .demo-students li button { display: grid; gap: 4px; width: 100%; padding: 14px 16px; border: 1px solid #b9cce2; background: #fff; text-align: left; font-size: 15px; font-weight: 700; color: #155aa5; }
+.entrance .demo-students li button:hover:not(:disabled) { border-color: #155aa5; background: #f1f6fc; }
+.entrance .demo-students li small { font-size: 13px; line-height: 1.6; font-weight: 400; color: #435c77; }
+.entrance .demo-students summary { margin-bottom: 12px; font-size: 12px; color: #536b85; cursor: pointer; }
 .entrance .student-picker fieldset { margin: 0; padding: 0; border: 0; background: #fff; }
 .entrance .student-picker legend { margin-bottom: 6px; font-size: 11px; font-weight: 700; color: #7c8fa6; }
 .entrance .student-options { max-height: 220px; margin: 0 0 20px; padding: 0; border-top: 1px solid #e5ebf2; list-style: none; overflow: auto; }

@@ -11,10 +11,10 @@ export const SHOWN_ISSUES = 8;
 const monthText = (month: number) => `${String(month).slice(0, 4)}년 ${Number(String(month).slice(4))}월`;
 
 export function aboutRows({ student, goal, interests }: Sheet): [label: string, value: string][] {
-  const { tracks, year, term, cohortYear, graduationMonth, isSynthetic } = student;
+  const { tracks, year, term, cohortYear, graduationMonth } = student;
   const now = [year && `${year}학년`, term && termName(term)].filter(Boolean).join(" · ");
   return [
-    ["트랙", tracks.map((name, index) => `제${index + 1}트랙 ${name}`).join(", ") || (isSynthetic ? "시연용 가상 학생이라 없음" : "아직 고르지 않음")],
+    ["트랙", tracks.map((name, index) => `제${index + 1}트랙 ${name}`).join(", ") || "아직 고르지 않음"],
     ["학년과 학기", now || "확인 필요"],
     ["적용 학번", cohortYear === null ? "확인 필요" : `${cohortYear}학번`],
     ["졸업 예정", graduationMonth === null ? "확인 필요" : monthText(graduationMonth)],

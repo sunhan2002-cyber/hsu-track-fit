@@ -21,13 +21,14 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, interests, materials, operations, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks, usage
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, demo_records, documents, eclass, fix_advice, graduation, history, interests, materials, operations, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks, usage
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
 
 log = logging.getLogger("trackfit.api")
 MAX_JSON_BYTES = 1024 * 1024
+DEMO_STARTS = 300  # 한 주소에서 15분 동안 시작할 수 있는 시연. 시작할 때마다 학생의 기록 한 벌을 저장한다.
 UPLOADS = ("/api/documents", "/api/history/import-preview", "/api/operations/roadmaps", "/api/operations/catalogs")
 # 화면은 같은 주소의 파일만 쓴다. 외부 스크립트와 다른 사이트의 iframe 안에서 여는 것을 막는다.
 PAGE_HEADERS = {"content-security-policy": "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; "
@@ -191,14 +192,16 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def session_body(conn, scope):
         return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id, "operator": operations.role(conn, scope, settings)}
 
+    def address(request):
+        """배포 서버에는 모든 요청이 중계 서버를 거쳐 들어온다. 중계 서버가 이 머리글에 적어 주는 실제 주소로 센다."""
+        return request.headers.get('cf-connecting-ip') or (request.client.host if request.client else 'unknown')
+
     def auth_guard(request, conn, username):
         from urllib.parse import urlparse
         origin = request.headers.get('origin')
         if origin and urlparse(origin).netloc != request.headers.get('host'):
             raise ApiError(403, 'ORIGIN_NOT_ALLOWED', '현재 서비스에서 요청하세요.')
-        # 배포 서버에는 모든 요청이 중계 서버를 거쳐 들어온다. 중계 서버가 이 머리글에 적어 주는 실제 주소로 센다.
-        peer = request.headers.get('cf-connecting-ip') or (request.client.host if request.client else 'unknown')
-        accounts.limit(conn, 'ip:'+peer, 3000)  # 학교 안에서는 신입생 1,400명이 한 주소로 보일 수 있다.
+        accounts.limit(conn, 'ip:'+address(request), 3000)  # 학교 안에서는 신입생 1,400명이 한 주소로 보일 수 있다.
         accounts.limit(conn, 'user:'+username.strip().lower())
 
     async def signed_in(request, response, body, check):
@@ -239,10 +242,12 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         response.delete_cookie(sessions.COOKIE,path='/api',httponly=True,samesite='lax',secure=settings.cookie_secure)
 
     @app.post("/api/demo/sessions", response_model=s.Session, status_code=201)
-    def start_session(body: s.SessionRequest, response: Response, conn: Write):
+    def start_session(body: s.SessionRequest, request: Request, response: Response, conn: Write):
         if not sessions.student(conn,body.studentId).get('isSynthetic'):
             raise ApiError(403,'DEMO_ONLY','시연 학생만 선택할 수 있습니다.')
+        accounts.limit(conn, 'demo:'+address(request), DEMO_STARTS)
         token, scope = sessions.create(conn, body.studentId, clock())
+        demo_records.fill(conn, scope, clock())
         response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()), httponly=True,
                             samesite="lax", secure=settings.cookie_secure, path="/api")
         return session_body(conn, scope)
@@ -255,7 +260,9 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     def switch_student(body: s.SessionRequest, scope: Scope, conn: Write):
         if accounts.is_account(conn,scope) or not sessions.student(conn,body.studentId).get('isSynthetic'):
             raise ApiError(403,'DEMO_ONLY','개인 계정은 시연 학생으로 전환할 수 없습니다.')
-        return session_body(conn, sessions.switch(conn, scope, body.studentId, clock()))
+        scope = sessions.switch(conn, scope, body.studentId, clock())
+        demo_records.fill(conn, scope, clock())
+        return session_body(conn, scope)
 
     @app.get("/api/students/me", response_model=s.Student)
     def me(scope: Scope, conn: Read):
