@@ -178,6 +178,7 @@ const serverEnv = () => ({
   TRACKFIT_COOKIE_SECURE: "false",
   TRACKFIT_COMMIT_SHA: git(serverRoot, "rev-parse", "HEAD") ?? "unknown", // 화면과 다른 폴더의 서버일 수 있다
   TRACKFIT_E2E_CLOCK: clock,
+  TRACKFIT_OPERATORS: "e2e-operator",
   // 실행한 사람의 진짜 키가 서버로 넘어가지 않게 표시 문자열로 덮는다(fixture_app도 같은 값을 쓴다).
   OPENAI_API_KEY: "e2e-placeholder-not-a-key",
   TRACKFIT_E2E_PROTOTYPE_SCOPE_MARKER: args["prototype-scope-marker"] ? "1" : "",

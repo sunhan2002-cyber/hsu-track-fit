@@ -1,4 +1,5 @@
 """HTTP 요청·응답 모양. OpenAPI(docs/contracts/week1-v1/openapi.json)는 여기서 만들어진다."""
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -421,6 +422,7 @@ class Student(BaseModel):
 class Session(BaseModel):
     student: Student
     scopeId: str = Field(description="비밀이 아닌 세션 범위 표식. 새 세션이면 바뀌고 학생 전환·재시작에는 그대로다. 인증에 쓰지 않는다.")
+    operator: Literal["real", "sample"] | None = Field(None, description="운영 화면을 볼 수 있는지. real은 운영자로 정한 계정, sample은 가상 학생의 기록으로 보여 주는 시연이다.")
 
 
 class Offering(BaseModel):
@@ -1014,3 +1016,53 @@ class EclassPreview(Request):
 class EclassApply(Request):
     studentId: Id
     token: Annotated[str, Field(min_length=1, max_length=100)]
+
+
+class Tally(BaseModel):
+    name: str
+    people: int
+
+
+class OperationsYear(BaseModel):
+    year: int | None
+    people: int
+    fresh: int = Field(description="계획이 있고 최근 30일 안에 저장한 학생")
+    stale: int = Field(description="계획은 있지만 30일 넘게 저장하지 않은 학생")
+
+
+class OperationsWeek(BaseModel):
+    start: date = Field(description="그 주의 월요일")
+    made: int = Field(description="계획을 처음 만든 학생")
+    edited: int = Field(description="만들어 둔 계획을 고치거나 다른 안을 더한 학생")
+
+
+class OperationsTerm(BaseModel):
+    term: str
+    people: int = Field(description="이 학기에 과목을 담은 학생")
+    courses: int = Field(description="담은 과목의 수. 두 학생이 같은 과목을 담으면 둘로 센다")
+    taken: int = Field(description="신청했거나 이수한 과목")
+    missed: int = Field(description="신청에 실패했거나 취소한 과목")
+    top: list[Tally]
+
+
+class OperationsDay(BaseModel):
+    day: date
+    people: int
+
+
+class Operations(BaseModel):
+    sample: bool = Field(description="가상 학생의 기록으로 만든 예시인지")
+    asOf: date
+    people: int = Field(description="가입한 학생")
+    planned: int = Field(description="대표 계획에 과목을 담은 학생")
+    lately: int = Field(description="그 가운데 최근 30일 안에 저장한 학생")
+    used: int = Field(description="최근 30일 안에 쓴 학생")
+    years: list[OperationsYear]
+    weeks: list[OperationsWeek]
+    terms: list[OperationsTerm]
+    combos: list[Tally]
+    goals: list[Tally]
+    gaps: list[Tally] = Field(description="졸업 기준이 없어 졸업 점검이 '확인 필요'로 나오는 학생 수. 까닭별로 센다")
+    days: list[OperationsDay]
+    pages: list[Tally]
+    often: list[Tally] = Field(description="최근 30일 동안 쓴 날의 수")

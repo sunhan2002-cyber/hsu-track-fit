@@ -46,6 +46,8 @@
 | `POST /api/shared-roadmaps/{shareId}/reports` | 신고한다. 가입한 계정만 된다. 나에게는 바로, 세 계정이 신고하면 모두에게 보이지 않는다 |
 | `GET /api/consultation?roadmapId=&grades=` | 상담 자료 한 장: 목표, 계획, 이수 현황, 졸업 영역, 확인할 질문 `questions[{id, text, why}]`, 자료 기준일 `sources[{label, date, url}]`, 상담 안내 `counsel`. `roadmapId`를 생략하면 대표 계획이고, 계획이 없으면 `plan: null`. 성적과 평균평점은 `grades=true`일 때만 온다. **아무것도 저장하지 않는다** |
 | `PUT /api/consultation/notes` | 자료에서 뺀 질문 `hidden[]`과 직접 적은 질문 `own[]`(10개까지)을 보낸 값으로 모두 바꾼다 |
+| `GET /api/operations` | 운영자로 정한 계정과 시연만. 학생들의 로드맵과 사용을 모아 센 것: 학년 `years[]`, 지난 12주 `weeks[{start, made, edited}]`, 학기 `terms[{term, people, courses, taken, missed, top[]}]`, 트랙 조합 `combos[]`, 희망 진로 `goals[]`, 졸업 기준이 없는 학생 `gaps[]`, 지난 30일 `days[]`와 화면 `pages[]`. 시연이면 `sample: true`이고 가상 학생의 기록이다. 다섯 명이 안 되는 묶음은 오지 않는다. 세션 응답의 `operator`(`real`, `sample`, `null`)가 볼 수 있는지를 알린다 |
+| `GET /api/operations/roadmaps.csv`, `GET /api/operations/usage.csv` | 같은 계정만. 대표 계획에 담은 과목의 표와 날짜, 화면마다 쓴 학생 수의 표. 누구인지 알 수 있는 값은 없다([까닭](../../decisions/operations.md)) |
 | `POST /api/consultation/questions` | AI에게 질문을 더 제안받는다. 저장하지 않으며, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. AI에는 목표·관심 분야·트랙 이름·질문과 그 까닭만 보내고, 들은 과목의 이름이 든 질문과 성적, 학번은 보내지 않는다 |
 
 - **개설 확정:** `offerings[].status`가 `confirmed`여도 **그 `term`에 한한 말**이다. 2026-2 목록만 있으면 2027-1 항목은 없다.
@@ -71,6 +73,7 @@
 - **학기 전후 비교:** `GET /api/reflections/effect`의 `before`는 그 학기 과목을 아직 듣는 중이고 그 학기의 소감이 없다고 보고 같은 규칙으로 다시 고른 추천이다. `before`와 `after`는 추천 화면의 전공 또는 교양 가운데 몇 번째인지이고, 근거가 더해졌지만 자리는 그대로인 과목도 온다. 다른 과목이 움직여 밀려나기만 한 과목은 넣지 않는다. `areas`는 남은 학점이 달라진 졸업 영역이고, 총학점은 이력의 학점 합이 학교의 취득학점과 같을 때만 온다.
 - **로드맵 현황의 표시:** 신청과 이수의 표시는 로드맵의 진행(`done`)에만 쓴다. 학점, 비교과 포인트, 졸업 점검은 그대로이고, 실패와 취소의 표시만 계획의 학점에서 그 과목을 뺀다. 어느 표시도 계획의 version은 바꾸지 않는다. 표시는 계획안이 아니라 학생에게 붙어, 같은 학기의 같은 것(과목코드, 활동은 종류와 이름)이면 대표 계획을 바꾸거나 계획을 다시 저장해도 남는다. 이력에 계획한 학기나 그 뒤의 기록이 있으면 그것이 결과(`recorded: true`, `failed`와 `cancelled`도 온다)이고 표시를 고칠 수 없다. 더 앞선 학기의 기록은 재수강 계획일 수 있어 결과로 보지 않는다. `years[]`는 이수(`earned`), 수강 중(`studying`), 계획(`planned`) 학점과 받은(`received`), 예정(`expected`) 포인트를 섞지 않고 따로 더하며, `received`는 `pointsChecked`가 `true`일 때만 아는 값이다. 지금 학년을 모르면 `years`가 비어 있다. 규칙은 `domain/planning/progress.py`에 있다.
 - **포트폴리오에 싣는 것:** 이수한 과목만 싣고 미이수, 취소, 수강 중인 과목은 싣지 않는다. 다시 들은 과목은 마지막에 이수한 것만 센다. 취득 학점은 학교 성적 화면의 값이 있으면 그 값(`fromSchool: true`)이고 없으면 이력의 합이다. 역량의 근거는 수업목표, 강의계획서의 평가 비율, 학생이 '활용 경험'으로 적은 활동이며 능력을 평가한 값이 아니다. 이력에서 없어진 기록의 글은 학생이 지울 때까지 `entries`에 남는다. AI를 쓰지 않는다. 규칙은 `domain/planning/portfolio.py`에 있다.
+- **요청 헤더:** 화면은 모든 요청에 지금 화면의 주소를 `X-Page`(`/`를 뺀 경로, 첫 화면은 `home`)로 보낸다. 가입한 계정이 하루에 어느 화면을 썼는지 세는 데만 쓰며, 보내지 않아도 요청은 그대로 처리된다.
 - **응답 헤더:** `/api/*`는 `Cache-Control: no-store`, 모든 응답은 `X-Content-Type-Options: nosniff`, 화면 파일은 `Content-Security-Policy`와 `X-Frame-Options: DENY`가 붙는다. 화면이 다른 주소의 스크립트·글꼴·이미지·API를 쓰면 막히므로, 필요하면 `server/app.py`의 `PAGE_HEADERS`에 그 주소를 더해야 한다.
 - **오래된 결과 막기:** 추천을 받을 때의 `basis.historyVersion`을 `expectedHistoryVersion`으로 보내면, 그 사이 이력이 바뀐 경우 409 `HISTORY_CHANGED`로 거부한다. 이력을 저장할 때 `studentId`를 함께 보내면 다른 탭에서 학생이 바뀐 경우를 막는다.
 
@@ -85,6 +88,7 @@
 | 400 | `TOO_FEW_LIKED` 끌리는 일이 `minLiked`보다 적음, `BOTH_ANSWERS` 한 문항을 끌리면서 별로라고 답함, `UNKNOWN_ITEM` 지금 문항 목록에 없는 번호 | |
 | 400 | `UNKNOWN_TRACK`, `SAME_TRACK`, `NOTHING_TO_FIND` 두 트랙을 모두 정해 두고 추천을 물음, `TRACK_PAIR_BLOCKED` 안내에 안 된다고 적힌 조합으로 바꿈 | |
 | 403 | `ACCOUNT_ONLY` 가상 학생의 학적과 트랙은 바꿀 수 없고 공개 로드맵을 신고할 수 없다 | |
+| 403 | `OPERATOR_ONLY` 운영자로 정한 계정(`TRACKFIT_OPERATORS`)만 볼 수 있다 | |
 | 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |
 | 409 | `PLAN_LIMIT` 계획이 이미 10개, `PLAN_NAME_TAKEN` 같은 이름의 계획이 있음 | `PLAN_LIMIT`은 `{maximum}` |
 | 409 | `NOTHING_TO_SHARE` 공개할 과목이나 활동이 없음, `NOTHING_TO_BRING` 가져올 수 있는 것이 없음, `SCHOOL_YEAR_NEEDED` 지금 학년을 몰라 학년과 학기를 맞추지 못함 | |

@@ -39,6 +39,8 @@ class Settings:
     frontend_dist: Path | None = field(
         default_factory=lambda: Path(v) if (v := os.environ.get("TRACKFIT_FRONTEND_DIST")) else None)
     commit_sha: str = field(default_factory=_commit_sha)
+    # 운영 화면을 볼 계정의 아이디. 아직 가입하지 않은 아이디를 적으면 누구나 그 아이디로 가입해 볼 수 있으므로 가입한 뒤에 적는다.
+    operators: frozenset = field(default_factory=lambda: frozenset(name.lower() for name in _env_list("TRACKFIT_OPERATORS")))
     # 켜면 학교의 공개 비교과 공고를 하루에 한 번 새로 읽는다. 배포 이미지에서만 켜고 개발·검사는 저장소에 담긴 목록을 쓴다.
     program_refresh: bool = field(default_factory=lambda: os.environ.get("TRACKFIT_PROGRAM_REFRESH", "").lower() == "true")
     policy: dict = field(default_factory=lambda: POLICY)

@@ -1802,7 +1802,81 @@ export async function week2Scenarios({
       await ctx.close();
     });
 
-  await Promise.all([directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes(), manyPlans()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
+  // ---------------------------------------------------------------- 운영 현황
+
+  const operations = () =>
+    group("W2 운영 현황", async () => {
+      const { ctx, page } = await persona("W2 운영 시연");
+      const download = async (from, name) => {
+        const [file] = await Promise.all([from.waitForEvent("download"), from.getByRole("link", { name, exact: true }).click()]);
+        return { name: file.suggestedFilename(), lines: fs.readFileSync(await file.path(), "utf8").trim().split("\r\n") };
+      };
+      await step(page, "W2-OPERATIONS-DEMO", "시연의 운영 현황은 가상 학생의 예시라고 알리고, 막대를 가리키거나 누르면 그 주의 수를 적으며, 표 두 개를 내려받고, 360px에서도 가로로 넘치지 않는다", async () => {
+        await startAs(page, "SYN-STU-02");
+        await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: "운영", exact: true }).click();
+        await page.getByText("시연용 예시입니다.", { exact: true }).waitFor();
+        await page.getByText("가상 학생 1,400명 가운데 1,114명이 로드맵을 만들었어요", { exact: true }).waitFor();
+        expect((await page.getByRole("complementary", { name: "내 계획" }).count()) === 0, "운영 현황에 한 학생의 계획이 보입니다.");
+        const weeks = page.locator(".columns").first();
+        const said = () => weeks.getByTestId("picked").innerText();
+        const first = await said();
+        const place = () => weeks.locator(".cols").evaluate((plot) => plot.getBoundingClientRect().top + window.scrollY);
+        const before = await place();
+        await weeks.locator(".cols > li").nth(6).hover();
+        const hovered = await said();
+        expect(first.startsWith("가장 많았던 때는") && hovered.startsWith("2월 1일부터 한 주") && (await place()) === before, "가리킨 주의 수가 나오지 않거나 그림이 움직입니다.", { first, hovered });
+        const plans = await download(page, "로드맵 표 받기");
+        const used = await download(page, "사용 기록 표 받기");
+        expect(plans.name === "trackfit-roadmaps.csv" && plans.lines[0].endsWith("학생,입학 연도,학년,제1트랙,제2트랙,희망 진로,학기,과목코드,과목,학점,현황") && plans.lines.length > 1000 && used.name === "trackfit-usage.csv" && used.lines.length > 100, "내려받은 표가 다릅니다.", { plans: [plans.name, plans.lines.length], used: [used.name, used.lines.length] });
+        await shot(page, "w2-operations");
+        await page.setViewportSize({ width: 360, height: 780 });
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        const nav = await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link").evaluateAll((links) => links.map((link) => ({ name: link.textContent, fits: link.scrollWidth <= link.clientWidth && link.getBoundingClientRect().right <= innerWidth })));
+        await shot(page, "w2-operations-360");
+        expect(over <= 0 && nav.length === 6 && nav.every(({ fits }) => fits), "360px에서 가로로 넘치거나 메뉴가 잘립니다.", { over, nav });
+        return { plans: plans.lines.length, used: used.lines.length };
+      });
+      await ctx.close();
+
+      const join = async (username) => {
+        const mine = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        await api(mine, "POST", "/api/auth/register", { username, password: "fixture-password-123", cohortYear: 2026, year: 1, collegeId: "IT공과대학", trackNames: [] }, 201);
+        const own = await mine.newPage();
+        own.setDefaultTimeout(15000);
+        watch(own, username);
+        return { ctx: mine, page: own };
+      };
+      const student = await join("e2e-plain-student");
+      const center = await join("e2e-operator");
+      await step(center.page, "W2-OPERATIONS-REAL", "운영자로 정한 계정에는 가입한 학생들이 실제로 쓴 화면이 모인 수로 나오고, 다른 학생에게는 메뉴도 자료도 나오지 않는다", async () => {
+        for (const [address, title] of [["/roadmap", "로드맵"], ["/interests", "진로 검사"]]) {
+          await student.page.goto(base + address);
+          await student.page.getByRole("heading", { level: 1, name: title, exact: true }).waitFor({ state: "attached" });
+          await student.page.waitForLoadState("networkidle");
+        }
+        const links = await student.page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link").allTextContents();
+        await student.page.goto(`${base}/operations`);
+        await student.page.getByText("운영자로 정한 계정만 볼 수 있는 화면입니다.", { exact: true }).waitFor();
+        for (const address of ["", "/roadmaps.csv", "/usage.csv"]) await api(student.ctx, "GET", `/api/operations${address}`, undefined, 403);
+        expect(!links.includes("운영") && links.length === 5, "다른 학생에게 운영 메뉴가 보입니다.", links);
+
+        await center.page.goto(base);
+        await center.page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: "운영", exact: true }).click();
+        await center.page.getByText(/^2026년 12월 17일 기준입니다\./).waitFor();
+        expect((await center.page.getByText("시연용 예시입니다.").count()) === 0, "실제 기록을 예시라고 적었습니다.");
+        const found = await api(center.ctx, "GET", "/api/operations");
+        const pages = Object.fromEntries(found.pages.map(({ name, people }) => [name, people]));
+        expect(!found.sample && found.people >= 2 && pages["로드맵"] >= 1 && pages["진로 검사"] >= 1 && found.days.at(-1).people >= 1, "학생이 쓴 화면이 세어지지 않았습니다.", found);
+        const listed = await center.page.getByRole("list", { name: "화면마다 쓴 학생" }).getByRole("listitem").allTextContents();
+        const table = await download(center.page, "사용 기록 표 받기");
+        expect(listed.some((line) => line.startsWith("진로 검사")) && table.lines.some((line) => line.startsWith("2026-12-17,진로 검사,")), "화면이나 표에 학생이 쓴 화면이 없습니다.", { listed, lines: table.lines });
+        return { people: found.people, pages };
+      });
+      await student.ctx.close();
+      await center.ctx.close();
+    });
+
+  await Promise.all([operations(), directInput(), historyFile(), unknownScope(), exception(), narrow(), ...(week2Api ? [realCandidate(), protection(), ownCourses(), planFixes(), manyPlans()] : []), ...(aiAppliedRules ? [approvedWaiver()] : [])]);
   if (!aiAppliedRules) {
     skip("W2-P3-AI-WAIVER", AI_WAIVER, NO_AI_RULES);
     skip("W2-SEC-SELF-APPROVAL", SELF_APPROVAL, NO_AI_RULES);

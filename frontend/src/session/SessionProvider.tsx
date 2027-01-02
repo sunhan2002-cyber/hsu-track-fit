@@ -30,7 +30,7 @@ import { announceSessionChange, onSessionChange } from "./scopeEvents";
 export type SessionState =
   | { status: "checking" }
   | { status: "none"; expired: boolean }
-  | { status: "active"; student: Student; scopeId: string | null }
+  | ({ status: "active" } & SessionInfo)
   | { status: "error"; error: unknown };
 
 export type SessionAction = "start" | "switch";

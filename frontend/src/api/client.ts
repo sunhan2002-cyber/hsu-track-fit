@@ -92,7 +92,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
   async function send<T>(path: string, { method = "GET", body, signal }: RequestOptions, controller: AbortController) {
     const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-    const headers: Record<string, string> = { Accept: "application/json" };
+    // 어느 화면을 언제 쓰는지 센다(server/usage.py). 주소의 첫머리만 보내고, 무엇을 보거나 적었는지는 보내지 않는다.
+    const headers: Record<string, string> = { Accept: "application/json", "X-Page": globalThis.location?.pathname.slice(1) || "home" };
     if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
     let response: Response;

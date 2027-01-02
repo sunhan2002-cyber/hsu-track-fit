@@ -35,12 +35,13 @@ class Clock:
 class ServerCase(unittest.TestCase):
     factory = staticmethod(fake_ok)
     engine = None
+    operators = frozenset()
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.settings = Settings(data_dir=Path(folder.name), policy=deepcopy(POLICY), cookie_secure=False,
-                                 cors_origins=[], frontend_dist=None)
+                                 cors_origins=[], frontend_dist=None, operators=self.operators)
         self.clock = Clock()
         environment = patch.dict(os.environ, {"OPENAI_API_KEY": FAKE_KEY})
         environment.start()

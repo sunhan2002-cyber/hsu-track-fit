@@ -10,7 +10,7 @@ import traceback
 from typing import Annotated, Literal
 import uuid
 
-from fastapi import Cookie, Depends, FastAPI, Query, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -21,7 +21,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, interests, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, interests, operations, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks, usage
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -117,7 +117,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     school_previews, school_busy, school_last = {}, set(), {}
     eclass_previews, eclass_busy, eclass_last = {}, set(), {}
     parsing_history = asyncio.Semaphore(1)  # Memory-bound parser: one active file on the 512MB deployment.
-    pool = db.Pool(settings.db_path)
+    pool, pages = db.Pool(settings.db_path), usage.Usage(settings.db_path, clock)
     slots = asyncio.Semaphore(16)  # 한꺼번에 처리하는 요청 수. 나머지는 연결도 일꾼도 잡지 않고 차례를 기다려서, 1,400명이 동시에 눌러도 메모리가 늘지 않는다.
     passwords = ThreadPoolExecutor(2)  # 비밀번호 하나를 확인하는 데 메모리 16MB를 쓴다. 로그인이 몰려도 한 번에 둘만 하고, 기다리는 동안 다른 요청을 막지 않는다.
     outside = ThreadPoolExecutor(16)  # 학교 누리집의 답은 수십 초 걸리기도 한다. 여럿이 함께 불러와도 로드맵을 쓰는 요청의 일꾼을 차지하지 않는다.
@@ -133,7 +133,10 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         worker.start()
         if refresher:
             refresher.thread.start()
+        saving = asyncio.create_task(pages.run())
         yield
+        saving.cancel()
+        pages.save()
         if refresher:
             refresher.stop()
         worker.stop()
@@ -144,7 +147,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     _install_error_handlers(app)
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
-                           allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["content-type"],
+                           allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["content-type", "x-page"],
                            expose_headers=["x-request-id"])
     app.add_middleware(Boundary, max_upload_bytes=settings.policy["pdf"]["maxMultipartBytes"])
 
@@ -158,9 +161,12 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             with pool.opened() as conn, db.snapshot(conn):
                 yield conn
 
-    async def current_scope(trackfit_session: Annotated[str | None, Cookie(include_in_schema=False)] = None):
+    async def current_scope(trackfit_session: Annotated[str | None, Cookie(include_in_schema=False)] = None,
+                            x_page: Annotated[str | None, Header(include_in_schema=False)] = None):
         with pool.opened() as conn:  # 자리를 기다리지 않는다. 자리를 잡은 요청이 또 기다리면 서로 막힌다.
-            return sessions.resolve(conn, trackfit_session, clock())
+            scope = sessions.resolve(conn, trackfit_session, clock())
+        pages.note(scope, x_page)
+        return scope
 
     # 답을 만들면 보내기 전에 자리를 비운다. 느린 휴대폰이 답을 다 받을 때까지 자리를 차지하지 않는다.
     Read = Annotated[sqlite3.Connection, Depends(read_db, scope="function")]
@@ -182,7 +188,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         return roadmaps.dataset(conn)["students"]
 
     def session_body(conn, scope):
-        return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id}
+        return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id, "operator": operations.role(conn, scope, settings)}
 
     def auth_guard(request, conn, username):
         from urllib.parse import urlparse
@@ -706,6 +712,28 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.get("/api/attempts/{attempt_id}", response_model=s.Attempt)
     def get_attempt(attempt_id: str, scope: Scope, conn: Read):
         return attempts.get(conn, scope, attempt_id)
+
+    # --- 운영 ---
+
+    @app.get("/api/operations", response_model=s.Operations)
+    def operations_overview(scope: Scope, conn: Read):
+        """학생들의 로드맵과 사용을 모아 센 것. 운영자로 정한 계정만 볼 수 있고, 시연에서는 가상 학생의 기록을 센다."""
+        pages.save()
+        return operations.overview(operations.records(conn, scope, settings, clock()), operations.role(conn, scope, settings) == "sample")
+
+    def table(name, text):
+        return Response(text, media_type="text/csv", headers={"content-disposition": f'attachment; filename="{name}.csv"'})
+
+    @app.get("/api/operations/roadmaps.csv", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+    def operations_roadmaps(scope: Scope, conn: Read):
+        """대표 계획에 담은 과목을 한 줄씩. 누구의 계획인지 알 수 있는 값은 없다."""
+        return table("trackfit-roadmaps", operations.roadmaps_csv(operations.records(conn, scope, settings, clock())))
+
+    @app.get("/api/operations/usage.csv", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+    def operations_usage(scope: Scope, conn: Read):
+        """날짜와 화면마다 쓴 학생 수."""
+        pages.save()
+        return table("trackfit-usage", operations.usage_csv(operations.records(conn, scope, settings, clock())))
 
     # --- 프런트 정적 파일(설정했을 때만). 화면 경로 새로고침은 index.html로 답한다. ---
 
