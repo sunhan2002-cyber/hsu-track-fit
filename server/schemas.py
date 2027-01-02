@@ -41,13 +41,21 @@ class CareerRequest(Request):
     expectedHistoryVersion: int = Field(ge=0)
 
 
+class CareerNeed(Request):
+    """직무에 필요한 역량 하나. ids는 보낸 목록에서 그 역량을 연습하게 하는 것의 번호이고, 목록에 없는 번호는 서버가 버린다."""
+    ability: str
+    ids: list[str]
+
+
 class CareerCandidate(Request):
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=70)]
-    description: Annotated[str, Field(min_length=1, max_length=180)]
-    reason: Annotated[str, Field(min_length=1, max_length=200)]
-    evidenceIds: Annotated[list[Annotated[str, Field(pattern=r"^F[1-9][0-9]*$")]], Field(min_length=1, max_length=4)]
+    title: Title
+    description: Text
+    reason: Text
+    evidenceIds: list[str]
     skills: Annotated[list[Skill], Field(max_length=3)]
-    nextStep: Annotated[str, Field(min_length=1, max_length=150)]
+    needs: list[CareerNeed]
+    portfolio: str
+    nextStep: Text
 
 
 class CareerOutput(Request):

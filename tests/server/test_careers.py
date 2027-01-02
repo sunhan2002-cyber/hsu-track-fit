@@ -102,7 +102,7 @@ class CareerTests(ServerCase):
     with patch('server.openai_json.urlopen',return_value=BytesIO(json.dumps(provider).encode())) as http:
         result=create_call(self.settings.policy)({'facts':[{'id':'F1','kind':'goal','text':'정치'}]})
     sent=json.loads(http.call_args.args[0].data)
-    self.assertEqual(1,http.call_count);self.assertFalse(sent['store']);self.assertEqual({'effort':'none'},sent['reasoning']);self.assertEqual(1600,sent['max_output_tokens'])
+    self.assertEqual(1,http.call_count);self.assertFalse(sent['store']);self.assertEqual({'effort':'none'},sent['reasoning']);self.assertEqual(2400,sent['max_output_tokens'])
     self.assertNotIn('fixture',sent['input']);self.assertEqual({'inputTokens':900,'outputTokens':200},result['usage'])
 
  def test_duplicate_inflight_does_not_call_model_twice(self):

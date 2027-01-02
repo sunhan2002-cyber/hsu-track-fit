@@ -21,7 +21,7 @@ export async function accountScenarios({browser,base,step,group,expect,api,shot}
    await step(page,"ACCOUNT-POLITICAL-CAREER","저장한 정치 관심은 정치·정책 후보로 연결되고 무관한 기본 직무는 없다",async()=>{
     await api(ctx,"PATCH","/api/history",{expectedVersion:0,goal:"정치",interests:["정책"],courses:[],activities:[]});
     await page.goto(base+"/recommendations");await page.getByRole("button",{name:"AI 진로 추천받기",exact:true}).click();await page.getByRole("heading",{name:"정책 분석·연구",exact:true}).waitFor();
-    await page.getByText("내 입력 근거",{exact:true}).waitFor();await page.reload();await page.getByText("저장된 추천 재사용 · 추가 API 호출 없음",{exact:true}).waitFor();
+    await page.getByText("근거와 출처",{exact:true}).waitFor();await page.getByRole("heading",{name:"부족한 경험 3개",exact:true}).waitFor();await page.reload();await page.getByText("저장된 추천 재사용 · 추가 API 호출 없음",{exact:true}).waitFor();
     expect(await page.getByRole("heading",{name:"UX 리서처",exact:true}).count()===0,"정치 관심에 고정 UX 후보가 남았습니다.");
     await page.getByText(/이수 내역이 없어 이미 들은 과목을 제외할 수 없습니다/).waitFor();
     return {politicalCandidate:true,unrelatedDefault:false};

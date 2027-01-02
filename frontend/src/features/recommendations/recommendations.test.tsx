@@ -50,7 +50,7 @@ it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴
   expect(screen.queryByText("보완할 역량")).toBeNull();
   const add = () => within(screen.getByTestId("save-dock")).getByRole("button", { name: /로드맵에 넣기$/ });
   expect(add().hasAttribute("disabled")).toBe(true); // 고른 것이 없으면 넘길 것도 없다
-  expect(screen.getByText(/과거 개설 참고/)).toBeTruthy();
+  expect(within(screen.getByRole("heading", { name: "발표와 글쓰기 (표본)" }).closest("article")!).getByText(/과거 개설 참고/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "발표와 글쓰기 (표본) 담기" }));
   fireEvent.click(choose);
   expect(screen.getByText("현재 목표 미정", { exact: false })).toBeTruthy();
@@ -61,6 +61,23 @@ it("출처, 목표 탐색을 보여 주고 고른 것만 승인 화면에 넘긴
     term: "2027-1", studentId: "A", goal: "서비스 기획자",
     items: [expect.objectContaining({ kind: "general", courseId: "SYN-COURSE-02", offering: "past", offeredTerm: "2026-2", sourceKind: "synthetic" })],
   });
+});
+
+it("직업 카드에서 담은 과목도 함께 넘기고, 계획이 바뀌면 카드의 상태를 새로 읽는다", async () => {
+  const confirm = vi.fn<(preview: PlanPreview) => void>(), server = createFakeServer({ "GET /careers": () => json(200, careerFixture("A")) });
+  const load = (roadmapVersion: number): RecommendationLoader => async (mine, signal) => ({
+    ...(await loadDemoRecommendations(mine, signal)), basis: { studentId: "A", historyVersion: 0, roadmapId: "R", roadmapVersion } as never,
+  });
+  const show = (version: number) => <Recommendations profile={profile} load={loads[version]} onConfirmPreview={confirm} client={server.api} />;
+  const loads = [load(1), load(2)];
+  const view = render(show(0));
+  fireEvent.click(await screen.findByRole("button", { name: "검증 조사론 담기" }));
+  expect(screen.getByRole("button", { name: "검증 조사론 담았어요" })).toBeTruthy();
+  fireEvent.click(within(screen.getByTestId("save-dock")).getByRole("button", { name: "1개 로드맵에 넣기" }));
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ items: [expect.objectContaining({ courseId: "SYN-COURSE-77", offering: "unverified", reason: expect.stringContaining("사용자 조사") })] }));
+  expect(server.count("GET", "/careers")).toBe(1);
+  view.rerender(show(1));
+  await waitFor(() => expect(server.count("GET", "/careers")).toBe(2));
 });
 
 it("과목 소감이 순서를 바꾼 까닭을 맞는 점과 다른 점으로 나눠 적고, 반영한 소감이 없으면 적지 않는다", async () => {

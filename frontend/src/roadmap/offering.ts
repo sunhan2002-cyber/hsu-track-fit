@@ -19,7 +19,7 @@ export type Offering = {
 };
 
 /** ["3-1"]을 '3학년 1학기'로 적는다. 교육과정에 없는 과목이면 null. */
-export const curriculumText = (course: Course | undefined): string | null =>
+export const curriculumText = (course: Pick<Course, "curriculumTerms"> | undefined): string | null =>
   course?.curriculumTerms?.map((term) => `${term[0]}학년 ${term.slice(-1)}학기`).join(", ") || null;
 
 /**

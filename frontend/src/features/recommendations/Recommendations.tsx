@@ -13,14 +13,13 @@ import { loadDemoRecommendations, programs } from "./data";
 import { loadGraduationPanel, type GraduationPanel } from "./graduation";
 import { GraduationAreas, RelatedGraduationArea } from "./GraduationAreas";
 import {
-  evidenceUrl, observedGaps, recommendPrograms, skillLabels, type CourseCandidate, type PlanPreview,
+  evidenceUrl, observedGaps, offeringLabels, recommendPrograms, skillLabels, type CourseCandidate, type PlanPreview,
   type Profile, type RecommendationData, type RecommendationLoader, type Skill, type Source,
 } from "./model";
 
 const skillNames = (tags: readonly Skill[]) => tags.map((tag) => skillLabels[tag]).join(" · ");
 const historyTypes = { course: "수업", activity: "활동", portfolio: "포트폴리오" };
 const statuses = { upcoming: "모집 전", open: "모집 중", closed: "모집 마감", ineligible: "대상 불일치", unknown: "신청 일정 또는 대상 확인 필요" };
-const offeringLabels = { confirmed: "개설 확인", past: "과거 개설 참고", unverified: "개설 미확인" };
 const demoTerm = "2027-1";
 
 function displayOffering(course: CourseCandidate): CourseCandidate["offering"] {
@@ -126,7 +125,7 @@ function RecommendationContent({ client, profile, data, panel, retry, onConfirmP
       </CandidateRow>)} />
     </section>
 
-    <AiCareers key={`${profile.studentId}:${data.basis?.historyVersion ?? "unknown"}`} client={client} studentId={profile.studentId} historyVersion={data.basis?.historyVersion} selectedTitle={goal} onSkills={setExploration} onStale={retry} onSelect={(title) => setGoal(title === goal ? undefined : title)} />
+    <AiCareers key={`${profile.studentId}:${data.basis?.historyVersion ?? "unknown"}`} client={client} studentId={profile.studentId} historyVersion={data.basis?.historyVersion} selectedTitle={goal} picks={{ items: selected, toggle }} onSkills={setExploration} onStale={retry} onSelect={(title) => setGoal(title === goal ? undefined : title)} />
 
     <details className="graduation-summary" open={panel?.status !== "ready"}><summary><h3>졸업 잔여 요약</h3>{panel?.status === "ready" && <span> {countAreas(panel.areas)}</span>}</summary>
       {panel ? <GraduationAreas panel={panel} retry={retry} /> : data.graduation === null ? <p>졸업 잔여 자료를 확인할 수 없습니다.</p>

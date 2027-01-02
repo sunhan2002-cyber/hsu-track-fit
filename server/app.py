@@ -407,7 +407,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.get('/api/careers')
     def career_status(scope: Scope, conn: Read):
-        return careers.view(conn,scope,settings.policy)
+        return careers.view(conn,scope,settings.policy,clock())
 
     @app.post('/api/careers')
     def career_generate(body: s.CareerRequest, scope: Scope):
