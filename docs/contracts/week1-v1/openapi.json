@@ -96,6 +96,42 @@
         "title": "AcademicProfile",
         "type": "object"
       },
+      "AcademicSource": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "checkedOn": {
+            "format": "date",
+            "title": "Checkedon",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "name",
+          "about",
+          "checkedOn",
+          "url"
+        ],
+        "title": "AcademicSource",
+        "type": "object"
+      },
       "AccountLogin": {
         "additionalProperties": false,
         "properties": {
@@ -443,6 +479,29 @@
         "title": "AdviceRequest",
         "type": "object"
       },
+      "AiUse": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "perAccount": {
+            "title": "Peraccount",
+            "type": "integer"
+          },
+          "today": {
+            "title": "Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today",
+          "limit",
+          "perAccount"
+        ],
+        "title": "AiUse",
+        "type": "object"
+      },
       "Allocation": {
         "properties": {
           "category": {
@@ -679,6 +738,106 @@
         "title": "Basis",
         "type": "object"
       },
+      "Body_upload_center_catalog_api_operations_catalogs_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "save": {
+            "default": false,
+            "title": "Save",
+            "type": "boolean"
+          },
+          "sourceUrl": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^https://\\S+$",
+                "type": "string"
+              },
+              {
+                "const": "",
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Sourceurl"
+          },
+          "term": {
+            "pattern": "^\\d{4}-[12]$",
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "term"
+        ],
+        "title": "Body_upload_center_catalog_api_operations_catalogs_post",
+        "type": "object"
+      },
+      "Body_upload_center_roadmap_api_operations_roadmaps_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "intro": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Intro",
+            "type": "string"
+          },
+          "job": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Job",
+            "type": "string"
+          },
+          "label": {
+            "enum": [
+              "센터 추천",
+              "우수 졸업생",
+              "취업한 졸업생"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "primary": {
+            "default": "",
+            "title": "Primary",
+            "type": "string"
+          },
+          "save": {
+            "default": false,
+            "title": "Save",
+            "type": "boolean"
+          },
+          "secondary": {
+            "default": "",
+            "title": "Secondary",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "label",
+          "title"
+        ],
+        "title": "Body_upload_center_roadmap_api_operations_roadmaps_post",
+        "type": "object"
+      },
       "Brought": {
         "properties": {
           "left": {
@@ -779,6 +938,123 @@
           "calendar"
         ],
         "title": "Catalog",
+        "type": "object"
+      },
+      "CatalogChanges": {
+        "properties": {
+          "added": {
+            "description": "새로 들어가는 분반",
+            "title": "Added",
+            "type": "integer"
+          },
+          "courses": {
+            "title": "Courses",
+            "type": "integer"
+          },
+          "missingObjective": {
+            "description": "수업목표가 없는 분반",
+            "title": "Missingobjective",
+            "type": "integer"
+          },
+          "renamed": {
+            "description": "이름이나 학점이 바뀌는 과목",
+            "items": {
+              "type": "string"
+            },
+            "title": "Renamed",
+            "type": "array"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "unlisted": {
+            "description": "지금 목록에는 있고 이 파일에는 없는 분반. 지우지 않고 '확인 필요'로 바꾼다.",
+            "title": "Unlisted",
+            "type": "integer"
+          },
+          "updated": {
+            "description": "내용이 바뀌는 분반",
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "term",
+          "courses",
+          "sections",
+          "added",
+          "updated",
+          "unchanged",
+          "unlisted",
+          "missingObjective",
+          "renamed"
+        ],
+        "title": "CatalogChanges",
+        "type": "object"
+      },
+      "CatalogUpload": {
+        "properties": {
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problemCount": {
+            "title": "Problemcount",
+            "type": "integer"
+          },
+          "problems": {
+            "description": "고칠 곳. 앞의 50개까지 온다.",
+            "items": {
+              "$ref": "#/components/schemas/FileProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "unknown": {
+            "description": "앱이 모르는 이수구분과 트랙. 그 칸만 빼고 분반은 넣는다.",
+            "items": {
+              "$ref": "#/components/schemas/UnknownValue"
+            },
+            "title": "Unknown",
+            "type": "array"
+          },
+          "unread": {
+            "description": "쓰지 않아 읽지 않은 열의 이름",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unread",
+            "type": "array"
+          }
+        },
+        "required": [
+          "problemCount",
+          "problems",
+          "unread",
+          "saved",
+          "changes",
+          "unknown"
+        ],
+        "title": "CatalogUpload",
         "type": "object"
       },
       "CheckRequest": {
@@ -1889,6 +2165,32 @@
         "title": "Evidence",
         "type": "object"
       },
+      "FileProblem": {
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "표의 줄 번호. 파일 전체의 문제면 null",
+            "title": "Line"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "message"
+        ],
+        "title": "FileProblem",
+        "type": "object"
+      },
       "FixExplanation": {
         "description": "수정안의 차이 설명. mode가 rules면 AI 없이 계산한 값으로 쓴 것이고, 까닭이 notice에 온다.",
         "properties": {
@@ -2120,6 +2422,62 @@
           "missingRequirements"
         ],
         "title": "Graduation",
+        "type": "object"
+      },
+      "GraduationRule": {
+        "properties": {
+          "cohorts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "적용하는 첫 입학 연도와 마지막 입학 연도. 입학 연도로 나누지 않는 기준이면 null",
+            "title": "Cohorts"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "sourceUrl": {
+            "title": "Sourceurl",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "metric",
+          "minimum",
+          "cohorts",
+          "verified",
+          "sourceUrl"
+        ],
+        "title": "GraduationRule",
         "type": "object"
       },
       "Health": {
@@ -2743,6 +3101,137 @@
           "finishedAt"
         ],
         "title": "Job",
+        "type": "object"
+      },
+      "LoadedCatalog": {
+        "properties": {
+          "catalogId": {
+            "title": "Catalogid",
+            "type": "string"
+          },
+          "checkedOn": {
+            "format": "date",
+            "title": "Checkedon",
+            "type": "string"
+          },
+          "courses": {
+            "title": "Courses",
+            "type": "integer"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          },
+          "sourceUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceurl"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          },
+          "verified": {
+            "description": "확인한 곳의 주소가 있는 목록인지",
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "catalogId",
+          "term",
+          "checkedOn",
+          "verified",
+          "sourceUrl",
+          "courses",
+          "sections"
+        ],
+        "title": "LoadedCatalog",
+        "type": "object"
+      },
+      "Materials": {
+        "description": "자료 올리기 화면. 누구의 기록도 담지 않는다.",
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiUse"
+          },
+          "catalogs": {
+            "items": {
+              "$ref": "#/components/schemas/LoadedCatalog"
+            },
+            "title": "Catalogs",
+            "type": "array"
+          },
+          "cohorts": {
+            "description": "졸업 기준이 있는 첫 입학 연도와 마지막 입학 연도",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cohorts",
+            "type": "array"
+          },
+          "freeMb": {
+            "description": "남은 저장 공간(MB)",
+            "title": "Freemb",
+            "type": "integer"
+          },
+          "nextTerm": {
+            "description": "지금 계획하는 첫 학기",
+            "title": "Nextterm",
+            "type": "string"
+          },
+          "reservedMb": {
+            "description": "남은 공간이 이보다 적으면 학습 자료를 받지 않는다(MB)",
+            "title": "Reservedmb",
+            "type": "integer"
+          },
+          "roadmaps": {
+            "items": {
+              "$ref": "#/components/schemas/SharedCard"
+            },
+            "title": "Roadmaps",
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/GraduationRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "sample": {
+            "description": "시연인지. 시연에서는 올린 로드맵이 그 시연 안에서만 보이고 과목 목록은 넣지 않는다.",
+            "title": "Sample",
+            "type": "boolean"
+          },
+          "sources": {
+            "description": "앱과 함께 배포하는 학사 자료",
+            "items": {
+              "$ref": "#/components/schemas/AcademicSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sample",
+          "roadmaps",
+          "catalogs",
+          "nextTerm",
+          "cohorts",
+          "rules",
+          "sources",
+          "ai",
+          "freeMb",
+          "reservedMb"
+        ],
+        "title": "Materials",
         "type": "object"
       },
       "Offering": {
@@ -4364,6 +4853,26 @@
         "title": "RemainingChange",
         "type": "object"
       },
+      "RenamedCourse": {
+        "properties": {
+          "course": {
+            "description": "과목코드가 가리키는 앱의 과목 이름",
+            "title": "Course",
+            "type": "string"
+          },
+          "written": {
+            "description": "파일에 적은 이름",
+            "title": "Written",
+            "type": "string"
+          }
+        },
+        "required": [
+          "written",
+          "course"
+        ],
+        "title": "RenamedCourse",
+        "type": "object"
+      },
       "RequirementView": {
         "properties": {
           "area": {
@@ -4750,6 +5259,71 @@
           "items"
         ],
         "title": "RoadmapUpdate",
+        "type": "object"
+      },
+      "RoadmapUpload": {
+        "properties": {
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedRoadmap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "학생에게 보일 모습. 고칠 곳이 있으면 null"
+          },
+          "problemCount": {
+            "title": "Problemcount",
+            "type": "integer"
+          },
+          "problems": {
+            "description": "고칠 곳. 앞의 50개까지 온다.",
+            "items": {
+              "$ref": "#/components/schemas/FileProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "renamed": {
+            "items": {
+              "$ref": "#/components/schemas/RenamedCourse"
+            },
+            "title": "Renamed",
+            "type": "array"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "unmatched": {
+            "description": "앱의 과목 목록에서 찾지 못한 과목. 학생이 가져갈 때 빠진다.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          },
+          "unread": {
+            "description": "쓰지 않아 읽지 않은 열의 이름",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unread",
+            "type": "array"
+          }
+        },
+        "required": [
+          "problemCount",
+          "problems",
+          "unread",
+          "saved",
+          "preview",
+          "unmatched",
+          "renamed"
+        ],
+        "title": "RoadmapUpload",
         "type": "object"
       },
       "RoadmapVersion": {
@@ -5228,13 +5802,31 @@
             "type": "string"
           },
           "kind": {
-            "description": "school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵",
+            "description": "school은 학교 교육과정으로 만든 트랙 추천 로드맵, center는 센터가 올린 로드맵, student는 학생이 공개한 로드맵",
             "enum": [
               "school",
+              "center",
               "student"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "enum": [
+                  "센터 추천",
+                  "우수 졸업생",
+                  "취업한 졸업생"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "센터가 올린 로드맵의 구분. 다른 로드맵은 null",
+            "title": "Label"
           },
           "mine": {
             "title": "Mine",
@@ -5292,6 +5884,7 @@
         "required": [
           "shareId",
           "kind",
+          "label",
           "mine",
           "roadmapId",
           "hidden",
@@ -5312,6 +5905,18 @@
       },
       "SharedList": {
         "properties": {
+          "center": {
+            "items": {
+              "$ref": "#/components/schemas/SharedCard"
+            },
+            "title": "Center",
+            "type": "array"
+          },
+          "centerTotal": {
+            "description": "조건에 맞는 센터 로드맵의 수. center에는 내 트랙의 것부터 60개까지 온다.",
+            "title": "Centertotal",
+            "type": "integer"
+          },
           "school": {
             "items": {
               "$ref": "#/components/schemas/SharedCard"
@@ -5335,6 +5940,8 @@
         "required": [
           "total",
           "shared",
+          "centerTotal",
+          "center",
           "school"
         ],
         "title": "SharedList",
@@ -5383,13 +5990,31 @@
             "type": "string"
           },
           "kind": {
-            "description": "school은 학교 교육과정으로 만든 트랙 추천 로드맵, student는 학생이 공개한 로드맵",
+            "description": "school은 학교 교육과정으로 만든 트랙 추천 로드맵, center는 센터가 올린 로드맵, student는 학생이 공개한 로드맵",
             "enum": [
               "school",
+              "center",
               "student"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "enum": [
+                  "센터 추천",
+                  "우수 졸업생",
+                  "취업한 졸업생"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "센터가 올린 로드맵의 구분. 다른 로드맵은 null",
+            "title": "Label"
           },
           "mine": {
             "title": "Mine",
@@ -5456,6 +6081,7 @@
         "required": [
           "shareId",
           "kind",
+          "label",
           "mine",
           "roadmapId",
           "hidden",
@@ -5971,6 +6597,29 @@
           "studentId"
         ],
         "title": "TrackSearch",
+        "type": "object"
+      },
+      "UnknownValue": {
+        "properties": {
+          "column": {
+            "title": "Column",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "value",
+          "rows"
+        ],
+        "title": "UnknownValue",
         "type": "object"
       },
       "YearOverview": {
@@ -8200,6 +8849,189 @@
         "summary": "Operations Overview"
       }
     },
+    "/api/operations/catalogs": {
+      "post": {
+        "description": "한 학기의 과목 목록을 읽어 무엇이 바뀌는지 센다. save를 함께 보내면 넣는다. 시연에서는 넣지 않는다.",
+        "operationId": "upload_center_catalog_api_operations_catalogs_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_center_catalog_api_operations_catalogs_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Upload Center Catalog"
+      }
+    },
+    "/api/operations/catalogs/{catalog_id}.csv": {
+      "get": {
+        "description": "지금 들어 있는 과목 목록. 내려받아 고친 뒤 다시 올릴 수 있다.",
+        "operationId": "operations_catalog_api_operations_catalogs__catalog_id__csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog_id",
+            "required": true,
+            "schema": {
+              "title": "Catalog Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Operations Catalog"
+      }
+    },
+    "/api/operations/materials": {
+      "get": {
+        "description": "올린 로드맵과 과목 목록, 그리고 앱이 쓰는 학사 자료가 어디까지 있는지.",
+        "operationId": "operations_materials_api_operations_materials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Materials"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Operations Materials"
+      }
+    },
+    "/api/operations/roadmaps": {
+      "post": {
+        "description": "표 파일 하나를 로드맵 하나로 읽어 미리 보여 준다. save를 함께 보내면 학생에게 공개한다. 고칠 곳이 있으면 공개하지 않는다.",
+        "operationId": "upload_center_roadmap_api_operations_roadmaps_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_center_roadmap_api_operations_roadmaps_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Upload Center Roadmap"
+      }
+    },
     "/api/operations/roadmaps.csv": {
       "get": {
         "description": "대표 계획에 담은 과목을 한 줄씩. 누구의 계획인지 알 수 있는 값은 없다.",
@@ -8233,6 +9065,98 @@
           }
         },
         "summary": "Operations Roadmaps"
+      }
+    },
+    "/api/operations/roadmaps/{share_id}": {
+      "delete": {
+        "operationId": "remove_center_roadmap_api_operations_roadmaps__share_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "title": "Share Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Remove Center Roadmap"
+      }
+    },
+    "/api/operations/templates/{name}.csv": {
+      "get": {
+        "description": "올릴 표의 양식. 그대로 올려 볼 수 있다.",
+        "operationId": "operations_template_api_operations_templates__name__csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "roadmap",
+                "catalog"
+              ],
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Operations Template"
       }
     },
     "/api/operations/usage.csv": {

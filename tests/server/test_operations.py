@@ -149,7 +149,7 @@ class TableTests(OperationsCase):
         known = [row for row in rows if row[0]]
         self.assertEqual((11, 5), (len(known), len({row[0] for row in known})))
         self.assertEqual({("2024", "3", "웹공학트랙", "빅데이터트랙", "")}, {tuple(row[1:6]) for row in known})
-        self.assertEqual([["", "", "", "", "", "", "2027-1", "V021901", "합성 다른 트랙 필수", "3.0", "계획"], ["", "", "", "", "", "", "2027-1", "V022901", "합성 데이터 필수", "3.0", "계획"]], rows[-2:])
+        self.assertEqual([["", "", "", "", "", "", "2027-1", "V021901", "합성 다른 트랙 필수", "3", "계획"], ["", "", "", "", "", "", "2027-1", "V022901", "합성 데이터 필수", "3", "계획"]], rows[-2:])
         self.assertEqual([["2027-1", "", "직접 적은 과목", "", "계획"]], [row[6:] for row in known if not row[7]])
         ids = [value for row in self.sql("SELECT username, owner_id, student_id FROM accounts") for value in row.values()]
         whole = reply.text + json.dumps(self.counted(), ensure_ascii=False) + self.center.get(USAGE).text
@@ -168,7 +168,7 @@ class TableTests(OperationsCase):
         self.assertNotEqual({row[0] for row in first if row[7] == "V021901"}, {row[0] for row in second if row[7] == "V021901"})
 
     def test_text_is_not_read_as_a_formula(self):
-        text = operations._csv(["가"], [["=1+1"], ["+82"], ["-3"], ["@a"], ["\ta"], ["합성, 쉼표"], [-3], [None]])
+        text = operations.table_csv(["가"], [["=1+1"], ["+82"], ["-3"], ["@a"], ["\ta"], ["합성, 쉼표"], [-3], [None]])
         self.assertEqual([["가"], ["'=1+1"], ["'+82"], ["'-3"], ["'@a"], ["'\ta"], ["합성, 쉼표"], ["-3"], [""]], table(text))
 
 

@@ -10,7 +10,7 @@ import traceback
 from typing import Annotated, Literal
 import uuid
 
-from fastapi import Cookie, Depends, FastAPI, Header, Query, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Form, Header, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -21,13 +21,14 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, interests, operations, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks, usage
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, interests, materials, operations, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks, usage
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
 
 log = logging.getLogger("trackfit.api")
 MAX_JSON_BYTES = 1024 * 1024
+UPLOADS = ("/api/documents", "/api/history/import-preview", "/api/operations/roadmaps", "/api/operations/catalogs")
 # 화면은 같은 주소의 파일만 쓴다. 외부 스크립트와 다른 사이트의 iframe 안에서 여는 것을 막는다.
 PAGE_HEADERS = {"content-security-policy": "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; "
                                            "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
@@ -45,7 +46,7 @@ class Boundary:
             return await self.app(scope, receive, send)
         request_id = str(uuid.uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
-        limit = self.max_upload_bytes if scope["path"] in ("/api/documents", "/api/history/import-preview") else MAX_JSON_BYTES
+        limit = self.max_upload_bytes if scope["path"] in UPLOADS else MAX_JSON_BYTES
         received, started = 0, False
 
         async def limited_receive():
@@ -406,6 +407,17 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         """이력 전체를 한 번에 바꾼다. 한 행이라도 틀리면 아무것도 저장하지 않는다."""
         return history.replace(conn, scope, body.model_dump(), clock())
 
+    async def in_turn(work):
+        """올린 표 파일을 한 번에 하나만 읽는다. 차례가 오기 전에는 파일을 메모리에 올리지 않는다."""
+        try:
+            await asyncio.wait_for(parsing_history.acquire(), history_import.WAIT_SECONDS)
+        except TimeoutError:
+            raise ApiError(429, 'HISTORY_IMPORT_BUSY', '다른 사람의 파일을 분석하고 있습니다. 잠시 뒤 다시 올려 주세요.') from None
+        try:
+            return await run_in_threadpool(work)
+        finally:
+            parsing_history.release()
+
     @app.post("/api/history/import-preview")
     async def history_file_preview(request: Request, scope: Scope):
         # Transient parser only: never use the persisted quiz-document upload pipeline.
@@ -415,15 +427,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             file = form.get('file')
             if not hasattr(file, 'read'):
                 raise ApiError(400, 'HISTORY_FILE_REQUIRED', '파일을 선택하세요.')
-            try:
-                await asyncio.wait_for(parsing_history.acquire(), history_import.WAIT_SECONDS)
-            except TimeoutError:
-                raise ApiError(429, 'HISTORY_IMPORT_BUSY', '다른 학생의 파일을 분석하고 있습니다. 잠시 뒤 다시 올려 주세요.') from None
-            try:
-                data = await file.read(history_import.MAX_BYTES + 1)
-                return await run_in_threadpool(history_import.isolated_preview, data, file.filename)
-            finally:
-                parsing_history.release()
+            return await in_turn(lambda: history_import.isolated_preview(file.file.read(history_import.MAX_BYTES + 1), file.filename))
 
     @app.get("/api/graduation", response_model=s.Graduation)
     def graduation_check(scope: Scope, conn: Read, roadmapId: str | None = None):
@@ -734,6 +738,45 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         """날짜와 화면마다 쓴 학생 수."""
         pages.save()
         return table("trackfit-usage", operations.usage_csv(operations.records(conn, scope, settings, clock())))
+
+    @app.get("/api/operations/materials", response_model=s.Materials)
+    def operations_materials(scope: Scope, conn: Read):
+        """올린 로드맵과 과목 목록, 그리고 앱이 쓰는 학사 자료가 어디까지 있는지."""
+        return materials.overview(conn, scope, settings, clock())
+
+    @app.get("/api/operations/templates/{name}.csv", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+    def operations_template(name: Literal["roadmap", "catalog"], scope: Scope):
+        """올릴 표의 양식. 그대로 올려 볼 수 있다."""
+        return table(f"trackfit-{name}", materials.template(name))
+
+    @app.post("/api/operations/roadmaps", response_model=s.RoadmapUpload)
+    async def upload_center_roadmap(
+            scope: Scope, file: UploadFile, label: Annotated[s.CenterLabel, Form()], title: Annotated[s.ShareTitle, Form()], job: Annotated[s.ShareJob, Form()] = "",
+            intro: Annotated[s.ShareIntro, Form()] = "", primary: Annotated[str, Form()] = "", secondary: Annotated[str, Form()] = "", save: Annotated[bool, Form()] = False):
+        """표 파일 하나를 로드맵 하나로 읽어 미리 보여 준다. save를 함께 보내면 학생에게 공개한다. 고칠 곳이 있으면 공개하지 않는다."""
+        def work():
+            with pool.opened() as conn:
+                return materials.upload_roadmap(conn, scope, settings, file.file.read(history_import.MAX_BYTES + 1), file.filename,
+                                                {"label": label, "title": title, "job": job, "intro": intro, "tracks": [primary, secondary]}, save, clock())
+        return await in_turn(work)
+
+    @app.delete("/api/operations/roadmaps/{share_id}", status_code=204)
+    def remove_center_roadmap(share_id: str, scope: Scope, conn: Write):
+        materials.remove_roadmap(conn, scope, settings, share_id)
+
+    @app.post("/api/operations/catalogs", response_model=s.CatalogUpload)
+    async def upload_center_catalog(scope: Scope, file: UploadFile, term: Annotated[s.Term, Form()], sourceUrl: Annotated[s.HttpsUrl | Literal[""], Form()] = "",
+                                    save: Annotated[bool, Form()] = False):
+        """한 학기의 과목 목록을 읽어 무엇이 바뀌는지 센다. save를 함께 보내면 넣는다. 시연에서는 넣지 않는다."""
+        def work():
+            with pool.opened() as conn:
+                return materials.upload_catalog(conn, scope, settings, file.file.read(history_import.MAX_BYTES + 1), file.filename, term, sourceUrl, save, clock())
+        return await in_turn(work)
+
+    @app.get("/api/operations/catalogs/{catalog_id}.csv", response_class=Response, responses={200: {"content": {"text/csv": {}}}})
+    def operations_catalog(catalog_id: str, scope: Scope, conn: Read):
+        """지금 들어 있는 과목 목록. 내려받아 고친 뒤 다시 올릴 수 있다."""
+        return table(f"trackfit-catalog-{catalog_id}", materials.catalog_csv(conn, scope, settings, catalog_id))
 
     # --- 프런트 정적 파일(설정했을 때만). 화면 경로 새로고침은 index.html로 답한다. ---
 

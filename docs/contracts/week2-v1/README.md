@@ -40,7 +40,7 @@
 | `GET /api/roadmaps/{id}/share` | 이 계획을 공개하면 다른 학생에게 보일 내용 `preview`와 이미 공개한 내용 `published`(없으면 `null`). **아무것도 공개하지 않는다** |
 | `PUT /api/roadmaps/{id}/share` | 계획을 익명으로 공개한다. `studentId`, 미리 본 저장본 `expectedVersion`, `title`, `job`, `intro`, 활동과 졸업 후 계획도 공개할지(`activities`, `after`)를 보낸다. 다시 보내면 같은 `shareId`의 내용을 바꾸고 신고를 지운다. 공개한 뒤 계획을 고쳐도 다시 공개하기 전에는 바뀌지 않는다 |
 | `DELETE /api/roadmaps/{id}/share` | 공개를 거둔다. 다른 학생이 이미 가져간 계획안은 그대로다. 계획을 지워도 함께 내려간다 |
-| `GET /api/shared-roadmaps?q=&primary=&secondary=&sort=` | 학생이 공개한 로드맵 `shared[]`(60개까지, 모두 몇 개인지는 `total`)와 학교 교육과정으로 만든 추천 로드맵 `school[]`. `q`의 낱말은 제목, 진로, 소개, 트랙, 과목, 활동 이름에서 찾는다. `sort`는 `imports`(기본), `views`, `new`다 |
+| `GET /api/shared-roadmaps?q=&primary=&secondary=&sort=` | 센터가 올린 로드맵 `center[]`(내 트랙의 것부터 60개까지, 모두 몇 개인지는 `centerTotal`), 학생이 공개한 로드맵 `shared[]`(60개까지, `total`), 학교 교육과정으로 만든 추천 로드맵 `school[]`. `q`의 낱말은 제목, 진로, 소개, 트랙, 과목, 활동 이름에서 찾는다. `sort`는 `imports`(기본), `views`, `new`다 |
 | `GET /api/shared-roadmaps/{shareId}` | 공개 로드맵 하나: 학년과 학기별 `terms[{level, courses[], activities[]}]`와 `after[]`. `level`의 `2-1`은 2학년 1학기다. 추천 로드맵의 `shareId`는 트랙 코드(`V021`, `V021-V022`)다 |
 | `POST /api/shared-roadmaps/{shareId}/imports` | 공개 로드맵으로 내 계획안을 **새로** 만든다. 지금 계획은 바꾸지 않는다. 옮긴 것 `moved[]`와 넣지 않은 과목 `left[{title, reason}]`을 함께 준다 |
 | `POST /api/shared-roadmaps/{shareId}/reports` | 신고한다. 가입한 계정만 된다. 나에게는 바로, 세 계정이 신고하면 모두에게 보이지 않는다 |
@@ -48,6 +48,12 @@
 | `PUT /api/consultation/notes` | 자료에서 뺀 질문 `hidden[]`과 직접 적은 질문 `own[]`(10개까지)을 보낸 값으로 모두 바꾼다 |
 | `GET /api/operations` | 운영자로 정한 계정과 시연만. 학생들의 로드맵과 사용을 모아 센 것: 학년 `years[]`, 지난 12주 `weeks[{start, made, edited}]`, 학기 `terms[{term, people, courses, taken, missed, top[]}]`, 트랙 조합 `combos[]`, 희망 진로 `goals[]`, 졸업 기준이 없는 학생 `gaps[]`, 지난 30일 `days[]`와 화면 `pages[]`. 시연이면 `sample: true`이고 가상 학생의 기록이다. 다섯 명이 안 되는 묶음은 오지 않는다. 세션 응답의 `operator`(`real`, `sample`, `null`)가 볼 수 있는지를 알린다 |
 | `GET /api/operations/roadmaps.csv`, `GET /api/operations/usage.csv` | 같은 계정만. 대표 계획에 담은 과목의 표와 날짜, 화면마다 쓴 학생 수의 표. 누구인지 알 수 있는 값은 없다([까닭](../../decisions/operations.md)) |
+| `GET /api/operations/materials` | 같은 계정만. 올린 로드맵 `roadmaps[]`, 학기 과목 목록 `catalogs[]`, 졸업 기준 `rules[{label, metric, minimum, cohorts, verified, sourceUrl}]`와 그 입학 연도의 범위 `cohorts`, 앱과 함께 배포한 학사 자료 `sources[]`, 오늘의 AI 사용 `ai`, 남은 저장 공간 `freeMb` |
+| `GET /api/operations/templates/{roadmap\|catalog}.csv` | 올릴 표의 양식. 그대로 올려 볼 수 있는 예시가 들어 있다 |
+| `POST /api/operations/roadmaps` | 같은 계정만. `multipart/form-data`의 `file`(엑셀이나 CSV, 10MB까지), `label`, `title`, `job`, `intro`, `primary`, `secondary`. 결과는 `preview`(공개 로드맵 하나와 같은 모양)와 `unmatched[]`, `renamed[]`, `unread[]`다. `save=true`를 함께 보내야 공개한다. 고칠 곳이 있으면 `problems[{line, message}]`에 적고 저장하지 않는다 |
+| `DELETE /api/operations/roadmaps/{shareId}` | 올린 로드맵을 내린다. 가입한 운영자는 모두의 것을, 시연은 그 시연의 것만 |
+| `POST /api/operations/catalogs` | `file`, `term`, `sourceUrl`. 결과는 `changes{added, updated, unchanged, unlisted, missingObjective, renamed[]}`와 앱이 모르는 값 `unknown[]`이다. `save=true`를 함께 보내야 넣고, 시연이면 403 `DEMO_PREVIEW_ONLY` |
+| `GET /api/operations/catalogs/{catalogId}.csv` | 가입한 운영자만. 지금 들어 있는 목록을 올릴 때와 같은 표로 준다([열과 까닭](../../decisions/materials.md)) |
 | `POST /api/consultation/questions` | AI에게 질문을 더 제안받는다. 저장하지 않으며, 못 쓰면 `mode: "rules"`와 `notice`로 답한다. AI에는 목표·관심 분야·트랙 이름·질문과 그 까닭만 보내고, 들은 과목의 이름이 든 질문과 성적, 학번은 보내지 않는다 |
 
 - **개설 확정:** `offerings[].status`가 `confirmed`여도 **그 `term`에 한한 말**이다. 2026-2 목록만 있으면 2027-1 항목은 없다.
@@ -88,7 +94,9 @@
 | 400 | `TOO_FEW_LIKED` 끌리는 일이 `minLiked`보다 적음, `BOTH_ANSWERS` 한 문항을 끌리면서 별로라고 답함, `UNKNOWN_ITEM` 지금 문항 목록에 없는 번호 | |
 | 400 | `UNKNOWN_TRACK`, `SAME_TRACK`, `NOTHING_TO_FIND` 두 트랙을 모두 정해 두고 추천을 물음, `TRACK_PAIR_BLOCKED` 안내에 안 된다고 적힌 조합으로 바꿈 | |
 | 403 | `ACCOUNT_ONLY` 가상 학생의 학적과 트랙은 바꿀 수 없고 공개 로드맵을 신고할 수 없다 | |
-| 403 | `OPERATOR_ONLY` 운영자로 정한 계정(`TRACKFIT_OPERATORS`)만 볼 수 있다 | |
+| 403 | `OPERATOR_ONLY` 운영자로 정한 계정(`TRACKFIT_OPERATORS`)만 볼 수 있다, `DEMO_PREVIEW_ONLY` 시연에서는 과목 목록을 넣지 않는다 | |
+| 400, 409 | `TRACKS_INVALID` 없는 트랙이나 같은 트랙 둘, `ROADMAP_LIMIT` 올린 로드맵이 300개(시연은 10개)를 넘음 | |
+| 413, 415, 422 | `FILE_SIZE` 비었거나 10MB를 넘음, `FILE_TYPE` 엑셀이나 CSV가 아님, `FILE_UNREADABLE` 암호가 있거나 깨짐. 내용의 문제는 오류가 아니라 200의 `problems[]`로 온다 | |
 | 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |
 | 409 | `PLAN_LIMIT` 계획이 이미 10개, `PLAN_NAME_TAKEN` 같은 이름의 계획이 있음 | `PLAN_LIMIT`은 `{maximum}` |
 | 409 | `NOTHING_TO_SHARE` 공개할 과목이나 활동이 없음, `NOTHING_TO_BRING` 가져올 수 있는 것이 없음, `SCHOOL_YEAR_NEEDED` 지금 학년을 몰라 학년과 학기를 맞추지 못함 | |
@@ -98,7 +106,7 @@
 
 ## 과목 목록 파일
 
-`python -m server.catalog <파일.json>`으로 넣는다. 예시는 [demo-catalog-2026-2.json](../../../data/academic/demo-catalog-2026-2.json)이다. 모르는 칸이 있으면 거부하므로 교수명·원본 경로 같은 비공개 칸이 섞여 들어가지 않는다.
+운영자는 [자료 올리기](../../decisions/materials.md) 화면에서 엑셀이나 CSV로 넣는다. 같은 내용의 JSON 파일은 `python -m server.catalog <파일.json>`으로 넣는다. 예시는 [demo-catalog-2026-2.json](../../../data/academic/demo-catalog-2026-2.json)이다. 모르는 칸이 있으면 거부하므로 교수명·원본 경로 같은 비공개 칸이 섞여 들어가지 않는다.
 
 | 칸 | 규칙 |
 |---|---|

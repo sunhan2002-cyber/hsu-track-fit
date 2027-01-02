@@ -57,6 +57,7 @@ describe("누구에게 보이는지", () => {
     const menu = within(screen.getByRole("navigation", { name: "주요 메뉴" }));
     expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual(["물어보기", "로드맵", "이번 주", "공부", "내 기록", "운영"]);
     expect(menu.getByRole("link", { name: "운영" }).getAttribute("aria-current")).toBe("page");
+    expect(within(screen.getByRole("navigation", { name: "운영 안의 화면" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["운영 현황", "자료 올리기"]);
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 

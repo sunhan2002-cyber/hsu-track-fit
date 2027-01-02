@@ -7,11 +7,13 @@ if sys.platform != 'win32':
     resource.setrlimit(resource.RLIMIT_AS, (256 * 1024 * 1024, 256 * 1024 * 1024))
     resource.setrlimit(resource.RLIMIT_CPU, (20, 20))
 
-from .history_import import MAX_BYTES, preview
+from .history_import import MAX_BYTES, preview, sheets
 from .errors import ApiError
 
+JOBS = {'preview': preview, 'sheets': sheets}
+
 try:
-    result = preview(sys.stdin.buffer.read(MAX_BYTES + 1), 'history' + sys.argv[1])
+    result = JOBS[sys.argv[2]](sys.stdin.buffer.read(MAX_BYTES + 1), 'history' + sys.argv[1])
 except ApiError as error:
     result = {'status': error.status_code, 'error': error.code, 'message': error.message}
 except Exception:

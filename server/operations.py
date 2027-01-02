@@ -22,6 +22,7 @@ from .errors import ApiError
 FEW = 5
 WEEKS, TOP = 12, 10
 STATES = {"planned": "계획", "applied": "신청", "done": "이수", "failed": "실패", "cancelled": "취소"}
+FORMULA = tuple("=+-@\t\r")  # 엑셀이 수식으로 읽는 첫 글자
 
 
 class Records(NamedTuple):
@@ -91,7 +92,7 @@ def _stored(conn, today):
 # --- 모아 세기 ---
 
 @lru_cache(maxsize=1)
-def _cohorts():
+def cohorts():
     """졸업 기준이 있는 첫 입학 연도와 마지막 입학 연도."""
     ranges = [rule["scope"]["ranges"]["cohortYear"] for rule in load_rules("regular-dual")["rules"] if rule.get("scope")]
     return min(first for first, _ in ranges), max(last for _, last in ranges)
@@ -99,7 +100,7 @@ def _cohorts():
 
 def _gap(person):
     """졸업 기준이 아직 없어 졸업 점검이 '확인 필요'로만 나오는 까닭. 기준이 있으면 None이다."""
-    (first, last), cohort = _cohorts(), person["cohort"]
+    (first, last), cohort = cohorts(), person["cohort"]
     return ("편입생" if person["transfer"] else f"{first - 1}학번 이전" if cohort and cohort < first else f"{last + 1}학번 이후" if cohort and cohort > last
             else "학교 목록에서 찾지 못한 트랙" if person["unmatched"] else None)
 
@@ -162,12 +163,15 @@ def overview(found, is_sample):
 
 # --- 표로 내려받기 ---
 
-def _csv(header, rows):
-    """엑셀이 한글로 읽게 BOM을 붙인다. 학생이 적은 글이 수식으로 읽히지 않게 막는다."""
+def table_csv(header, rows):
+    """엑셀이 한글로 읽게 BOM을 붙인다. 적은 글이 수식으로 읽히지 않게 막고, 3.0학점은 3으로 적는다."""
+    def shown(cell):
+        return "'" + cell if isinstance(cell, str) and cell[:1] in FORMULA else int(cell) if isinstance(cell, float) and cell.is_integer() else cell
+
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(header)
-    writer.writerows(["'" + cell if isinstance(cell, str) and cell[:1] in tuple("=+-@\t\r") else cell for cell in row] for row in rows)
+    writer.writerows(map(shown, row) for row in rows)
     return "\ufeff" + out.getvalue()
 
 
@@ -182,10 +186,10 @@ def roadmaps_csv(found):
     kinds, goals = Counter(map(kind, found.people.values())), Counter(map(_goal, found.people.values()))
     about = {number: [new, *kind(person), _goal(person) if goals[_goal(person)] >= FEW else None] if kinds[kind(person)] >= FEW else [None] * 6
              for (number, person), new in zip(found.people.items(), sample(range(1, len(found.people) + 1), len(found.people)))}
-    return _csv(["학생", "입학 연도", "학년", "제1트랙", "제2트랙", "희망 진로", "학기", "과목코드", "과목", "학점", "현황"],
+    return table_csv(["학생", "입학 연도", "학년", "제1트랙", "제2트랙", "희망 진로", "학기", "과목코드", "과목", "학점", "현황"],
                 sorted(([*about[number], term, code, title, credits, STATES[state]] for number, term, code, title, credits, state in found.courses),
                        key=lambda row: (row[0] is None, row[0], row[6], row[7] or "")))
 
 
 def usage_csv(found):
-    return _csv(["날짜", "화면", "쓴 학생"], ([day, usage.PAGES[page] if page else "전체", people] for day, page, people in found.days))
+    return table_csv(["날짜", "화면", "쓴 학생"], ([day, usage.PAGES[page] if page else "전체", people] for day, page, people in found.days))

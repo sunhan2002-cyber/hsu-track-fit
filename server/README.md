@@ -45,7 +45,7 @@ python -m unittest discover -s tests/server -t .
 
 ## 과목 목록 넣기
 
-합성 목록은 `server.seed`가 넣는다. 실제 목록은 저장소에 올리지 않고 배포 환경의 `/data`에 파일을 둔 뒤 그 안에서 한 번 실행한다. 형식과 충돌 처리는 [week2-v1](../docs/contracts/week2-v1/README.md#과목-목록-파일)에 있다.
+합성 목록은 `server.seed`가 넣는다. 실제 목록은 저장소에 올리지 않는다. 운영자로 정한 계정은 화면의 '자료 올리기'에서 엑셀이나 CSV로 넣는다([materials.md](../docs/decisions/materials.md)). JSON 파일이면 배포 환경의 `/data`에 둔 뒤 그 안에서 한 번 실행한다. 형식과 충돌 처리는 [week2-v1](../docs/contracts/week2-v1/README.md#과목-목록-파일)에 있다.
 
 ```bash
 python -m server.catalog /data/import/<파일>.json

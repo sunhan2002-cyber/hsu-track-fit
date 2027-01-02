@@ -34,10 +34,15 @@ STATUSES = {'이수': 'completed', '완료': 'completed', '수강중': 'register
             '수강': 'registered', '미이수': 'failed', '취소': 'cancelled'}
 
 
-def clean(value):
+def text(value):
+    """엑셀 칸의 값을 글자로. 3.0은 3으로 적는다."""
     if isinstance(value, float) and value.is_integer():
         value = int(value)
-    return re.sub(r'\s+', ' ', str(value if value is not None else '')).strip()
+    return str(value if value is not None else '')
+
+
+def clean(value):
+    return re.sub(r'\s+', ' ', text(value)).strip()
 
 
 def compact(value):
@@ -229,15 +234,25 @@ def preview(data, filename):
         fail('파일을 읽지 못했습니다. 손상·암호·사진 여부를 확인하고 학교 내역을 다시 저장해 주세요.')
 
 
+def sheets(data, filename):
+    """엑셀의 보이는 표를 줄마다 글자로. 무엇을 적은 표인지는 부른 쪽이 읽는다."""
+    return {'sheets': [[[text(cell) for cell in row] for row in rows] for rows, _ in excel_tables(data, Path(filename).suffix.lower())]}
+
+
 def isolated_preview(data, filename):
     """Bound CPU/time/memory of untrusted parsers. Send bytes over pipes, never disk or logs."""
     suffix = Path(filename or '').suffix.lower()
     if suffix not in ('.xlsx', '.xls', '.pdf') or not data or len(data) > MAX_BYTES:
         return preview(data, filename)
+    return isolated(data, suffix, 'preview')
+
+
+def isolated(data, suffix, job):
+    """job은 history_import_worker.JOBS의 이름이다."""
     try:
-        process = subprocess.run([sys.executable, '-m', 'server.history_import_worker', suffix], input=data,
+        process = subprocess.run([sys.executable, '-m', 'server.history_import_worker', suffix, job], input=data,
                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=25)
-        if process.returncode or len(process.stdout) > 2 * 1024 * 1024:
+        if process.returncode or len(process.stdout) > MAX_BYTES:
             fail('파일 분석을 완료하지 못했습니다. 이수내역 페이지만 나누어 올려 주세요.')
         result = json.loads(process.stdout)
         if 'error' in result:

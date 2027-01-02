@@ -21,6 +21,7 @@ const ROUTES = [
   "/quests",
   "/results",
   "/operations",
+  "/materials",
   "/lab",
   "/lab/3d-mirror",
   "/lab/input",

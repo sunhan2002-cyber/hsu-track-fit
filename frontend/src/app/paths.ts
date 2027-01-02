@@ -22,6 +22,7 @@ export const paths = {
   quests: "/quests",
   results: "/results",
   operations: "/operations",
+  materials: "/materials",
   lab: "/lab",
   lab3dMirror: "/lab/3d-mirror",
   labInput: "/lab/input",
@@ -48,4 +49,4 @@ export const mainNav: readonly NavGroup[] = [
 ];
 
 /** 운영자로 정한 계정과 시연에만 더 보이는 묶음. */
-export const operatorNav: NavGroup = { label: "운영", icon: "chart", pages: [{ to: paths.operations, label: "운영 현황" }] };
+export const operatorNav: NavGroup = { label: "운영", icon: "chart", pages: [{ to: paths.operations, label: "운영 현황" }, { to: paths.materials, label: "자료 올리기" }] };
