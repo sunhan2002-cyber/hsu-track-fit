@@ -515,7 +515,7 @@
     .ask-area[data-talking="true"] > .ask-box textarea { height: 54px; }
     .pick:has(> .exam) { grid-template-columns: minmax(0, 1fr) auto; }
     .combo-picks .pick { grid-template-columns: minmax(0, 1fr); }
-    .combo-picks .pick > button { grid-area: auto; justify-self: start; }
+    .combo-picks .pick > :is(button, .button) { grid-area: auto; justify-self: start; }
     .career-facts > div { grid-template-columns: minmax(0, 1fr); }
     .pick .exam { grid-column: 1; }
     .pick .exam b { display: inline; margin-left: 4px; font-size: 17px; }

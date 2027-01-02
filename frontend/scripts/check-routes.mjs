@@ -10,6 +10,7 @@ const ROUTES = [
   "/review",
   "/portfolio",
   "/recommendations",
+  "/interests",
   "/roadmap",
   "/explore",
   "/tracks",

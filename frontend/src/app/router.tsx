@@ -5,6 +5,7 @@ import { DocumentsPage } from "../pages/DocumentsPage";
 import { ExplorePage } from "../pages/ExplorePage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { HomePage } from "../pages/HomePage";
+import { InterestsPage } from "../pages/InterestsPage";
 import { MyPage } from "../pages/MyPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PortfolioPage } from "../pages/PortfolioPage";
@@ -41,6 +42,7 @@ export function buildRoutes({ labEnabled, loadLab = importLab, api = defaultApi 
     { path: "review", Component: ReviewPage },
     { path: "portfolio", Component: PortfolioPage },
     { path: "recommendations", Component: RecommendationsPage },
+    { path: "interests", Component: InterestsPage },
     { path: "roadmap", Component: RoadmapPage },
     { path: "explore", Component: ExplorePage },
     { path: "tracks", Component: TracksPage },

@@ -215,6 +215,13 @@ class TrackSearch(Request):
     useAi: bool = True
 
 
+class InterestAnswers(Request):
+    """진로 검사의 답. 문항 번호만 보내고, 고르지 않은 문항은 보내지 않는다."""
+    studentId: Id
+    liked: Annotated[list[Id], Field(max_length=60)]
+    disliked: Annotated[list[Id], Field(max_length=60)] = []
+
+
 class TrackChange(Request):
     studentId: Id
     primaryTrackCode: Id

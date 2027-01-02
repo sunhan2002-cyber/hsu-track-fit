@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation } from "react-router";
 import { isApiError, STUDENT_CHANGED } from "../api/client";
+import { paths } from "../app/paths";
 import { ErrorNotice } from "../components/ErrorNotice";
 import { CandidateRow } from "../features/recommendations/CandidateRow";
 import { credits } from "../roadmap/labels";
@@ -61,9 +63,11 @@ export function FindCombos({ directory, tracksApi, basket }: { directory: Direct
   const { held, homeUnit, college, tracks } = directory;
   const { epoch, isCurrentEpoch, verifyWithServer } = useSession();
   const id = useId();
-  const [text, setText] = useState("");
+  // 진로 검사에서 넘어왔으면 그 분야와 트랙을 채워 둔다.
+  const given = useLocation().state as { text?: string; secondary?: string } | null;
+  const [text, setText] = useState(given?.text ?? "");
   const [primary, setPrimary] = useState<string | null>(held[0]?.code ?? null);
-  const [secondary, setSecondary] = useState<string | null>(null);
+  const [secondary, setSecondary] = useState<string | null>(given?.secondary ?? null);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const waiting = useRef(false); // 화면이 다시 그려지기 전에 두 번 눌려도 한 번만 묻는다
   const busy = answer !== null && answer.found === null && answer.error === null;
@@ -90,6 +94,9 @@ export function FindCombos({ directory, tracksApi, basket }: { directory: Direct
   return (
     <section aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>관심 분야로 찾기</h2>
+      <p className="sub">
+        무엇을 적을지 모르겠으면 <Link to={paths.interests}>진로 검사</Link>에서 끌리는 일부터 골라 보세요.
+      </p>
       <form
         className="add-item combo-search"
         aria-label="트랙 조합 찾기"

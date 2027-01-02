@@ -17,6 +17,8 @@
 | `GET /api/tracks` | 트랙 목록, 지금 쓰는 두 트랙(`held`, 가상 트랙이면 빈 배열), 모든 조합에 걸리는 안내(`notes`)와 출처. `counsel`은 학교의 트랙 상담 제도와 공고 `notices[{title, organizer, url, status, opensAt, closesAt}]`이며, 목록을 확인한 날은 `listedOn`이다 |
 | `GET /api/tracks/comparison?combo=V021-V022&combo=` | 조합(제1트랙-제2트랙)을 세 개까지 비교한다. 선택 조건 `checks[{level}]`, 트랙별 이수·계획·남은 학점, 필수 과목, 겹치는 과목, 지금 조합에서 빠지거나(`lost`) 더해지는(`gained`) 전공. **아무것도 저장하지 않는다** |
 | `POST /api/tracks/recommendations` | 적은 말(`text`)과 그대로 둘 트랙(`primaryTrackCode`·`secondaryTrackCode`, 찾아 달라는 쪽은 `null`)으로 조합을 찾는다. `useAi`면 규칙이 추린 조합의 트랙 이름·진로·역량만 AI에 보내고, 못 쓰면 `mode: "rules"`와 `notice`로 답한다 |
+| `GET /api/interest-test` | 진로 검사의 문항 `items[{id, text, interest}]`, 골라야 하는 끌리는 일의 수 `minLiked`, 정식 검사 안내 `official` |
+| `POST /api/interest-test` | 끌리는 문항(`liked`)과 별로인 문항(`disliked`)으로 많이 이어지는 트랙부터 `tracks[{code, name, total, liked, disliked, interests}]`를 준다. `liked`·`disliked`는 이어진 공식 진로·역량 이름이고 점수는 없다. 어떤 조합으로도 고를 수 없는 트랙은 `closed`, 안내에 진로가 없는 트랙은 `unlisted`에 이름만 준다. AI를 쓰지 않고 **아무것도 저장하지 않는다** |
 | `PUT /api/students/me/tracks` | 가입한 계정만. 앱에서 쓰는 두 트랙을 바꾼다. 학교의 트랙선택·변경 신청이 아니며 이력과 로드맵의 과목은 그대로 둔다 |
 | `GET /api/recommendations` | 우영 `RecommendationData` 모양과 `basis`, `engineStatus`. **아무것도 저장하지 않는다** |
 | `GET /api/reflections` | 이력의 과목마다 남긴 소감 `reflection{feeling, liked[], disliked[], topic, note}`. 이력에서 없어진 과목의 소감은 `status: null`로 오며 추천에 쓰지 않는다 |
@@ -80,6 +82,7 @@
 | 400 | `PLAN_TERM_PAST` 새로 넣거나 바꾼 `planned`가 2027-1 이전. 이미 저장된 계획은 그대로 둘 수 있다 | `{firstPlanTerm}` |
 | 400 | `UNKNOWN_ACTIVITY` | |
 | 409 | `VERSION_CONFLICT`(이력에도 같음) | `{currentVersion}` |
+| 400 | `TOO_FEW_LIKED` 끌리는 일이 `minLiked`보다 적음, `BOTH_ANSWERS` 한 문항을 끌리면서 별로라고 답함, `UNKNOWN_ITEM` 지금 문항 목록에 없는 번호 | |
 | 400 | `UNKNOWN_TRACK`, `SAME_TRACK`, `NOTHING_TO_FIND` 두 트랙을 모두 정해 두고 추천을 물음, `TRACK_PAIR_BLOCKED` 안내에 안 된다고 적힌 조합으로 바꿈 | |
 | 403 | `ACCOUNT_ONLY` 가상 학생의 학적과 트랙은 바꿀 수 없고 공개 로드맵을 신고할 수 없다 | |
 | 409 | `STUDENT_CHANGED`, `HISTORY_CHANGED` | `HISTORY_CHANGED`는 `{currentHistoryVersion}` |

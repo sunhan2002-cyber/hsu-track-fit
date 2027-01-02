@@ -556,7 +556,9 @@ describe("저장 이력에서 추천 시작 (W2-GH-01·03)", () => {
     expect((await screen.findByTestId("approval-goal")).textContent).toContain("목표 후보: 미정 → 서비스 기획자");
     expect(screen.getByRole("button", { name: "승인하고 0개 저장" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("link", { name: "내 이력에서 목표로 저장하기" }));
-    expect(((await screen.findByLabelText("목표 직무")) as HTMLInputElement).value).toBe("서비스 기획자");
+    const goal = (await screen.findByLabelText("목표 직무")) as HTMLInputElement;
+    expect(goal.value).toBe("서비스 기획자");
+    expect(document.activeElement).toBe(goal); // 채워 둔 칸이 바로 보인다
     expect(screen.getByText(/저장하지 않은 변경이 있습니다/)).toBeTruthy();
     expect(server.patches()).toHaveLength(0);
   });
