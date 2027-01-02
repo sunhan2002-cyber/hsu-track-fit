@@ -1,6 +1,7 @@
 """W1R2-JG-05·08: 업로드·추출 작업·한도·재시도·삭제."""
 import json
 import threading
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from server import db, documents, engine_tasks
@@ -93,6 +94,17 @@ class UploadTests(ServerCase):
         self.assertFalse(self.settings.pdf_path(document_id).exists())
         self.assertEqual([], self.sql("SELECT * FROM document_pages WHERE document_id = ?", document_id))
         self.ready_document(client)
+
+    def test_room_for_everyones_plans_is_kept_when_the_disk_fills_up(self):
+        """남은 자리를 PDF가 다 쓰면 모든 학생의 로드맵 저장이 실패한다."""
+        client, free = self.session(), 310 * 1024 * 1024
+        with patch("server.documents.shutil.disk_usage", side_effect=lambda path: SimpleNamespace(free=free)):
+            self.ready_document(client)
+            free -= 1
+            before, files = self.dump(), self.stored()
+            self.fails(self.upload(client), 507, "STORAGE_FULL")
+            self.assertEqual((before, files), (self.dump(), self.stored()))
+            self.ok(client.post("/api/roadmaps", json={"items": []}), 201)
 
     def test_other_owner_cannot_touch_document_or_job(self):
         a, b = self.session(), self.session()

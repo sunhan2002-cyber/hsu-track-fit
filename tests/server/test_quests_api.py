@@ -320,6 +320,8 @@ class BoundaryTests(ServerCase):
         for path in ("/", "/roadmap", "/lab/3d-mirror", "/..%2Ftrackfit.sqlite3"):
             self.assertEqual("<div id=root>", client.get(path).text, path)
         self.assertEqual("1", client.get("/app.js").text)
+        asset = client.get("/assets/index-a1b2.js")
+        self.assertEqual(("2", "text/javascript; charset=utf-8", "DENY"), (asset.text, asset.headers["content-type"], asset.headers["x-frame-options"]))
         page, api = client.get("/roadmap").headers, client.get("/api/health").headers
         self.assertIn("frame-ancestors 'none'", page["content-security-policy"])
         self.assertEqual(("DENY", "nosniff"), (page["x-frame-options"], page["x-content-type-options"]))

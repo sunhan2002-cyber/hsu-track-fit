@@ -1,6 +1,9 @@
 """HTTP 경계: 세션 확인, 요청 검증, 오류 형식. 실행: uvicorn server.app:app"""
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 import logging
+from mimetypes import guess_type
 import sqlite3
 import time
 import traceback
@@ -113,7 +116,11 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     uploading = set()  # 세션별 진행 중 업로드 1개. 단일 API 인스턴스 전제(ADR-001).
     school_previews, school_busy, school_last = {}, set(), {}
     eclass_previews, eclass_busy, eclass_last = {}, set(), {}
-    parsing_history = set()  # Memory-bound parser: one active file on the 512MB deployment.
+    parsing_history = asyncio.Semaphore(1)  # Memory-bound parser: one active file on the 512MB deployment.
+    pool = db.Pool(settings.db_path)
+    slots = asyncio.Semaphore(16)  # 한꺼번에 처리하는 요청 수. 나머지는 연결도 일꾼도 잡지 않고 차례를 기다려서, 1,400명이 동시에 눌러도 메모리가 늘지 않는다.
+    passwords = ThreadPoolExecutor(2)  # 비밀번호 하나를 확인하는 데 메모리 16MB를 쓴다. 로그인이 몰려도 한 번에 둘만 하고, 기다리는 동안 다른 요청을 막지 않는다.
+    outside = ThreadPoolExecutor(16)  # 학교 누리집의 답은 수십 초 걸리기도 한다. 여럿이 함께 불러와도 로드맵을 쓰는 요청의 일꾼을 차지하지 않는다.
 
     @asynccontextmanager
     async def lifespan(app):
@@ -130,6 +137,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         if refresher:
             refresher.stop()
         worker.stop()
+        pool.close()
 
     app = FastAPI(title="트랙 fit API", version="week1-v1", lifespan=lifespan, docs_url="/api/docs", redoc_url=None,
                   openapi_url="/api/openapi.json", responses={"4XX": {"model": s.Error}, "5XX": {"model": s.Error}})
@@ -140,34 +148,38 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
                            expose_headers=["x-request-id"])
     app.add_middleware(Boundary, max_upload_bytes=settings.policy["pdf"]["maxMultipartBytes"])
 
-    def write_db():
-        with db.opened(settings.db_path) as conn:
-            yield conn
+    async def write_db():
+        async with slots:
+            with pool.opened() as conn:
+                yield conn
 
-    def read_db():
-        with db.opened(settings.db_path) as conn, db.snapshot(conn):
-            yield conn
+    async def read_db():
+        async with slots:
+            with pool.opened() as conn, db.snapshot(conn):
+                yield conn
 
-    def current_scope(trackfit_session: Annotated[str | None, Cookie(include_in_schema=False)] = None):
-        with db.opened(settings.db_path) as conn:
+    async def current_scope(trackfit_session: Annotated[str | None, Cookie(include_in_schema=False)] = None):
+        with pool.opened() as conn:  # 자리를 기다리지 않는다. 자리를 잡은 요청이 또 기다리면 서로 막힌다.
             return sessions.resolve(conn, trackfit_session, clock())
 
-    Read = Annotated[sqlite3.Connection, Depends(read_db)]
-    Write = Annotated[sqlite3.Connection, Depends(write_db)]
+    # 답을 만들면 보내기 전에 자리를 비운다. 느린 휴대폰이 답을 다 받을 때까지 자리를 차지하지 않는다.
+    Read = Annotated[sqlite3.Connection, Depends(read_db, scope="function")]
+    Write = Annotated[sqlite3.Connection, Depends(write_db, scope="function")]
     Scope = Annotated[sessions.Scope, Depends(current_scope)]
 
     # --- 상태·세션 ---
 
     @app.get("/api/health", response_model=s.Health)
-    def health(conn: Read):
-        return {"status": "ok", "commitSha": settings.commit_sha, "policyVersion": settings.policy["policyVersion"],
-                "migrations": [r["name"] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")],
-                "catalogs": catalog.versions(conn),
-                "aiStatus": quests.ai_ready(settings, model_call_factory) or "READY"}
+    def health():
+        with db.opened(settings.db_path) as conn:  # 남겨 둔 연결이 아니라 지금 저장소를 열 수 있는지 본다.
+            return {"status": "ok", "commitSha": settings.commit_sha, "policyVersion": settings.policy["policyVersion"],
+                    "migrations": [r["name"] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")],
+                    "catalogs": catalog.versions(conn),
+                    "aiStatus": quests.ai_ready(settings, model_call_factory) or "READY"}
 
     @app.get("/api/demo/students", response_model=list[s.Student])
     def demo_students(conn: Read):
-        return [p for p in roadmaps.dataset(conn)["students"] if p.get("isSynthetic")]
+        return roadmaps.dataset(conn)["students"]
 
     def session_body(conn, scope):
         return {"student": sessions.student(conn, scope.student_id), "scopeId": scope.scope_id}
@@ -177,9 +189,20 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         origin = request.headers.get('origin')
         if origin and urlparse(origin).netloc != request.headers.get('host'):
             raise ApiError(403, 'ORIGIN_NOT_ALLOWED', '현재 서비스에서 요청하세요.')
-        peer = request.client.host if request.client else 'unknown'
-        accounts.limit(conn, 'ip:'+peer, 100)
+        # 배포 서버에는 모든 요청이 중계 서버를 거쳐 들어온다. 중계 서버가 이 머리글에 적어 주는 실제 주소로 센다.
+        peer = request.headers.get('cf-connecting-ip') or (request.client.host if request.client else 'unknown')
+        accounts.limit(conn, 'ip:'+peer, 3000)  # 학교 안에서는 신입생 1,400명이 한 주소로 보일 수 있다.
         accounts.limit(conn, 'user:'+username.strip().lower())
+
+    async def signed_in(request, response, body, check):
+        def work():
+            with pool.opened() as conn:
+                auth_guard(request, conn, body.username)
+                token, scope = check(conn, body, clock())
+                return token, session_body(conn, scope)
+        token, session = await asyncio.get_running_loop().run_in_executor(passwords, work)
+        auth_cookie(response, token)
+        return session
 
     def auth_cookie(response, token):
         response.set_cookie(sessions.COOKIE, token, max_age=int(sessions.LIFETIME.total_seconds()),
@@ -190,18 +213,12 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         return profile_directory.public()
 
     @app.post('/api/auth/register', response_model=s.Session, status_code=201)
-    def register(body: s.AccountRegister, request: Request, response: Response, conn: Write):
-        auth_guard(request, conn, body.username)
-        token, scope = accounts.register(conn, body, clock())
-        auth_cookie(response,token)
-        return session_body(conn,scope)
+    async def register(body: s.AccountRegister, request: Request, response: Response):
+        return await signed_in(request, response, body, accounts.register)
 
     @app.post('/api/auth/login', response_model=s.Session)
-    def login(body: s.AccountLogin, request: Request, response: Response, conn: Write):
-        auth_guard(request, conn, body.username)
-        token, scope = accounts.login(conn, body, clock())
-        auth_cookie(response,token)
-        return session_body(conn,scope)
+    async def login(body: s.AccountLogin, request: Request, response: Response):
+        return await signed_in(request, response, body, accounts.login)
 
     @app.post('/api/auth/logout', status_code=204)
     def logout(request: Request, response: Response, conn: Write):
@@ -296,7 +313,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         school_last[scope.owner_id]=now
         school_busy.add(scope.owner_id)
         try:
-            payload=await run_in_threadpool(school_records.fetch,body.username,body.password,body.includeGrades,body.includePoints)
+            payload=await asyncio.get_running_loop().run_in_executor(outside,school_records.fetch,body.username,body.password,body.includeGrades,body.includePoints)
             # Store one expiring preview per owner; never store credentials, cookies or raw HTML.
             for token,entry in list(school_previews.items()):
                 if entry['expires']<now or entry['owner']==scope.owner_id:school_previews.pop(token,None)
@@ -342,7 +359,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
         eclass_last[scope.owner_id] = started
         eclass_busy.add(scope.owner_id)
         try:
-            record = await run_in_threadpool(eclass.fetch, body.username, body.password, clock())
+            record = await asyncio.get_running_loop().run_in_executor(outside, eclass.fetch, body.username, body.password, clock())
         finally:
             eclass_busy.discard(scope.owner_id)
         for old, entry in list(eclass_previews.items()):
@@ -392,14 +409,15 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
             file = form.get('file')
             if not hasattr(file, 'read'):
                 raise ApiError(400, 'HISTORY_FILE_REQUIRED', '파일을 선택하세요.')
-            if parsing_history:
-                raise ApiError(429, 'HISTORY_IMPORT_BUSY', '다른 파일을 분석 중입니다. 잠시 뒤 다시 올려 주세요.')
-            parsing_history.add(scope.owner_id)
+            try:
+                await asyncio.wait_for(parsing_history.acquire(), history_import.WAIT_SECONDS)
+            except TimeoutError:
+                raise ApiError(429, 'HISTORY_IMPORT_BUSY', '다른 학생의 파일을 분석하고 있습니다. 잠시 뒤 다시 올려 주세요.') from None
             try:
                 data = await file.read(history_import.MAX_BYTES + 1)
                 return await run_in_threadpool(history_import.isolated_preview, data, file.filename)
             finally:
-                parsing_history.discard(scope.owner_id)
+                parsing_history.release()
 
     @app.get("/api/graduation", response_model=s.Graduation)
     def graduation_check(scope: Scope, conn: Read, roadmapId: str | None = None):
@@ -697,15 +715,18 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     if settings.frontend_dist:
         dist = settings.frontend_dist.resolve()
+        # 처음 여는 학생은 글꼴 조각 등 파일을 50개쯤 받는다. 이름에 내용 해시가 붙어 바뀌지 않으므로 디스크 대신 메모리(8MB쯤)에서 준다.
+        assets = {f"assets/{file.name}": file.read_bytes() for file in (dist / "assets").glob("*") if file.is_file()}
 
         @app.get("/{path:path}", include_in_schema=False)
-        def frontend(path: str):
+        async def frontend(path: str):
+            # 배포하면 바로 새 화면이 열리게 첫 문서는 늘 다시 확인하고, assets는 다시 받지 않게 한다.
+            if path in assets:
+                return Response(assets[path], media_type=guess_type(path)[0] or "text/plain", headers={**PAGE_HEADERS, "cache-control": "public, max-age=31536000, immutable"})
             file = (dist / path).resolve()
             if not (file.is_relative_to(dist) and file.is_file()):
                 file = dist / "index.html"
-            # 배포하면 바로 새 화면이 열리게 첫 문서는 늘 다시 확인하고, 이름에 내용 해시가 붙는 assets는 다시 받지 않게 한다.
-            keep = "no-cache" if file.name == "index.html" else "public, max-age=31536000, immutable" if file.parent == dist / "assets" else None
-            return FileResponse(file, headers={**PAGE_HEADERS, **({"cache-control": keep} if keep else {})})
+            return FileResponse(file, headers={**PAGE_HEADERS, **({"cache-control": "no-cache"} if file.name == "index.html" else {})})
 
     return app
 

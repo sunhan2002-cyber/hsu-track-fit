@@ -1,6 +1,7 @@
 """PDF 업로드·보관·삭제. 본문 해석은 worker가 원광 엔진으로 한다."""
 import hashlib
 import os
+import shutil
 import sqlite3
 import unicodedata
 
@@ -8,6 +9,8 @@ from . import db
 from .errors import ApiError, not_found
 
 CHUNK = 64 * 1024
+# 디스크가 가득 차면 모든 학생의 로드맵 저장과 가입이 실패한다. 그 자리를 남겨 두고 PDF부터 받지 않는다.
+RESERVED = 300 * 1024 * 1024
 # 같은 파일로 다시 시도할 의미가 있는 실패. 그 밖의 실패는 파일을 지우고 보관 쿼터를 돌려준다.
 RETRYABLE = {"TIMEOUT", "QUEUE_TIMEOUT", "INTERRUPTED", "WORKER_FAILED"}
 
@@ -102,6 +105,8 @@ def store(conn, settings, scope, course_id, raw_name, source, now):
     policy = settings.policy["pdf"]
     filename = clean_filename(raw_name)
     require_course(conn, scope, course_id)
+    if shutil.disk_usage(settings.data_dir).free < RESERVED + policy["maxFileBytes"]:
+        raise ApiError(507, "STORAGE_FULL", "서버의 저장 공간이 모자라 지금은 PDF를 받지 않습니다. 로드맵과 내 이력은 그대로 저장할 수 있습니다.")
     document_id = db.new_id()
     part, final = settings.upload_tmp_dir / f"{document_id}.part", settings.pdf_path(document_id)
     try:

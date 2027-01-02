@@ -68,7 +68,7 @@ export function CsvImport({
         parsedFile = parseHistoryCsv(text, studentId, encoding);
       } else {
         const body = new FormData(); body.append("studentId",studentId); body.append("file",file);
-        parsedFile = await client.request<CsvFile & {warnings: string[]}>("/history/import-preview", {method:"POST",body,timeoutMs:35000});
+        parsedFile = await client.request<CsvFile & {warnings: string[]}>("/history/import-preview", {method:"POST",body,timeoutMs:60000});
       }
       if (turn !== reading.current) return; // 읽는 사이 다른 파일을 골랐다
       const { rows: parsed, ...rest } = parsedFile;

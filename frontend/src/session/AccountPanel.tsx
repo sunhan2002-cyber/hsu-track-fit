@@ -27,7 +27,8 @@ export function AccountPanel({onRegistered}:{onRegistered?(studentId:string):voi
         collegeId:String(f.get("college")||"")||null,
         trackNames:Number(year)===1?[]:[f.get("track1"),f.get("track2")].map(x=>String(x||"").trim()).filter(Boolean),
       }:{})};
-      const created=await api.request<{student?:Student}>(register?"/auth/register":"/auth/login",{method:"POST",body});
+      // 한꺼번에 몰리면 서버가 순서대로 확인한다. 먼저 포기하면 가입은 됐는데 실패로 보이므로 오래 기다린다.
+      const created=await api.request<{student?:Student}>(register?"/auth/register":"/auth/login",{method:"POST",body,timeoutMs:60000});
       if(register&&created?.student)onRegistered?.(created.student.studentId);
       sessionStorage.removeItem("trackfit.demo");announceSessionChange("start");retry();
     }catch(e){setError(e instanceof Error?e.message:"로그인에 실패했습니다.");}finally{setPending(false);}

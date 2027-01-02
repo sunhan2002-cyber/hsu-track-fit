@@ -2,7 +2,7 @@
 from itertools import count
 import json
 
-from domain.planning import calculate_credits, list_applicable_catalog
+from domain.planning import applicable_records, calculate_credits
 
 from . import catalog as course_catalog, db, history, sessions
 from .config import FIRST_PLAN_TERM
@@ -14,15 +14,14 @@ MAX_PLANS = 10
 
 
 def dataset(conn, scope=None):
-    """scope를 주면 그 학생이 직접 적은 과목까지 넣는다. 주지 않으면 누구의 직접 입력 과목도 넣지 않는다."""
-    def rows(table):
-        return [json.loads(r["record_json"]) for r in conn.execute(f"SELECT record_json FROM {table} ORDER BY rowid")]
-    courses = [json.loads(r["record_json"]) for r in conn.execute(
-        "SELECT c.record_json FROM courses c LEFT JOIN custom_courses x USING (course_id) "
-        "WHERE x.course_id IS NULL OR (x.owner_id = ? AND x.student_id = ?) ORDER BY c.rowid",
-        (scope and scope.owner_id, scope and scope.student_id))]
-    return {"students": rows("students"), "courses": courses, "roadmaps": [],
-            "rules": rows("rules"), "calendar": rows("calendar")}
+    """scope를 주면 그 학생과 그 학생이 직접 적은 과목까지 넣는다. 주지 않으면 가상 학생만 있고 누구의 직접 입력 과목도 넣지 않는다."""
+    def rows(table, *args):
+        return [json.loads(r["record_json"]) for r in conn.execute(f"SELECT record_json FROM {table} ORDER BY rowid", args)]
+    data = course_catalog.shared(conn)["data"]
+    if not scope:
+        return {**data, "students": rows("students WHERE is_synthetic = 1")}
+    own = rows("courses WHERE course_id IN (SELECT course_id FROM custom_courses WHERE owner_id = ? AND student_id = ?)", scope.owner_id, scope.student_id)
+    return {**data, "students": [sessions.student(conn, scope.student_id)], "courses": [*data["courses"], *own]}
 
 
 def own_rules(student, data):
@@ -40,7 +39,7 @@ def catalog(conn, scope, on):
         data["courses"] = [c for c in data["courses"] if c["sourceStatus"] != "synthetic" or c.get("custom")]
     else:  # 시연용 학생에게는 시간표에 없는 공식 교육과정 과목을 섞지 않는다.
         data["courses"] = [c for c in data["courses"] if c.get("custom") or described.get(c["courseId"], {}).get("offerings") or c["sourceStatus"] == "synthetic"]
-    result = list_applicable_catalog(student, data, on=on)
+    result = applicable_records(student, data, on=on)
     result["courses"] = [{**c, **describe_custom(c)} if c.get("custom") else
                          {**c, **described.get(c["courseId"], course_catalog.UNDESCRIBED)} for c in result["courses"]]
     result["tracks"] = course_catalog.track_refs(student, result["courses"])
@@ -133,7 +132,8 @@ def _save_activities(conn, roadmap_id, activities):
 def _save(conn, scope, roadmap_id, version, items):
     plan = {"roadmapId": roadmap_id, "studentId": scope.student_id, "version": version, "items": items}
     # 도메인 검증(과목 참조·학기 형식·중복 ID)을 통과한 계획만 저장한다.
-    calculate_credits(sessions.student(conn, scope.student_id), plan, dataset(conn, scope)["courses"])
+    used = {item["courseId"] for item in items}
+    calculate_credits(sessions.student(conn, scope.student_id), plan, [course for course in dataset(conn, scope)["courses"] if course["courseId"] in used])
     write_items(conn, roadmap_id, items)
 
 

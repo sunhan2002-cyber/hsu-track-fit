@@ -157,7 +157,6 @@ def validate_dataset(data):
 
 
 def applicability(profile, record, on):
-    validate_scope(record)
     scope = record.get("applicability", {})
     unknown = record["sourceStatus"] == "needs_review"
     if (record.get("effectiveFrom") and on < day(record["effectiveFrom"])) or (record.get("effectiveTo") and on > day(record["effectiveTo"])):
@@ -179,17 +178,16 @@ def applicability(profile, record, on):
 
 
 def list_applicable_catalog(profile, data, *, on):
-    validate_profile(profile)
     validate_dataset(data)
+    return deepcopy(applicable_records(profile, data, on=on))
+
+
+def applicable_records(profile, data, *, on):
+    """validate_dataset을 이미 통과한 자료에서 이 학생에게 적용되는 것만 고른다. 자료를 다시 검사하거나 복사하지 않으므로 받은 값의 안쪽을 고치면 안 된다."""
+    validate_profile(profile)
     on = day(on)
-    result = {}
-    for key in ("courses", "rules", "calendar"):
-        result[key] = []
-        for record in data.get(key, []):
-            status = applicability(profile, record, on)
-            if status != "not_applicable":
-                result[key].append({**deepcopy(record), "applicabilityStatus": status})
-    return result
+    return {key: [{**record, "applicabilityStatus": status} for record in data.get(key, []) if (status := applicability(profile, record, on)) != "not_applicable"]
+            for key in ("courses", "rules", "calendar")}
 
 
 def calculate_credits(profile, plan, courses):

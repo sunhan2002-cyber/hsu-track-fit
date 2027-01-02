@@ -85,6 +85,7 @@ class CatalogTests(ServerCase):
         seed.seed(self.settings.db_path)  # 서버를 예전 버전으로 되돌린 경우. 시작이 막히면 안 된다.
         self.load(revised)
         revised["offerings"].append(DEMO["offerings"][3])
+        self.clock.advance(minutes=1)
         report = self.load(revised)
         self.assertEqual((0, 1), (report["added"], report["updated"]))
         self.assertEqual("confirmed", self.course(client, dropped)["offerings"][0]["status"])
