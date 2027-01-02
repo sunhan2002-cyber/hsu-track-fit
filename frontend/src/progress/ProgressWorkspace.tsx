@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { paths } from "../app/paths";
 import { CompareTable, type CompareRow } from "../components/CompareTable";
@@ -7,20 +7,22 @@ import { useHeadline } from "../components/Page";
 import { UnsavedGuard } from "../components/UnsavedGuard";
 import { labelOf } from "../history/records";
 import { rateText, ReloadNote } from "../plan/PlanPanel";
-import { usePlan } from "../plan/PlanProvider";
+import { usePlan, useReloadPlan } from "../plan/PlanProvider";
 import { summarize, type Progress as Rate } from "../plan/records";
 import { activityKinds, courseCategories, credits, expected, oneLine, points } from "../roadmap/labels";
 import { termName } from "../roadmap/terms";
 import { useSession, useSessionResource } from "../session/SessionProvider";
 import { useSaveQueue } from "../session/useSaveQueue";
 import type { Student } from "../session/sessionApi";
-import { createProgressApi, type Kind, type Mark, type Progress, type ProgressApi, type ProgressRow, type State, type YearOverview } from "./progressApi";
+import { createProgressApi, type Kind, type Progress, type ProgressApi, type ProgressRow, type State, type YearOverview } from "./progressApi";
 
 const kinds = Object.entries({ course: "교과목", ...activityKinds }) as [Kind, string][];
-const marks: readonly Mark[] = ["planned", "applied", "done"];
+const marksOf = (kind: Kind): readonly State[] => (kind === "course" ? ["planned", "applied", "done", "failed", "cancelled"] : ["planned", "applied", "done"]);
 /** 과목은 학교에서 쓰는 말로 적는다. */
 const stateLabel = (kind: Kind, state: State) =>
-  ({ planned: "계획", applied: "신청", done: kind === "course" ? "이수" : "마침", failed: "미이수", cancelled: "취소" })[state];
+  ({ planned: "계획", applied: "신청", done: kind === "course" ? "이수" : "마침", failed: "실패", cancelled: "취소" })[state];
+/** 계획했지만 듣지 못한 과목. 서버가 계획의 학점에서 뺀다. */
+const isMissed = ({ state }: Pick<ProgressRow, "state">) => state === "failed" || state === "cancelled";
 /** 계획이 바뀌었거나 이력에 결과가 생겨, 다시 보내도 저장되지 않는 오류. */
 const REFUSED = ["PLAN_ITEM_NOT_FOUND", "RESULT_RECORDED"];
 
@@ -35,8 +37,16 @@ export function ProgressWorkspace({ student }: { student: Student }) {
 }
 
 function Board({ api, loaded, year, onReload }: { api: ProgressApi; loaded: Progress; year: unknown; onReload(): void }) {
-  const { saved, waiting, error, put, retry } = useSaveQueue(loaded, ({ key, state }: { key: string; state: Mark }) => api.mark(key, state), REFUSED);
+  const { saved, waiting, error, put, retry } = useSaveQueue(loaded, ({ key, state }: { key: string; state: State }) => api.mark(key, state), REFUSED);
   const { done, total } = saved;
+  const reloadPlan = useReloadPlan();
+  const missed = saved.terms.flatMap(({ rows }) => rows.filter(isMissed).map(({ key }) => key)).join();
+  const counted = useRef(missed);
+  useEffect(() => {
+    if (counted.current === missed) return;
+    counted.current = missed;
+    reloadPlan(); // 계획의 학점이 달라져 달성률과 '내 계획'도 새로 읽는다.
+  }, [missed, reloadPlan]);
   useHeadline(total === 0 ? null : done === 0 ? `계획한 ${total}개를 하나씩 해 나가요` : done < total ? `계획한 ${total}개 가운데 ${done}개를 마쳤어요` : `계획한 ${total}개를 모두 마쳤어요`);
   const terms = saved.terms.map(({ term, rows }) => ({ term, rows: rows.map((row) => ({ ...row, state: waiting.get(row.key)?.state ?? row.state })) }));
   return (
@@ -52,7 +62,7 @@ function Board({ api, loaded, year, onReload }: { api: ProgressApi; loaded: Prog
             </p>
           </>
         ) : (
-          <Terms terms={terms} now={saved.currentTerm} onMark={(key, state) => put(key, { key, state })}>
+          <Terms terms={terms} now={saved.currentTerm} isSaved={(key) => !waiting.has(key)} onMark={(key, state) => put(key, { key, state })}>
             {error !== null && (
               <ErrorNotice title="표시를 저장하지 못했습니다" error={error} onRetry={waiting.size > 0 ? retry : onReload} retryLabel={waiting.size > 0 ? "다시 저장" : "새로 불러오기"} />
             )}
@@ -105,7 +115,7 @@ function Rates({ done, total }: { done: number; total: number }) {
 type Term = Progress["terms"][number];
 
 /** 한 학기에 계획한 것. 처음에는 이번 학기나 다가올 학기를 연다. */
-function Terms({ terms, now, onMark, children }: { terms: readonly Term[]; now: string; onMark(key: string, state: Mark): void; children: ReactNode }) {
+function Terms({ terms, now, isSaved, onMark, children }: { terms: readonly Term[]; now: string; isSaved(key: string): boolean; onMark(key: string, state: State): void; children: ReactNode }) {
   const [params, setParams] = useSearchParams();
   const main = usePlan()?.records?.main;
   const asked = params.get("term");
@@ -139,7 +149,7 @@ function Terms({ terms, now, onMark, children }: { terms: readonly Term[]; now: 
               </h3>
               <ul className="marks">
                 {mine.map((row) => (
-                  <MarkRow key={row.key} row={row} onMark={(state) => onMark(row.key, state)} />
+                  <MarkRow key={row.key} row={row} saved={isSaved(row.key)} onMark={(state) => onMark(row.key, state)} />
                 ))}
               </ul>
             </div>
@@ -149,25 +159,26 @@ function Terms({ terms, now, onMark, children }: { terms: readonly Term[]; now: 
       {children}
       {rows.some((row) => row.kind === "course" && !row.recorded) && (
         <p className="sub">
-          수강신청을 하지 못한 과목은 <Link to={`${paths.roadmap}?term=${term}`}>로드맵</Link>에서 다른 학기로 옮기거나 다른 과목으로 바꾸세요.
+          수강신청에 실패했거나 취소한 과목을 표시하면 계획한 학점에서 빼고, 다른 학기로 미루거나 다른 과목으로 바꾸는 대안을 보여 드립니다.
         </p>
       )}
-      <p className="hint">고르는 대로 저장됩니다. 이 표시는 학점이나 포인트에 더하지 않습니다. 이수한 학점은 내 이력으로, 받은 포인트는 학교의 비교과 기록으로만 셉니다.</p>
+      <p className="hint">고르는 대로 저장됩니다. 이수나 마침으로 표시해도 학점이나 포인트에 더하지 않습니다. 이수한 학점은 내 이력으로, 받은 포인트는 학교의 비교과 기록으로만 셉니다.</p>
     </>
   );
 }
 
 function amount(kind: Kind, rows: readonly ProgressRow[]) {
-  const sum = (pick: (row: ProgressRow) => number | null) => rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
+  const kept = rows.filter((row) => !isMissed(row));
+  const sum = (pick: (row: ProgressRow) => number | null) => kept.reduce((total, row) => total + (pick(row) ?? 0), 0);
   const count = (state: State) => rows.filter((row) => row.state === state).length;
   return [
-    kind === "course" ? `${rows.length}과목 ${credits(sum((row) => row.credits))}` : `${rows.length}개`,
+    kind === "course" ? `${kept.length}과목 ${credits(sum((row) => row.credits))}` : `${rows.length}개`,
     expected(sum((row) => row.points)),
-    ...(["applied", "done"] as const).map((state) => count(state) > 0 && `${stateLabel(kind, state)} ${count(state)}`),
+    ...marksOf(kind).slice(1).map((state) => count(state) > 0 && `${stateLabel(kind, state)} ${count(state)}`),
   ].filter(Boolean).join(" · ");
 }
 
-function MarkRow({ row, onMark }: { row: ProgressRow; onMark(state: Mark): void }) {
+function MarkRow({ row, saved, onMark }: { row: ProgressRow; saved: boolean; onMark(state: State): void }) {
   const { kind, title, category, points: expect, recorded, state } = row;
   const facts = [
     kind === "course" && (category ? labelOf(courseCategories, category) : "이수구분 미확인"),
@@ -180,12 +191,20 @@ function MarkRow({ row, onMark }: { row: ProgressRow; onMark(state: Mark): void 
       <div className="row-text">
         <b>{title}</b>
         {facts.length > 0 && <small>{facts.join(" · ")}</small>}
+        {isMissed(row) && saved && (
+          <small className="missed">
+            계획한 학점에서 뺐어요.{" "}
+            <Link to={paths.roadmap} state={{ problems: true }} aria-label={`${title} 대안 보기`}>
+              대안 보기
+            </Link>
+          </small>
+        )}
       </div>
       {recorded ? (
-        <span className="tag">{kind === "course" && state === "applied" ? "수강 중" : stateLabel(kind, state)}</span>
+        <span className="tag">{kind === "course" && state === "applied" ? "수강 중" : state === "failed" ? "미이수" : stateLabel(kind, state)}</span>
       ) : (
         <div className="filter" role="group" aria-label={`${title} 현황`}>
-          {marks.map((mark) => (
+          {marksOf(kind).map((mark) => (
             <button key={mark} type="button" aria-pressed={state === mark} onClick={() => state !== mark && onMark(mark)}>
               {stateLabel(kind, mark)}
             </button>

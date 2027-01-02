@@ -633,6 +633,14 @@
             "title": "Historyversion",
             "type": "integer"
           },
+          "missedItemIds": {
+            "description": "듣지 못했다고 표시했거나 이력에서 확인해 계획의 학점에 세지 않은 과목의 itemId",
+            "items": {
+              "type": "string"
+            },
+            "title": "Misseditemids",
+            "type": "array"
+          },
           "roadmapId": {
             "anyOf": [
               {
@@ -665,6 +673,7 @@
           "historyVersion",
           "roadmapId",
           "roadmapVersion",
+          "missedItemIds",
           "catalogs"
         ],
         "title": "Basis",
@@ -1956,7 +1965,8 @@
           "id": {
             "enum": [
               "A",
-              "B"
+              "B",
+              "C"
             ],
             "title": "Id",
             "type": "string"
@@ -3166,11 +3176,13 @@
             "type": "string"
           },
           "state": {
-            "description": "계획만 함, 신청했거나 하는 중, 마침",
+            "description": "계획만 함, 신청했거나 하는 중, 마침, 수강신청 실패, 취소. 실패와 취소는 과목에만 표시하고 그 과목은 계획의 학점에 세지 않는다.",
             "enum": [
               "planned",
               "applied",
-              "done"
+              "done",
+              "failed",
+              "cancelled"
             ],
             "title": "State",
             "type": "string"
@@ -3255,7 +3267,7 @@
             "type": "boolean"
           },
           "state": {
-            "description": "failed와 cancelled는 이력에서 확인한 미이수와 취소다.",
+            "description": "failed는 recorded가 true면 미이수, 아니면 수강신청 실패다.",
             "enum": [
               "planned",
               "applied",
@@ -7885,7 +7897,7 @@
         "summary": "Plan Progress"
       },
       "put": {
-        "description": "계획한 것 하나에 신청이나 마침을 표시한다. 학점 계산은 바뀌지 않는다.",
+        "description": "계획한 것 하나에 신청, 마침을 표시한다. 과목은 실패와 취소도 표시하며, 그 과목은 계획의 학점에서 빠진다.",
         "operationId": "mark_progress_api_progress_put",
         "requestBody": {
           "content": {

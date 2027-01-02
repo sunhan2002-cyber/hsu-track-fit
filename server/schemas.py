@@ -520,7 +520,8 @@ class RoadmapVersion(BaseModel):
 class ProgressMark(Request):
     studentId: Id
     key: Id = Field(description="대표 계획의 itemId나 activityId")
-    state: Literal["planned", "applied", "done"] = Field(description="계획만 함, 신청했거나 하는 중, 마침")
+    state: Literal["planned", "applied", "done", "failed", "cancelled"] = Field(
+        description="계획만 함, 신청했거나 하는 중, 마침, 수강신청 실패, 취소. 실패와 취소는 과목에만 표시하고 그 과목은 계획의 학점에 세지 않는다.")
 
 
 class ProgressRow(BaseModel):
@@ -530,7 +531,7 @@ class ProgressRow(BaseModel):
     credits: float | None
     category: Category | None
     points: int | None = Field(description="비교과의 예정 포인트")
-    state: Literal["planned", "applied", "done", "failed", "cancelled"] = Field(description="failed와 cancelled는 이력에서 확인한 미이수와 취소다.")
+    state: Literal["planned", "applied", "done", "failed", "cancelled"] = Field(description="failed는 recorded가 true면 미이수, 아니면 수강신청 실패다.")
     recorded: bool = Field(description="이력에서 확인한 결과인지. 그러면 표시를 고칠 수 없다.")
 
 
@@ -635,6 +636,7 @@ class Basis(BaseModel):
     historyVersion: int
     roadmapId: str | None
     roadmapVersion: int | None
+    missedItemIds: list[str] = Field(description="듣지 못했다고 표시했거나 이력에서 확인해 계획의 학점에 세지 않은 과목의 itemId")
     catalogs: dict[str, str]
 
 
@@ -789,7 +791,7 @@ class ReflectionEffect(BaseModel):
 
 
 class FixLine(BaseModel):
-    id: Literal["A", "B"]
+    id: Literal["A", "B", "C"]
     text: str
 
 

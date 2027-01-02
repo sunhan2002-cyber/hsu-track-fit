@@ -30,8 +30,8 @@ const courses = [
 const item = (itemId: string, courseId: string, term: string, status = "planned") => ({ itemId, courseId, term, kind: "course", status, recognitionStatus: "needs_review" });
 const activity = (activityId: string, kind: string, title: string, term: string) => ({ activityId, kind, title, term, points: null });
 
-/** C-MUST가 계획에 없으면 2027-1에 넣으라는 점검을 함께 보낸다. */
-async function open(items: Roadmap["items"], activities: Roadmap["activities"] = []) {
+/** C-MUST가 계획에 없으면 2027-1에 넣으라는 점검을 함께 보낸다. missed는 듣지 못했다고 표시한 항목이다. */
+async function open(items: Roadmap["items"], activities: Roadmap["activities"] = [], missed: string[] = []) {
   const store: { roadmap: Roadmap; hold: Promise<unknown> | null } = {
     roadmap: { roadmapId: ID, studentId: A.studentId, version: 1, name: "1안", isMain: true, sourceRoadmapId: null, updatedAt: "2026-12-16T02:00:00+00:00", maxCredits: null, items, activities },
     hold: null,
@@ -56,7 +56,7 @@ async function open(items: Roadmap["items"], activities: Roadmap["activities"] =
       return json(200, {
         studentId: A.studentId, roadmapId: ID, version: store.roadmap.version,
         checks: {
-          issues: missing ? [issue] : [], credits: { plannedCredits: 0, plannedCreditsByTerm: {}, earnedCredits: 0, issues: [] },
+          issues: [...(missing ? [issue] : []), ...missed.map((itemId) => ({ ...issue, code: "COURSE_MISSED", key: itemId, itemIds: [itemId], fixes: [] }))], credits: { plannedCredits: 0, plannedCreditsByTerm: {}, earnedCredits: 0, issues: [] },
           assessmentStatus: "checked", coverage: "loaded_rules_only", graduationDecision: "not_evaluated",
         },
         progress: { targetPoints: null, approvedPoints: 0, remainingPoints: null, plannedPoints: 0, projectedRemainingPoints: null, remainingTerms: null, averagePerTerm: null, status: "needs_review" },
@@ -139,6 +139,13 @@ describe("끌어다 놓기", () => {
     click("진로 캠프 되돌리기");
     expect(titles("2027-1")).toEqual(["선택 실습", "필수 실습"]);
     nothingToSave();
+  });
+
+  it("듣지 못했다고 표시한 과목은 학기 줄의 학점에서도 뺀다", async () => {
+    await open(PLAN, [], ["I1"]);
+    grab("교양 실습");
+    over(() => card("2027-1"));
+    expect([chip("2027-1"), chip("2027-2")].map((term) => term.textContent)).toEqual(["2027-13학점", "2027-22학점"]);
   });
 
   it("제자리나 학기가 아닌 곳에 놓거나, 도중에 그만두면 아무것도 바뀌지 않는다", async () => {

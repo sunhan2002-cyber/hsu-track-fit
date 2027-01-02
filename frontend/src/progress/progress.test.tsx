@@ -154,14 +154,44 @@ describe("학기별 현황", () => {
     expect((await line("합성 캠프")).getByText("예정 120pt")).toBeTruthy();
     expect(await pressed("합성 웹개발")).toEqual(["계획"]);
     expect(await pressed("합성 네트워크")).toEqual(["신청"]);
-    expect((await line("합성 웹개발")).getAllByRole("button").map((button) => button.textContent)).toEqual(["계획", "신청", "이수"]);
+    expect((await line("합성 웹개발")).getAllByRole("button").map((button) => button.textContent)).toEqual(["계획", "신청", "이수", "실패", "취소"]);
     expect((await line("합성 캠프")).getAllByRole("button").map((button) => button.textContent)).toEqual(["계획", "신청", "마침"]);
     for (const [title, tag, fact] of [["합성 통계", "이수", "필수교양 · 2학점 · 내 이력에서 확인"], ["합성 데이터", "수강 중", "전공필수 · 3학점 · 내 이력에서 확인"]] as const) {
       expect((await line(title)).getByText(tag, { selector: ".tag" })).toBeTruthy();
       expect((await line(title)).getByText(fact)).toBeTruthy();
       expect((await line(title)).queryByRole("button")).toBeNull();
     }
-    expect(screen.getByText(/수강신청을 하지 못한 과목은/).querySelector("a")!.getAttribute("href")).toBe("/roadmap?term=2027-1");
+    expect(screen.getByText(/^수강신청에 실패했거나 취소한 과목을 표시하면/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /대안 보기/ })).toBeNull();
+  });
+
+  it("실패하거나 취소한 과목은 학점에서 빼고, 저장되면 대안을 볼 수 있는 로드맵으로 이어 준다", async () => {
+    const held = deferred<Response>();
+    const { router, count: calls } = open("/progress?term=2027-1", { save: () => held.promise });
+    await press("합성 웹개발", "실패");
+    expect(await pressed("합성 웹개발")).toEqual(["실패"]);
+    expect(screen.getByRole("heading", { level: 3, name: "교과목 3과목 8학점 · 신청 2 · 이수 1 · 실패 1" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /대안 보기/ })).toBeNull(); // 서버가 알기 전에는 대안도 없다
+    await waitFor(() => expect(calls("GET", "/graduation")).toBe(1));
+    held.resolve(json(200, null));
+    const link = await screen.findByRole("link", { name: "합성 웹개발 대안 보기" });
+    expect(link.closest("small")!.textContent).toBe("계획한 학점에서 뺐어요. 대안 보기");
+    await waitFor(() => expect(calls("GET", "/graduation")).toBe(2)); // 학점이 달라져 '내 계획'도 새로 읽는다
+    await press("합성 네트워크", "이수");
+    await press("합성 캠프", "마침");
+    await screen.findByText("저장했습니다.");
+    expect(calls("GET", "/graduation")).toBe(2); // 나머지 표시는 학점을 바꾸지 않는다
+    await press("합성 네트워크", "취소");
+    expect(await screen.findByRole("heading", { level: 3, name: "교과목 2과목 5학점 · 신청 1 · 이수 1 · 실패 1 · 취소 1" })).toBeTruthy();
+    await waitFor(() => expect(calls("GET", "/graduation")).toBe(3));
+    await press("합성 웹개발", "계획");
+    await waitFor(() => expect(screen.queryByRole("link", { name: "합성 웹개발 대안 보기" })).toBeNull());
+    await waitFor(() => expect(calls("GET", "/graduation")).toBe(4));
+    await press("합성 네트워크", "계획");
+    await waitFor(() => expect(calls("GET", "/graduation")).toBe(5)); // 처음처럼 하나도 빠지지 않았을 때로 돌아와도 새로 읽는다
+    await press("합성 네트워크", "취소");
+    fireEvent.click(await screen.findByRole("link", { name: "합성 네트워크 대안 보기" }));
+    await waitFor(() => expect([router.state.location.pathname, router.state.location.state]).toEqual(["/roadmap", { problems: true }]));
   });
 
   it("고르는 대로 하나씩 저장하고, 머리의 수는 저장된 것만 센다", async () => {
@@ -239,7 +269,8 @@ describe("학기별 현황", () => {
   it("과목이 없거나 모두 결과가 나온 학기에는 수강신청 안내를 적지 않는다", async () => {
     open(undefined, { value: progress({ terms: [{ term: "2027-1", rows: [row("data", "합성 통계", { state: "failed", recorded: true }), activity("camp", "program", "합성 캠프")] }] }) });
     expect((await line("합성 통계")).getByText("미이수", { selector: ".tag" })).toBeTruthy();
-    expect(screen.queryByText(/수강신청을 하지 못한 과목은/)).toBeNull();
+    expect((await line("합성 통계")).getByRole("link", { name: "합성 통계 대안 보기" })).toBeTruthy();
+    expect(screen.queryByText(/^수강신청에 실패했거나 취소한 과목을 표시하면/)).toBeNull();
     expect((await line("합성 캠프")).getAllByRole("button")).toHaveLength(3);
   });
 

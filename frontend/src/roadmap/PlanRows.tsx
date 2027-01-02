@@ -75,6 +75,8 @@ type RowProps = {
   repeated: boolean;
   /** 점검에서 교육과정이나 개설 규칙과 다른 학기로 나온 과목인지. */
   offTerm?: boolean;
+  /** 로드맵 현황에서 듣지 못했다고 표시한 과목인지. 그 학기의 학점에 세지 않는다. */
+  missed?: boolean;
   onEdit(change: Change): void;
   onUndo(): void;
   onRemove(): void;
@@ -144,7 +146,7 @@ const rowState = (item: DraftItem) => {
 };
 
 /** 저장된 값에서 무엇이 바뀌었는지 짧게 알린다. */
-function StateTags({ item, repeated, offTerm }: Pick<RowProps, "item" | "repeated" | "offTerm">) {
+function StateTags({ item, repeated, offTerm, missed }: Pick<RowProps, "item" | "repeated" | "offTerm" | "missed">) {
   const state = rowState(item);
   return (
     <>
@@ -153,6 +155,7 @@ function StateTags({ item, repeated, offTerm }: Pick<RowProps, "item" | "repeate
       {state === "edited" && <span className="tag">수정 · 저장 전 ({savedText(item)}에서 바꿈)</span>}
       {repeated && <span className="tag">같은 학기에 또 있음</span>}
       {offTerm && <span className="tag">열리는 학기 확인 필요</span>}
+      {missed && <span className="tag">듣지 못함 · 학점에서 뺌</span>}
     </>
   );
 }
@@ -163,7 +166,7 @@ function savedText({ saved, title, points }: DraftItem) {
   return [termCode(saved.term), title !== saved.title && saved.title && brief(saved.title), points !== saved.points && (expected(saved.points) ?? "예정 포인트 없음")].filter(Boolean).join(" · ");
 }
 
-function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, onEdit, onUndo, onRemove, onRestore, onGrab, more, children }: RowProps & { title: string; more?: ReactNode; children: ReactNode }) {
+function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm, missed, onEdit, onUndo, onRemove, onRestore, onGrab, more, children }: RowProps & { title: string; more?: ReactNode; children: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const state = rowState(item);
   const label = `${name} ${termCode(item.term)}`;
@@ -177,7 +180,7 @@ function PlanRow({ item, name, title, terms, locked, problem, repeated, offTerm,
           {item.removed ? <del>{title}</del> : title}
         </b>
         <small>{children}</small>
-        <StateTags item={item} repeated={repeated} offTerm={offTerm} />
+        <StateTags item={item} repeated={repeated} offTerm={offTerm} missed={missed} />
         {more}
       </div>
       <div className="row-actions">

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from domain.planning.mentions import mention
 from domain.planning.tracks import check_pair, combine, home_of, load_facts, minimums
 
-from . import accounts, assistant, careers, catalog, course_facts, db, graduation, history, program_catalog, reflections, roadmaps, school_records, sessions, topics
+from . import accounts, assistant, careers, catalog, course_facts, db, graduation, history, plan_results, program_catalog, reflections, roadmaps, school_records, sessions, topics
 from .config import ROOT
 from .errors import ApiError
 
@@ -93,8 +93,8 @@ class _Mine:
     def __init__(self, conn, scope):
         self.student = sessions.student(conn, scope.student_id)
         self.held, self.college, self.cohort = held(self.student), _college(self.student), self.student.get("cohortYear")
-        self.history, self.plan = history.get(conn, scope), roadmaps.main(conn, scope)
-        self.courses = {c["courseId"]: c for c in roadmaps.dataset(conn, scope)["courses"]}
+        self.history, self.courses = history.get(conn, scope), {c["courseId"]: c for c in roadmaps.dataset(conn, scope)["courses"]}
+        self.plan = plan_results.Results(plan_results.marks(conn, scope), self.history["courses"]).applied(roadmaps.main(conn, scope), self.courses)
         self.described = catalog.describe(conn, self.student)
         self.needed = minimums(self.cohort)
         self.resolver = graduation.Tracks(self.student, self.described, self.history["courses"])

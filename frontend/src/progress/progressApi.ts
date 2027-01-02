@@ -1,9 +1,8 @@
 import { studentChanged, type ApiClient } from "../api/client";
 
 /** 로드맵 현황 (server/progress.py). 이력과 표시를 견주고 학년마다 더하는 일은 서버가 하고, 화면은 받은 값만 보여 준다. */
-export type Mark = "planned" | "applied" | "done";
-/** failed와 cancelled는 내 이력에서 확인한 미이수와 취소다. */
-export type State = Mark | "failed" | "cancelled";
+/** failed와 cancelled는 과목에만 있다. 내 이력에서 확인한(recorded) failed는 미이수이고, 학생이 표시한 것은 수강신청 실패다. */
+export type State = "planned" | "applied" | "done" | "failed" | "cancelled";
 export type Kind = "course" | "program" | "system" | "external";
 export type ProgressRow = {
   key: string;
@@ -52,7 +51,7 @@ export function createProgressApi(client: ApiClient, studentId: string) {
   };
   return {
     get: async (signal?: AbortSignal) => mine(await client.request<Progress>("/progress", { signal })),
-    mark: async (key: string, state: Mark) => mine(await client.request<Progress>("/progress", { method: "PUT", body: { studentId, key, state } })),
+    mark: async (key: string, state: State) => mine(await client.request<Progress>("/progress", { method: "PUT", body: { studentId, key, state } })),
   };
 }
 export type ProgressApi = ReturnType<typeof createProgressApi>;

@@ -91,3 +91,8 @@ def test_a_history_that_starts_late_is_matched_to_the_year_i_am_in():
 def test_without_my_year_there_is_no_table():
     assert overview([row("course", "2027-1", credits=3)], [course("2026-1")], [], [], "2026-2", None) == []
     assert overview([], [], [], [], None, 1) == []
+
+
+def test_a_course_i_could_not_take_is_not_a_planned_credit():
+    rows = [row("course", "2027-1", credits=3), row("course", "2027-1", credits=2, state="failed"), row("course", "2027-1", credits=1, state="cancelled"), row("course", "2027-1", credits=3, state="applied")]
+    assert column(overview(rows, [course("2026-1")], [], [], "2026-2", 1), 2) == {"planned": 6}

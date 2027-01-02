@@ -3,6 +3,7 @@ import type { Catalog } from "./roadmapApi";
 /** 과목 목록 응답(catalog.rules)에 없는 규칙. 이름만 붙인다. */
 const systemRules: Record<string, string> = {
   "SYSTEM-CREDIT-COUNT": "학점 계산 점검",
+  "PLAN-RESULT": "로드맵 현황에 표시한 결과",
   "USER-MAX-CREDITS": "내가 정한 학기당 최대 학점",
   "HSU-CREDIT-LIMIT": "학교의 학기당 신청 학점 상한",
   "HSU-CURRICULUM-TERM": "공식 교육과정의 학기",

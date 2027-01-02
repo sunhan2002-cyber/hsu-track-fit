@@ -29,7 +29,7 @@ export function IssueList({ issues, catalog, items, children }: {
             <p>
               <span className="tag">{issueStatusLabel(issue.status)}</span> {issueMessage(issue)}
               {/* '확인 필요'라고 이미 적은 줄에 같은 뜻의 '미확인'을 또 붙이지 않는다. */}
-              {!(issue.status === "needs_review" && issue.sourceStatus === "needs_review") && <> <SourceBadge status={issue.sourceStatus} /></>}
+              {issue.code !== "COURSE_MISSED" && !(issue.status === "needs_review" && issue.sourceStatus === "needs_review") && <> <SourceBadge status={issue.sourceStatus} /></>}
             </p>
             <p className="subtle">
               {ruleName(issue.ruleId, catalog)}
@@ -121,16 +121,21 @@ export function ProblemsSection({ check, roadmap, catalog, items, dirty, locked,
               );
             }
             return (
-              <Fixes
-                key={JSON.stringify(fixes)}
-                issueKey={key}
-                fixes={fixes}
-                roadmapId={roadmap.roadmapId}
-                items={dirty ? [...items] : undefined}
-                disabled={locked || checking}
-                onApply={onApply}
-                onPass={() => pass(key, true)}
-              />
+              <>
+                <Fixes
+                  key={JSON.stringify(fixes)}
+                  issueKey={key}
+                  fixes={fixes}
+                  roadmapId={roadmap.roadmapId}
+                  items={dirty ? [...items] : undefined}
+                  disabled={locked || checking}
+                  onApply={onApply}
+                  onPass={() => pass(key, true)}
+                />
+                {issue.code === "COURSE_MISSED" && fixes.some(({ changes }) => changes.some(({ op }) => op === "add")) && (
+                  <p className="hint">남은 자리와 수업 시간은 이 앱이 알 수 없습니다. 다른 과목을 넣기 전에 종합정보시스템의 수강신청 화면에서 확인하세요.</p>
+                )}
+              </>
             );
           }}
         </IssueList>
@@ -225,7 +230,7 @@ function Fixes({ issueKey, fixes, roadmapId, items, disabled, onApply, onPass }:
       <div className="buttons">
         {!told.value && (
           <button type="button" className="small" disabled={disabled || told.busy} onClick={explain}>
-            {told.busy ? "설명을 쓰는 중…" : pair ? "두 안의 차이 설명 듣기" : "이 안의 설명 듣기"}
+            {told.busy ? "설명을 쓰는 중…" : pair ? `${fixes.length === 2 ? "두" : "세"} 안의 차이 설명 듣기` : "이 안의 설명 듣기"}
           </button>
         )}
         <button type="button" className="small bare" onClick={onPass}>

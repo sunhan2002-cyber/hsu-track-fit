@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildRoutes } from "../app/router";
-import { apiError, createFakeServer, doubleClick, json, students, type Handler } from "../test/fakeServer";
+import { apiError, createFakeServer, deferred, doubleClick, json, students, type Handler } from "../test/fakeServer";
 import type { CheckItem, CheckOptions, Fix, FixChange, Issue, Roadmap, RoadmapChange, RoadmapVersion } from "./roadmapApi";
 
 /*
@@ -57,7 +57,8 @@ function problems(rows: readonly Row[]): Issue[] {
 
 const item = (itemId: string, courseId: string, term: string) => ({ itemId, courseId, term, kind: "course", status: "planned", recognitionStatus: "needs_review" });
 
-function planServer(overrides: Record<string, Handler> = {}, find: (rows: readonly Row[]) => Issue[] = problems) {
+/** hold를 주면 그 약속이 풀릴 때까지 점검 결과를 보내지 않는다. */
+function planServer(overrides: Record<string, Handler> = {}, find: (rows: readonly Row[]) => Issue[] = problems, hold?: Promise<unknown>) {
   const store: { roadmap: Roadmap; versions: RoadmapVersion[] } = {
     roadmap: {
       roadmapId: ID, studentId: A.studentId, version: 1, name: "1안", isMain: true, sourceRoadmapId: null, updatedAt: "2026-12-16T02:00:00+00:00", maxCredits: null, activities: [],
@@ -87,7 +88,8 @@ function planServer(overrides: Record<string, Handler> = {}, find: (rows: readon
       store.roadmap = { ...store.roadmap, maxCredits: (body as { maxCredits: number | null }).maxCredits };
       return json(200, store.roadmap);
     },
-    [`POST /roadmaps/${ID}/checks`]: ({ body }) => {
+    [`POST /roadmaps/${ID}/checks`]: async ({ body }) => {
+      await hold;
       const rows = (body as CheckOptions).items ?? store.roadmap.items;
       const byTerm: Record<string, number> = {};
       for (const row of rows) byTerm[row.term] = (byTerm[row.term] ?? 0) + (courses.find(({ courseId }) => courseId === row.courseId)?.credits ?? 0);
@@ -221,6 +223,73 @@ describe("계획 문제와 수정안", () => {
     fail = false;
     fireEvent.click(within(box).getByRole("button", { name: "다시 시도" }));
     await screen.findByTestId("no-issues");
+  });
+});
+
+describe("듣지 못한 과목", () => {
+  /** 2027-2에 둔 필수 실습은 수강신청에 실패했다고 표시한 과목이다. */
+  const missed = (rows: readonly Row[]): Issue[] =>
+    rows.filter(({ courseId, term }) => courseId === "C-MUST" && term === "2027-2").map(({ itemId }) =>
+      issue("COURSE_MISSED", {
+        key: "missed", ruleId: "PLAN-RESULT", sourceStatus: "verified", status: "action_required", itemIds: [itemId], message: "2027년 2학기에 필수 실습을 수강신청하지 못했습니다.",
+        fixes: [
+          fix("A", "2028년 2학기로 미루기", [change("move", "C-MUST", itemId, "2027-2", "2028-2")]),
+          fix("B", "빈자리에 교양 실습 넣기", [change("remove", "C-MUST", itemId, "2027-2", null), change("add", "C-FREE", null, null, "2027-2")]),
+          fix("C", "계획에서 빼기", [change("remove", "C-MUST", itemId, "2027-2", null)]),
+        ],
+      }));
+
+  it("학기의 학점에서 빼고 표시한다. 대안을 적용하면 표시가 사라지고 학점도 바뀐다", async () => {
+    await open(planServer({}, missed));
+    const row = () => within(card("2027-2")).getByText("필수 실습").closest("li")!;
+    expect(within(row()).getByText("듣지 못함 · 학점에서 뺌")).toBeTruthy();
+    expect(card("2027-2").querySelector("header span")!.textContent).toBe("3학점");
+    expect(within(card("2028-2")).queryByText("듣지 못함 · 학점에서 뺌")).toBeNull();
+    const problem = within(screen.getByTestId("issues"));
+    expect(problem.getByText(/로드맵 현황에 표시한 결과 · 관련 항목: 필수 실습 \(C-MUST\) · 2027-2/)).toBeTruthy();
+    expect(problem.getByText(/^남은 자리와 수업 시간은 이 앱이 알 수 없습니다/)).toBeTruthy();
+    expect(problem.queryByText("검증")).toBeNull(); // 학생이 스스로 표시한 결과다
+    expect(screen.getByRole("button", { name: "세 안의 차이 설명 듣기" })).toBeTruthy();
+    removeMust();
+    expect(screen.queryByText("듣지 못함 · 학점에서 뺌")).toBeNull(); // 지울 과목에는 지운다는 표시만 남긴다
+    click("필수 실습 (C-MUST) 2027-2 삭제 취소");
+    await within(row()).findByText("듣지 못함 · 학점에서 뺌");
+    click("2028년 2학기로 미루기 적용");
+    await screen.findByTestId("no-issues", {}, LATE);
+    expect(screen.queryByText("듣지 못함 · 학점에서 뺌")).toBeNull();
+    expect([card("2027-2"), card("2028-2")].map((one) => one.querySelector("header span")!.textContent)).toEqual(["3학점", "5학점"]);
+  });
+
+  it("다른 과목을 넣는 안이 없으면 남은 자리를 확인하라고 하지 않는다", async () => {
+    await open(planServer({}, (rows) => missed(rows).map((one) => ({ ...one, fixes: one.fixes!.filter(({ id }) => id !== "B") }))));
+    expect(screen.queryByText(/^남은 자리와 수업 시간은/)).toBeNull();
+    cleanup();
+    await open(planServer()); // 앞으로 들을 과목을 넣는 수정안에도 적지 않는다
+    removeMust();
+    await screen.findByTestId("issues", {}, LATE);
+    expect(screen.queryByText(/^남은 자리와 수업 시간은/)).toBeNull();
+  });
+
+  it("로드맵 현황에서 대안을 보러 왔으면 점검이 끝난 뒤 수정안이 있는 곳을 한 번만 보인다", async () => {
+    const shown = vi.fn();
+    Element.prototype.scrollIntoView = shown; // jsdom에는 없다
+    onTestFinished(() => void delete (Element.prototype as Partial<Element>).scrollIntoView);
+    await open(planServer({}, missed));
+    expect(shown).not.toHaveBeenCalled(); // 그냥 로드맵을 연 것이면 그대로 둔다
+    cleanup();
+    const held = deferred<void>();
+    const server = planServer({}, missed, held.promise);
+    const at = { pathname: "/roadmap", state: { problems: true } };
+    const router = createMemoryRouter(buildRoutes({ labEnabled: false, api: server.api }), { initialEntries: [at] });
+    render(<RouterProvider router={router} />);
+    await screen.findByTestId("roadmap-items");
+    expect(shown).not.toHaveBeenCalled();
+    held.resolve();
+    await screen.findByTestId("check-result");
+    await waitFor(() => expect(shown.mock.contexts.map((element) => (element as Element).id)).toEqual(["plan-problems"]));
+    click("2028년 2학기로 미루기 적용");
+    await screen.findByTestId("no-issues", {}, LATE);
+    expect(shown).toHaveBeenCalledTimes(1);
   });
 });
 

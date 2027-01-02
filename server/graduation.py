@@ -1,11 +1,11 @@
 """졸업 점검(W2-JG-03). 서버가 확인한 자료만 골라 선한 도메인에 넘긴다. 졸업 규칙은 여기서 계산하지 않는다."""
 from copy import copy
 
-from domain.planning.fixes import Timeline, curriculum_name, openings
+from domain.planning.fixes import MISSED, Timeline, curriculum_name, openings
 from domain.planning.graduation import evaluate_student_graduation
 from domain.planning.tracks import load_facts
 
-from . import school_records, catalog, course_facts, history, roadmaps, schemas, sessions
+from . import school_records, catalog, course_facts, history, plan_results, roadmaps, schemas, sessions
 from .config import FIRST_PLAN_TERM
 
 PROFILE = ("cohortYear", "collegeId", "programPath", "admissionType", "exceptionStatus", "graduationMonth",
@@ -140,6 +140,11 @@ def _apply_school_totals(areas, school, passed, upcoming, unearned=0, planned=0)
 REQUIRED_SLOTS = {1: "majorRequired1", 2: "majorRequired2"}
 
 
+def _kept(plan):
+    """계획에서 듣지 못한 과목을 뺀 것."""
+    return [item for item in plan["items"] if item["status"] not in MISSED] if plan else []
+
+
 class Case:
     """한 학생의 점검 자료. DB는 한 번만 읽고, 계획을 바꿔 가며 여러 번 점검할 수 있다."""
 
@@ -162,6 +167,7 @@ class Case:
         self.tracks = Tracks(self.student, self.described, self.mine["courses"])
         self.taken = self.mine["courses"] if self.demo else [self.tracks.taken(c) for c in self.mine["courses"]]
         self.asked = self.tracks.choices  # 이력에서 트랙을 물어야 하는 과목
+        self.results = plan_results.Results(plan_results.marks(conn, scope), self.mine["courses"])
 
     def before(self, term):
         """이 학기의 결과가 나오기 전. 그 학기의 과목을 아직 듣는 중으로 본다. 이수 내역이 다 들어왔는지는 지금 확인한 대로 둔다."""
@@ -170,9 +176,14 @@ class Case:
         earlier = copy(self)
         earlier.mine, earlier.taken = {**self.mine, "courses": waiting(self.mine["courses"])}, waiting(self.taken)
         earlier.passed = _passed(earlier.mine["courses"])
+        earlier.results = plan_results.Results(self.results.marks, earlier.mine["courses"])
         if "courses" in self.complete:  # 이력의 학점이 학교의 취득학점과 같을 때만 그 학기의 학점을 안다.
             earlier.unearned = sum(self.passed.values()) - sum(earlier.passed.values())
         return earlier
+
+    def actual(self, plan):
+        """실제 등록 결과를 반영한 계획. 듣지 못한 과목은 상태가 failed나 cancelled라서 어디에서도 학점에 세지 않는다."""
+        return self.results.applied(plan, self.courses)
 
     def timeline(self, plan):
         """계획할 수 있는 학기와 학년. 계획에 더 뒤의 학기가 있으면 거기까지 본다."""
@@ -185,7 +196,7 @@ class Case:
         트랙이나 이수구분이 정해지지 않은 과목은 총학점에만 들어가고, 정해지기 전까지 어느 영역에도 들어가지 않는다.
         """
         result = []
-        for item in plan["items"]:
+        for item in _kept(plan):
             course = self.courses[item["courseId"]]
             category, slot = self.allocation(course, item["status"])
             result.append({"courseCode": item["courseId"], "credits": course["credits"], "category": category, "trackSlot": slot, "status": item["status"],
@@ -206,7 +217,7 @@ class Case:
 
     def graduation(self, plan):
         """plan이 None이면 이력만 점검한다."""
-        self.tracks.choices = dict(self.asked)
+        plan, self.tracks.choices = self.actual(plan), dict(self.asked)
         plans, planned = self._plans(plan) if plan else [], self.planned_points(plan)
         result = evaluate_student_graduation(
             {key: self.student.get(key) for key in PROFILE}, courses=self.taken, plans=plans,
@@ -228,7 +239,7 @@ class Case:
         if not self.mine["courses"] and not self.synthetic:
             return []  # 실제 학생의 이력이 비어 있으면 아직 안 불러온 것이다. 이미 들은 과목을 빠졌다고 하지 않는다.
         taken = [c for c in self.mine["courses"] if c["status"] in ("completed", "registered")]
-        codes = {c["courseCode"].upper() for c in taken} | {i["courseId"].upper() for i in (plan or {"items": []})["items"]}
+        codes = {c["courseCode"].upper() for c in taken} | {i["courseId"].upper() for i in _kept(plan)}
         titles = {course_facts.plain(c["title"]) for c in taken}
         by_area, names, timeline, result = {a["areaId"]: a for a in areas}, course_facts.track_names(), self.timeline(plan), []
         for track, slot in catalog.slots(self.student).items():
@@ -244,7 +255,7 @@ class Case:
                 terms, listed = info["curriculumTerms"], info["offerings"][-1:]
                 where = [f"공식 교육과정의 {curriculum_name(terms)}"] if terms else []
                 where += [f"{listed[0]['term']} 시간표"] if listed else []
-                opens = timeline.opens({"opens": openings(terms, [o["term"] for o in info["offerings"]])})
+                opens = timeline.opens({"opens": openings(terms, [o["term"] for o in info["offerings"]]), "missed": self.results.missed_terms(code)})
                 found.append({
                     "ruleId": area["ruleId"] or f"CATALOG-REQUIRED-{slot}", "areaId": area["areaId"], "courseCode": code, "courseTitle": course["title"],
                     "credits": course["credits"], "curriculumTerms": terms, "suggestedTerm": next(iter(opens), None),
@@ -270,5 +281,6 @@ def evaluate(conn, scope, roadmap_id=None):
     """roadmap_id를 생략하면 대표 계획을 쓴다. 로드맵이 없으면 계획 없이 이력만 점검한다."""
     plan = roadmaps.get(conn, scope, roadmap_id) if roadmap_id is not None else roadmaps.main(conn, scope)
     case = Case(conn, scope)
+    missed = [item["itemId"] for item in case.actual(plan)["items"] if item["status"] in MISSED] if plan else []
     return {"basis": {"studentId": scope.student_id, "historyVersion": case.mine["version"], "roadmapId": plan and plan["roadmapId"],
-                      "roadmapVersion": plan and plan["version"], "catalogs": case.catalogs}, **case.graduation(plan)}
+                      "roadmapVersion": plan and plan["version"], "missedItemIds": missed, "catalogs": case.catalogs}, **case.graduation(plan)}

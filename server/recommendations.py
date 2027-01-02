@@ -29,14 +29,18 @@ def _listing(course, offering):
             "source": _evidence(offering["sourceStatus"], label, offering["sourceUrl"], offering["checkedOn"])}
 
 
-def _choices(courses, plan, history):
-    """엔진이 고를 수 있는 과목: 목록에 나온 적이 있고, 아직 듣거나 계획하지 않은 과목."""
+def untaken(courses, plan, history):
+    """아직 듣거나 계획하지 않은 과목. 코드가 바뀐 과목은 이름으로 거른다."""
     taken = {i["courseId"].upper() for i in plan["items"]} if plan else set()
     taken |= {c["courseCode"].upper() for c in history["courses"] if c["status"] in ("completed", "registered")}
     titles = {re.sub(r"[\W_]+", "", c["title"]).casefold() for c in history["courses"]
               if c["status"] in ("completed", "registered")}
-    return {code: c for code, c in courses.items()
-            if code.upper() not in taken and re.sub(r"[\W_]+", "", c["title"]).casefold() not in titles and any(o["term"] <= FIRST_PLAN_TERM for o in c["offerings"])}
+    return {code: c for code, c in courses.items() if code.upper() not in taken and re.sub(r"[\W_]+", "", c["title"]).casefold() not in titles}
+
+
+def _choices(courses, plan, history):
+    """엔진이 고를 수 있는 과목: 목록에 나온 적이 있고, 아직 듣거나 계획하지 않은 과목."""
+    return {code: c for code, c in untaken(courses, plan, history).items() if any(o["term"] <= FIRST_PLAN_TERM for o in c["offerings"])}
 
 
 def _required(requirements, courses):
