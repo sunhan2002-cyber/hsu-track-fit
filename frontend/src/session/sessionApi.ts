@@ -24,10 +24,11 @@ export type Student = {
  *   새 세션(새 소유자)이 만들어지면 바뀌고, 같은 세션 안의 학생 전환에서는 그대로다.
  *   인증에 쓰지 않으며, 화면이 "같은 범위로 돌아왔는지"를 판단하는 데만 쓴다. 쿠키·ownerId·토큰 해시가 아니다.
  *   지금 서버(PR #3 `0d74bcb`)는 보내지 않으므로 없으면 `null`이고, 그때 화면은 같은 범위인지 모른다고 본다.
+ * - `operator`: 운영 화면을 볼 수 있는지. real은 운영자로 정한 계정, sample은 가상 학생의 기록으로 보여 주는 시연이고, 다른 학생은 null이다.
  */
-export type SessionInfo = { student: Student; scopeId: string | null };
+export type SessionInfo = { student: Student; scopeId: string | null; operator: "real" | "sample" | null };
 
-type SessionBody = { student: Student; scopeId?: unknown };
+type SessionBody = { student: Student; scopeId?: unknown; operator?: unknown };
 
 function isStudent(value: unknown): value is Student {
   if (typeof value !== "object" || value === null) return false;
@@ -41,10 +42,11 @@ function invalid(): ApiError {
 
 function session(body: SessionBody): SessionInfo {
   if (!isStudent(body?.student)) throw invalid();
-  const scopeId = body.scopeId;
-  if (scopeId === undefined || scopeId === null) return { student: body.student, scopeId: null };
-  if (typeof scopeId !== "string" || scopeId.length === 0) throw invalid();
-  return { student: body.student, scopeId };
+  const scopeId = body.scopeId ?? null;
+  const operator = body.operator ?? null;
+  if (scopeId !== null && (typeof scopeId !== "string" || scopeId.length === 0)) throw invalid();
+  if (operator !== null && operator !== "real" && operator !== "sample") throw invalid();
+  return { student: body.student, scopeId, operator };
 }
 
 /** 재겸 서버 세션 API(`/api/demo/*`, `/api/students/me`). 경로·의미는 docs/contracts/week1-v1 기준. */

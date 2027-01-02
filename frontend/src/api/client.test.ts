@@ -24,6 +24,19 @@ describe("공통 API client (W1R2-GH-02)", () => {
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
   });
 
+  it("요청마다 지금 화면의 주소를 알리고, 주소 뒤에 붙은 값은 보내지 않는다", async () => {
+    const fetch = vi.fn(async () => json(200, {}));
+    const api = createApiClient({ fetch: fetch as unknown as typeof globalThis.fetch });
+    const before = window.location.href;
+    for (const url of ["/", "/roadmap?note=secret#graduation", "/lab/input"]) {
+      window.history.replaceState(null, "", url);
+      await api.request("/health");
+    }
+    window.history.replaceState(null, "", before);
+    const pages = fetch.mock.calls.map((call) => ((call as unknown as [string, RequestInit])[1].headers as Record<string, string>)["X-Page"]);
+    expect(pages).toEqual(["home", "roadmap", "lab/input"]);
+  });
+
   it("서버 오류 본문을 code·message·requestId·status가 있는 ApiError로 바꾼다", async () => {
     const server = createFakeServer({
       "POST /demo/sessions": () => apiError(400, "UNKNOWN_STUDENT", "선택할 수 없는 가상 학생입니다.", "req-abc"),

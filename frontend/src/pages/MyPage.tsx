@@ -128,6 +128,7 @@ function Records({ student, history, school }: { student: Student; history: Hist
           {!student.isSynthetic && <>, 트랙은 <Link to={paths.tracks}>트랙 조합</Link>에서</>}
           {canEditAcademics(student) && <>, 입학 연도와 졸업 점검에 쓰는 값은 <Link to={`${paths.roadmap}#${ACADEMICS_ID}`}>로드맵의 졸업 점검</Link>에서</>} 바꿀 수 있습니다.
         </p>
+        {!student.isSynthetic && <p className="hint">서비스를 운영하는 사람에게는 학생들의 로드맵과 화면 사용을 모아 센 수만 보이고, 이름, 아이디, 성적은 보이지 않습니다.</p>}
       </section>
     </>
   );

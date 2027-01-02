@@ -194,6 +194,8 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
   /* 본문 */
   .sheet { display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh - 32px); padding: 36px 48px 32px; border-radius: 32px; background: #fff; }
   .sheet > * { width: 100%; max-width: 760px; margin-inline: auto; }
+  /* 표와 그림이 많은 운영 화면은 내 계획이 없는 만큼 넓게 쓴다. */
+  .sheet.wide > * { max-width: 1040px; }
   main { flex: 1; }
   .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 22px; }
   .tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 500; color: var(--sub); text-decoration: none; }
@@ -326,7 +328,7 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
   }
 }
 
-/* 휴대폰: 위에는 이름, 아래에는 다섯 메뉴가 붙는다. */
+/* 휴대폰: 위에는 이름, 아래에는 메뉴가 붙는다. 운영자에게는 여섯이 보인다. */
 @media (max-width: 760px) {
   html:has(.campus-app) { scroll-padding-bottom: 150px; }
   .campus-app {
@@ -345,7 +347,7 @@ html:has(.campus-app) { background: #e3ecf8; scroll-padding: 16px 0 130px; }
     .who { flex-wrap: nowrap; gap: 14px; margin: 0; padding-right: 18px; }
     .session-badge a { max-width: 44vw; font-size: 14px; }
     .rail .past { display: none; }
-    .main-nav { position: fixed; inset: auto 0 0; z-index: 7; grid-template-columns: repeat(5, 1fr); gap: 0; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+    .main-nav { position: fixed; inset: auto 0 0; z-index: 7; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
     .main-nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; padding: 0; font-size: 13px; color: var(--sub); }
     .main-nav a[aria-current] { background: var(--ground); color: var(--navy); }
     .side-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; grid-column: 1 / -1; order: 3; padding: 12px 6px; }

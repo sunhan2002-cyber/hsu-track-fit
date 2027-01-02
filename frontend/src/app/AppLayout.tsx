@@ -9,9 +9,17 @@ import { LogoutButton } from "../session/AccountPanel";
 import { demoMode } from "../session/demoMode";
 import { SessionBadge } from "../session/SessionBadge";
 import { useSession } from "../session/SessionProvider";
-import { mainNav, navGroupOf, paths } from "./paths";
+import { mainNav, operatorNav, paths } from "./paths";
 
 type Props = { labEnabled: boolean };
+
+/** 이 세션에 보이는 메뉴 묶음들과 지금 주소가 든 묶음. 실험·없는 주소면 current가 없다. */
+function useNav() {
+  const { pathname } = useLocation();
+  const { state } = useSession();
+  const groups = state.status === "active" && state.operator ? [...mainNav, operatorNav] : mainNav;
+  return { groups, current: groups.find((group) => group.pages.some((page) => page.to === pathname)) };
+}
 
 /**
  * 모든 화면이 공유하는 틀. 로그인·회원가입은 학교 사진 위 카드로, 들어간 뒤에는 메뉴·본문·내 계획 세 칸으로 보인다.
@@ -20,6 +28,7 @@ type Props = { labEnabled: boolean };
 export function AppLayout({ labEnabled }: Props) {
   const { pathname } = useLocation();
   const { state } = useSession();
+  const { current } = useNav();
   const entrance = pathname === paths.home && (state.status !== "active" || (state.student.isSynthetic && !demoMode()));
   useEffect(() => {
     if (!entrance) void import("./fonts");
@@ -32,7 +41,7 @@ export function AppLayout({ labEnabled }: Props) {
             본문으로 건너뛰기
           </a>
           {entrance ? <EntranceHeader /> : <Rail labEnabled={labEnabled} />}
-          <div className={entrance ? "workspace" : "sheet"}>
+          <div className={entrance ? "workspace" : current === operatorNav ? "sheet wide" : "sheet"}>
             {entrance ? null : <Tabs />}
             <main id="main" tabIndex={-1}>
               <Outlet />
@@ -47,7 +56,8 @@ export function AppLayout({ labEnabled }: Props) {
               </footer>
             )}
           </div>
-          {!entrance && state.status === "active" && <PlanPanel />}
+          {/* 운영 화면은 한 학생의 계획과 상관이 없다. */}
+          {!entrance && state.status === "active" && current !== operatorNav && <PlanPanel />}
         </div>
       </AskProvider>
     </PlanProvider>
@@ -76,16 +86,15 @@ function EntranceHeader() {
 }
 
 function Rail({ labEnabled }: Props) {
-  const { pathname } = useLocation();
   const { state } = useSession();
-  const current = navGroupOf(pathname);
+  const { groups, current } = useNav();
   return (
     <div className="rail">
       <Link to={paths.home} className="brand">
         트랙 <b>fit</b>
       </Link>
       <nav aria-label="주요 메뉴" className="main-nav">
-        {mainNav.map((group) => (
+        {groups.map((group) => (
           <Link key={group.label} to={group.pages[0].to} aria-current={group === current ? "page" : undefined}>
             <Icon name={group.icon} />
             {group.label}
@@ -118,6 +127,7 @@ function Rail({ labEnabled }: Props) {
 /** 지금 메뉴 묶음 안의 화면들. 묶음에 없는 주소에서는 보이지 않는다. */
 function Tabs() {
   const { pathname } = useLocation();
+  const { current: group } = useNav();
   const strip = useRef<HTMLElement>(null);
   useEffect(() => {
     const current = strip.current?.querySelector("[aria-current]")?.getBoundingClientRect();
@@ -126,7 +136,6 @@ function Tabs() {
     const { left, width } = strip.current!.getBoundingClientRect();
     strip.current!.scrollLeft += current.left + current.width / 2 - (left + width / 2);
   }, [pathname]);
-  const group = navGroupOf(pathname);
   if (!group) return null;
   return (
     <nav ref={strip} aria-label={`${group.label} 안의 화면`} className="tabs">

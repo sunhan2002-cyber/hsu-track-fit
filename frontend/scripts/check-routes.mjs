@@ -20,6 +20,7 @@ const ROUTES = [
   "/documents",
   "/quests",
   "/results",
+  "/operations",
   "/lab",
   "/lab/3d-mirror",
   "/lab/input",

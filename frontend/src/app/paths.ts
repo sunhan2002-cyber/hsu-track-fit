@@ -21,6 +21,7 @@ export const paths = {
   documents: "/documents",
   quests: "/quests",
   results: "/results",
+  operations: "/operations",
   lab: "/lab",
   lab3dMirror: "/lab/3d-mirror",
   labInput: "/lab/input",
@@ -29,7 +30,7 @@ export const paths = {
 export type NavPage = { to: string; label: string };
 export type NavGroup = { label: string; icon: IconName; pages: readonly [NavPage, ...NavPage[]] };
 
-/** 주요 메뉴 다섯 묶음(실험 경로 제외). 메뉴는 묶음의 첫 화면을 열고, 묶음 안의 다른 화면은 본문 위 탭으로 옮겨 다닌다. */
+/** 학생의 주요 메뉴 다섯 묶음(실험 경로 제외). 메뉴는 묶음의 첫 화면을 열고, 묶음 안의 다른 화면은 본문 위 탭으로 옮겨 다닌다. */
 export const mainNav: readonly NavGroup[] = [
   { label: "물어보기", icon: "chat", pages: [{ to: paths.home, label: "물어보기" }, { to: paths.recommendations, label: "추천" }, { to: paths.interests, label: "진로 검사" }] },
   { label: "로드맵", icon: "route", pages: [{ to: paths.roadmap, label: "로드맵" }, { to: paths.explore, label: "로드맵 찾기" }, { to: paths.tracks, label: "트랙 조합" }, { to: paths.consultation, label: "상담 자료" }] },
@@ -46,5 +47,5 @@ export const mainNav: readonly NavGroup[] = [
   { label: "내 기록", icon: "user", pages: [{ to: paths.mypage, label: "마이페이지" }, { to: paths.history, label: "내 이력" }, { to: paths.review, label: "학기 돌아보기" }, { to: paths.portfolio, label: "포트폴리오" }] },
 ];
 
-/** 이 주소가 들어 있는 메뉴 묶음. 실험·없는 주소면 undefined. */
-export const navGroupOf = (pathname: string) => mainNav.find((group) => group.pages.some((page) => page.to === pathname));
+/** 운영자로 정한 계정과 시연에만 더 보이는 묶음. */
+export const operatorNav: NavGroup = { label: "운영", icon: "chart", pages: [{ to: paths.operations, label: "운영 현황" }] };

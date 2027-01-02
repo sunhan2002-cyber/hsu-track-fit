@@ -479,12 +479,24 @@
   .bars ol > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; font-size: 14px; }
   .bar { display: flex; gap: 2px; height: 16px; }
   .bar i { flex: 0 1 0; min-width: 3px; background: var(--navy); }
-  :is(.bar, .bar-legend) [data-part="general"] { background: var(--sky); }
-  :is(.bar, .bar-legend) [data-part="other"] { background: var(--pale); }
+  :is(.bar, .bar-legend, .cols) :is([data-part="general"], [data-part="edited"], [data-part="stale"], [data-part="missed"]) { background: var(--sky); }
+  :is(.bar, .bar-legend) :is([data-part="other"], [data-part="none"], [data-part="waiting"]) { background: var(--pale); }
   .bar [data-part="rest"] { background: none; }
   .bar i:is(:last-child, :has(+ [data-part="rest"])) { border-radius: 0 4px 4px 0; }
   .bar-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); }
   .bar-legend i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; background: var(--navy); }
+
+  /* 운영 현황. 눈금 줄은 막대 뒤에 깔고, 눈금 숫자는 줄의 높이에 맞춘다. */
+  .columns { display: grid; align-content: start; gap: 8px; }
+  .wanted { display: grid; align-content: start; gap: 14px; }
+  .plot { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 10px; margin: 8px 0 26px; }
+  .ticks { display: flex; flex-direction: column-reverse; justify-content: space-between; height: 178px; margin-block: -9px; font-size: 12px; line-height: 18px; text-align: right; color: var(--sub); }
+  .cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 160px; border-bottom: 1px solid var(--edge); background: linear-gradient(var(--line) 1px, transparent 1px); }
+  .cols li { position: relative; display: flex; align-items: end; justify-content: center; gap: 2px; padding-inline: 1px; }
+  .cols li:has(i + i) { padding-inline: 12%; }
+  .cols li[data-picked] { background: rgba(26, 47, 99, .08); }
+  .cols i { flex: 0 1 18px; min-width: 2px; border-radius: 4px 4px 0 0; background: var(--navy); }
+  .cols span { position: absolute; top: calc(100% + 6px); left: 50%; font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--sub); transform: translateX(-50%); }
 
   /* 실험 */
   .lab { display: grid; gap: 20px; }
