@@ -85,9 +85,12 @@ def fake_careers(payload):
     from server.config import POLICY
     facts=payload['facts']
     title='정책 분석·연구' if any('정치' in f['text'] for f in facts) else '항해 안전 분석가'
+    done=[f['id'] for f in facts if f['kind'] in ('course','activity')]
+    offered=[row.split('|')[0] for row in [*payload['courses'][:2],*payload['programs'][:1]]]
     return {'text':json.dumps({'careers':[{'title':title,'description':'검증용 진로 탐색 업무',
        'reason':'입력한 관심과 연결한 검증용 제안입니다.','evidenceIds':[facts[0]['id']],
-       'skills':['research'],'nextStep':'관련 직무의 업무를 조사해보세요.'}]},ensure_ascii=False),
+       'skills':['research'],'needs':[{'ability':'검증용 자료 조사','ids':done[:2]},{'ability':'검증용 현장 경험','ids':offered},{'ability':'검증용 발표','ids':[]}],
+       'portfolio':'검증용 조사 보고서 한 편','nextStep':'관련 직무의 업무를 조사해보세요.'}]},ensure_ascii=False),
        'model':POLICY['openai']['model'],'requestId':'career-test-request','usage':{'inputTokens':800,'outputTokens':180}}
 
 

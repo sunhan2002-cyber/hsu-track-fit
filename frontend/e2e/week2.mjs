@@ -1378,6 +1378,42 @@ export async function week2Scenarios({
         await shot(page, "w2-advice");
         return { mode, saved: saved.version, realOpenAiCalled: false };
       });
+      await step(page, "W2-CAREER", "직업 카드의 부족한 경험에서 과목을 담아 로드맵에 저장하면, AI를 다시 부르지 않고 그 역량이 계획한 것으로 바뀐다 (가짜 모델)", async () => {
+        const mine = await api(ctx, "GET", "/api/history");
+        await api(ctx, "PATCH", "/api/history", { expectedVersion: mine.version, goal: "데이터 분석", interests: ["인공지능"], courses: mine.courses, activities: mine.activities });
+        await menu(page, "로드맵");
+        await page.reload(); // 다른 곳에서 저장한 목표를 다시 읽는다
+        await menu(page, "추천");
+        await button(page, "AI 진로 추천받기").click();
+        const card = page.locator(".careers article");
+        const group = (name) => card.locator("section").filter({ has: page.getByRole("heading", { level: 5, name }) });
+        const gaps = group(/^부족한 경험/);
+        await gaps.waitFor();
+        const before = await card.getByRole("heading", { level: 5 }).allTextContents();
+        const pick = gaps.getByRole("button", { name: /담기$/ }).first();
+        const title = (await pick.getAttribute("aria-label")).replace(/ 담기$/, "");
+        await pick.click();
+        await page.setViewportSize({ width: 360, height: 780 });
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        await shot(page, "w2-career-360");
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const source = await roadmap();
+        await page.getByRole("button", { name: "1개 로드맵에 넣기", exact: true }).click();
+        await page.getByTestId("approval-items").waitFor();
+        await approve(page).click();
+        await page.getByTestId("approval-done").waitFor();
+        await menu(page, "추천");
+        const planned = group(/^배우는 중이거나 계획한 역량/);
+        await planned.getByText(title, { exact: false }).first().waitFor();
+        const after = await card.getByRole("heading", { level: 5 }).allTextContents();
+        const saved = await roadmap();
+        await shot(page, "w2-career-planned");
+        const asked = writes.filter((request) => request === "POST /api/careers").length;
+        expect(overflow <= 0, "360px에서 가로로 넘칩니다.", overflow);
+        expect(same(before, ["부족한 경험 3개"]) && same(after, ["배우는 중이거나 계획한 역량 1개", "부족한 경험 2개"]) && asked === 1, "저장한 뒤 역량의 상태가 바뀌지 않았거나 AI를 다시 불렀습니다.", { before, after, asked });
+        expect(saved.items.length === source.items.length + 1, "담은 과목이 저장되지 않았습니다.", plan(saved));
+        return { title, before, after, asked, realOpenAiCalled: false };
+      });
       await ctx.close();
     });
 

@@ -69,6 +69,31 @@
   .pick details { display: grid; gap: 4px; font-size: 14px; }
   .pick details ul { display: grid; gap: 4px; }
 
+  /* 직업 카드: 필요한 역량을 준비한 것, 계획한 것, 부족한 것으로 나눈다 */
+  /* 단추는 직무 이름 옆에 두고, 그 아래 내용은 칸 전체를 쓴다. */
+  .careers > .pick { align-items: start; }
+  .careers .pick-body { display: contents; }
+  .careers .pick-body > :not(h4, .sub) { grid-column: 1 / -1; }
+  .careers > .pick > button { grid-area: 1 / 2 / span 2; }
+  .needs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block: 10px; padding: 18px 20px; border-radius: 20px; background: var(--soft); }
+  .needs section { gap: 6px; }
+  .needs h5 { display: flex; align-items: center; gap: 8px; }
+  .needs h5::before { content: ""; width: 10px; height: 10px; border: 2px solid var(--edge); border-radius: 50%; }
+  .needs [data-need="ready"] h5::before { border-color: var(--navy); background: var(--navy); }
+  .needs [data-need="planned"] h5::before { border-color: var(--sky); background: var(--pale); }
+  .needs ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .needs section > ul { padding-left: 18px; }
+  .needs li > b { font-weight: 500; }
+  .needs small { display: block; }
+  .needs h5 small { font-weight: 400; }
+  .needs li > ul { gap: 0; margin-top: 6px; }
+  .needs li li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .needs li li > span { flex: 1; min-width: 0; }
+  .needs li li button { min-height: 44px; padding: 6px 14px; font-size: 14px; }
+  .career-facts { display: grid; gap: 6px; }
+  .career-facts > div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 2px 12px; }
+  .career-facts dt { font-weight: 700; }
+
   /* 기본 추천 */
   .approval-place:empty { display: none; }
   .recommendation { gap: 30px; padding-top: 32px; border-top: 1px solid var(--line); }
@@ -491,6 +516,7 @@
     .pick:has(> .exam) { grid-template-columns: minmax(0, 1fr) auto; }
     .combo-picks .pick { grid-template-columns: minmax(0, 1fr); }
     .combo-picks .pick > button { grid-area: auto; justify-self: start; }
+    .career-facts > div { grid-template-columns: minmax(0, 1fr); }
     .pick .exam { grid-column: 1; }
     .pick .exam b { display: inline; margin-left: 4px; font-size: 17px; }
     .pick > button { grid-row: 1; grid-column: 2; }

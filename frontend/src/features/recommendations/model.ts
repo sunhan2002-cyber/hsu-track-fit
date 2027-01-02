@@ -4,6 +4,7 @@ export const skillLabels = {
   presentation: "발표", writing: "글쓰기", research: "자료 조사", collaboration: "협업", portfolio: "포트폴리오",
 };
 export type Skill = keyof typeof skillLabels;
+export const offeringLabels = { confirmed: "개설 확인", past: "과거 개설 참고", unverified: "개설 미확인" };
 
 export type Source = { label: string; url?: string; checkedOn: string; kind: "official" | "synthetic" };
 export type Profile = {
