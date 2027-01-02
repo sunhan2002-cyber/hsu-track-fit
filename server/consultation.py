@@ -8,7 +8,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from domain.planning.fixes import PLANNED, josa, load_limits, term_name
+from domain.planning.fixes import MISSED, PLANNED, josa, load_limits, term_name
 from domain.planning.tracks import load_facts
 
 from . import assistant, careers, catalog, course_facts, db, graduation, plan_checks, program_catalog, roadmaps, sessions
@@ -56,6 +56,9 @@ def _questions(case, plan, checked, issues, goal):
         ask("choose-track", "관심 있는 트랙에서는 무엇을 배우고 어떤 진로로 가나요? 함께 고르면 좋은 트랙도 알고 싶습니다.", "아직 트랙을 고르지 않았습니다.")
     if slots and not case.demo and case.student.get("cohortYear") is None:
         ask("cohort", "저에게는 어느 학번의 졸업요건이 적용되나요?", "점검에 쓸 학번을 고르지 않아 학번별 졸업 기준을 적용하지 못했습니다.")
+    missed = [i for i in (plan["items"] if plan else ()) if i["status"] in MISSED and not i.get("recorded") and i["courseId"] not in {other["courseId"] for other in items}]
+    if missed:
+        ask("missed", f"{josa(titles(missed), '은', '는')} 언제 다시 듣거나 어떤 과목으로 바꾸는 것이 좋을까요?", "계획했지만 수강신청하지 못했거나 취소한 과목입니다.")
     missing = {}
     for row in checked["missingRequirements"]:
         missing.setdefault(row["areaId"], []).append(row["courseTitle"] or row["courseCode"])
@@ -183,6 +186,7 @@ def sheet(conn, scope, now, roadmap_id=None, with_grades=False):
     """상담 자료 한 장. roadmap_id를 생략하면 대표 계획이고, 계획이 없으면 이수 현황만 담는다."""
     plan = roadmaps.get(conn, scope, roadmap_id) if roadmap_id else roadmaps.main(conn, scope)
     case = graduation.Case(conn, scope)
+    plan = case.actual(plan)
     checked, issues, credits = plan_checks.summarize(case, plan, now) if plan else (case.graduation(None), [], None)
     student, names, counsel = case.student, course_facts.track_names(), program_catalog.counselling(conn, now)
     goal = careers.clean(case.mine["goal"] or student.get("goal"), 140) or None

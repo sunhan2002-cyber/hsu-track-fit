@@ -41,7 +41,9 @@ CLI는 로컬 도메인 실행이다. HTTP 서버·웹 UI·실제 DB·OpenAI를 
 | `rank_actions(now=...,actions=...)` | 시간대 있는 ISO 시각 또는 datetime, 중복 없는 actionId 배열 | topAction 한 개 또는 null, nextActions, laterActions, excludedActionIds |
 | `evaluate_roadmap(profile,plan,data,now=...,max_credits=None,point_records=None,remaining_terms=None,learning_actions=None,target_points=None,requirement_issues=None)` | 위 입력을 조합. `target_points`는 학교가 적어 준 본인 목표라 규칙의 목표 대신 쓴다. `requirement_issues`는 졸업 점검이 찾은 부족으로 `checks.issues` 맨 앞에 넣고 할 일에도 올린다 | studentId/roadmapId/version, checks/progress/today. 입력 변경 없음 |
 | `fixes.term_issues(items,facts,cohort=None)` | 계획의 과목, 과목 사실 `{courseId: {title, credits, kind, trackName, curriculum, opens, last, sourceUrl}}`, 입학연도 | 교육과정과 다른 학기(`OFFERING_MISMATCH`)와 학교 신청 상한을 넘은 학기(`SCHOOL_LOAD_EXCEEDED`). `check_plan`의 issues와 같은 모양에 `sourceUrl`을 더한다 |
-| `fixes.propose(need,items,facts,timeline,limit=None)` | 고칠 문제(`required`·`load`·`term`·`repeat`), 계획의 과목, 과목 사실, `Timeline`, 한 학기에 채울 수 있는 학점 | 수정안 `[{title, changes, items, left}]` 두 개까지. 적용한 계획을 다시 점검하는 일은 부르는 쪽이 한다. 입력 변경 없음 |
+| `fixes.missed_issues(items,facts,timeline)` | 상태가 `failed`나 `cancelled`인 과목이 있는 계획, 과목 사실, `Timeline` | 듣지 못한 과목마다 `COURSE_MISSED`. 그 학기에 남는 학점, 다시 열리는 학기, 이름의 번호가 이어지는 과목을 함께 적는다 |
+| `fixes.substitutes(item,order,facts,timeline,known=())` | 듣지 못한 과목, 추천 순서의 과목코드, 과목 사실, `Timeline`, 그 전에 들었거나 계획한 과목의 이름 | 빈자리에 넣을 만한 과목코드. 이수구분과 트랙이 같고 그 학기에 열리는 것만, 학점이 같고 학년이 가까운 것부터 |
+| `fixes.propose(need,items,facts,timeline,limit=None)` | 고칠 문제(`required`·`load`·`term`·`repeat`·`missed`), 계획의 과목, 과목 사실, `Timeline`, 한 학기에 채울 수 있는 학점 | 수정안 `[{title, changes, items, left}]` 두 개까지(`missed`는 세 개까지). 적용한 계획을 다시 점검하는 일은 부르는 쪽이 한다. 입력 변경 없음 |
 | `build_seed(fixture,academic)` | isSynthetic=true fixture와 합성 규칙·일정 | planning-seed-1; 학생·과목·계획·규칙·일정만 포함 |
 | `apply_seed(bundle,upsert)` | bundle과 backend upsert callback | 테이블별 처리 건수. 예외를 삼키지 않고 전파 |
 
@@ -63,6 +65,7 @@ calendar의 courseId는 생략 또는 null을 허용하며, 값이 있으면 과
 - dueAt과 정확히 같은 순간까지 접수 행동을 보여준다. deadline 모집 종료 후 제외하며, 마감 지난 learning은 미완료 작업으로 유지한다. completed/cancelled 제외. 아직 모집 전·7일 이후·미확인 자료는 laterActions다. 임의의 마감을 만들지 않는다.
 - laterActions도 원본 문자열 대신 실제 시각으로 정렬한다. 동일 시각은 actionId 순이며 기한 없는 항목은 마지막이다. 반환 dueAt 원문은 유지한다.
 - 수정안은 과목을 넣고 옮기고 빼는 목록이다. 필수과목은 교육과정의 학기와 학년에 맞는 첫 학기에 넣고, 자리가 없으면 그 학기의 전공선택·일반선택·교양을 적은 수부터 다른 학기로 옮긴다. 전공필수와 필수교양, 이미 신청했거나 들은 과목은 다른 과목의 자리를 만들려고 옮기지 않는다. 남은 학기에 자리가 없으면 넣지 않고 `left`로 돌려준다. 없는 과목이나 학기를 만들지 않는다.
+- 듣지 못한 과목의 학기는 과목 사실의 `missed`에 담아 다시 권하지 않는다. 교양은 교육과정에 학기가 없어, 다른 학기에만 열렸던 과목은 맨 뒤에 놓고 그 학기에 열리는지 확인이 필요하다고 적는다. '언어2'는 '언어1'을 그 전에 들었거나 계획했을 때만 권하고, 신청 절차가 따로 있는 현장실습과 IPP는 권하지 않는다. 먼저 들어야 하는 과목인지는 학교 자료에 없어 판단하지 않는다.
 - 학교의 학기당 신청 상한은 2016학번부터 18학점(조건을 채우면 21학점), 2015학번까지 20학점(23학점)이다. 학번을 모르면 앞의 기준이다. 근거와 확인일은 `data/academic/course-load-2026.json`에 있다.
 - 합성 일정 sourceUrl=null을 실제 링크처럼 표시하지 않는다. 실제 공식 규칙·일정을 적재할 때 검증된 원본 링크와 적용 범위를 채워야 한다.
 

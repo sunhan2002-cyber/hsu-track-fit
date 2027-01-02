@@ -90,7 +90,8 @@ export function summarize({ school, graduation, roadmap, history, missed }: Plan
         : [null, history ? "내 이력에 이수 과목이 아직 없습니다." : "이수 기록을 확인하지 못했습니다."];
 
   const courses = new Map(catalog?.courses.map((course) => [course.courseId, course]));
-  const items = roadmap?.items.filter((item) => item.status === "planned") ?? [];
+  const lost = new Set(graduation?.basis.missedItemIds); // 수강신청을 하지 못한 과목의 학점은 졸업 점검처럼 세지 않는다.
+  const items = roadmap?.items.filter((item) => item.status === "planned" && !lost.has(item.itemId)) ?? [];
   const terms = [...new Set([...items, ...(roadmap?.activities ?? [])].map(({ term }) => term))].filter((term) => !isAfter(term)).sort().map((term) => {
     const mine = items.filter((item) => item.term === term);
     return {

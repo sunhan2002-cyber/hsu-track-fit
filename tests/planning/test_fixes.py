@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import pytest
 
-from domain.planning.fixes import Timeline, curriculum_name, load_limits, openings, propose, school_limit, term_issues
+from domain.planning.fixes import Timeline, curriculum_name, load_limits, missed_issues, openings, propose, school_limit, substitutes, term_issues
 
 # 2학년 1학기부터 4학년 2학기까지 남은 학생
 LINE = Timeline("2027-1", year=1, term="2026-2", graduation=203002)
@@ -156,3 +156,123 @@ def test_particles_follow_the_last_sound_of_the_name():
     facts = {"A": course("합성 언어2", curriculum=["2-1"]), "B": course("합성 글쓰기(기초)", curriculum=["2-1"]), "C": course("합성 CAD", curriculum=["2-1"])}
     texts = [propose({"kind": "term", "itemId": "i0"}, items(f"{code}@2027-2"), facts, LINE)[0]["changes"][0]["text"] for code in facts]
     assert texts == ["합성 언어2를 2027년 2학기에서 2028년 1학기로 옮기기", "합성 글쓰기(기초)를 2027년 2학기에서 2028년 1학기로 옮기기", "합성 CAD를 2027년 2학기에서 2028년 1학기로 옮기기"]
+
+
+# --- 듣지 못한 과목 ---
+
+STEPS = {"ONE": course("합성 언어1", "major_required", ["2-1"], track="합성 트랙"), "TWO": course("합성 언어2", "major_elective", ["2-2"], track="합성 트랙"),
+         "SWAP": course("합성 선택 가", curriculum=["2-1"], track="합성 트랙"), "OTHER": course("합성 선택 나", curriculum=["2-1"], track="다른 트랙"),
+         "OLD": course("합성 선택 다", curriculum=["4-1"], track="합성 트랙"), "SHORT": course("합성 선택 라", curriculum=["2-1"], track="합성 트랙", credits=2),
+         "FALL": course("합성 선택 마", curriculum=["2-2"], track="합성 트랙"), "ANY": course("합성 선택 바", track="합성 트랙"),
+         "FIELD": course("합성 현장 실습", curriculum=["2-1"], track="합성 트랙"), "INTERN": course("합성 프리인턴십", curriculum=["2-1"], track="합성 트랙"),
+         "MUST": course("합성 필수교양", "liberal_required", ["1-1"]), "TALK": course("합성 선택교양", "liberal_elective", ["1-1"]), "ODD": course("합성 이름 모를 과목", None, ["2-1"]),
+         "STRANGE": course("합성 구분 모를 과목", None, ["2-1"])}
+
+
+def missed(course_id, *courses):
+    return {"kind": "missed", "itemId": "i0", "missed": course_id, "courses": list(courses)}
+
+
+def message(*plan, facts=STEPS, **more):
+    rows = [{**item, **more} if item["status"] in ("failed", "cancelled") else item for item in items(*plan)]
+    issue, = missed_issues(rows, facts, LINE)
+    assert (issue["code"], issue["status"], issue["itemIds"]) == ("COURSE_MISSED", "action_required", ["i0"])
+    return issue["message"]
+
+
+def test_a_missed_course_tells_what_is_left_and_when_it_opens_again():
+    assert message("ONE@2027-1:failed", "SWAP@2027-1", "SWAP@2027-1", "TWO@2027-2") == (
+        "2027년 1학기에 합성 언어1을 수강신청하지 못했습니다. 합성 트랙 전공필수 과목입니다. 이 과목을 빼면 그 학기 계획은 3학점입니다. "
+        "과목 자료로 보면 다음에는 2028년 1학기에 열립니다. 이어지는 합성 언어2는 2027년 2학기에 담겨 있습니다.")
+    assert message("SWAP@2029-1:cancelled") == (
+        "2029년 1학기에 합성 선택 가를 취소했습니다. 이 과목을 빼면 그 학기 계획은 0학점입니다. 과목 자료로 보면 남은 학기에는 다시 열리지 않습니다.")
+    assert message("MUST@2027-1:failed", recorded=True).startswith("2027년 1학기에 합성 필수교양을 이수하지 못했습니다.")
+    assert "필수교양 과목입니다." in message("MUST@2027-1:failed")
+    assert message("ANY@2027-1:failed").endswith("언제 다시 열리는지는 과목 자료에 없습니다.")
+    assert missed_issues(items("ONE@2027-1", "TWO@2027-2:registered", "SWAP@2027-1:completed"), STEPS, LINE) == []
+    # 이어지는 과목은 더 뒤의 학기에 계획한 것만 알린다. 이미 신청한 과목은 옮길 수 없다.
+    assert not any("이어지는" in message("ONE@2027-1:failed", other) for other in ("TWO@2027-1", "TWO@2027-2:registered"))
+
+
+def test_a_term_i_already_missed_is_not_suggested_again():
+    fact = {**STEPS["ONE"], "missed": {"2028-1"}}
+    assert (LINE.opens(STEPS["ONE"]), LINE.opens(fact)) == (["2027-1", "2028-1", "2029-1"], ["2027-1", "2029-1"])
+    assert LINE.opens({**STEPS["ANY"], "missed": {"2027-1"}})[0] == "2027-2"
+    assert "다음에는 2029년 1학기에 열립니다" in message("ONE@2027-1:failed", facts={**STEPS, "ONE": fact})
+
+
+def test_a_required_course_is_postponed_and_its_place_can_be_filled():
+    plan = items("ONE@2027-1:failed", "OLD@2028-1")
+    later, fill, other = propose(missed("ONE", "SWAP", "SHORT", "OLD"), plan, STEPS, LINE, limit=18)
+    assert (later["title"], changes(later)) == ("2028년 1학기로 미루기", [("move", "ONE", "2027-1", "2028-1")])
+    assert fill["title"] == "2028년 1학기로 미루고 빈자리에 합성 선택 가 넣기"
+    assert changes(fill) == [("move", "ONE", "2027-1", "2028-1"), ("add", "SWAP", None, "2027-1")]
+    assert changes(other)[-1] == ("add", "SHORT", None, "2027-1")  # 대안은 세 가지까지다.
+    assert [(i["courseId"], i["term"], i["status"]) for i in later["items"]] == [("ONE", "2028-1", "planned"), ("OLD", "2028-1", "planned")]
+    assert plan[0]["status"] == "failed"
+
+
+def test_an_elective_can_be_replaced_or_postponed():
+    later, swap, drop = propose(missed("SWAP", "SHORT"), items("SWAP@2027-1:cancelled"), STEPS, LINE, limit=18)
+    assert changes(later) == [("move", "SWAP", "2027-1", "2028-1")]
+    assert (swap["title"], changes(swap)) == ("빈자리에 합성 선택 라 넣기", [("remove", "SWAP", "2027-1", None), ("add", "SHORT", None, "2027-1")])
+    assert (drop["title"], changes(drop)) == ("계획에서 빼기", [("remove", "SWAP", "2027-1", None)])  # 대안이 셋이 안 되면 빼는 것도 보여 준다.
+
+
+def test_the_course_that_follows_moves_behind_the_postponed_one():
+    option, = propose(missed("ONE"), items("ONE@2027-1:failed", "TWO@2027-2"), STEPS, LINE, limit=18)
+    assert changes(option) == [("move", "ONE", "2027-1", "2028-1"), ("move", "TWO", "2027-2", "2028-2")]
+    stays, = propose(missed("ONE"), items("ONE@2027-1:failed", "TWO@2028-2"), STEPS, LINE, limit=18)
+    assert changes(stays) == [("move", "ONE", "2027-1", "2028-1")]
+    spring = {**STEPS, "TWO": course("합성 언어2", "major_elective", ["2-1"], track="합성 트랙")}  # 같은 학기에 열리면 그다음 해로 미룬다.
+    for planned in ("2028-1", "2027-2"):
+        assert changes(propose(missed("ONE"), items("ONE@2027-1:failed", f"TWO@{planned}"), spring, LINE, limit=18)[0]) == [("move", "ONE", "2027-1", "2028-1"), ("move", "TWO", planned, "2029-1")]
+    full = items("ONE@2027-1:failed", "TWO@2027-2", "FALL@2028-2", "FALL@2029-2")  # 옮길 자리가 없으면 그대로 둔다.
+    assert changes(propose(missed("ONE"), full, STEPS, LINE, limit=3)[0]) == [("move", "ONE", "2027-1", "2028-1")]
+
+
+def test_room_is_made_when_the_next_term_is_full():
+    option, = propose(missed("ONE"), items("ONE@2027-1:failed", "OTHER@2028-1", "MUST@2029-1"), STEPS, LINE, limit=3)
+    assert changes(option) == [("move", "OTHER", "2028-1", "2027-1"), ("move", "ONE", "2027-1", "2028-1")]
+    far, = propose(missed("ONE"), items("ONE@2027-1:failed", "OTHER@2028-1"), STEPS, LINE, limit=3)  # 그다음에 열리는 학기에 자리가 있으면 다른 과목을 옮기지 않는다.
+    assert changes(far) == [("move", "ONE", "2027-1", "2029-1")]
+
+
+def test_a_course_planned_again_or_never_open_is_only_taken_out():
+    again, = propose(missed("ONE"), items("ONE@2027-1:failed", "ONE@2028-1"), STEPS, LINE, limit=18)
+    assert (again["title"], changes(again)) == ("듣지 못한 학기에서만 빼기", [("remove", "ONE", "2027-1", None)])
+    twice = {**STEPS, "ONE": {**STEPS["ONE"], "missed": {"2027-1", "2028-1"}}}  # 두 번 다 못 들었으면 다시 담은 것이 아니다.
+    assert propose(missed("ONE"), items("ONE@2027-1:failed", "ONE@2028-1:failed"), twice, LINE, limit=18)[0]["title"] == "2029년 1학기로 미루기"
+    last, = propose(missed("SWAP"), items("SWAP@2029-1:failed"), STEPS, LINE, limit=18)
+    assert (last["title"], changes(last)) == ("계획에서 빼기", [("remove", "SWAP", "2029-1", None)])
+    # 빈자리보다 학점이 많은 과목은 권하지 않는다.
+    assert [o["title"] for o in propose(missed("SHORT", "SWAP"), items("SHORT@2029-1:failed", "OTHER@2029-1"), STEPS, LINE, limit=5)] == ["계획에서 빼기"]
+
+
+def test_substitutes_are_of_the_same_kind_and_track_and_open_that_term():
+    def found(code, term="2027-1", order=tuple(STEPS)):
+        return substitutes(items(f"{code}@{term}:failed")[0], [c for c in order if c != code], STEPS, LINE)
+    # 학점이 같고 학년이 가까운 것부터이고, 그 안에서는 추천 순서다. 다른 트랙, 다른 학기, 열리는 학기를 모르는 과목, 현장실습은 뺀다.
+    assert found("SWAP") == ["SHORT"] and found("SWAP", "2029-1") == ["OLD", "SHORT"]
+    assert found("ONE") == ["SWAP", "SHORT"] and found("ONE", "2029-1", ("SHORT", "OLD", "SWAP")) == ["OLD", "SWAP", "SHORT"]
+    assert found("MUST") == ["TALK"] and found("TALK") == []  # 꼭 들어야 하는 교양의 자리에는 다른 교양도 넣지만, 그 반대는 아니다.
+    assert found("ODD") == []  # 이수구분을 모르면 대신할 과목도 고르지 않는다.
+
+
+def test_the_next_step_is_suggested_only_after_the_first_one():
+    steps = {**STEPS, **{code: course(title, "major_elective", ["2-1"], track="합성 트랙") for code, title in (("TWO", "합성 언어2"), ("THREE", "합성 언어3"), ("FIRST", "합성 작문1"))}}
+
+    def found(*known):
+        return substitutes(items("SWAP@2027-1:failed")[0], ["TWO", "THREE", "FIRST"], steps, LINE, known)
+    assert found() == ["FIRST"] and found("합성언어1") == ["TWO", "FIRST"] and found("합성 언어Ⅱ", "합성 언어1") == ["TWO", "THREE", "FIRST"]
+
+
+def test_a_general_course_open_only_in_the_other_term_is_marked_as_unconfirmed():
+    general = {"LOST": course("합성 교양 가", "liberal_elective", opens={1: None}), "AUTUMN": course("합성 교양 나", "liberal_elective", opens={2: None}),
+               "SPRING": course("합성 교양 다", "liberal_elective", opens={1: None}), "MAJOR": course("합성 전공", "liberal_elective", ["2-2"])}
+    plan = items("LOST@2027-1:failed")
+    assert substitutes(plan[0], ["AUTUMN", "MAJOR", "SPRING"], general, LINE) == ["SPRING", "AUTUMN"]  # 그 학기에 열린 적이 있는 과목이 먼저다.
+    options = propose(missed("LOST", "SPRING", "AUTUMN"), plan, general, LINE, limit=18)
+    assert [o["changes"][-1]["note"] for o in options[1:]] == ["일반교양", "일반교양 · 1학기에 열리는지 확인 필요"]
+    refused = {**general, "AUTUMN": {**general["AUTUMN"], "missed": {"2027-1"}}}
+    assert substitutes(plan[0], ["AUTUMN"], refused, LINE) == []

@@ -156,7 +156,8 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
   const writeBox = useRef<HTMLDivElement>(null);
   const write = () => writeBox.current?.querySelector("textarea")?.focus();
   // 상담에서 '과목 직접 적기'로 왔으면 바로 적을 수 있게 한다.
-  const arrived = useLocation().state as { write?: unknown; made?: unknown } | null;
+  // 로드맵 현황의 '대안 보기'로 왔으면 점검이 끝나는 대로 문제와 수정안을 보인다.
+  const arrived = useLocation().state as { write?: unknown; made?: unknown; problems?: unknown } | null;
   const asked = arrived?.write === true;
   useEffect(() => {
     if (asked) write();
@@ -184,6 +185,10 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
   const dirty = isDirty(draft);
   const checkItems = toCheckItems(draft);
   const check = usePlanCheck(saved, { remainingTerms, ...(dirty && { items: checkItems, activities: toActivities(draft) }) });
+  const toProblems = arrived?.problems === true && check.result !== null;
+  useEffect(() => {
+    if (toProblems) showProblems();
+  }, [toProblems]);
   const changed = changes(draft);
   const locked = saving || conflict !== null;
   const letGo = () => {
@@ -299,7 +304,11 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
   };
   // 점검 결과는 반 박자 늦게 온다. 그사이 카드의 표시는 바로 전 계획의 것이다.
   const issues = check.result?.checks.issues ?? [];
-  const offTerm = new Set(issues.filter(({ code }) => code === "OFFERING_MISMATCH").flatMap(({ itemIds }) => itemIds));
+  const found = (wanted: string) => new Set(issues.filter(({ code }) => code === wanted).flatMap(({ itemIds }) => itemIds));
+  const offTerm = found("OFFERING_MISMATCH");
+  const missed = found("COURSE_MISSED");
+  /** 한 학기에 담은 학점. 듣지 못한 과목은 세지 않는다. */
+  const amountOf = (items: readonly DraftItem[]) => planned(items.filter((item) => !missed.has(item.key)), courseById);
   const over = new Set(issues.filter(({ code }) => code.endsWith("LOAD_EXCEEDED")).map(({ itemIds }) => draft.items.find(({ key }) => key === itemIds[0])?.term));
   /** 끌어다 놓은 학기로 옮긴다. '수정'으로 학기를 바꿀 때와 같은 것을 확인하고, 옮길 수 없으면 까닭을 알린다. */
   const moveTo = (item: DraftItem, term: string) => {
@@ -316,6 +325,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
     problem: (change: Change) => sameTermProblem({ ...item, term: change.term, title: change.title ?? item.title }, item.key),
     repeated: !item.removed && findSame(draft, item, item.key) !== undefined,
     offTerm: !item.removed && offTerm.has(item.key),
+    missed: !item.removed && missed.has(item.key),
     onEdit: (change: Change) => edit((d) => editItem(d, item.key, change)),
     onUndo: () => edit((d) => undoEdit(d, item.key)),
     onRemove: () => edit((d) => removeItem(d, item.key)),
@@ -358,7 +368,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
       {grabbed && (
         <DragLayer
           grabbed={grabbed}
-          terms={terms.map((term) => ({ term, amount: planned(draft.items.filter((item) => item.courseId !== null && item.term === term), courseById) }))}
+          terms={terms.map((term) => ({ term, amount: amountOf(draft.items.filter((item) => item.courseId !== null && item.term === term)) }))}
           target={target}
           onTarget={setTarget}
           onEnd={letGo}
@@ -410,7 +420,7 @@ function RoadmapEditor({ saved, catalog, student, onCourses, onSaved, onMade }: 
               <TermCard
                 key={term}
                 term={term}
-                amount={planned(mine, courseById)}
+                amount={amountOf(mine)}
                 over={over.has(term)}
                 target={target === term}
                 empty={mine.length === 0}

@@ -1,6 +1,6 @@
 """계획의 학기·학점 확인과 수정안.
 
-공식 교육과정의 학기와 학교의 신청 학점 상한으로 계획을 확인하고, 문제마다 고치는 방법을 두 가지까지 만든다.
+공식 교육과정의 학기와 학교의 신청 학점 상한으로 계획을 확인하고, 문제마다 고치는 방법을 두 가지까지(듣지 못한 과목은 세 가지까지) 만든다.
 수정안은 과목을 넣고 옮기고 빼는 목록이며, 적용한 계획을 다시 점검하는 일은 부르는 쪽이 한다. 입력을 바꾸지 않는 순수 함수다.
 """
 from functools import lru_cache
@@ -11,6 +11,7 @@ import re
 
 _DATA = Path(__file__).resolve().parents[2] / "data" / "academic" / "course-load-2026.json"
 PLANNED = ("planned", "registered")
+MISSED = ("failed", "cancelled")  # 듣지 못한 과목. 계획에 남아 있어도 학점에 세지 않는다.
 LABELS = {"major_basic": "전공기초", "major_required": "전공필수", "major_elective": "전공선택", "liberal_required": "필수교양",
           "liberal_distribution": "선택필수교양", "liberal_elective": "일반교양", "free_elective": "일반선택", None: "이수구분 확인 필요"}
 # 다른 과목의 자리를 만들려고 옮길 수 있는 순서. 그 뒤의 구분은 그 과목 때문에 학점이 넘칠 때만 옮긴다.
@@ -18,6 +19,7 @@ FLEXIBLE = ("major_elective", "free_elective", "liberal_elective", "liberal_dist
 FIXED = ("liberal_required", "major_basic", "major_required")
 REMOVABLE = ("free_elective", "liberal_elective", None, "liberal_distribution", "major_elective")
 MAX_MOVES = 3
+MAX_OPTIONS = 3  # 듣지 못한 과목의 대안 수
 MAX_CANDIDATES = 12  # 한 학기에 이보다 많이 담았으면 앞 구분의 과목부터 이만큼만 견준다.
 
 
@@ -69,10 +71,14 @@ class Timeline:
         return None if self._eighth is None else max(1, min(4, (9 - self._eighth + _index(term)) // 2))
 
     def opens(self, fact):
-        """과목이 열리는 학기 목록. 학년을 알면 교육과정의 학년보다 이른 학기는 뺀다. 개설 자료가 없는 과목은 모든 학기다."""
+        """과목이 열리는 학기 목록. 학년을 알면 교육과정의 학년보다 이른 학기는 뺀다. 개설 자료가 없는 과목은 모든 학기다.
+
+        신청하지 못했다고 표시한 학기(missed)는 다시 권하지 않게 뺀다.
+        """
+        terms = [term for term in self.terms if term not in fact.get("missed", ())]
         if not fact["opens"]:
-            return self.terms
-        found = [term for term in self.terms if int(term[-1]) in fact["opens"]]
+            return terms
+        found = [term for term in terms if int(term[-1]) in fact["opens"]]
         ready = [term for term in found if (self.year(term) or 9) >= (fact["opens"][int(term[-1])] or 0)]
         return ready or found
 
@@ -120,6 +126,71 @@ def term_issues(items, facts, cohort=None):
     return issues
 
 
+_NUMBERED = re.compile(r"(.+?)\(?(III|II|I|[1-3ⅠⅡⅢ])\)?")
+_PRACTICE = re.compile(r"IPP|인턴십|현장\s*실습")  # 신청하는 절차가 따로 있어 빈자리에 권하지 않는다.
+_NUMBERS = {"1": 1, "I": 1, "Ⅰ": 1, "2": 2, "II": 2, "Ⅱ": 2, "3": 3, "III": 3, "Ⅲ": 3}
+
+
+def _numbered(title):
+    """'웹프레임워크1'을 ("웹프레임워크", 1)로 읽는다. 번호가 없으면 None이다."""
+    found = _NUMBERED.fullmatch(re.sub(r"\s", "", title))
+    return found and (found[1], _NUMBERS[found[2]])
+
+
+def sequel(items, facts, item):
+    """이 과목 다음에 들으려고 더 뒤의 학기에 계획한 과목. 이름의 번호가 이어지는 것으로 찾는다. 먼저 들어야만 하는지는 학교 자료에 없어 판단하지 않는다."""
+    mine = _numbered(facts[item["courseId"]]["title"])
+    return next((i for i in items if i["status"] == "planned" and i["term"] > item["term"]
+                 and _numbered(facts[i["courseId"]]["title"]) == (mine[0], mine[1] + 1)), None) if mine else None
+
+
+def missed_issues(items, facts, timeline):
+    """계획했지만 듣지 못한 과목. 그 학기에 남는 학점과 다시 열리는 학기, 이어지는 과목을 함께 알린다."""
+    issues = []
+    for item in items:
+        if item["status"] not in MISSED:
+            continue
+        fact, term = facts[item["courseId"]], item["term"]
+        name, later = josa(fact["title"], "을", "를"), [t for t in timeline.opens(fact) if t > term]
+        left = sum(facts[course]["credits"] for course in {i["courseId"] for i in items if i["term"] == term and i["status"] in PLANNED})
+        parts = [f"{term_name(term)}에 {name} " + ("취소했습니다." if item["status"] == "cancelled" else "이수하지 못했습니다." if item.get("recorded") else "수강신청하지 못했습니다.")]
+        if fact["kind"] in FIXED:
+            parts.append(f"{fact['trackName'] + ' ' if fact['trackName'] else ''}{LABELS[fact['kind']]} 과목입니다.")
+        parts.append(f"이 과목을 빼면 그 학기 계획은 {left:g}학점입니다.")
+        parts.append("언제 다시 열리는지는 과목 자료에 없습니다." if not fact["opens"] else
+                     f"과목 자료로 보면 다음에는 {term_name(later[0])}에 열립니다." if later else "과목 자료로 보면 남은 학기에는 다시 열리지 않습니다.")
+        if following := sequel(items, facts, item):
+            parts.append(f"이어지는 {josa(facts[following['courseId']]['title'], '은', '는')} {term_name(following['term'])}에 담겨 있습니다.")
+        issues.append({"code": "COURSE_MISSED", "ruleId": "PLAN-RESULT", "sourceStatus": "verified", "itemIds": [item["itemId"]], "status": "action_required",
+                       "severity": "warning", "message": " ".join(parts), "sourceUrl": fact["sourceUrl"]})
+    return issues
+
+
+def substitutes(item, order, facts, timeline, known=()):
+    """듣지 못한 과목의 빈자리에 넣을 만한 과목. order(추천 순서) 가운데 이수구분과 트랙이 같고 그 학기에 열리는 것만, 학점이 같고 학년이 가까운 것부터 늘어놓는다.
+
+    꼭 들어야 하는 과목은 대신할 수 없으므로 그 빈자리에는 같은 트랙의 선택과목이나 다른 교양도 넣는다. 교양은 교육과정에 학기가 없어 다른 학기에만
+    열렸던 과목도 넣고 확인이 필요하다고 적는다. known은 그 전에 들었거나 계획한 과목의 이름이다. '언어2'는 '언어1'이 거기에 있을 때만 권한다.
+    """
+    lost, term, half, year = facts[item["courseId"]], item["term"], int(item["term"][-1]), timeline.year(item["term"])
+    steps = {_numbered(title) for title in known}
+
+    def group(fact):
+        return (fact["kind"] or "").split("_")[0] if lost["kind"] in FIXED else fact["kind"]
+
+    def fits(fact):
+        mine = _numbered(fact["title"])
+        return (lost["kind"] is not None and group(fact) == group(lost) and (None in (fact["trackName"], lost["trackName"]) or fact["trackName"] == lost["trackName"])
+                and fact["opens"] and not _PRACTICE.search(fact["title"]) and (mine is None or mine[1] == 1 or (mine[0], mine[1] - 1) in steps)
+                and (term in timeline.opens(fact) or half not in fact["opens"] and not fact["curriculum"] and term not in fact.get("missed", ())))
+
+    def order_of(code):
+        fact = facts[code]
+        opened = fact["opens"].get(half)
+        return half not in fact["opens"], fact["credits"] != lost["credits"], abs(year - opened) if year and opened else 0
+    return sorted((code for code in order if fits(facts[code])), key=order_of)
+
+
 class _Board:
     """수정안을 만들면서 바뀌는 계획. 원래 계획은 그대로 둔다."""
 
@@ -144,7 +215,8 @@ class _Board:
         fact = self.facts[course_id]
         note = " · ".join(filter(None, [
             f"{fact['trackName']} {LABELS[fact['kind']]}" if fact["trackName"] else LABELS[fact["kind"]],
-            f"교육과정 {curriculum_name(fact['curriculum'])}" if fact["curriculum"] else None]))
+            f"교육과정 {curriculum_name(fact['curriculum'])}" if fact["curriculum"] else None,
+            f"{after[-1]}학기에 열리는지 확인 필요" if after and fact["opens"] and int(after[-1]) not in fact["opens"] else None]))
         self.changes.append({"op": op, "courseId": course_id, "itemId": item_id, "title": fact["title"], "credits": fact["credits"],
                              "from": before, "to": after, "text": text, "note": note, "sourceUrl": fact["sourceUrl"]})
 
@@ -155,7 +227,7 @@ class _Board:
 
     def move(self, item_id, term):
         item = next(i for i in self.items if i["itemId"] == item_id)
-        before, item["term"] = item["term"], term
+        before, item["term"], item["status"] = item["term"], term, "planned"  # 듣지 못한 과목도 옮기면 다시 계획이다.
         self._record("move", item["courseId"], item_id, before, term,
                      f"{josa(self.facts[item['courseId']]['title'], '을', '를')} {term_name(before)}에서 {term_name(term)}로 옮기기")
 
@@ -295,13 +367,55 @@ def _repeated(need, board, timeline):
     return [("하나만 남기기", made, [])]
 
 
+def _postponed(board, item, timeline):
+    """듣지 못한 과목을 다음에 열리는 학기로 미룬 계획. 자리가 없으면 선택과목을 옮겨 만들고, 이어지는 과목이 그보다 뒤가 아니게 되면 함께 미룬다."""
+    course_id, following = item["courseId"], sequel(board.items, board.facts, item)
+    later = [term for term in timeline.opens(board.facts[course_id]) if term > item["term"]]
+    free = board.free(course_id, later)
+    made = board.copy() if free else _relieve(board, later[0], board.facts[course_id]["credits"], FLEXIBLE, _mover(timeline)) if later else None
+    if made is None:
+        return None
+    term = (free or later)[0]
+    made.move(item["itemId"], term)
+    now = following and next(i for i in made.items if i["itemId"] == following["itemId"])
+    if now and now["term"] <= term:
+        after = made.free(now["courseId"], [t for t in timeline.opens(board.facts[now["courseId"]]) if t > term])
+        if after:
+            made.move(now["itemId"], after[0])
+    return made
+
+
+def _missed(need, board, timeline):
+    """듣지 못한 과목의 대안. 다음에 열리는 학기로 미루거나 빈자리에 다른 과목을 넣는다. 꼭 들어야 하는 과목은 빼지 않고 미룬 채로 빈자리만 채운다."""
+    item = next(i for i in board.items if i["itemId"] == need["itemId"])
+    term, dropped = item["term"], board.copy()
+    dropped.remove(item["itemId"])
+    again = any(i["courseId"] == item["courseId"] and i["status"] in PLANNED for i in board.items)  # 이미 다른 학기에 다시 담았다.
+    later, options = None if again else _postponed(board, item, timeline), []
+    if later:
+        when = term_name(next(i["term"] for i in later.items if i["itemId"] == item["itemId"]))
+        options.append((f"{when}로 미루기", later, []))
+    elif again:
+        options.append(("듣지 못한 학기에서만 빼기", dropped, []))
+    base, title = (later, f"{when}로 미루고 ") if later and board.facts[item["courseId"]]["kind"] in FIXED else (dropped, "")
+    for course_id in need["courses"]:
+        if len(options) < MAX_OPTIONS and base.free(course_id, [term]):
+            made = base.copy()
+            made.add(course_id, term)
+            options.append((f"{title}빈자리에 {board.facts[course_id]['title']} 넣기", made, []))
+    if len(options) < MAX_OPTIONS and base is dropped:
+        options.append(("계획에서 빼기", dropped, []))
+    return options
+
+
 def propose(need, items, facts, timeline, limit=None):
     """문제 하나의 수정안 [{"title", "changes", "items", "left"}]. 고칠 방법을 찾지 못하면 비어 있다.
 
     need는 {"kind": "required", "courses", "credits"(모르면 None)}, {"kind": "load", "term", "limit"}, {"kind": "term", "itemId"},
-    {"kind": "repeat", "itemId"} 가운데 하나다. facts에는 계획과 need에 나온 모든 과목이 있어야 한다. limit은 학기마다 채울 수 있는 학점이다.
+    {"kind": "repeat", "itemId"}, {"kind": "missed", "itemId", "courses"(빈자리에 넣을 만한 과목)} 가운데 하나다.
+    facts에는 계획과 need에 나온 모든 과목이 있어야 한다. limit은 학기마다 채울 수 있는 학점이다.
     """
-    make = {"required": _required, "load": _overloaded, "term": _mismatched, "repeat": _repeated}[need["kind"]]
+    make = {"required": _required, "load": _overloaded, "term": _mismatched, "repeat": _repeated, "missed": _missed}[need["kind"]]
     found, seen = [], []
     for title, board, left in make(need, _Board(items, facts, limit), timeline):
         same = {(c["op"], c["courseId"], c["from"], c["to"]) for c in board.changes}

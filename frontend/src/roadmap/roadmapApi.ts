@@ -156,7 +156,12 @@ export type GraduationArea = {
 };
 
 export type Graduation = {
-  basis: { historyVersion: number; roadmapVersion: number | null };
+  basis: {
+    historyVersion: number;
+    roadmapVersion: number | null;
+    /** 듣지 못했다고 표시해 계획의 학점에 세지 않은 과목. */
+    missedItemIds?: string[];
+  };
   status: string;
   /** 인정 여부가 확인되지 않아 확정 학점에 넣지 않은 과목. */
   pendingRecognitionCourseCodes: string[];

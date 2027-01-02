@@ -996,7 +996,7 @@ describe("이번 주 할 일 (W1-FIX-GH-02)", () => {
   it("첫 행동·이어서·나중 목록을 나눠 보여 주고, 합성 일정의 빈 출처를 링크로 꾸미지 않는다", async () => {
     const server = roadmapServer();
     server.stores[A.studentId].roadmap.items = server.stores[A.studentId].roadmap.items.slice(1); // 필수과목 없음
-    renderAt(server, "/today");
+    const router = renderAt(server, "/today");
     const top = await screen.findByTestId("top-action-card");
     expect(top.dataset.actionId).toBe("SYN-ACTION-01");
     expect(top.textContent).toContain("마감 2026. 12. 18. 23:59 (한국 시간)");
@@ -1008,6 +1008,8 @@ describe("이번 주 할 일 (W1-FIX-GH-02)", () => {
     expect(screen.getByTestId("later-actions-empty")).toBeTruthy();
     expect(screen.getByTestId("excluded-actions").textContent).toContain("1개");
     await waitFor(() => expect(screen.getByTestId("issues")).toBeTruthy());
+    fireEvent.click(within(next).getByRole("link", { name: "로드맵에서 고치기" })); // 로드맵의 문제와 수정안으로 바로 간다
+    await waitFor(() => expect([router.state.location.pathname, router.state.location.state]).toEqual(["/roadmap", { problems: true }]));
   });
 
   it("학습 행동의 '문항 풀러 가기'는 그 과목의 풀이 화면(mode=play, courseId)으로 간다 (W1-FIX-GH-04)", async () => {

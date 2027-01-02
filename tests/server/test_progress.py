@@ -93,7 +93,7 @@ class BoardTests(ProgressCase):
         self.fails(self.client.put(PATH, json={"studentId": mine, "key": after, "state": "done"}), 404, "PLAN_ITEM_NOT_FOUND")
         self.fails(other.put(PATH, json={"studentId": theirs, "key": course, "state": "done"}), 404, "PLAN_ITEM_NOT_FOUND")
         self.fails(other.put(PATH, json={"studentId": mine, "key": course, "state": "done"}), 409, "STUDENT_CHANGED")
-        for wrong in ({"state": "failed"}, {"state": "recorded"}, {"extra": 1}):
+        for wrong in ({"state": "missed"}, {"state": "recorded"}, {"extra": 1}):
             with self.subTest(wrong=wrong):
                 self.fails(self.client.put(PATH, json={"studentId": mine, "key": course, "state": "done", **wrong}), 400, "INVALID_INPUT")
         self.assertEqual(before, self.dump())

@@ -153,7 +153,7 @@ function ActionCard({ action, count = 1, testId }: { action: Action; count?: num
         )}
       </p>
       {action.kind === "plan_check" && (
-        <Link className="button small" to={paths.roadmap}>
+        <Link className="button small" to={paths.roadmap} state={{ problems: true }}>
           로드맵에서 고치기
         </Link>
       )}

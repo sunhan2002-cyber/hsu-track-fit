@@ -521,7 +521,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     def plan_options(body):
         """점검할 계획(items가 있으면 편집본)과 학점 상한. 보내지 않은 상한은 저장해 둔 값을 쓴다."""
-        return {"items": None if body.items is None else [item.model_dump() for item in body.items],
+        return {"engine": course_engine, "items": None if body.items is None else [item.model_dump() for item in body.items],
                 "activities": None if body.activities is None else [activity.model_dump() for activity in body.activities],
                 **({"max_credits": body.maxCredits} if "maxCredits" in body.model_fields_set else {})}
 
@@ -569,7 +569,7 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
 
     @app.put("/api/progress", response_model=s.Progress)
     def mark_progress(body: s.ProgressMark, scope: Scope, conn: Write):
-        """계획한 것 하나에 신청이나 마침을 표시한다. 학점 계산은 바뀌지 않는다."""
+        """계획한 것 하나에 신청, 마침을 표시한다. 과목은 실패와 취소도 표시하며, 그 과목은 계획의 학점에서 빠진다."""
         return progress.mark(conn, scope, body.model_dump(), kst_date(), clock())
 
     # --- 포트폴리오 ---

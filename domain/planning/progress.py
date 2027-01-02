@@ -70,7 +70,7 @@ def overview(rows, courses, activities, awards, now, year):
         elif activity["term"]:
             cell(activity["term"])["external"].append({"title": activity["title"], "state": "done"})
     for row in rows:
-        if row["recorded"]:
+        if row["recorded"] or row["state"] in ("failed", "cancelled"):  # 듣지 못한 과목은 계획한 학점에 세지 않는다.
             continue
         if row["kind"] == "course":
             cell(row["term"])["planned"] += row["credits"]

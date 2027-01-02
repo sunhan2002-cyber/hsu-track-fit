@@ -100,6 +100,19 @@ it("로드맵에 계획한 과목을 학기별로 보여 주고, 목록에 없�
   expect(basisText()).toBe("인정이 확인된 학점 · 모두 마치면 11학점 · 학점을 모르는 계획 1개는 뺐습니다");
 });
 
+it("수강신청을 하지 못한 과목은 계획한 학점에 더하지 않는다", async () => {
+  const item = (itemId: string, courseId: string) => ({ itemId, courseId, term: "2027-1", kind: "course", status: "planned", recognitionStatus: "needs_review" });
+  const roadmap = { roadmapId: "RM", studentId: student.studentId, version: 1, updatedAt: "2026-12-30T00:00:00+00:00", items: [item("I1", "C1"), item("I2", "C2")], activities: [] };
+  const course = (courseId: string, title: string, credits: number) => ({ courseId, title, credits, sourceStatus: "synthetic", applicabilityStatus: "applies" });
+  open(18, undefined, {
+    "GET /roadmaps": () => json(200, [roadmap]),
+    "GET /catalog": () => json(200, { courses: [course("C1", "합성 통계", 3), course("C2", "합성 글쓰기", 2)], rules: [], calendar: [] }),
+    "GET /graduation": () => json(200, { basis: { ...basis, missedItemIds: ["I1"] }, status: "needs_review", areas: [], missingRequirements: [], pendingRecognitionCourseCodes: [] }),
+  });
+  const term = (await screen.findByRole("heading", { name: "2027년 1학기 2학점" })).closest("section")!;
+  expect(within(term).getAllByRole("listitem").map((row) => row.textContent)).toEqual(["합성 글쓰기"]);
+});
+
 it("일부만 못 불러왔으면 없다고 적지 않고, 다시 불러올 수 있게 한다", async () => {
   let broken = true;
   const roadmap = { roadmapId: "RM", studentId: student.studentId, version: 1, updatedAt: "2026-12-30T00:00:00+00:00", items: [], activities: [] };
