@@ -34,10 +34,15 @@ STATUSES = {'이수': 'completed', '완료': 'completed', '수강중': 'register
             '수강': 'registered', '미이수': 'failed', '취소': 'cancelled'}
 
 
-def clean(value):
+def text(value):
+    """엑셀 칸의 값을 글자로. 3.0은 3으로 적는다."""
     if isinstance(value, float) and value.is_integer():
         value = int(value)
-    return re.sub(r'\s+', ' ', str(value if value is not None else '')).strip()
+    return str(value if value is not None else '')
+
+
+def clean(value):
+    return re.sub(r'\s+', ' ', text(value)).strip()
 
 
 def compact(value):
@@ -231,7 +236,7 @@ def preview(data, filename):
 
 def sheets(data, filename):
     """엑셀의 보이는 표를 줄마다 글자로. 무엇을 적은 표인지는 부른 쪽이 읽는다."""
-    return {'sheets': [[[clean(cell) for cell in row] for row in rows] for rows, _ in excel_tables(data, Path(filename).suffix.lower())]}
+    return {'sheets': [[[text(cell) for cell in row] for row in rows] for rows, _ in excel_tables(data, Path(filename).suffix.lower())]}
 
 
 def isolated_preview(data, filename):

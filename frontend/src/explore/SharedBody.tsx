@@ -15,11 +15,11 @@ export const amountText = ({ courseCount, credits: amount, activityCount }: Pick
 
 /** 본 계정과 가져간 계정의 수. */
 export const usedText = ({ views, imports }: Pick<SharedCard, "views" | "imports">) => (views > 0 ? `${views}명이 보고 ${imports}명이 가져감` : "아직 본 사람 없음");
-export const jobLabel = ({ kind }: Pick<SharedCard, "kind">) => (kind === "school" ? "트랙의 진로" : "희망 진로");
+export const jobLabel = ({ kind }: Pick<SharedCard, "kind">) => ({ school: "트랙의 진로", center: "진로", student: "희망 진로" })[kind];
 
 /** 눈에 띄게 알릴 것만 꼬리표로 단다. */
-export function Tags({ of: { popular, mine, hidden } }: { of: SharedCard }): ReactNode {
-  const tags = [popular && "많이 가져간 로드맵", mine && "내가 공개함", hidden && "신고로 내려감"].filter(Boolean);
+export function Tags({ of: { label, popular, mine, hidden } }: { of: SharedCard }): ReactNode {
+  const tags = [label, popular && "많이 가져간 로드맵", mine && "내가 공개함", hidden && "신고로 내려감"].filter(Boolean);
   return tags.length > 0 && (
     <p className="tags">
       {tags.map((tag) => (
@@ -55,11 +55,11 @@ const Row = ({ title, line }: { title: string; line: string }) => (
 
 /** 공개 로드맵의 내용. 찾아볼 때와 공개하기 전에 미리 볼 때 같은 모습이다. */
 export function SharedBody({ roadmap }: { roadmap: SharedRoadmap }) {
-  const { intro, tracks, job, terms, after } = roadmap;
+  const { kind, intro, tracks, job, terms, after } = roadmap;
   const facts: [string, string][] = [["트랙", tracks.join(", ") || "정하지 않음"], [jobLabel(roadmap), job], ["담은 내용", amountText(roadmap)]];
   // 트랙이 하나면 과목마다 트랙을 적지 않는다.
   const line = ({ track, category, credits: amount, courseId }: SharedCourse) =>
-    [tracks.length > 1 && track, category ? (courseCategories[category] ?? category) : "이수구분 모름", credits(amount), courseId === null && "직접 적은 과목"].filter(Boolean).join(" · ");
+    [tracks.length > 1 && track, category ? (courseCategories[category] ?? category) : "이수구분 모름", credits(amount), courseId === null && (kind === "center" ? "과목 목록에 없음" : "직접 적은 과목")].filter(Boolean).join(" · ");
   return (
     <>
       {intro && <p>{intro}</p>}

@@ -15,6 +15,8 @@ import { SharedBody, Tags, usedText } from "./SharedBody";
 
 type Props = { id: string; student: Student; exploreApi: ExploreApi; list: string; onReported(): void };
 
+const madeBy = { school: "학교 교육과정표로 만든 추천 로드맵", center: "센터가 올린 로드맵", student: "학생이 익명으로 공개한 로드맵" } as const;
+
 /** 공개 로드맵 하나를 열어 보고 내 계획안으로 가져온다. */
 export function SharedView({ id, student, exploreApi, list, onReported }: Props) {
   const loaded = useSessionResource((signal) => exploreApi.view(id, signal), [id]);
@@ -47,7 +49,7 @@ function Opened({ roadmap, student, exploreApi, onReported }: { roadmap: SharedR
     <>
       <section aria-label="이 로드맵 가져오기">
         <Tags of={roadmap} />
-        <p className="sub">{kind === "school" ? "학교 교육과정표로 만든 추천 로드맵" : `학생이 익명으로 공개한 로드맵 · ${plainDay(publishedAt!)} 공개 · ${usedText(roadmap)}`}</p>
+        <p className="sub">{[madeBy[kind], publishedAt && `${plainDay(publishedAt)} 공개 · ${usedText(roadmap)}`].filter(Boolean).join(" · ")}</p>
         {brought ? (
           <Result brought={brought} />
         ) : (
@@ -66,7 +68,8 @@ function Opened({ roadmap, student, exploreApi, onReported }: { roadmap: SharedR
       </section>
       {mine ? (
         <p>
-          내가 공개한 로드맵입니다. <Link to={{ pathname: paths.explore, search: `?${new URLSearchParams({ share: roadmapId! })}` }}>공개한 내용 고치거나 거두기</Link>
+          내가 공개한 로드맵입니다.{" "}
+          {roadmapId === null ? <Link to={paths.materials}>자료 올리기에서 내리기</Link> : <Link to={{ pathname: paths.explore, search: `?${new URLSearchParams({ share: roadmapId })}` }}>공개한 내용 고치거나 거두기</Link>}
         </p>
       ) : (
         kind === "student" && !student.isSynthetic && <Report send={() => exploreApi.report(shareId)} onReported={onReported} />

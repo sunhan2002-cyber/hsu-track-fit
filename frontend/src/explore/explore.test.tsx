@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 const member: Student = { studentId: "ACC-TEST", cohortYear: 2024, term: "2026-2", year: 3, collegeId: "합성대학", trackIds: ["X001", "X002"], trackNames: ["합성 가트랙", "합성 나트랙"], goal: null, isSynthetic: false };
 const card = (shareId: string, title: string, extra: Partial<SharedCard> = {}): SharedCard => ({
-  shareId, title, kind: "student", mine: false, roadmapId: null, hidden: false, popular: false, job: "합성 분석가", intro: "", tracks: ["합성 가트랙", "합성 나트랙"],
+  shareId, title, kind: "student", label: null, mine: false, roadmapId: null, hidden: false, popular: false, job: "합성 분석가", intro: "", tracks: ["합성 가트랙", "합성 나트랙"],
   courseCount: 3, credits: 8, activityCount: 1, views: 4, imports: 2, publishedAt: "2027-01-01T16:00:00+00:00", ...extra,
 });
 const school = (code: string) => card(code, `합성 ${code} 추천 로드맵`, { kind: "school", views: 0, imports: 0, activityCount: 0, publishedAt: null, tracks: [`합성 ${code}`] });
@@ -33,6 +33,7 @@ const plan = (roadmapId: string, name: string, isMain: boolean, size = 0): Roadm
 type Setup = {
   student?: Student;
   shared?: SharedCard[];
+  center?: SharedCard[];
   schools?: string[];
   plans?: Roadmap[];
   /** 이미 공개한 계획과 그 내용. */
@@ -41,7 +42,7 @@ type Setup = {
   /** 저장한 계획의 학기. */
   terms?: SharedRoadmap["terms"];
 };
-function open(path: string, { student = member, terms: planned = content.terms, shared = [card("S1", "합성 첫째", { popular: true })], schools = ["가", "나", "다", "라"], plans = [plan("P1", "1안", true)], published = {}, routes = {} }: Setup = {}) {
+function open(path: string, { student = member, terms: planned = content.terms, shared = [card("S1", "합성 첫째", { popular: true })], center = [], schools = ["가", "나", "다", "라"], plans = [plan("P1", "1안", true)], published = {}, routes = {} }: Setup = {}) {
   const out = { ...published };
   const draft = (roadmapId: string): ShareDraft => ({
     roadmapId, version: 3, published: out[roadmapId] ?? null,
@@ -59,9 +60,9 @@ function open(path: string, { student = member, terms: planned = content.terms, 
   const answer = (key: string): Handler | undefined => {
     const [method, at] = key.split(" ") as [string, string];
     const [, where, id, rest] = at.split("?")[0]!.split("/");
-    if (where === "shared-roadmaps" && method === "GET" && !id) return () => json(200, { total: shared.length, shared, school: schools.map(school) });
+    if (where === "shared-roadmaps" && method === "GET" && !id) return () => json(200, { total: shared.length, shared, centerTotal: center.length, center, school: schools.map(school) });
     if (where === "shared-roadmaps" && method === "GET") {
-      const found = [...shared, ...schools.map(school)].find(({ shareId }) => shareId === decodeURIComponent(id!));
+      const found = [...shared, ...center, ...schools.map(school)].find(({ shareId }) => shareId === decodeURIComponent(id!));
       return () => (found ? json(200, full(found)) : apiError(404, "SHARED_ROADMAP_NOT_FOUND", "요청한 자료를 찾을 수 없습니다."));
     }
     if (where === "shared-roadmaps" && rest === "reports") return () => json(204, undefined);
@@ -145,8 +146,44 @@ it("찾은 것이 없으면 까닭을 적고, 아직 아무것도 공개되지 �
 });
 
 it("목록이 길면 몇 개 가운데 얼마를 보여 주는지 알린다", async () => {
-  open("/explore", { routes: { "GET /shared-roadmaps": () => json(200, { total: 75, shared: [card("S1", "합성 첫째")], school: [] }) } });
+  open("/explore", { routes: { "GET /shared-roadmaps": () => json(200, { total: 75, shared: [card("S1", "합성 첫째")], centerTotal: 0, center: [], school: [] }) } });
   expect(await screen.findByText(/75개 가운데 앞의 1개입니다/)).toBeTruthy();
+});
+
+const centered = (shareId: string, title: string, extra: Partial<SharedCard> = {}) => card(shareId, title, { kind: "center", label: "우수 졸업생", ...extra });
+
+it("센터가 올린 로드맵이 있으면 추천 로드맵보다 앞에, 구분과 함께 보여 준다", async () => {
+  const center = ["하나", "둘", "셋", "넷"].map((name, n) => centered(`C${n}`, `합성 ${name}`, n === 1 ? { label: "센터 추천", mine: true, views: 0, imports: 0 } : {}));
+  open("/explore", { center });
+  expect(await screen.findByText("센터와 학생이 공개한 로드맵이 5개 있어요")).toBeTruthy();
+  expect(within(screen.getByRole("main")).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent).slice(0, 3)).toEqual(["센터 추천과 졸업생 로드맵", "추천 로드맵", "학생이 공개한 로드맵"]);
+  const rows = () => within(screen.getByTestId("center-list")).getAllByRole("listitem").map((row) => row.textContent);
+  expect(rows().slice(0, 2)).toEqual([
+    "합성 하나우수 졸업생합성 가트랙 + 합성 나트랙진로 합성 분석가과목 3개(8학점), 활동 1개 · 4명이 보고 2명이 가져감보기",
+    "합성 둘센터 추천내가 공개함합성 가트랙 + 합성 나트랙진로 합성 분석가과목 3개(8학점), 활동 1개 · 아직 본 사람 없음보기",
+  ]);
+  expect(rows()).toHaveLength(3);
+  press("센터 로드맵 1개 더 보기");
+  expect(rows()).toHaveLength(4);
+  cleanup();
+  open("/explore?q=x", { center, shared: [], schools: [] });
+  expect(await screen.findByText("조건에 맞는 로드맵을 4개 찾았어요")).toBeTruthy();
+  expect(rows()).toHaveLength(4); // 찾은 것은 접지 않는다
+  cleanup();
+  open("/explore", { shared: [] });
+  expect(await screen.findByText("마음에 드는 로드맵을 내 계획안으로 가져올 수 있어요")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "센터 추천과 졸업생 로드맵" })).toBeNull();
+});
+
+it("센터가 올린 로드맵은 신고하지 않고, 올린 사람에게는 내리는 곳을 알린다", async () => {
+  open("/explore?id=C1", { center: [centered("C1", "합성 하나")] });
+  expect(await screen.findByText("센터가 올린 로드맵 · 2027-01-02 공개 · 4명이 보고 2명이 가져감")).toBeTruthy();
+  expect(screen.getByTestId("shared-terms").textContent).toContain("합성 직접 과목이수구분 모름 · 2학점 · 과목 목록에 없음");
+  expect(button("내 계획안으로 가져오기")).toBeTruthy();
+  expect(screen.queryByText(/신고하기|자료 올리기에서 내리기/)).toBeNull();
+  cleanup();
+  open("/explore?id=C1", { center: [centered("C1", "합성 하나", { mine: true })] });
+  expect((await screen.findByRole("link", { name: "자료 올리기에서 내리기" })).getAttribute("href")).toBe("/materials");
 });
 
 it("학년과 학기로 내용을 보여 주고, 두 번 눌러도 한 번만 가져오며, 옮기거나 뺀 것을 알린다", async () => {

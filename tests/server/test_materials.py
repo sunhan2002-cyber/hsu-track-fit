@@ -270,13 +270,14 @@ class CatalogFileTests(MaterialsCase):
         self.ok(self.center.post("/api/auth/login", json={"username": "center", "password": "fixture-password-123"}))
         with db.opened(self.settings.db_path) as conn, db.transaction(conn):  # 줄바꿈과 수식처럼 보이는 글자가 있어도 그대로 돌아온다.
             row = json.loads(conn.execute("SELECT record_json FROM offerings WHERE course_id = 'GEN9001'").fetchone()[0])
-            conn.execute("UPDATE offerings SET record_json = ? WHERE course_id = 'GEN9001'", (json.dumps({**row, "objective": "- 합성, 목표\n둘째 줄 \"따옴표\"", "syllabusUrl": "https://example.invalid/b"}, ensure_ascii=False),))
+            conn.execute("UPDATE offerings SET record_json = ? WHERE course_id = 'GEN9001'", (json.dumps({**row, "objective": "- 합성, 목표\r\n둘째 줄 \"따옴표\"", "syllabusUrl": "https://example.invalid/b"}, ensure_ascii=False),))
         table = self.center.get(f"{CATALOGS}/TEST-TIMETABLE.csv")
         self.assertEqual((200, 'attachment; filename="trackfit-catalog-TEST-TIMETABLE.csv"'), (table.status_code, table.headers["content-disposition"]))
         rows = list(csv.reader(io.StringIO(table.text.removeprefix("\ufeff"))))
         self.assertEqual((LISTED, 9), (rows[0], len(rows)))  # 트랙이 둘인 분반 둘은 두 줄씩이다.
-        same = self.sections(table.content, term="2026-2")["changes"]
-        self.assertEqual((0, 0, 6, 0), tuple(same[key] for key in ("added", "updated", "unchanged", "unlisted")))
+        for again, name in ((table.content, "now.csv"), (book([["2026-2 개설 과목"], *rows]), "now.xlsx")):
+            same = self.sections(again, name=name, term="2026-2")["changes"]
+            self.assertEqual((0, 0, 6, 0), tuple(same[key] for key in ("added", "updated", "unchanged", "unlisted")), name)
 
         fixed = [[*row[:2], "합성 새 이름", *row[3:]] if row[0] == "V024901" else row for row in rows if row[0] != "V021901"]
         changes = self.sections(fixed, term="2026-2", save="true")["changes"]

@@ -1836,6 +1836,37 @@ export async function week2Scenarios({
         expect(over <= 0 && nav.length === 6 && nav.every(({ fits }) => fits), "360px에서 가로로 넘치거나 메뉴가 잘립니다.", { over, nav });
         return { plans: plans.lines.length, used: used.lines.length };
       });
+      const formOf = (from, name) => from.getByRole("form", { name, exact: true });
+      await step(page, "W2-MATERIALS-DEMO", "시연에서는 예시 로드맵을 미리 보고, 동의를 확인한 뒤 공개해 로드맵 찾기에서 가져가며, 그 시연에서만 보이고, 과목 목록은 바뀌는 것만 보여 준다", async () => {
+        await page.setViewportSize({ width: 360, height: 780 });
+        await page.goto(`${base}/materials`);
+        await formOf(page, "로드맵 올리기").getByRole("button", { name: "예시로 해 보기", exact: true }).click();
+        await page.getByTestId("roadmap-preview").getByText("학생에게 이렇게 보입니다. 아직 공개하지 않았습니다.", { exact: true }).waitFor();
+        await button(page, "학생에게 공개하기").click(); // 확인하지 않으면 보내지 않는다
+        expect((await api(ctx, "GET", "/api/operations/materials")).roadmaps.length === 0, "동의를 확인하지 않았는데 공개했습니다.");
+        await page.getByRole("checkbox", { name: /본인의 동의를 받았습니다/ }).check();
+        await button(page, "학생에게 공개하기").click();
+        await page.getByText(/^‘예시: 앱 개발자로 취업한 졸업생’을 공개했습니다\./).waitFor();
+        await formOf(page, "과목 목록 올리기").getByRole("button", { name: "예시로 해 보기", exact: true }).click();
+        await page.getByText("시연은 여기까지입니다.", { exact: false }).waitFor();
+        expect((await page.getByRole("button", { name: "이 목록 넣기" }).count()) === 0, "시연에서 과목 목록을 넣게 합니다.");
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        await shot(page, "w2-materials-360");
+        expect(over <= 0, "360px에서 가로로 넘칩니다.", { over });
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(`${base}/explore`);
+        const mine = page.getByTestId("center-list").getByRole("listitem");
+        await mine.getByText("취업한 졸업생", { exact: true }).waitFor();
+        await mine.getByRole("link", { name: "예시: 앱 개발자로 취업한 졸업생 보기", exact: true }).click();
+        await button(page, "내 계획안으로 가져오기").click();
+        const brought = await page.getByTestId("brought").innerText();
+        const other = await persona("W2 다른 시연");
+        await startAs(other.page, "SYN-STU-02");
+        const elsewhere = await api(other.ctx, "GET", "/api/shared-roadmaps");
+        await other.ctx.close();
+        expect(brought.includes("계획안을 만들었습니다.") && elsewhere.centerTotal === 0, "가져오지 못했거나 다른 시연에도 보입니다.", { brought, elsewhere: elsewhere.centerTotal });
+        return { brought: brought.split("\n")[0] };
+      });
       await ctx.close();
 
       const join = async (username) => {
@@ -1871,6 +1902,46 @@ export async function week2Scenarios({
         const table = await download(center.page, "사용 기록 표 받기");
         expect(listed.some((line) => line.startsWith("진로 검사")) && table.lines.some((line) => line.startsWith("2026-12-17,진로 검사,")), "화면이나 표에 학생이 쓴 화면이 없습니다.", { listed, lines: table.lines });
         return { people: found.people, pages };
+      });
+      await step(center.page, "W2-MATERIALS-REAL", "운영자가 올린 로드맵은 고칠 곳이 있으면 공개되지 않고, 고쳐 올리면 다른 학생이 찾아 가져가며, 과목 목록은 바뀌는 수를 본 뒤에 넣어 그대로 내려받는다", async () => {
+        const table = (...rows) => ({ name: "합성 표.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\r\n"), "utf8") });
+        await center.page.getByRole("link", { name: "자료 올리기", exact: true }).click();
+        const upload = formOf(center.page, "로드맵 올리기");
+        await upload.getByLabel("제목", { exact: true }).fill("합성 선배의 로드맵");
+        const send = async (...rows) => {
+          await upload.getByLabel("표 파일", { exact: true }).setInputFiles(table("학년,학기,구분,과목·활동,과목코드,이름", ...rows));
+          await upload.getByRole("button", { name: "학생에게 보일 모습 보기", exact: true }).click();
+        };
+        await send("2,1,전공필수,모바일&스마트시스템,V021003,", "2,1,전공선택,합성 없는 과목,,");
+        const told = await center.page.getByTestId("file-problems").innerText();
+        await send("2,1,전공필수,모바일&스마트시스템,V021003,합성 이름", "2,2,비교과,합성 발표 모임,,합성 이름");
+        await center.page.getByText("읽지 않은 열: 이름. 이 열의 내용은 저장하지 않습니다.", { exact: true }).waitFor();
+        await center.page.getByRole("checkbox", { name: /본인의 동의를 받았습니다/ }).check();
+        await button(center.page, "학생에게 공개하기").click();
+        await center.page.getByText(/^‘합성 선배의 로드맵’을 공개했습니다\./).waitFor();
+
+        await student.page.goto(`${base}/explore?q=${encodeURIComponent("합성 선배")}`);
+        await student.page.getByRole("link", { name: "합성 선배의 로드맵 보기", exact: true }).click();
+        await button(student.page, "내 계획안으로 가져오기").click();
+        await student.page.getByTestId("brought").waitFor();
+        const taken = await api(student.ctx, "GET", "/api/roadmaps");
+        const [row] = (await api(center.ctx, "GET", "/api/operations/materials")).roadmaps;
+        expect(told.includes("3번째 줄") && plan(taken[0]).join() === "V021003@2027-1" && row.imports === 1 && !JSON.stringify(row).includes("합성 이름"), "올린 로드맵이 학생에게 이어지지 않았습니다.", { told, taken: taken.map(plan), row });
+
+        const list = formOf(center.page, "과목 목록 올리기");
+        await list.getByRole("combobox", { name: "학기", exact: true }).selectOption("2027-2");
+        await list.getByLabel("확인한 주소 (선택)", { exact: true }).fill("https://example.invalid/list");
+        await list.getByLabel("표 파일", { exact: true }).setInputFiles(table("과목코드,분반,과목명,학점,이수구분,트랙", "E2E9001,A,합성 운영 과목,2,일반교양,", "E2E9001,B,합성 운영 과목,2,일반교양,"));
+        await list.getByRole("button", { name: "무엇이 바뀌는지 보기", exact: true }).click();
+        await center.page.getByTestId("catalog-changes").getByText("파일에 과목 1개, 분반 2개가 있습니다. 아직 넣지 않았습니다.", { exact: true }).waitFor();
+        const before = (await api(student.ctx, "GET", "/api/offerings?term=2027-2")).length;
+        await button(center.page, "이 목록 넣기").click();
+        await center.page.getByText("2027년 2학기 과목 목록을 넣었습니다. 과목 1개, 분반 2개가 있습니다.", { exact: true }).waitFor();
+        const after = await api(student.ctx, "GET", "/api/offerings?term=2027-2");
+        const now = await download(center.page, "2027년 2학기 목록 받기");
+        await shot(center.page, "w2-materials");
+        expect(before === 0 && after.length === 2 && after.every(({ status }) => status === "confirmed") && now.lines.length === 3 && now.lines[1].startsWith("E2E9001,A,합성 운영 과목,2,일반교양"), "넣은 목록이 학생과 내려받은 표에 그대로 나오지 않습니다.", { before, after, lines: now.lines });
+        return { told: told.split("\n").filter(Boolean)[1], plan: plan(taken[0]), sections: after.length };
       });
       await student.ctx.close();
       await center.ctx.close();

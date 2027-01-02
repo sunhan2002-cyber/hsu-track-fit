@@ -57,6 +57,11 @@ def _unreadable():
     return ApiError(422, "FILE_UNREADABLE", "파일을 읽지 못했습니다. 암호를 풀고 표만 남겨 엑셀(.xlsx)이나 CSV로 다시 저장해 주세요.")
 
 
+def _written(cells):
+    """앱이 내려 준 표에서 수식으로 읽히지 않게 붙인 작은따옴표를 뗀다(operations.table_csv)."""
+    return [cell[1:] if cell[:1] == "'" and cell[1:2] in operations.FORMULA else cell for cell in cells]
+
+
 def read(data, filename):
     """올린 파일의 표마다 [(줄 번호, 칸들)]. CSV는 UTF-8이나 한글 윈도의 CP949로 읽는다."""
     suffix = Path(filename or "").suffix.lower()
@@ -66,14 +71,14 @@ def read(data, filename):
         raise ApiError(413, "FILE_SIZE", "비어 있지 않은 10MB 이하의 파일을 올려 주세요.")
     if suffix != ".csv":
         try:
-            return [list(enumerate(rows, 1)) for rows in history_import.isolated(data, suffix, "sheets")["sheets"]]
+            return [[(line, _written(cells)) for line, cells in enumerate(rows, 1)] for rows in history_import.isolated(data, suffix, "sheets")["sheets"]]
         except ApiError:
             raise _unreadable() from None
     for encoding in ("utf-8-sig", "cp949"):
         try:
             reader, rows, start = csv.reader(io.StringIO(data.decode(encoding), newline=""), strict=True), [], 1
             for cells in reader:
-                rows.append((start, [cell[1:] if cell[:1] == "'" and cell[1:2] in operations.FORMULA else cell for cell in cells]))
+                rows.append((start, _written(cells)))
                 start = reader.line_num + 1
             return [rows]
         except UnicodeDecodeError:

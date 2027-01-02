@@ -37,6 +37,8 @@ export type RequestOptions = {
   signal?: AbortSignal;
   /** 이 요청만의 응답 대기 상한(밀리초). 큰 파일 업로드처럼 오래 걸리는 요청에 쓴다. */
   timeoutMs?: number;
+  /** 답이 JSON이 아니라 글이다(CSV 양식). */
+  text?: boolean;
 };
 
 export type ApiClient = {
@@ -90,7 +92,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   const fetchImpl = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const sessionListeners = new Set<(error: ApiError) => void>();
 
-  async function send<T>(path: string, { method = "GET", body, signal }: RequestOptions, controller: AbortController) {
+  async function send<T>(path: string, { method = "GET", body, signal, text: plain }: RequestOptions, controller: AbortController) {
     const isForm = typeof FormData !== "undefined" && body instanceof FormData;
     // 어느 화면을 언제 쓰는지 센다(server/usage.py). 주소의 첫머리만 보내고, 무엇을 보거나 적었는지는 보내지 않는다.
     const headers: Record<string, string> = { Accept: "application/json", "X-Page": globalThis.location?.pathname.slice(1) || "home" };
@@ -135,6 +137,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       throw error;
     }
 
+    if (plain) return text as T;
     if (text === "") return undefined as T;
     const parsed = parseJson(text);
     if (parsed === INVALID) {

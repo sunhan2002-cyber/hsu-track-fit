@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 from typing import Annotated, Literal
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import AfterValidator, Field, ValidationError, model_validator
 
 from domain.planning import validate_dataset
 
@@ -33,7 +33,7 @@ class SectionRow(Request):
     title: Title
     credits: Credits
     allocations: Annotated[list[Allocation], Field(max_length=100)] = []
-    objective: Annotated[str, Field(max_length=5000)] | None = None
+    objective: Annotated[str, AfterValidator(lambda text: text.replace("\r\n", "\n")), Field(max_length=5000)] | None = None
     syllabusUrl: HttpsUrl | None = None
 
 
@@ -123,7 +123,8 @@ def load(conn, file, now, allow_older=False, save=True):
     for row in file.offerings:
         record = json.dumps(row.model_dump(), ensure_ascii=False)
         old = stored.pop((row.courseCode, row.section), None)
-        counts["added" if old is None else "unchanged" if old["listed"] and old["record_json"] == record else "updated"] += 1
+        # 엑셀을 거치면 칸 안의 줄바꿈 글자가 바뀐다. 그것만 다르면 바뀐 것으로 세지 않는다.
+        counts["added" if old is None else "unchanged" if old["listed"] and old["record_json"].replace("\\r\\n", "\\n") == record else "updated"] += 1
         write("INSERT INTO offerings VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT (term, course_id, section) DO UPDATE SET "
               "listed = 1, record_json = excluded.record_json",
               (file.term, row.courseCode, row.section, file.catalogId, record))

@@ -32,7 +32,7 @@ export function planTermError(value: string): string | null {
   return null;
 }
 
-const nextTerm = (term: string) =>
+export const nextTerm = (term: string) =>
   term.endsWith("1") ? `${term.slice(0, 4)}-2` : `${Number(term.slice(0, 4)) + 1}-1`;
 
 /** 입력 편의를 위한 학기 후보. 학생 현재 학기의 다음 학기부터, 단 첫 계획 학기보다 앞서지 않게 한다. */
