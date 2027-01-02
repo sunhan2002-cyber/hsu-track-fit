@@ -75,24 +75,27 @@ type EditorProps = {
 
 function HistoryEditor({ student, initial, supported, load, send }: EditorProps) {
   const { api } = useSession();
-  // 추천 화면에서 고른 진로 후보는 목표 칸에 채워 두기만 한다. 저장은 학생이 확인한 뒤에 한다.
-  const location = useLocation();
+  // 추천에서 고른 진로 후보와 진로 검사의 관심 분야는 칸에 채워 두기만 한다. 저장은 학생이 확인한 뒤에 한다.
+  const given = useLocation().state as { goal?: string; interests?: string[] } | null;
   const navigate = useNavigate();
-  const candidate = (location.state as { goal?: unknown } | null)?.goal;
-  const [goalCandidate] = useState(typeof candidate === "string" ? candidate : null);
+  const [candidate] = useState(() => ({
+    ...(given?.goal !== undefined && { goal: given.goal }),
+    ...(given?.interests && { interests: [...new Set([...initial.interests, ...given.interests])] }),
+  }));
   const goalInput = useRef<HTMLInputElement>(null);
+  const interestInput = useRef<HTMLInputElement>(null);
   const reloadPlan = useReloadPlan();
   useEffect(() => {
-    if (goalCandidate === null) return;
+    if (!candidate.goal && !candidate.interests) return;
     // 새로고침해도 다시 채워지지 않게, 받은 후보는 주소 상태에서 지운다. 채워 둔 칸은 바로 보이게 초점을 옮긴다.
     void navigate(".", { replace: true, state: null });
-    goalInput.current?.focus();
+    (candidate.interests ? interestInput : goalInput).current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [saved, setSaved] = useState(initial);
-  const [draft, setDraft] = useState(() => ({ ...fromHistory(initial), ...(goalCandidate !== null && { goal: goalCandidate }) }));
-  const [interestText, setInterestText] = useState(() => initial.interests.join(", "));
+  const [draft, setDraft] = useState(() => ({ ...fromHistory(initial), ...candidate }));
+  const [interestText, setInterestText] = useState(() => draft.interests.join(", "));
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const guard = useGuardedSave<History>(student.studentId, load);
@@ -200,6 +203,7 @@ function HistoryEditor({ student, initial, supported, load, send }: EditorProps)
           <label>
             관심 분야 (쉼표로 구분)
             <input
+              ref={interestInput}
               value={interestText}
               onChange={(e) => {
                 setInterestText(e.target.value);

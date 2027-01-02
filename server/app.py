@@ -18,7 +18,7 @@ from domain.planning import PlanningError
 from trackfit_courses.server_adapter import create_course_engine
 from trackfit_pdf.openai_adapter import create_model_call
 
-from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks
+from . import school_records, history_import, profile_directory, careers, accounts, advice, assistant, attempts, catalog, consultation, custom_courses, db, documents, eclass, fix_advice, graduation, history, interests, plan_checks, portfolio, program_catalog, progress, quests, recommendations, reflections, roadmaps, schemas as s, sessions, shared_roadmaps, term_review, tracks
 from .config import KST, Settings
 from .errors import ApiError, not_found
 from .worker import Worker
@@ -429,6 +429,15 @@ def create_app(settings=None, model_call_factory=create_model_call, clock=db.utc
     @app.post("/api/tracks/recommendations")
     def recommend_tracks(body: s.TrackSearch, scope: Scope):
         return tracks.recommend(settings.db_path, scope, settings.policy, clock, body.model_dump(), assistant_call)
+
+    @app.get("/api/interest-test")
+    def interest_questions(scope: Scope):
+        return interests.questions(scope)
+
+    @app.post("/api/interest-test")
+    def interest_result(body: s.InterestAnswers, scope: Scope, conn: Read):
+        """끌리는 일과 이어지는 트랙. 계산만 하고 답을 저장하지 않는다."""
+        return interests.result(conn, scope, body.model_dump())
 
     @app.get("/api/recommendations", response_model=s.Recommendations)
     def recommend(scope: Scope, conn: Read):

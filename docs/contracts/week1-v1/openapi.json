@@ -2543,6 +2543,45 @@
         "title": "HistoryUpdate",
         "type": "object"
       },
+      "InterestAnswers": {
+        "additionalProperties": false,
+        "description": "진로 검사의 답. 문항 번호만 보내고, 고르지 않은 문항은 보내지 않는다.",
+        "properties": {
+          "disliked": {
+            "default": [],
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 60,
+            "title": "Disliked",
+            "type": "array"
+          },
+          "liked": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 60,
+            "title": "Liked",
+            "type": "array"
+          },
+          "studentId": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Studentid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "liked"
+        ],
+        "title": "InterestAnswers",
+        "type": "object"
+      },
       "Item": {
         "properties": {
           "courseId": {
@@ -7639,6 +7678,87 @@
           }
         },
         "summary": "History File Preview"
+      }
+    },
+    "/api/interest-test": {
+      "get": {
+        "operationId": "interest_questions_api_interest_test_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Interest Questions"
+      },
+      "post": {
+        "description": "끌리는 일과 이어지는 트랙. 계산만 하고 답을 저장하지 않는다.",
+        "operationId": "interest_result_api_interest_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestAnswers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Interest Result"
       }
     },
     "/api/jobs/{job_id}": {

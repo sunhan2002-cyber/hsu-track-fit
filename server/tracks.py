@@ -66,7 +66,7 @@ def _chosen(student):
             **{course.upper(): names[slot] for course, slot in (student.get("courseTracks") or {}).items() if slot in names}}
 
 
-def _college(student):
+def college(student):
     return student.get("collegeId") if student.get("collegeId") in {t["college"] for t in load_facts()["tracks"]} else None
 
 
@@ -82,7 +82,7 @@ def directory(conn, scope, now):
     notes = [{"message": rule["message"], "sourceTitle": sources[rule["source"]]["title"], "sourceUrl": sources[rule["source"]]["url"]}
              for rule in (facts["unitRule"], facts["sharedRule"], facts["convertRule"], facts["changeRule"])]
     return {"studentId": scope.student_id, "checkedOn": facts["checkedOn"], "held": [_brief(code) for code in mine],
-            "homeUnit": home_of(mine), "college": _college(student), "canChange": accounts.is_account(conn, scope), "notes": notes,
+            "homeUnit": home_of(mine), "college": college(student), "canChange": accounts.is_account(conn, scope), "notes": notes,
             "counsel": program_catalog.counselling(conn, now),
             "tracks": [{key: track[key] for key in ("code", "name", "college")} for track in facts["tracks"]]}
 
@@ -92,7 +92,7 @@ class _Mine:
 
     def __init__(self, conn, scope):
         self.student = sessions.student(conn, scope.student_id)
-        self.held, self.college, self.cohort = held(self.student), _college(self.student), self.student.get("cohortYear")
+        self.held, self.college, self.cohort = held(self.student), college(self.student), self.student.get("cohortYear")
         self.history, self.courses = history.get(conn, scope), {c["courseId"]: c for c in roadmaps.dataset(conn, scope)["courses"]}
         self.plan = plan_results.Results(plan_results.marks(conn, scope), self.history["courses"]).applied(roadmaps.main(conn, scope), self.courses)
         self.described = catalog.describe(conn, self.student)
@@ -479,7 +479,7 @@ def change(conn, scope, body):
         raise ApiError(400, "UNKNOWN_TRACK", "바꿀 트랙을 목록에서 고르세요.")
     with db.transaction(conn):
         student = sessions.student(conn, scope.student_id)
-        checked = check_pair(*pair, held=held(student), college=_college(student), cohort=student.get("cohortYear"))
+        checked = check_pair(*pair, held=held(student), college=college(student), cohort=student.get("cohortYear"))
         if checked["status"] == "blocked":
             raise ApiError(400, "TRACK_PAIR_BLOCKED", next(c["message"] for c in checked["checks"] if c["level"] == "blocked"))
         before, after = {slot: code for code, slot in catalog.slots(student).items()}, {pair[0]: 1, pair[1]: 2}
