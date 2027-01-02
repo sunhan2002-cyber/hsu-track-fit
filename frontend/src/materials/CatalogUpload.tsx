@@ -53,7 +53,7 @@ export function CatalogUpload({ found: { sample, catalogs, nextTerm }, materials
         </label>
         <label className="long">
           확인한 주소 (선택)
-          <input type="url" pattern="https://.*" maxLength={500} value={text.sourceUrl} disabled={working} placeholder="https://www.hansung.ac.kr/…" onChange={(event) => change({ sourceUrl: event.target.value.trim() })} />
+          <input type="url" pattern="https://.*" maxLength={500} value={text.sourceUrl} disabled={working} placeholder="https://www.hansung.ac.kr/…" onChange={(event) => change({ sourceUrl: event.target.value })} />
         </label>
         <FileChoice upload={upload} button="무엇이 바뀌는지 보기" onExample={sample ? () => look(() => materialsApi.example("catalog")) : null} />
       </form>
@@ -74,7 +74,7 @@ export function CatalogUpload({ found: { sample, catalogs, nextTerm }, materials
               <p className="empty-box">시연은 여기까지입니다. 과목 목록은 모든 학생이 함께 쓰는 자료라 시연에서는 바꾸지 않습니다.</p>
             ) : (
               <div className="confirm-box" role="group" aria-label="과목 목록 넣기">
-                <p>넣으면 모든 학생의 과목 찾기와 계획 점검에 바로 쓰입니다.</p>
+                <p>넣으면 모든 학생의 과목 찾기와 계획 점검에 바로 쓰입니다.{read!.text.sourceUrl === "" && " 확인한 주소를 적지 않아 학생에게 ‘개설 미확인’으로 보입니다."}</p>
                 <button
                   type="button"
                   className="primary"
@@ -104,13 +104,14 @@ function Loaded({ catalog: { catalogId, term, courses, sections, checkedOn, veri
         <b>{termName(term)}</b>
         <small>
           과목 {count(courses, "개")}, 분반 {count(sections, "개")} · {checkedOn} 확인 ·{" "}
-          {verified && sourceUrl ? (
+          {sourceUrl ? (
             <a href={sourceUrl} target="_blank" rel="noreferrer">
               확인한 곳
             </a>
           ) : (
             "확인한 주소 없음"
           )}
+          {!verified && " · 학생에게 ‘개설 미확인’으로 보임"}
         </small>
       </div>
       {!sample && (

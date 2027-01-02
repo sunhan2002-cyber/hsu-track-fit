@@ -145,12 +145,12 @@ it("찾은 것이 없으면 까닭을 적고, 아직 아무것도 공개되지 �
   expect(server.where()).toBe("/explore?share=");
 });
 
-it("목록이 길면 몇 개 가운데 얼마를 보여 주는지 알린다", async () => {
-  open("/explore", { routes: { "GET /shared-roadmaps": () => json(200, { total: 75, shared: [card("S1", "합성 첫째")], centerTotal: 0, center: [], school: [] }) } });
-  expect(await screen.findByText(/75개 가운데 앞의 1개입니다/)).toBeTruthy();
-});
-
 const centered = (shareId: string, title: string, extra: Partial<SharedCard> = {}) => card(shareId, title, { kind: "center", label: "우수 졸업생", ...extra });
+
+it("목록이 길면 몇 개 가운데 얼마를 보여 주는지 알린다", async () => {
+  open("/explore", { routes: { "GET /shared-roadmaps": () => json(200, { total: 75, shared: [card("S1", "합성 첫째")], centerTotal: 61, center: [centered("C1", "합성 하나")], school: [] }) } });
+  expect((await screen.findAllByText(/개 가운데 앞의/)).map((text) => text.textContent)).toEqual([61, 75].map((total) => `${total}개 가운데 앞의 1개입니다. 찾는 말이나 트랙을 더해 좁혀 보세요.`));
+});
 
 it("센터가 올린 로드맵이 있으면 추천 로드맵보다 앞에, 구분과 함께 보여 준다", async () => {
   const center = ["하나", "둘", "셋", "넷"].map((name, n) => centered(`C${n}`, `합성 ${name}`, n === 1 ? { label: "센터 추천", mine: true, views: 0, imports: 0 } : {}));
@@ -165,6 +165,7 @@ it("센터가 올린 로드맵이 있으면 추천 로드맵보다 앞에, 구�
   expect(rows()).toHaveLength(3);
   press("센터 로드맵 1개 더 보기");
   expect(rows()).toHaveLength(4);
+  expect(screen.queryByText(/개 가운데 앞의/)).toBeNull();
   cleanup();
   open("/explore?q=x", { center, shared: [], schools: [] });
   expect(await screen.findByText("조건에 맞는 로드맵을 4개 찾았어요")).toBeTruthy();

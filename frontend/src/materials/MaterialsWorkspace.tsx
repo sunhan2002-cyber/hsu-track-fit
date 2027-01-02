@@ -71,7 +71,7 @@ function Uploaded({ roadmaps, materialsApi, onRemoved }: { roadmaps: readonly Sh
             {asking === card.shareId ? (
               <div className="confirm-box" role="group" aria-label={`${card.title} 내리기 확인`}>
                 <p>로드맵 찾기에서 사라지고 본 사람과 가져간 사람의 수도 지워집니다. 이미 가져간 학생의 계획안은 그대로 남습니다.</p>
-                <button type="button" className="primary" disabled={working} onClick={() => run(() => materialsApi.remove(card.shareId), () => (setAsking(null), onRemoved()))}>
+                <button type="button" className="primary" disabled={working} onClick={() => run(() => materialsApi.remove(card.shareId), onRemoved)}>
                   {working ? "내리는 중…" : "내리기"}
                 </button>
                 <button type="button" disabled={working} onClick={() => setAsking(null)}>

@@ -93,6 +93,8 @@ class WhoTests(MaterialsCase):
             self.assertEqual({"모바일소프트웨어트랙"}, {course["track"] for term in found["preview"]["terms"] for course in term["courses"]})
             changes = self.sections(listed.content, client=client)["changes"]
             self.assertEqual((3, 6, 6, 3), tuple(changes[key] for key in ("courses", "sections", "added", "missingObjective")))
+        places = {course["title"]: course["track"] for term in self.roadmap(plan.content, primary="V021", secondary="V022")["preview"]["terms"] for course in term["courses"]}
+        self.assertEqual(["모바일소프트웨어트랙", "모바일소프트웨어트랙", None], [places[title] for title in ("모바일&스마트시스템", "안드로이드프로그래밍", "프로그래밍랩")])  # 한 트랙에만 있거나 이수구분이 한쪽만 맞으면 그 트랙이다.
         self.fails(demo.get("/api/operations/templates/other.csv"), 400, "INVALID_INPUT")
 
 
@@ -121,6 +123,10 @@ class RoadmapFileTests(MaterialsCase):
                 found = self.roadmap(data, name=name)
                 self.assertEqual((expected, unread), ({**(found["preview"] or {}), "shareId": None}, found["unread"]))
         self.assertNotIn("합성 이름", json.dumps(self.roadmap(extra), ensure_ascii=False))
+        rows = [*PLAN, ["4", "1", "비교과", "'26 합성 설명회", "", "", ""], ["1", "", "졸업 후", "합성 취업 준비", "", "", ""]]
+        for data, name in ((text(rows), "a.csv"), (book(rows), "a.xlsx")):  # 작은따옴표로 시작하는 이름도 그대로 남고, 졸업 후 계획은 연차 순서다.
+            shown = self.roadmap(data, name=name)["preview"]
+            self.assertEqual((["'26 합성 설명회"], ["G1", "G2"]), ([activity["title"] for activity in shown["terms"][0]["activities"]], [plan["term"] for plan in shown["after"]]))
 
     def test_every_line_to_fix_is_told_and_nothing_is_published(self):
         rows = [PLAN[0], ["7", "1", "전공필수", "합성 웹 필수 가", "V024901", "", ""], ["3", "3", "전공필수", "합성 웹 필수 가", "V024901", "", ""], ["3", "1", "전공", "합성 웹 필수 가", "", "", ""],
@@ -135,6 +141,9 @@ class RoadmapFileTests(MaterialsCase):
         self.assertEqual(list(range(2, 11)) + [12], sorted(told))  # 11번째 줄은 맞고, 12번째 줄이 그 줄과 같은 과목이다.
         for line, word in ((2, "학년"), (3, "학기"), (4, "구분"), (5, "이름"), (6, "포인트"), (7, "포인트"), (8, "학년"), (9, "학점"), (10, "학점"), (12, "11번째 줄")):
             self.assertIn(word, told[line])
+        self.assertEqual(told, self.wrong(self.roadmap(book(rows[:-1]), name="a.xlsx", save="true")))
+        tall = [PLAN[0], ["3", "1", "비교과", "합성\n두 줄 모임", "", "", ""], ["3", "1", "비교과", "가" * 201, "", "", ""]]
+        self.assertEqual(([4], [3]), (list(self.wrong(self.roadmap(tall))), list(self.wrong(self.roadmap(book(tall), name="a.xlsx")))))  # CSV는 파일의 줄, 엑셀은 표의 줄이다.
         for bad, word in (([PLAN[0]], "내용이 없습니다"), ([["합성"]], "학년, 학기, 구분, 과목·활동"), ([PLAN[0], PLAN[4]], "과목이나 활동이 없습니다"),
                           ([PLAN[0], *([["1", "1", "비교과", f"합성 {n}", "", "", ""] for n in range(201)])], "200줄")):
             self.assertIn(word, self.wrong(self.roadmap(bad, save="true"))[None])
@@ -156,9 +165,9 @@ class RoadmapFileTests(MaterialsCase):
                           (None, "합성 다른 학교 과목", 1.5, None)], [(c["courseId"], c["title"], c["credits"], c["track"]) for c in courses[:5]])
         self.assertEqual(["SYN-MAJOR-21", None], [c["courseId"] for c in courses[5:]])
         self.assertEqual(["합성 교양 둘", "합성 다른 학교 과목", "시연 서비스 기획"], found["unmatched"])  # 시연용 과목은 과목코드를 적었을 때만 잇는다.
-        self.assertIn({"written": "합성 옛 이름", "course": "합성 웹 필수 나"}, found["renamed"])
-        alone = self.roadmap([PLAN[0], line("합성 공통 선택")], primary="V022", secondary="")["preview"]
-        self.assertEqual((["빅데이터트랙"], "빅데이터트랙"), (alone["tracks"], alone["terms"][0]["courses"][0]["track"]))
+        self.assertEqual([{"written": "합성 옛 이름", "course": "합성 웹 필수 나"}], found["renamed"])  # 띄어쓰기만 다른 이름은 알리지 않는다.
+        alone = self.roadmap([PLAN[0], line("합성 공통 선택"), line("합성 교양", kind="일반교양")], primary="V022", secondary="")["preview"]
+        self.assertEqual((["빅데이터트랙"], ["빅데이터트랙", None]), (alone["tracks"], [course["track"] for course in alone["terms"][0]["courses"]]))
         self.assertEqual("웹공학트랙", self.roadmap([PLAN[0], line("합성 데이터 필수")])["preview"]["terms"][0]["courses"][0]["track"])  # 전공선택으로 적었으므로 전공선택인 쪽
 
     def test_files_and_words_that_cannot_be_used(self):
@@ -169,6 +178,10 @@ class RoadmapFileTests(MaterialsCase):
                 self.roadmap(data, name=name, save="true", status=status, code=code)
         with patch.object(history_import, "MAX_BYTES", 10):
             self.roadmap(save="true", status=413, code="FILE_SIZE")
+        with patch.object(history_import, "MAX_BYTES", 20000):  # 작게 눌러 담아 펼치면 커지는 엑셀
+            self.roadmap(book([["가" * 100] * 50] * 50), name="a.xlsx", save="true", status=422, code="FILE_UNREADABLE")
+        for path in (ROADMAPS, CATALOGS):  # 표 파일은 다른 요청보다 커도 받는다.
+            self.assertIn("꼭 있어야 하는 열", self.wrong(self.send(path, text([["가" * 1000] * 400]), **ABOUT, term="2027-1"))[None])
         for bad in ({"label": "아무 말"}, {"title": " 가 "}, {"title": "가" * 41}, {"job": "가" * 41}, {"intro": "가" * 201}, {"title": None}):
             with self.subTest(bad):
                 self.roadmap(save="true", status=400, code="INVALID_INPUT", **bad)
@@ -255,6 +268,9 @@ class CatalogFileTests(MaterialsCase):
         self.assertEqual({"term": "2027-1", "courses": 3, "sections": 4, "added": 4, "updated": 0, "unchanged": 0, "unlisted": 0, "missingObjective": 3, "renamed": []}, found["changes"])
         self.assertEqual(before, self.dump())
         self.assertEqual(({"2026-2": "needs_review"}, "major_required", [1]), self.offered("V024901"))
+        with db.opened(self.settings.db_path) as conn, db.transaction(conn):  # 다른 사람이 저장하는 동안에도 미리 볼 수 있다.
+            conn.execute("UPDATE catalogs SET version = version")
+            self.assertEqual(found, self.sections())
 
         self.assertEqual({**found, "saved": True}, self.sections(sourceUrl="https://example.invalid/2027-1", save="true"))
         self.assertEqual(({"2026-2": "needs_review", "2027-1": "confirmed"}, "major_required", [1]), self.offered("V024901"))
@@ -268,13 +284,16 @@ class CatalogFileTests(MaterialsCase):
     def test_a_loaded_term_is_downloaded_fixed_and_uploaded_again(self):
         self.clock.advance(days=20)
         self.ok(self.center.post("/api/auth/login", json={"username": "center", "password": "fixture-password-123"}))
-        with db.opened(self.settings.db_path) as conn, db.transaction(conn):  # 줄바꿈과 수식처럼 보이는 글자가 있어도 그대로 돌아온다.
-            row = json.loads(conn.execute("SELECT record_json FROM offerings WHERE course_id = 'GEN9001'").fetchone()[0])
-            conn.execute("UPDATE offerings SET record_json = ? WHERE course_id = 'GEN9001'", (json.dumps({**row, "objective": "- 합성, 목표\r\n둘째 줄 \"따옴표\"", "syllabusUrl": "https://example.invalid/b"}, ensure_ascii=False),))
+        facts = {"objective": "- 합성, 목표\r\n둘째 줄 \"따옴표\"", "syllabusUrl": "https://example.invalid/b"}
+        with db.opened(self.settings.db_path) as conn, db.transaction(conn):  # 줄바꿈, 수식처럼 보이는 글자, 이름을 모르는 트랙이 있어도 그대로 돌아온다.
+            for code, changes in (("GEN9001", facts), ("V022901", facts), ("V021901", {"objective": "'합성' 목표", "allocations": []}), ("V024902", {"allocations": [{"trackCode": "V099", "category": "major_elective"}]})):
+                row = json.loads(conn.execute("SELECT record_json FROM offerings WHERE course_id = ?", (code,)).fetchone()[0])
+                conn.execute("UPDATE offerings SET record_json = ? WHERE course_id = ?", (json.dumps({**row, **changes}, ensure_ascii=False), code))
         table = self.center.get(f"{CATALOGS}/TEST-TIMETABLE.csv")
         self.assertEqual((200, 'attachment; filename="trackfit-catalog-TEST-TIMETABLE.csv"'), (table.status_code, table.headers["content-disposition"]))
         rows = list(csv.reader(io.StringIO(table.text.removeprefix("\ufeff"))))
-        self.assertEqual((LISTED, 9), (rows[0], len(rows)))  # 트랙이 둘인 분반 둘은 두 줄씩이다.
+        self.assertEqual((LISTED, 9), (rows[0], len(rows)))  # 트랙이 둘인 분반 둘은 두 줄씩이고, 수업목표는 첫 줄에만 적는다.
+        self.assertEqual([("빅데이터트랙", True), ("웹공학트랙", False)], [(row[5], bool(row[6] and row[7])) for row in rows if row[0] == "V022901"])
         for again, name in ((table.content, "now.csv"), (book([["2026-2 개설 과목"], *rows]), "now.xlsx")):
             same = self.sections(again, name=name, term="2026-2")["changes"]
             self.assertEqual((0, 0, 6, 0), tuple(same[key] for key in ("added", "updated", "unchanged", "unlisted")), name)
@@ -284,6 +303,7 @@ class CatalogFileTests(MaterialsCase):
         self.assertEqual((0, 1, 4, 1, ["합성 새 이름(V024901)"]), tuple(changes[key] for key in ("added", "updated", "unchanged", "unlisted", "renamed")))
         self.assertEqual([("TEST-TIMETABLE", 5)], [(row["catalogId"], row["sections"]) for row in self.ok(self.center.get(HOME))["catalogs"]])
         self.assertEqual("합성 새 이름", next(c["title"] for c in self.ok(self.client.get("/api/catalog"))["courses"] if c["courseId"] == "V024901"))
+        self.assertNotIn("V021901", self.center.get(f"{CATALOGS}/TEST-TIMETABLE.csv").text)  # 빠진 분반은 다시 내려받는 표에도 없다.
 
     def test_values_the_app_does_not_know_are_told_and_left_out(self):
         rows = [[*LISTED[:6], "교수명"], ["V024901", "A", "합성 웹 필수 가", "3", "교직", "웹공학트랙", "합성 이름"], ["V024901", "B", "합성 웹 필수 가", "3", "전공선택", "합성 새 트랙", "합성 이름"],
@@ -293,6 +313,9 @@ class CatalogFileTests(MaterialsCase):
         stored = self.sql("SELECT record_json FROM offerings WHERE term = '2027-1'")
         self.assertEqual([[]] * 4, [json.loads(row["record_json"])["allocations"] for row in stored])
         self.assertNotIn("합성 이름", str(stored))
+        self.assertEqual(4, self.sections([*SPRING, SPRING[1]], term="2027-2", save="true")["changes"]["sections"])  # 같은 줄을 두 번 적어도 한 번만 센다.
+        listed = self.ok(self.client.get("/api/offerings", params={"term": "2027-2"}))
+        self.assertEqual([1], [len(row["allocations"]) for row in listed if (row["courseId"], row["section"]) == ("V024901", "A")])
 
     def test_every_wrong_line_stops_the_whole_file(self):
         before = self.dump()
