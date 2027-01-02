@@ -14,6 +14,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError, model_validator
 
+from domain.planning import validate_dataset
+
 from . import course_facts, db
 from .config import ROOT, Settings
 from .schemas import Category, CourseCode, Credits, HttpsUrl, Id, Request, Term, Title
@@ -165,14 +167,54 @@ def _place(found, mine):
             "tracks": {track: category for track, category in sorted(found, key=lambda a: (a[0] or "", a[1])) if track}}
 
 
+_shared = {}
+
+
+def shared(conn):
+    """모든 학생이 함께 쓰는 과목, 규칙, 일정. 요청마다 다시 읽으면 학생이 많을 때 서버가 버티지 못해, 목록을 새로 넣을 때까지 한 번 읽고 검사한 것을 쓴다.
+
+    여러 요청이 같은 값을 쓰므로 받는 쪽은 고치지 않는다. listed는 {과목: (이름, 학기별 개설, 가장 최근 학기의 (트랙, 이수구분))}이다.
+    """
+    file = conn.execute("PRAGMA database_list").fetchone()["file"]
+    loaded = [tuple(row) for row in conn.execute("SELECT * FROM catalogs ORDER BY catalog_id")]
+    found = _shared.get(file)
+    if found is None or found["loaded"] != loaded:
+        def rows(table):
+            return [json.loads(row["record_json"]) for row in conn.execute(f"SELECT record_json FROM {table} ORDER BY rowid")]
+        data = validate_dataset({"students": [], "roadmaps": [], "rules": rows("rules"), "calendar": rows("calendar"),
+                                 "courses": rows("courses WHERE course_id NOT IN (SELECT course_id FROM custom_courses)")})
+        found = {"loaded": loaded, "data": data, "listed": _listed(conn), "described": {}}
+        _shared.clear()  # 서버 하나는 DB 하나만 쓴다.
+        _shared[file] = found
+    return found
+
+
 def describe(conn, student):
     """과목별 개설 학기와, 이 학생에게 하나로 정해지는 이수구분·트랙. 여러 가지로 읽히면 null로 둔다.
 
     제1·제2트랙에서 이수구분이 같으면(둘 다 전공선택) 구분은 정해진 것이고, 어느 트랙 학점인지만 정해지지 않은 것이다.
     tracks에는 다른 트랙까지 트랙별 이수구분을 그대로 담아, 화면이 '전공선택'을 골랐을 때 빠지는 과목이 없게 한다.
     시간표에 없는 과목은 공식 교육과정의 이수구분을 쓰고 offerings를 비워 둔다. curriculumTerms는 교육과정에 적힌 학년과 학기다.
+    트랙이 같은 학생끼리는 값이 같아 한 번 만든 것을 함께 쓴다. 트랙이 없는 신입생은 모두 같은 값을 쓴다.
     """
-    result, mine = {}, slots(student)
+    kept, mine = shared(conn), slots(student)
+    described = kept["described"].get(tuple(mine.items()))
+    if described is None:
+        described = {}
+        for course_id, (title, offerings, found) in kept["listed"].items():
+            described[course_id] = {**_place(found, mine), "offerings": offerings, "curriculumTerms": course_facts.curriculum_terms(course_id, title, mine)}
+        for code, row in course_facts.curriculum().items():
+            if code not in described:
+                described[code] = {**_place(set(row["tracks"].items()), mine), "offerings": [],
+                                   "curriculumTerms": course_facts.curriculum_terms(code, row["title"], mine)}
+        if len(kept["described"]) >= 32:  # 하나가 1MB쯤이라 모든 조합을 남기지는 않는다.
+            kept["described"].clear()
+        kept["described"][tuple(mine.items())] = described
+    return described
+
+
+def _listed(conn):
+    result = {}
     for row in _rows(conn, ""):  # 학기 오름차순이라 마지막에 남는 구분이 가장 최근 학기의 것이다.
         entry, record = result.setdefault(row["course_id"], {"offerings": {}, "allocations": {}}), json.loads(row["record_json"])
         entry["title"] = record["title"]
@@ -186,16 +228,8 @@ def describe(conn, student):
                 known = course_facts.category(row["course_id"], row["term"])
                 allocations = [{"trackCode": None, "category": known}] if known else []
             entry["allocations"].setdefault(row["term"], set()).update((a["trackCode"], a["category"]) for a in allocations)
-    described = {}
-    for course_id, entry in result.items():
-        found = entry["allocations"][max(entry["allocations"])] if entry["allocations"] else set()
-        described[course_id] = {**_place(found, mine), "offerings": list(entry["offerings"].values()),
-                                "curriculumTerms": course_facts.curriculum_terms(course_id, entry["title"], mine)}
-    for code, row in course_facts.curriculum().items():
-        if code not in described:
-            described[code] = {**_place(set(row["tracks"].items()), mine), "offerings": [],
-                               "curriculumTerms": course_facts.curriculum_terms(code, row["title"], mine)}
-    return described
+    return {course_id: (entry["title"], list(entry["offerings"].values()), entry["allocations"][max(entry["allocations"])] if entry["allocations"] else set())
+            for course_id, entry in result.items()}
 
 
 UNDESCRIBED = {"category": None, "trackSlot": None, "trackSlots": [], "tracks": {}, "offerings": [], "curriculumTerms": []}

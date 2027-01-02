@@ -1,7 +1,8 @@
 """SQLite 연결·migration·transaction. 단일 API 인스턴스(ADR-001)를 전제로 한다."""
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
+import queue
 import sqlite3
 import uuid
 
@@ -23,6 +24,35 @@ def opened(path):
         yield conn
     finally:
         conn.close()
+
+
+class Pool:
+    """요청이 쓰고 난 연결을 몇 개만 남겨 다시 쓴다. 요청마다 새로 열면 간단한 요청이 쓰는 시간의 절반이 여는 데 든다."""
+
+    def __init__(self, path, keep=8):
+        self.path, self.idle, self.closed = path, queue.LifoQueue(keep), False
+
+    @contextmanager
+    def opened(self):
+        try:
+            conn = self.idle.get_nowait()
+        except queue.Empty:
+            conn = connect(self.path)
+        try:
+            yield conn
+        finally:
+            try:
+                if self.closed or conn.in_transaction:  # 끝나지 않은 일을 다음 요청에 넘기지 않는다.
+                    raise queue.Full
+                self.idle.put_nowait(conn)
+            except queue.Full:
+                conn.close()
+
+    def close(self):
+        self.closed = True
+        with suppress(queue.Empty):
+            while True:
+                self.idle.get_nowait().close()
 
 
 @contextmanager

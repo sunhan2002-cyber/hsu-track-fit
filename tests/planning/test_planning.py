@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 from domain.planning import (PlanningError, build_seed, apply_seed, validate_dataset,
-                            list_applicable_catalog, calculate_credits, check_plan,
+                            list_applicable_catalog, applicable_records, calculate_credits, check_plan,
                             calculate_progress, rank_actions, evaluate_roadmap)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +42,18 @@ class PlanningTests(unittest.TestCase):
         self.profile.update(goal=None, cohortYear=None, collegeId=None, trackIds=None)
         validate_dataset(self.data)
         self.assertTrue(any(r["applicabilityStatus"] == "needs_review" for r in self.catalog()["rules"]))
+
+    def test_catalog_is_a_copy_and_records_are_the_same_choice_without_one(self):
+        """서버는 검사를 마친 자료를 여러 학생이 함께 써서, 검사와 복사가 없는 applicable_records를 부른다."""
+        before, listed, shared = deepcopy(self.data), self.catalog(), applicable_records(self.profile, self.data, on="2026-12-15")
+        self.assertEqual(listed, shared)
+        self.assertIs(self.data["rules"][0]["parameters"], shared["rules"][0]["parameters"])
+        for rule in listed["rules"]:
+            rule["parameters"].clear()
+        self.assertEqual(before, self.data)
+        for choose in (list_applicable_catalog, applicable_records):
+            with self.assertRaises(PlanningError):
+                choose({**self.profile, "cohortYear": "2024"}, self.data, on="2026-12-15")
 
     def test_duplicate_student_rejected(self):
         self.data["students"].append(deepcopy(self.profile))

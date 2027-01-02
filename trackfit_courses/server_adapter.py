@@ -24,7 +24,7 @@ def create_course_engine(db_path, index_path=None):
                 cache[course['courseId']]=course
                 return course
             for original in inputs['courses']:courses.append(hydrate(original))
-            all_courses=[json.loads(r['record_json']) for r in conn.execute('SELECT record_json FROM courses')]
+            all_courses=[*catalog.shared(conn)['data']['courses'],*(c for c in inputs['courses'] if c.get('custom'))]
             by_code={c['courseId'].upper():c for c in all_courses}
             normalize=lambda text:re.sub(r'[\W_]+','',text).casefold()
             experiences=[]

@@ -11,6 +11,7 @@ from .errors import ApiError
 from .schemas import trackless
 
 MAX_BYTES = 10 * 1024 * 1024
+WAIT_SECONDS = 30  # 앞 학생의 파일을 기다리는 시간. 분석 제한 25초와 더해 화면의 60초 안에 답한다.
 MAX_ROWS = 1000
 ALIASES = {
     'title': ('과목명', '교과목명', '교과명'),
