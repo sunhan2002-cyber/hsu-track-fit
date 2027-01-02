@@ -1,0 +1,90 @@
+{
+  "sha": "b9166fe390aa822c683509d70000533dd96988ee",
+  "dirtyFiles": [],
+  "finishedAt": "2026-12-29T02:07:01.740Z",
+  "environment": {
+    "browser": "159.0.4402.78",
+    "node": "v24.24.0",
+    "os": "Windows_NT 10.0.26300",
+    "support": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "speechRecognition": true,
+      "koreanSpeechByServer": "available",
+      "koreanSpeechOnDevice": "unavailable",
+      "microphonePermission": "prompt",
+      "cameraPermission": "prompt",
+      "builtInDetectors": [
+        "XRHand"
+      ],
+      "vrHeadset": false
+    }
+  },
+  "input": "합성 음성과 그린 손(실제 마이크·카메라는 쓰지 않음)",
+  "summary": {
+    "pass": 8,
+    "fail": 3,
+    "skipped": 1
+  },
+  "results": [
+    {
+      "id": "INPUT-MIC-DENIED",
+      "status": "pass",
+      "detail": "브라우저가 준 코드 not-allowed, 이어서 클릭으로 고르고 제출함"
+    },
+    {
+      "id": "INPUT-VOICE-UNSUPPORTED",
+      "status": "pass",
+      "detail": "음성 인식 객체를 없앤 상태에서 안내가 보이고 클릭으로 제출함"
+    },
+    {
+      "id": "INPUT-CLICK-AND-KEYBOARD",
+      "status": "pass",
+      "detail": "클릭 1번, 이어서 아래 화살표로 2번"
+    },
+    {
+      "id": "INPUT-CAMERA-DENIED",
+      "status": "pass",
+      "detail": "브라우저가 준 코드 NotAllowedError, 모델을 받지 않음. 이어서 클릭으로 고르고 제출함"
+    },
+    {
+      "id": "INPUT-HAND-NOT-CONNECTED",
+      "status": "skipped",
+      "detail": "손 인식 파일을 넣고 빌드함"
+    },
+    {
+      "id": "INPUT-LAYOUT-360",
+      "status": "pass",
+      "detail": "360px 창에서 문서 너비 360px"
+    },
+    {
+      "id": "INPUT-VOICE-SILENCE",
+      "status": "pass",
+      "detail": "무음 입력, 브라우저가 준 코드 no-speech (8.0초)"
+    },
+    {
+      "id": "INPUT-HAND-REAL-DETECTOR",
+      "status": "pass",
+      "detail": "목표 → 읽은 손 → 고른 번호: 2번 → 손가락 2개 → 2번 (0.9초), 3번 → 손가락 3개 → 3번 (0.9초), 1번 → 손가락 1개 → 1번 (0.8초). 고를 때마다 카메라가 꺼짐. 다른 주소로 나간 요청 0건, 브라우저가 막은 주소: https://odml.pa.googleapis.com/v1/log"
+    },
+    {
+      "id": "INPUT-VOICE-REAL-RECOGNIZER",
+      "status": "fail",
+      "detail": "locator.waitFor: Timeout 15000ms exceeded. Call log: - waiting for getByText(/을 골랐습니다\\. 맞는지/) to be visible"
+    },
+    {
+      "id": "INPUT-HAND-NOT-SEEN-360",
+      "status": "pass",
+      "detail": "손 없는 벽만 보임, 10초 뒤 카메라가 꺼짐. 이어서 클릭으로 고르고 제출함. 360px 창에서 문서 너비 360px"
+    },
+    {
+      "id": "INPUT-VOICE-SENTENCE",
+      "status": "fail",
+      "detail": "locator.waitFor: Timeout 15000ms exceeded. Call log: - waiting for getByText(/번호를 찾지 못했습니다|을 골랐습니다\\. 맞는지/) to be visible"
+    },
+    {
+      "id": "INPUT-VOICE-NEXT-QUESTION",
+      "status": "fail",
+      "detail": "locator.waitFor: Timeout 15000ms exceeded. Call log: - waiting for getByText('3번을 골랐습니다(음성).') to be visible"
+    }
+  ]
+}

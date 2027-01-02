@@ -1,0 +1,90 @@
+{
+  "sha": "b9166fe390aa822c683509d70000533dd96988ee",
+  "dirtyFiles": [],
+  "finishedAt": "2026-12-29T02:06:30.103Z",
+  "environment": {
+    "browser": "159.0.8154.113",
+    "node": "v24.24.0",
+    "os": "Windows_NT 10.0.26300",
+    "support": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "speechRecognition": true,
+      "koreanSpeechByServer": "available",
+      "koreanSpeechOnDevice": "downloadable",
+      "microphonePermission": "prompt",
+      "cameraPermission": "prompt",
+      "builtInDetectors": [
+        "XRHand"
+      ],
+      "vrHeadset": false
+    }
+  },
+  "input": "합성 음성과 그린 손(실제 마이크·카메라는 쓰지 않음)",
+  "summary": {
+    "pass": 9,
+    "fail": 0,
+    "skipped": 3
+  },
+  "results": [
+    {
+      "id": "INPUT-HAND-REAL-DETECTOR",
+      "status": "skipped",
+      "detail": "손 인식 파일 없이 빌드함"
+    },
+    {
+      "id": "INPUT-HAND-NOT-SEEN-360",
+      "status": "skipped",
+      "detail": "손 인식 파일 없이 빌드함"
+    },
+    {
+      "id": "INPUT-VOICE-UNSUPPORTED",
+      "status": "pass",
+      "detail": "음성 인식 객체를 없앤 상태에서 안내가 보이고 클릭으로 제출함"
+    },
+    {
+      "id": "INPUT-MIC-DENIED",
+      "status": "pass",
+      "detail": "브라우저가 준 코드 not-allowed, 이어서 클릭으로 고르고 제출함"
+    },
+    {
+      "id": "INPUT-CLICK-AND-KEYBOARD",
+      "status": "pass",
+      "detail": "클릭 1번, 이어서 아래 화살표로 2번"
+    },
+    {
+      "id": "INPUT-CAMERA-DENIED",
+      "status": "skipped",
+      "detail": "손 인식 파일 없이 빌드함"
+    },
+    {
+      "id": "INPUT-HAND-NOT-CONNECTED",
+      "status": "pass",
+      "detail": "안내만 보이고 카메라를 켜는 단추가 없음"
+    },
+    {
+      "id": "INPUT-VOICE-SILENCE",
+      "status": "pass",
+      "detail": "무음 입력, 브라우저가 준 코드 no-speech (8.0초)"
+    },
+    {
+      "id": "INPUT-VOICE-REAL-RECOGNIZER",
+      "status": "pass",
+      "detail": "목표 → 인식한 말 → 고른 번호: 2번 → 두 번째 → 2번 (2.0초), 3번 → 세 번째 → 3번 (2.1초), 1번 → 첫 번째 → 1번 (2.1초)"
+    },
+    {
+      "id": "INPUT-LAYOUT-360",
+      "status": "pass",
+      "detail": "360px 창에서 문서 너비 360px"
+    },
+    {
+      "id": "INPUT-VOICE-SENTENCE",
+      "status": "pass",
+      "detail": "인식한 말: 이번 주에 할 일 / 1번 아니 3번, 모두 고르지 않음"
+    },
+    {
+      "id": "INPUT-VOICE-NEXT-QUESTION",
+      "status": "pass",
+      "detail": "듣는 중에 문항을 넘김, 4초 뒤에도 새 문항은 고르지 않은 상태. 새 문항에서 다시 말하면 3번을 고름"
+    }
+  ]
+}
